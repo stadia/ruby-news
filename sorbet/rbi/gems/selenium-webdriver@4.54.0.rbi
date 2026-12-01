@@ -502,6 +502,83 @@ class Selenium::WebDriver::BiDi::Credentials
   def username=(_arg0); end
 end
 
+# Holds the event listeners of one BiDi connection and invokes each with the typed
+# payloads of its event. Listening is local: nothing here sends a command, so the
+# caller subscribes with Protocol::Session#subscribe itself.
+#
+# @api private
+#
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:23
+class Selenium::WebDriver::BiDi::Dispatcher
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher.rb:32
+  def initialize; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher.rb:39
+  def add_listener(event, payload_type, &block); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher.rb:70
+  def close; end
+
+  # Runs on the socket thread, which also delivers command replies, so it never waits.
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher.rb:57
+  def receive(event, params); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher.rb:52
+  def remove_listener(id); end
+end
+
+# Invoked with each payload on a thread of its own, without waiting for earlier invocations.
+#
+# @api private
+#
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:27
+class Selenium::WebDriver::BiDi::Dispatcher::Listener
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:30
+  def initialize(event, payload_type, block); end
+
+  # Not joined: the caller may be this listener itself, removing itself or quitting the driver.
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:43
+  def deactivate; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:38
+  def dispatch(payload); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:28
+  def event; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:28
+  def payload_type; end
+
+  private
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/listener.rb:49
+  def invoke(payload); end
+end
+
+# Invoked with one payload at a time, in arrival order, on its own worker thread.
+# Used only when SE_ORDERED_EVENTS is true; kept for evaluating ordered delivery.
+#
+# @api private
+#
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/ordered_listener.rb:28
+class Selenium::WebDriver::BiDi::Dispatcher::OrderedListener < ::Selenium::WebDriver::BiDi::Dispatcher::Listener
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/ordered_listener.rb:31
+  def initialize(*, **, &); end
+
+  # A payload queued behind the marker arrived after removal and is never invoked.
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/ordered_listener.rb:46
+  def deactivate; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/ordered_listener.rb:41
+  def dispatch(payload); end
+end
+
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/dispatcher/ordered_listener.rb:29
+Selenium::WebDriver::BiDi::Dispatcher::OrderedListener::STOP = T.let(T.unsafe(nil), Object)
+
 # @api private
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/network/headers.rb:27
@@ -850,6 +927,30 @@ module Selenium::WebDriver::BiDi::Protocol; end
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/bluetooth.rb:29
 class Selenium::WebDriver::BiDi::Protocol::Bluetooth < ::Selenium::WebDriver::BiDi::Protocol::Domain
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/bluetooth.rb:510
+  def add_characteristic_event_generated_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/bluetooth.rb:516
+  def add_descriptor_event_generated_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/bluetooth.rb:504
+  def add_gatt_connection_attempted_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/bluetooth.rb:498
+  def add_request_device_prompt_updated_listener(&block); end
+
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/bluetooth.rb:335
   def bluetooth_manufacturer_data(**); end
 
@@ -2594,6 +2695,104 @@ class Selenium::WebDriver::BiDi::Protocol::BrowsingContext < ::Selenium::WebDriv
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:699
   def activate(context:); end
 
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-contextCreated
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:910
+  def add_context_created_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-contextDestroyed
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:917
+  def add_context_destroyed_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-domContentLoaded
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:924
+  def add_dom_content_loaded_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-downloadEnd
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:931
+  def add_download_end_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-downloadWillBegin
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:938
+  def add_download_will_begin_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-fragmentNavigated
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:945
+  def add_fragment_navigated_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-historyUpdated
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:952
+  def add_history_updated_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-load
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:959
+  def add_load_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-navigationAborted
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:966
+  def add_navigation_aborted_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-navigationCommitted
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:973
+  def add_navigation_committed_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-navigationFailed
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:980
+  def add_navigation_failed_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-navigationStarted
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:987
+  def add_navigation_started_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-userPromptClosed
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:994
+  def add_user_prompt_closed_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-browsingContext-userPromptOpened
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1001
+  def add_user_prompt_opened_listener(&block); end
+
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:687
   def box_clip_rectangle(**); end
 
@@ -4189,13 +4388,13 @@ end
 # moz: vendor variant of BrowsingContext, with browser-specific commands and params.
 # Construct Moz.new(source) for a matching session; other sessions use BrowsingContext.
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:910
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1008
 class Selenium::WebDriver::BiDi::Protocol::BrowsingContext::Moz < ::Selenium::WebDriver::BiDi::Protocol::BrowsingContext
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-browsingContext-getTree
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:929
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1027
   def get_tree(max_depth: T.unsafe(nil), root: T.unsafe(nil), scope: T.unsafe(nil)); end
 end
 
@@ -4203,42 +4402,42 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-browsingcontextgettreeparameters
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
 class Selenium::WebDriver::BiDi::Protocol::BrowsingContext::Moz::GetTreeParameters < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
   def max_depth; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
   def root; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
   def scope; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:914
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/browsing_context.rb:1012
     def construct(**attributes); end
   end
 end
@@ -5178,15 +5377,24 @@ class Selenium::WebDriver::BiDi::Protocol::Domain
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/domain.rb:26
   def initialize(source); end
 
+  # Stops invoking the listener an `add_<event>_listener` method returned the id for, without
+  # waiting for a running invocation to finish. Local only, and a no-op for an unknown id.
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/domain.rb:35
+  def remove_listener(id); end
+
   private
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/domain.rb:49
+  def add_listener(event, &block); end
 
   # The connection this domain runs over, so a generated vendor accessor can build its
   # sibling variant (`Moz.new(connection)`) — construction stays connection-based.
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/domain.rb:37
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/domain.rb:43
   def connection; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/domain.rb:39
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/domain.rb:45
   def execute(cmd:, params: T.unsafe(nil), result: T.unsafe(nil)); end
 end
 
@@ -6431,6 +6639,13 @@ Selenium::WebDriver::BiDi::Protocol::ErrorCode::CLASS_NAMES = T.let(T.unsafe(nil
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/input.rb:30
 class Selenium::WebDriver::BiDi::Protocol::Input < ::Selenium::WebDriver::BiDi::Protocol::Domain
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-input-fileDialogOpened
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/input.rb:418
+  def add_file_dialog_opened_listener(&block); end
+
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/input.rb:373
   def element_origin(**); end
 
@@ -7444,7 +7659,14 @@ end
 # @see https://w3c.github.io/webdriver-bidi/#module-log
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/log.rb:30
-class Selenium::WebDriver::BiDi::Protocol::Log < ::Selenium::WebDriver::BiDi::Protocol::Domain; end
+class Selenium::WebDriver::BiDi::Protocol::Log < ::Selenium::WebDriver::BiDi::Protocol::Domain
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-log-entryAdded
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/log.rb:115
+  def add_entry_added_listener(&block); end
+end
 
 # @api private
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
@@ -7692,6 +7914,18 @@ Selenium::WebDriver::BiDi::Protocol::Log::LEVEL = T.let(T.unsafe(nil), Hash)
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/moz_debugging.rb:29
 class Selenium::WebDriver::BiDi::Protocol::MozDebugging < ::Selenium::WebDriver::BiDi::Protocol::Domain
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/moz_debugging.rb:335
+  def add_paused_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/moz_debugging.rb:341
+  def add_resumed_listener(&block); end
+
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   #
@@ -8945,6 +9179,19 @@ end
 class Selenium::WebDriver::BiDi::Protocol::Network < ::Selenium::WebDriver::BiDi::Protocol::Domain
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-network-authRequired
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:763
+  def add_auth_required_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:769
+  def add_before_request_sent_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-network-addDataCollector
   #
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:590
@@ -8952,10 +9199,31 @@ class Selenium::WebDriver::BiDi::Protocol::Network < ::Selenium::WebDriver::BiDi
 
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-network-fetchError
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:776
+  def add_fetch_error_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-network-addIntercept
   #
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:612
   def add_intercept(phases:, contexts: T.unsafe(nil), url_patterns: T.unsafe(nil)); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-network-responseCompleted
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:783
+  def add_response_completed_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-network-responseStarted
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:790
+  def add_response_started_listener(&block); end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/network.rb:576
   def auth_credentials(**); end
@@ -11024,101 +11292,105 @@ end
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:29
 class Selenium::WebDriver::BiDi::Protocol::Permissions < ::Selenium::WebDriver::BiDi::Protocol::Domain
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:50
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:53
   def permission_descriptor(**); end
 
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:54
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:57
   def set_permission(descriptor:, state:, origin:, embedded_origin: T.unsafe(nil), user_context: T.unsafe(nil)); end
 end
 
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:30
+# @see https://w3c.github.io/permissions/#cddl-type-permissions-permissionstate
+#
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:31
 Selenium::WebDriver::BiDi::Protocol::Permissions::PERMISSION_STATE = T.let(T.unsafe(nil), Hash)
 
 # @api private
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+# @see https://w3c.github.io/permissions/#cddl-type-permissions-permissiondescriptor
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
 class Selenium::WebDriver::BiDi::Protocol::Permissions::PermissionDescriptor < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
   def name; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:40
     def construct(**attributes); end
   end
 end
 
 # @api private
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+# @see https://w3c.github.io/permissions/#cddl-type-permissions-setpermissionparameters
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
 class Selenium::WebDriver::BiDi::Protocol::Permissions::SetPermissionParameters < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
   def descriptor; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
   def embedded_origin; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
   def origin; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
   def state; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
   def user_context; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:42
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/permissions.rb:45
     def construct(**attributes); end
   end
 end
@@ -11131,10 +11403,31 @@ end
 class Selenium::WebDriver::BiDi::Protocol::Script < ::Selenium::WebDriver::BiDi::Protocol::Domain
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-script-message
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/script.rb:1066
+  def add_message_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-script-addPreloadScript
   #
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/script.rb:971
   def add_preload_script(function_declaration:, arguments: T.unsafe(nil), contexts: T.unsafe(nil), user_contexts: T.unsafe(nil), sandbox: T.unsafe(nil)); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-script-realmCreated
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/script.rb:1073
+  def add_realm_created_listener(&block); end
+
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  # @see https://w3c.github.io/webdriver-bidi/#event-script-realmDestroyed
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/script.rb:1080
+  def add_realm_destroyed_listener(&block); end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/script.rb:946
   def array_local_value(**); end
@@ -14449,78 +14742,78 @@ end
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:30
 class Selenium::WebDriver::BiDi::Protocol::Session < ::Selenium::WebDriver::BiDi::Protocol::Domain
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:288
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:307
   def autodetect_proxy_configuration(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:285
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:304
   def capabilities_request(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:286
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:305
   def capability_request(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:296
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:315
   def capability_request_firefox_options(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:297
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:316
   def capability_request_firefox_options_log(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:289
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:308
   def direct_proxy_configuration(**); end
 
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-session-end
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:302
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:321
   def end_; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:290
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:309
   def manual_proxy_configuration(**); end
 
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-session-new
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:309
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:328
   def new(capabilities:); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:291
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:310
   def pac_proxy_configuration(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:287
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:306
   def proxy_configuration; end
 
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-session-status
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:317
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:336
   def status; end
 
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-session-subscribe
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:324
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:343
   def subscribe(events:, contexts: T.unsafe(nil), user_contexts: T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:292
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:311
   def system_proxy_configuration(**); end
 
   # @api private
   # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
   # @see https://w3c.github.io/webdriver-bidi/#command-session-unsubscribe
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:332
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:351
   def unsubscribe(events: T.unsafe(nil), subscriptions: T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:295
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:314
   def unsubscribe_by_attributes_request(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:294
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:313
   def unsubscribe_by_id_request(**); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:293
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:312
   def user_prompt_handler(**); end
 end
 
@@ -14528,39 +14821,39 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionautodetectproxyconfiguration
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
 class Selenium::WebDriver::BiDi::Protocol::Session::AutodetectProxyConfiguration < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
   def extensions; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
   def proxy_type; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:128
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:147
     def construct(**attributes); end
   end
 end
@@ -14671,97 +14964,97 @@ end
 # @api private
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
 class Selenium::WebDriver::BiDi::Protocol::Session::CapabilityRequestFirefoxOptions < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def android_activity; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def android_device_serial; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def android_intent_arguments; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def android_package; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def args; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def binary; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def env; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def log; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def prefs; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
   def profile; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:255
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:274
     def construct(**attributes); end
   end
 end
 
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
 class Selenium::WebDriver::BiDi::Protocol::Session::CapabilityRequestFirefoxOptions::Log < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
   def level; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:281
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:300
     def construct(**attributes); end
   end
 end
@@ -14786,6 +15079,27 @@ class Selenium::WebDriver::BiDi::Protocol::Session::CapabilityResponse < ::Selen
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
   def extensions; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
+  def moz_build_id; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
+  def moz_headless; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
+  def moz_platform_version; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
+  def moz_process_id; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
+  def moz_profile; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
+  def moz_shutdown_timeout; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
+  def moz_user_context; end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:81
   def platform_name; end
@@ -14835,39 +15149,39 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessiondirectproxyconfiguration
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
 class Selenium::WebDriver::BiDi::Protocol::Session::DirectProxyConfiguration < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
   def extensions; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
   def proxy_type; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:136
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:155
     def construct(**attributes); end
   end
 end
@@ -14876,54 +15190,54 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionmanualproxyconfiguration
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
 class Selenium::WebDriver::BiDi::Protocol::Session::ManualProxyConfiguration < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
   def extensions; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
   def http_proxy; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
   def no_proxy; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
   def proxy_type; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
   def socks_proxy; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
   def socks_version; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
   def ssl_proxy; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:144
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:163
     def construct(**attributes); end
   end
 end
@@ -14932,36 +15246,36 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionnewparameters
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
 class Selenium::WebDriver::BiDi::Protocol::Session::NewParameters < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
   def capabilities; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:225
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:244
     def construct(**attributes); end
   end
 end
@@ -14970,39 +15284,39 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionnewresult
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
 class Selenium::WebDriver::BiDi::Protocol::Session::NewResult < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
   def capabilities; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
   def session_id; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:232
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:251
     def construct(**attributes); end
   end
 end
@@ -15011,42 +15325,42 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionpacproxyconfiguration
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
 class Selenium::WebDriver::BiDi::Protocol::Session::PacProxyConfiguration < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
   def extensions; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
   def proxy_autoconfig_url; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
   def proxy_type; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:165
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:184
     def construct(**attributes); end
   end
 end
@@ -15055,22 +15369,22 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#type-session-ProxyConfiguration
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:101
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:120
 class Selenium::WebDriver::BiDi::Protocol::Session::ProxyConfiguration < ::Selenium::WebDriver::BiDi::Serialization::Union
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:118
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:137
     def autodetect(**); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:119
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:138
     def direct(**); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:120
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:139
     def manual(**); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:121
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:140
     def pac(**); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:122
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:141
     def system(**); end
   end
 end
@@ -15079,39 +15393,39 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionsocksproxyconfiguration
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
 class Selenium::WebDriver::BiDi::Protocol::Session::SocksProxyConfiguration < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
   def socks_proxy; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
   def socks_version; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:157
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:176
     def construct(**attributes); end
   end
 end
@@ -15120,39 +15434,39 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionstatusresult
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
 class Selenium::WebDriver::BiDi::Protocol::Session::StatusResult < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
   def message; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
   def ready; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:217
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:236
     def construct(**attributes); end
   end
 end
@@ -15161,42 +15475,42 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionsubscribeparameters
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
 class Selenium::WebDriver::BiDi::Protocol::Session::SubscribeParameters < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
   def contexts; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
   def events; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
   def user_contexts; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:194
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:213
     def construct(**attributes); end
   end
 end
@@ -15205,36 +15519,36 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionsubscriberesult
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
 class Selenium::WebDriver::BiDi::Protocol::Session::SubscribeResult < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
   def subscription; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:240
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:259
     def construct(**attributes); end
   end
 end
@@ -15243,39 +15557,39 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionsystemproxyconfiguration
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
 class Selenium::WebDriver::BiDi::Protocol::Session::SystemProxyConfiguration < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
   def extensions; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
   def proxy_type; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:174
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:193
     def construct(**attributes); end
   end
 end
@@ -15289,36 +15603,36 @@ Selenium::WebDriver::BiDi::Protocol::Session::USER_PROMPT_HANDLER_TYPE = T.let(T
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#type-session-UnsubscribeByAttributesRequest
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
 class Selenium::WebDriver::BiDi::Protocol::Session::UnsubscribeByAttributesRequest < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
   def events; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:210
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:229
     def construct(**attributes); end
   end
 end
@@ -15327,36 +15641,36 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#type-session-UnsubscribeByIDRequest
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
 class Selenium::WebDriver::BiDi::Protocol::Session::UnsubscribeByIDRequest < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
   def subscriptions; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:203
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:222
     def construct(**attributes); end
   end
 end
@@ -15365,58 +15679,58 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#cddl-type-sessionunsubscribeparameters
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:245
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:264
 class Selenium::WebDriver::BiDi::Protocol::Session::UnsubscribeParameters < ::Selenium::WebDriver::BiDi::Serialization::Union; end
 
 # @api private
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 # @see https://w3c.github.io/webdriver-bidi/#type-session-UserPromptHandler
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
 class Selenium::WebDriver::BiDi::Protocol::Session::UserPromptHandler < ::Selenium::WebDriver::BiDi::Serialization::Record
   include ::Selenium::WebDriver::BiDi::Serialization::Record::Serializable
   extend ::Selenium::WebDriver::BiDi::Serialization::Record::Deserializer
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
   def alert; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
   def before_unload; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
   def confirm; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
   def default; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
   def file; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
   def prompt; end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
     def [](*_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
     def extensible?; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
     def fields; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
     def inspect; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
     def members; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
     def new(**kwargs); end
 
     private
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:182
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/session.rb:201
     def construct(**attributes); end
   end
 end
@@ -15425,7 +15739,13 @@ end
 # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/speculation.rb:29
-class Selenium::WebDriver::BiDi::Protocol::Speculation < ::Selenium::WebDriver::BiDi::Protocol::Domain; end
+class Selenium::WebDriver::BiDi::Protocol::Speculation < ::Selenium::WebDriver::BiDi::Protocol::Domain
+  # @api private
+  # @see https://www.selenium.dev/documentation/warnings/bidi-implementation/
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/speculation.rb:57
+  def add_prefetch_status_updated_listener(&block); end
+end
 
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/protocol/speculation.rb:30
 Selenium::WebDriver::BiDi::Protocol::Speculation::EVENTS = T.let(T.unsafe(nil), Hash)
@@ -17255,31 +17575,41 @@ class Selenium::WebDriver::BiDi::Struct < ::Struct
 end
 
 # The seam between the generated Protocol layer and the websocket: serializes a
-# command's params, sends it, and parses the reply into its declared type.
+# command's params, sends it, and parses the reply into its declared type, and relays
+# event listeners to the connection's dispatcher.
 #
 # @api private
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:27
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:28
 class Selenium::WebDriver::BiDi::Transport
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:33
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:34
   def initialize(connection); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:46
+  def add_listener(event, payload_type, &block); end
 
   # The websocket the transport sends over. Exposed so a domain can build a sibling
   # domain (e.g. a vendor variant) over the same connection without Transport ever
   # becoming a public constructor argument.
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:31
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:32
   def connection; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:37
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:38
   def execute(cmd:, params: T.unsafe(nil), result: T.unsafe(nil)); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:50
+  def remove_listener(id); end
 
   private
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:51
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:56
+  def dispatcher; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:64
   def error_for(reply); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:47
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/bidi/transport.rb:60
   def serialize(params); end
 end
 
@@ -17314,10 +17644,10 @@ end
 #
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:26
 class Selenium::WebDriver::ChildProcess
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:42
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:43
   def initialize(*command); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:74
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:76
   def alive?; end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:35
@@ -17326,43 +17656,52 @@ class Selenium::WebDriver::ChildProcess
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:35
   def detach=(_arg0); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:78
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:35
+  def env; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:35
+  def env=(_arg0); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:80
   def exited?; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:49
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:51
   def io; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:36
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:37
   def io=(_arg0); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:94
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:96
   def poll_for_exit(timeout); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:53
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:55
   def start; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:64
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:36
+  def status; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:66
   def stop(timeout = T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:103
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:105
   def wait; end
 
   private
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:130
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:132
   def kill(pid); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:124
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:126
   def terminate(pid); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:111
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:113
   def terminate_and_wait_else_kill(timeout); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:136
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:138
   def waitpid2(pid, flags = T.unsafe(nil)); end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/child_process.rb:39
     def build(*command); end
   end
 end
@@ -21922,291 +22261,295 @@ end
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote.rb:25
 module Selenium::WebDriver::Remote; end
 
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:26
+# @api private
+#
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:27
 class Selenium::WebDriver::Remote::BiDiBridge < ::Selenium::WebDriver::Remote::Bridge
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:27
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:28
   def bidi; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:86
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:87
   def close; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:27
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:28
   def connection; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:35
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:36
   def create_session(capabilities); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:58
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:59
   def get(url); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:63
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:64
   def go_back; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:68
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:69
   def go_forward; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:48
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:49
   def install_web_extension(path); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:78
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:79
   def quit; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:73
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:74
   def refresh; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:53
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:54
   def uninstall_web_extension(id); end
 
   private
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:100
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:101
   def browsing_context; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:117
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:118
   def readiness_state; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:92
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:93
   def validated_socket_url; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:104
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:105
   def web_extension; end
 
   # A directory only resolves on the machine running the browser, so upload it to the remote
   # end and reference the returned path; archives and base64 bytes travel inline.
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:110
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:111
   def web_extension_data(path); end
 end
 
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:29
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bidi_bridge.rb:30
 Selenium::WebDriver::Remote::BiDiBridge::READINESS_STATE = T.let(T.unsafe(nil), Hash)
 
+# @api private
+#
 # https://w3c.github.io/webdriver/#endpoints
 # @api private
 #
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:23
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:24
 class Selenium::WebDriver::Remote::Bridge
   include ::Selenium::WebDriver::Atoms
 
   # @param [Object] http_client a configured HTTP client implementing the same protocol as Http::Default
   # @api private
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:58
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:59
   def initialize(http_client:); end
 
   # alerts
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:131
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:132
   def accept_alert; end
 
   # actions
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:348
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:349
   def action(async: T.unsafe(nil), devices: T.unsafe(nil), duration: T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:351
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:352
   def actions(async: T.unsafe(nil), devices: T.unsafe(nil), duration: T.unsafe(nil)); end
 
   # finding elements
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:476
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:477
   def active_element; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:322
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:323
   def add_cookie(cookie); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:536
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:537
   def add_credential(credential, id); end
 
   # virtual-authenticator
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:527
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:528
   def add_virtual_authenticator(options); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:139
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:140
   def alert=(keys); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:143
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:144
   def alert_text; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:596
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:597
   def bidi(*); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:606
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:607
   def bidi?; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:100
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:101
   def browser; end
 
   # federated-credential management
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:560
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:561
   def cancel_fedcm_dialog; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:32
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:33
   def capabilities; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:375
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:376
   def clear_element(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:365
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:366
   def click_element(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:592
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:593
   def click_fedcm_dialog_button; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:219
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:220
   def close; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:610
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:611
   def command_list; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:600
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:601
   def connection(*); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:332
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:333
   def cookie(name); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:336
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:337
   def cookies; end
 
   # Creates session.
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:68
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:69
   def create_session(capabilities); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:540
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:541
   def credentials(authenticator_id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:340
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:341
   def delete_all_cookies; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:326
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:327
   def delete_cookie(name); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:135
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:136
   def dismiss_alert; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:420
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:421
   def element_aria_label(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:416
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:417
   def element_aria_role(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:403
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:404
   def element_attribute(element, name); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:463
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:464
   def element_displayed?(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:408
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:409
   def element_dom_attribute(element, name); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:455
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:456
   def element_enabled?(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:432
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:433
   def element_location(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:444
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:445
   def element_location_once_scrolled_into_view(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:412
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:413
   def element_property(element, name); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:438
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:439
   def element_rect(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:296
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:297
   def element_screenshot(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:459
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:460
   def element_selected?(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:449
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:450
   def element_size(element); end
 
   # element properties
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:399
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:400
   def element_tag_name(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:428
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:429
   def element_text(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:424
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:425
   def element_value(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:468
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:469
   def element_value_of_css_property(element, prop); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:309
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:310
   def execute_async_script(script, *args); end
 
   # javascript execution
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:304
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:305
   def execute_script(script, *args); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:580
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:581
   def fedcm_account_list; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:584
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:585
   def fedcm_delay(enabled); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:568
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:569
   def fedcm_dialog_type; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:576
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:577
   def fedcm_subtitle; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:572
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:573
   def fedcm_title; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:31
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:32
   def file_detector; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:31
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:32
   def file_detector=(_arg0); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:482
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:483
   def find_element_by(how, what, parent_ref = T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:500
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:501
   def find_elements_by(how, what, parent_ref = T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:268
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:269
   def full_screen_window; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:111
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:112
   def get(url); end
 
   # navigation
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:151
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:152
   def go_back; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:155
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:156
   def go_forward; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:31
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:32
   def http; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:31
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:32
   def http=(_arg0); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:602
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:603
   def install_web_extension(*); end
 
   # cookies
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:318
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:319
   def manage; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:259
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:260
   def maximize_window(handle = T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:255
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:256
   def minimize_window; end
 
   # Create a new top-level browsing context
@@ -22218,173 +22561,173 @@ class Selenium::WebDriver::Remote::Bridge
   # @return [Hash] Containing 'handle' with the value of the window handle
   #  and 'type' with the value of the created window type
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:181
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:182
   def new_window(type); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:167
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:168
   def page_source; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:361
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:362
   def print_page(options = T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:204
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:205
   def quit; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:223
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:224
   def refresh; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:357
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:358
   def release_actions; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:548
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:549
   def remove_all_credentials(authenticator_id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:544
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:545
   def remove_credential(credential_id, authenticator_id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:532
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:533
   def remove_virtual_authenticator(id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:272
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:273
   def reposition_window(x, y); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:588
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:589
   def reset_fedcm_cooldown; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:239
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:240
   def resize_window(width, height, handle = T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:292
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:293
   def screenshot; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:564
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:565
   def select_fedcm_account(index); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:353
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:354
   def send_actions(data); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:369
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:370
   def send_keys_to_element(element, keys); end
 
   # Returns the current session ID.
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:96
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:97
   def session_id; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:281
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:282
   def set_window_rect(x: T.unsafe(nil), y: T.unsafe(nil), width: T.unsafe(nil), height: T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:518
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:519
   def shadow_root(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:107
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:108
   def status; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:379
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:380
   def submit_element(element); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:480
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:481
   def switch_to_active_element; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:198
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:199
   def switch_to_default_content; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:189
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:190
   def switch_to_frame(id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:194
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:195
   def switch_to_parent_frame; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:185
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:186
   def switch_to_window(name); end
 
   # timeouts
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:119
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:120
   def timeouts; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:123
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:124
   def timeouts=(timeouts); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:163
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:164
   def title; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:603
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:604
   def uninstall_web_extension(*); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:159
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:160
   def url; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:552
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:553
   def user_verified(verified, authenticator_id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:235
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:236
   def window_handle; end
 
   # window handling
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:231
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:232
   def window_handles; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:276
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:277
   def window_position; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:287
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:288
   def window_rect; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:245
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:246
   def window_size(handle = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:652
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:653
   def commands(command); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:673
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:674
   def element_id_from(id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:616
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:617
   def encode_extension(path); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:648
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:649
   def escaper; end
 
   # executes a command on the remote server.
   #
   # @return [WebDriver::Remote::Response]
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:632
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:633
   def execute(command, opts = T.unsafe(nil), command_hash = T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:681
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:682
   def prepare_capabilities_payload(capabilities); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:677
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:678
   def shadow_root_id_from(id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:656
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:657
   def unwrap_script_result(arg); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:601
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:602
   def web_extension(*); end
 
   class << self
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:38
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:39
     def add_command(name, verb, url, &block); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:48
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:49
     def element_class; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:36
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:37
     def element_class=(_arg0); end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:35
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:36
     def extra_commands; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:44
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:45
     def locator_converter; end
 
-    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:36
+    # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:37
     def locator_converter=(_arg0); end
   end
 end
@@ -22416,10 +22759,10 @@ Selenium::WebDriver::Remote::Bridge::LocatorConverter::ESCAPE_CSS_REGEXP = T.let
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge/locator_converter.rb:26
 Selenium::WebDriver::Remote::Bridge::LocatorConverter::UNICODE_CODE_POINT = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:29
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:30
 Selenium::WebDriver::Remote::Bridge::PORT = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:202
+# pkg:gem/selenium-webdriver#lib/selenium/webdriver/remote/bridge.rb:203
 Selenium::WebDriver::Remote::Bridge::QUIT_ERRORS = T.let(T.unsafe(nil), Array)
 
 # Specification of the desired and/or actual capabilities of the browser that the
@@ -22964,9 +23307,9 @@ Selenium::WebDriver::Safari::Options::TECHNOLOGY_PREVIEW = T.let(T.unsafe(nil), 
 # pkg:gem/selenium-webdriver#lib/selenium/webdriver/safari/service.rb:23
 class Selenium::WebDriver::Safari::Service < ::Selenium::WebDriver::Service
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/safari/service.rb:28
-  def initialize(path: T.unsafe(nil), port: T.unsafe(nil), log: T.unsafe(nil), args: T.unsafe(nil)); end
+  def initialize(path: T.unsafe(nil), port: T.unsafe(nil), log: T.unsafe(nil), args: T.unsafe(nil), env: T.unsafe(nil)); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/safari/service.rb:34
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/safari/service.rb:39
   def log=(*); end
 end
 
@@ -23110,16 +23453,25 @@ end
 class Selenium::WebDriver::Service
   # End users should use a class method for the desired driver, rather than using this directly.
   #
+  # @param env [Hash<String, String, nil>] environment variables for the driver process.
+  #   These are merged into the inherited environment; set a value to nil to remove an inherited variable.
+  #
   # @api private
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:69
-  def initialize(path: T.unsafe(nil), port: T.unsafe(nil), log: T.unsafe(nil), args: T.unsafe(nil)); end
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:72
+  def initialize(path: T.unsafe(nil), port: T.unsafe(nil), log: T.unsafe(nil), args: T.unsafe(nil), env: T.unsafe(nil)); end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
   def args; end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
   def args=(_arg0); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
+  def env; end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
+  def env=(_arg0); end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
   def executable_path; end
@@ -23136,7 +23488,7 @@ class Selenium::WebDriver::Service
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
   def host=(_arg0); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:89
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:93
   def launch; end
 
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
@@ -23151,12 +23503,12 @@ class Selenium::WebDriver::Service
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:60
   def port=(_arg0); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:94
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:98
   def shutdown_supported; end
 
   private
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:100
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service.rb:104
   def warn_driver_log_override; end
 
   class << self
@@ -23206,54 +23558,54 @@ class Selenium::WebDriver::ServiceManager
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:39
   def initialize(config); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:50
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:51
   def start; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:62
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:66
   def stop; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:74
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:79
   def uri; end
 
   private
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:80
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:85
   def build_process(*command); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:168
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:181
   def cannot_connect_error_text; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:148
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:161
   def check_connection_error; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:95
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:103
   def connect_to_server; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:135
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:143
   def connect_until_stable; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:164
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:177
   def current_time; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:104
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:112
   def find_free_port; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:131
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:139
   def process_exited?; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:127
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:135
   def process_running?; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:172
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:185
   def socket_lock; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:108
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:116
   def start_process; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:113
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:121
   def stop_process; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:119
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/service_manager.rb:127
   def stop_server; end
 end
 
@@ -24051,79 +24403,85 @@ class Selenium::WebDriver::WebSocketConnection
   # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:48
   def initialize(url:); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:83
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:94
   def add_callback(event, &block); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:79
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:90
   def callbacks; end
 
   # Idempotent: the listener may already have initiated shutdown (see
   # #frame_dropped?), so always close the socket and join threads rather
   # than short-circuiting on @closing.
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:67
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:68
   def close; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:90
+  # The receiver of every event payload, attached by the first caller to pass a factory.
+  # Assigned before @closing is checked so a close racing the attach still closes it.
+  #
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:82
+  def event_receiver(&factory); end
+
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:101
   def remove_callback(event, id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:102
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:113
   def send_cmd(**payload); end
 
   private
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:220
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:236
   def apply_frame_size_limit; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:165
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:179
   def attach_socket_listener; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:140
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:154
   def await_response(id); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:249
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:265
   def callback_thread(params); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:185
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:199
   def close_socket; end
 
   # True when the buffered frame could not be decoded (e.g. exceeds MAX_FRAME_SIZE).
   # websocket-ruby swallows the error and keeps returning nil, so surface it and close
   # the connection here instead of leaving a dead listener on an open socket.
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:210
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:226
   def frame_dropped?; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:224
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:240
   def incoming_frame; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:132
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:146
   def messages; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:283
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:299
   def next_id; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:136
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:150
   def pending_responses; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:228
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:244
   def process_frame(frame); end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:160
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:174
   def process_handshake; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:194
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:209
   def process_incoming_frames; end
 
   # Once the socket is closed no reply can arrive, so wake waiters instead of letting them run out the timeout
   #
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:156
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:170
   def release_pending_responses; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:266
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:282
   def socket; end
 
-  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:279
+  # pkg:gem/selenium-webdriver#lib/selenium/webdriver/common/websocket_connection.rb:295
   def ws; end
 end
 
