@@ -75,7 +75,8 @@ class Components::Articles::Show::Summary < Components::Base
 
     div(class: "mb-8 article-content", id: "article-detail-body") do
       div(class: "prose dark:prose-invert max-w-none prose-headings:text-prose-heading-accent prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-h4:text-base prose-strong:text-prose-strong-accent text-content-secondary leading-loose") do
-        raw Articles::BodyHtml.render(body_markdown)
+        # Components::Articles 네임스페이스가 먼저 잡히므로 최상위 상수로 지정한다.
+        raw ::Articles::BodyHtml.render(body_markdown)
       end
     end
   end

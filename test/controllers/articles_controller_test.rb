@@ -7,6 +7,18 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_respond_to Articles::Search, :index_html
   end
 
+  # fixture에는 summary_body가 없어 본문 렌더 경로가 테스트되지 않았고, 상수 해석 오류(#1206 후 운영 500)를 놓쳤다.
+  test "GET show는 요약 본문 마크다운을 sanitize한 HTML로 렌더링한다" do
+    article = articles(:ruby_article)
+    article.update_columns(summary_body: "## 성능 향상\n\n<script>alert(1)</script>YJIT 개선")
+
+    get article_path(article)
+
+    assert_response :success
+    assert_select "#article-detail-body h2", text: "성능 향상"
+    assert_select "#article-detail-body script", count: 0
+  end
+
   test "GET index delegates Ruby-News result composition to Articles::Search" do
     calls = []
     original_index_html = Articles::Search.method(:index_html)
