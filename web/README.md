@@ -1,0 +1,44 @@
+# web — SPA 프런트엔드 (Leptos CSR)
+
+이 디렉터리는 독립 프로젝트다. `web/` 밖의 파일을 참조하지 않는다. 백엔드와는 HTTP 계약(`/api/v1`, meta 계약, 같은 출처 세션 쿠키)으로만 연결된다.
+
+## 준비
+
+```bash
+rustup target add wasm32-unknown-unknown
+brew install trunk wasm-pack
+```
+
+## 개발 서버
+
+```bash
+trunk serve --port 8080 --public-url /
+```
+
+- `/api/v1/*`은 `http://localhost:3000`(Rails)으로 프록시한다(`Trunk.toml`).
+- 개발 서버는 루트(`/`)에서 띄운다. release 빌드의 자산 경로는 `/spa-assets/`다.
+- 로그인이 필요한 동작(좋아요·부스트)은 Rails(`http://localhost:3000/login`)에서 로그인하면 같은 `localhost` 쿠키로 동작한다.
+
+## 검증
+
+```bash
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test                                      # 단위·계약 테스트
+wasm-pack test --headless --chrome --test web   # 컴포넌트 브라우저 테스트
+trunk build --release                           # dist/
+```
+
+## 계약 fixture
+
+`contract/*.json`은 백엔드의 실제 응답이다. API 응답 모양이 바뀌면 백엔드 저장소에서 다시 만든다.
+
+```bash
+SPA_CONTRACT_WRITE=1 bundle exec rspec spec/requests/spa_contract_fixtures_spec.rb
+```
+
+## 규칙
+
+- UI 문구는 `locales/{ko,ja}.json`에 추가한다. 두 파일의 키는 같아야 한다(`cargo test`가 검사).
+- 색은 시맨틱 토큰 클래스만 쓴다. `style/tokens.css`는 Rails `app/assets/tailwind/tokens.css`의 사본이다. 토큰을 바꿀 때 두 파일을 같은 PR에서 고친다.
+- 인라인 style을 쓰지 않는다. 다크 모드는 루트 `theme-dark` 클래스(`dark:` variant)로 처리한다.

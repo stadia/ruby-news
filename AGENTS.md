@@ -67,6 +67,14 @@ AI 에이전트를 위한 프로젝트 룰북입니다.
     - **감수한 대가**: 타입이 살아 있는 RBS를 만드는 표기는 인자 줄 `#:` 하나뿐이므로, 이 규칙 아래에서 rbs-inline 생성물은 멤버가 `untyped`가 된다. 현재 `sig/` 생성과 `rbs collection`은 2026-08-05에 제거됐고(#906) `#:`의 유일한 소비자가 Sorbet이라 실질 손해가 없다. **RBS 생성을 되살린다면 이 규칙을 재검토해야 한다.**
     - 위 표기를 강제하기 위해 `Style/RbsInline/MissingDataClassAnnotation` cop은 `.rubocop.yml`에서 끈다(이 cop이 요구하는 표기가 곧 Sorbet을 깨뜨리는 표기다). 나머지 `Style/RbsInline/*`는 켜 둔다.
 
+## SPA(`web/`) 규칙
+
+- SPA로 대체하는 경로(`/articles`, `/others`, `/tag/:keyword`, `/articles/:slug`)의 화면은 `web/`(Leptos)에서 작성한다.
+- `web/`은 바깥 파일을 참조하지 않는다. 백엔드와는 `swagger/v1/swagger.yaml`, meta 계약, 같은 출처 세션 쿠키로만 연결된다.
+- SPA 문구는 `web/locales/{ko,ja}.json`에 추가한다(새 번역 키는 `config/locales/ko.yml`에 둔다는 규칙의 예외).
+- 디자인 토큰·접근성 규칙(`DESIGN.md`)은 SPA에도 똑같이 적용한다.
+- API 응답 모양을 바꾸면 같은 PR에서 `SPA_CONTRACT_WRITE=1 bundle exec rspec spec/requests/spa_contract_fixtures_spec.rb`로 `web/contract/`를 다시 만든다.
+
 ## Phlex 컴포넌트·스타일링 규칙
 
 - 화면은 기존 컴포넌트를 조합해 만든다. 같은 패턴의 컴포넌트가 있으면 raw HTML/Tailwind로 다시 짜지 않는다.
