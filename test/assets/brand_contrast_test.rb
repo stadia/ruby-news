@@ -8,16 +8,18 @@ require "test_helper"
 class BrandContrastTest < ActiveSupport::TestCase
   include OklchContrast
 
-  WHITE = [ 1.0, 0.0, 0.0 ].freeze # --brand-foreground (흰 글자)
+  WHITE = [ 1.0, 0.0, 0.0 ].freeze # --color-brand-foreground (흰 글자, 테마 공통)
   TEXT = 4.5
   NON_TEXT = 3.0
 
   # [설명, 전경 토큰, 배경 토큰, 기준]
   PAIRS = [
     [ "흰 글자 on bg-brand-solid (원문 보기 버튼)", :white, "--semantic-brand-solid", TEXT ],
+    [ "흰 글자 on bg-brand-solid-hover (원문 보기 hover)", :white, "--semantic-brand-solid-hover", TEXT ],
     [ "text-accent-text on bg-app", "--semantic-accent-text", "--color-bg-primary", TEXT ],
     [ "text-accent-text on bg-surface-elevated (AI 요약 라벨)", "--semantic-accent-text", "--color-bg-elevated", TEXT ],
     [ "text-link on bg-app", "--semantic-link", "--color-bg-primary", TEXT ],
+    [ "text-link-hover on bg-app", "--semantic-link-hover", "--color-bg-primary", TEXT ],
     [ "ring-brand on bg-app (포커스 링)", "--semantic-brand", "--color-bg-primary", NON_TEXT ],
     [ "border-brand on bg-surface-elevated (AI 요약 테두리)", "--semantic-brand", "--color-bg-elevated", NON_TEXT ]
   ].freeze
