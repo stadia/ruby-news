@@ -16,6 +16,7 @@ trunk serve --port 8080 --public-url /
 ```
 
 - `/api/v1/*`은 `http://localhost:3000`(Rails)으로 프록시한다(`Trunk.toml`).
+- 이 디렉터리의 `config.json`은 개발 서버 전용이다. 배포 시에는 1단계-C의 `config/spa/config.json`이 이를 대신한다.
 - 개발 서버는 루트(`/`)에서 띄운다. release 빌드의 자산 경로는 `/spa-assets/`다.
 - 로그인이 필요한 동작(좋아요·부스트)은 Rails(`http://localhost:3000/login`)에서 로그인하면 같은 `localhost` 쿠키로 동작한다.
 
@@ -24,6 +25,7 @@ trunk serve --port 8080 --public-url /
 ```bash
 cargo fmt --check
 cargo clippy --all-targets -- -D warnings
+cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
 cargo test                                      # 단위·계약 테스트
 wasm-pack test --headless --chrome --test web   # 컴포넌트 브라우저 테스트
 trunk build --release                           # dist/

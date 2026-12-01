@@ -30,10 +30,14 @@ pub fn MetaSync() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let location = use_location();
     Effect::new(move |_| {
-        let path = meta_path(&location.pathname.get());
+        let pathname = location.pathname.get();
+        let path = meta_path(&pathname);
         let api_base = config.api_base.clone();
         spawn_local(async move {
-            if let Ok(meta) = api::get::<Meta>(&api_base, &path).await {
+            // 응답 전에 다른 경로로 이동했으면 늦게 온 meta를 버린다.
+            if let Ok(meta) = api::get::<Meta>(&api_base, &path).await
+                && location.pathname.get_untracked() == pathname
+            {
                 apply(&meta);
             }
         });

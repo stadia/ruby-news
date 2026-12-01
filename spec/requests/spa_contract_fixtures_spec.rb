@@ -5,7 +5,7 @@ require 'rails_helper'
 # SPA 계약 fixture(web/contract/*.json)를 실제 API 응답으로 다시 만든다.
 # 평소에는 건너뛴다. API 응답 모양을 바꾼 PR에서 실행해 fixture를 함께 커밋한다:
 #   SPA_CONTRACT_WRITE=1 bundle exec rspec spec/requests/spa_contract_fixtures_spec.rb
-# 시각·id는 실행마다 달라진다. web/tests의 날짜 단언과 맞는지 확인한다.
+# id·생성 시각은 실행마다 달라진다. 카드 날짜는 web/tests 단언에 맞춰 published_at을 고정한다.
 RSpec.describe 'SPA 계약 fixture 생성', type: :request do
   fixtures :articles, :users, :sites, :fedipub_actors
 
@@ -18,7 +18,8 @@ RSpec.describe 'SPA 계약 fixture 생성', type: :request do
 
   it 'web/contract에 응답을 쓴다' do
     article = articles(:ruby_article)
-    article.update_columns(summary_body: "## 성능 향상\n\nYJIT 개선")
+    # web/tests/web.rs가 카드 날짜(2026년 11월 29일)를 단언하므로 고정한다.
+    article.update_columns(summary_body: "## 성능 향상\n\nYJIT 개선", published_at: Time.zone.parse('2026-11-29 12:00'))
     vector = Array.new(3072, 0.0).tap { |v| v[0] = 1.0 }
     article.update_column(:embedding, vector)
     articles(:youtube_ruby_talk).update_columns(embedding: vector, title_ko: '유사 기사')

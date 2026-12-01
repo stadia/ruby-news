@@ -33,6 +33,12 @@ fn install_tokens_css(href: &str) {
     let _ = head.append_child(&link);
 }
 
+fn current_pathname() -> String {
+    web_sys::window()
+        .and_then(|w| w.location().pathname().ok())
+        .unwrap_or_default()
+}
+
 #[component]
 pub fn App() -> impl IntoView {
     provide_context(Arc::new(I18n::new(Locale::from_document())));
@@ -58,6 +64,17 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
     }
     provide_context(config);
     let i18n = expect_context::<Arc<I18n>>();
+    let initial_path = current_pathname();
+    // 본문·댓글 HTML 안의 같은 출처 링크(/posts/x, /@user 등)는 SPA가 모르는 서버 화면이다.
+    // 클라이언트 이동으로 왔으면 서버에 맡기고, 첫 로드면 재로드 루프를 피해 404를 그린다.
+    let fallback = move || {
+        if current_pathname() != initial_path
+            && let Some(window) = web_sys::window()
+        {
+            let _ = window.location().reload();
+        }
+        view! { <NotFound /> }
+    };
     view! {
         <Router>
             <a
@@ -69,8 +86,8 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             </a>
             <SiteHeader />
             <MetaSync />
-            <main id="main" class="mx-auto max-w-5xl px-4 py-6 md:py-8">
-                <Routes fallback=NotFound>
+            <main id="main" tabindex="-1" class="mx-auto max-w-5xl px-4 py-6 md:py-8">
+                <Routes fallback>
                     <Route path=path!("/articles") view=ArticlesIndex />
                     <Route path=path!("/others") view=ArticlesOthers />
                     <Route path=path!("/tag/:keyword") view=ArticlesTag />
