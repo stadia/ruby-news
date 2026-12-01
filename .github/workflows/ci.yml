@@ -221,6 +221,14 @@ jobs:
       - name: Build Tailwind CSS
         run: bin/rails tailwindcss:build
 
+      - name: Check OpenAPI document matches rswag specs
+        env:
+          RAILS_ENV: test
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
+        run: |
+          bin/rake rswag:specs:swaggerize
+          git diff --exit-code -- swagger/v1/swagger.yaml
+
       - name: Run RSpec with coverage
         env:
           RAILS_ENV: test

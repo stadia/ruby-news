@@ -1,0 +1,52 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# DESIGN.md §9·§11의 대비 기준으로 기본 라이트·다크 테마를 검사한다.
+# 서비스별 override 파일을 실제로 읽어 검증하는 작업은 SPA 1단계 범위다.
+class BrandContrastTest < ActiveSupport::TestCase
+  include OklchContrast
+
+  WHITE = [ 1.0, 0.0, 0.0 ].freeze # --color-brand-foreground (흰 글자, 테마 공통)
+  TEXT = 4.5
+  NON_TEXT = 3.0
+
+  # [설명, 전경 토큰, 배경 토큰, 기준]
+  PAIRS = [
+    [ "흰 글자 on bg-brand-solid (원문 보기 버튼)", :white, "--semantic-brand-solid", TEXT ],
+    [ "흰 글자 on bg-brand-solid-hover (원문 보기 hover)", :white, "--semantic-brand-solid-hover", TEXT ],
+    [ "text-accent-text on bg-app", "--semantic-accent-text", "--color-bg-primary", TEXT ],
+    [ "text-accent-text on bg-surface-elevated (AI 요약 라벨)", "--semantic-accent-text", "--color-bg-elevated", TEXT ],
+    [ "text-accent-text-hover on bg-app", "--semantic-accent-text-hover", "--color-bg-primary", TEXT ],
+    [ "text-accent-text-hover on bg-surface-elevated", "--semantic-accent-text-hover", "--color-bg-elevated", TEXT ],
+    [ "text-link on bg-app", "--semantic-link", "--color-bg-primary", TEXT ],
+    [ "text-link on bg-surface-elevated", "--semantic-link", "--color-bg-elevated", TEXT ],
+    [ "text-link-hover on bg-app", "--semantic-link-hover", "--color-bg-primary", TEXT ],
+    [ "text-link-hover on bg-surface-elevated", "--semantic-link-hover", "--color-bg-elevated", TEXT ],
+    [ "ring-brand on bg-app (포커스 링)", "--semantic-brand", "--color-bg-primary", NON_TEXT ],
+    [ "border-brand on bg-surface-elevated (AI 요약 테두리)", "--semantic-brand", "--color-bg-elevated", NON_TEXT ]
+  ].freeze
+
+  SURFACE_TEXT_PAIRS = [
+    [ "text-accent-text on bg-surface", "--semantic-accent-text", "--color-bg-secondary", TEXT ],
+    [ "text-accent-text-hover on bg-surface", "--semantic-accent-text-hover", "--color-bg-secondary", TEXT ],
+    [ "text-link on bg-surface", "--semantic-link", "--color-bg-secondary", TEXT ],
+    [ "text-link-hover on bg-surface", "--semantic-link-hover", "--color-bg-secondary", TEXT ],
+    [ "text-content on bg-surface", "--color-text-primary", "--color-bg-secondary", TEXT ],
+    [ "text-content-secondary on bg-surface", "--color-text-secondary", "--color-bg-secondary", TEXT ],
+    [ "text-content-muted on bg-surface", "--color-text-muted", "--color-bg-secondary", TEXT ]
+  ].freeze
+
+  %i[dark light].each do |theme|
+    (PAIRS + SURFACE_TEXT_PAIRS).each do |label, foreground, background, minimum|
+      test "#{theme}: #{label} 대비 #{minimum}:1 이상" do
+        values = theme_tokens(theme)
+        fg = foreground == :white ? srgb(WHITE) : srgb(oklch_token(values, foreground))
+        bg = srgb(oklch_token(values, background))
+        ratio = contrast(fg, bg)
+
+        assert_operator ratio, :>=, minimum, "#{theme} #{label}: #{ratio.round(2)}"
+      end
+    end
+  end
+end

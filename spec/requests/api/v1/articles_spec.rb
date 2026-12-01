@@ -42,6 +42,14 @@ RSpec.describe 'API V1 Articles', type: :request do
     }
   end
 
+  def self.page_parameter
+    parameter name: :page,
+              in: :query,
+              schema: { type: :string },
+              required: false,
+              description: '다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.'
+  end
+
   path '/api/v1/articles' do
     get '기사 목록 조회' do
       tags 'Articles'
@@ -53,6 +61,7 @@ RSpec.describe 'API V1 Articles', type: :request do
                 type: :string,
                 required: false,
                 description: '검색 키워드 (제목/내용 기반 풀텍스트 검색)'
+      page_parameter
 
       response '200', '기사 목록 반환 성공' do
         schema type: :object,
@@ -74,6 +83,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       description '관련(is_related) 기사가 아닌 기사들을 페이지네이션과 함께 반환합니다.'
       produces 'application/json'
       security []
+      page_parameter
 
       response '200', '기타 기사 목록 반환 성공' do
         schema type: :object,
@@ -99,6 +109,7 @@ RSpec.describe 'API V1 Articles', type: :request do
                 type: :string,
                 required: true,
                 description: '검색할 태그 키워드 (예: ruby, rails)'
+      page_parameter
 
       response '200', '태그 기사 목록 반환 성공' do
         let(:keyword) { 'ruby' }

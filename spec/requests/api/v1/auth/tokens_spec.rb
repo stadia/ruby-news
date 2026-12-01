@@ -22,6 +22,7 @@ RSpec.describe 'API V1 Auth Tokens', type: :request do
       security []
       parameter name: :body,
                 in: :body,
+                required: true,
                 schema: {
                   type: :object,
                   properties: {
