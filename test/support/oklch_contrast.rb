@@ -12,9 +12,11 @@ module OklchContrast
     light: /^    \.theme-light,\s*\.light \{(.*?)^    \}/m
   }.freeze
 
-  # 기본 :root 다음에 테마 블록을 읽어 이름 → 값 Hash를 만든다(뒤 블록이 이긴다).
+  # CSS 캐스케이드 순서로 블록을 합쳐 이름 → 값 Hash를 만든다(뒤 블록이 이긴다).
+  # dark 셀렉터가 :root를 겸하므로 light는 base → dark → light, dark는 base → dark다.
   def theme_tokens(theme, css = TOKENS_PATH.read)
-    [ :base, theme ].map { |block| css[BLOCKS.fetch(block), 1].to_s }
+    order = theme == :light ? [ :base, :dark, :light ] : [ :base, theme ]
+    order.map { |block| css[BLOCKS.fetch(block), 1] or raise "tokens.css에서 #{block} 블록을 찾지 못했다" }
       .join("\n").scan(/(--[\w-]+):\s*([^;]+);/).to_h
   end
 
