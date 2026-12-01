@@ -2,13 +2,10 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-require "schema_dot_org/news_article"
-require "schema_dot_org/breadcrumb_list"
-require "schema_dot_org/creative_work"
-
 class ArticlesController < ApplicationController
   include WebOnlyFormats
   include RateLimiting
+  include SpaMeta
   # show는 respond_to로 `.md`(text/markdown) 표현을 정식 제공한다.
   # JSON 분기는 없으므로 그쪽은 respond_to가 알아서 406으로 끊는다.
   skip_before_action :ensure_web_format, only: %i[show]
@@ -87,7 +84,7 @@ class ArticlesController < ApplicationController
   def show
     @comments = @article.posts.comments.kept.includes(:user)
 
-    prepare_article_metadata
+    assign_spa_meta(article_meta(@article))
     @similar_articles = Articles::Similar.for(@article)
 
     @comment = Post.new
@@ -140,50 +137,6 @@ class ArticlesController < ApplicationController
   end
 
   private
-    def prepare_article_metadata
-      # 현재 로케일(.jp=ja) 번역이 없으면 한국어 원문으로 폴백된 상태이므로,
-      # 검색/AI에 "한국어를 일본어로" 노출하지 않도록 noindex 처리한다.
-      @robots_noindex = !@article.available_in?(I18n.locale)
-      @page_title = @article.display_title
-      @page_description = @article.summary_key_preview
-      tags = @article.tags.map(&:name)
-      @page_keywords = tags.join(",") if tags.any?
-      @og_type = "article"
-      @og_image = rails_blob_url(@article.thumbnail, disposition: "inline") if @article.thumbnail.attached?
-      @og_article = {
-        published_time: @article.published_at&.iso8601,
-        modified_time: @article.updated_at.iso8601,
-        tag: tags.presence
-      }.compact
-      @news_article = build_news_article if @page_title.present?
-      @breadcrumbs = SchemaDotOrg.make_breadcrumbs([
-        { name: t("layout.nav.home"), url: root_url },
-        { name: t("articles.index.heading"), url: articles_url },
-        { name: @page_title }
-      ])
-    end
-
-    def build_news_article
-      # publisher(발행 주체)는 쿠키·사용자 로케일이 아니라 실제 요청 호스트로
-      # 결정한다. in_language는 실제 렌더 콘텐츠 언어이므로 I18n.locale을 쓴다.
-      publisher = HomeController.publisher_schema(Hosts.locale_for_host(request.host))
-      attrs = {
-        headline: @page_title,
-        description: @page_description,
-        url: article_url(@article),
-        date_published: @og_article[:published_time],
-        date_modified: @og_article[:modified_time],
-        in_language: I18n.locale == :ja ? "ja-JP" : "ko-KR",
-        is_based_on: @article.url,
-        translation_of_work: SchemaDotOrg::CreativeWork.new(url: @article.url),
-        speakable: article_speakable,
-        author: publisher,
-        publisher: publisher
-      }
-      attrs[:image] = @og_image if @og_image
-      SchemaDotOrg::NewsArticle.new(**attrs)
-    end
-
     # Use callbacks to share common setup or constraints between actions.
     def set_article
       id = params[:id]
@@ -243,14 +196,5 @@ class ArticlesController < ApplicationController
 
     def normalized_search_term
       params[:search].to_s.strip.first(SEARCH_TERM_MAX_LENGTH).presence
-    end
-
-    # 음성 비서(Google Assistant 등)가 읽어줄 핵심 영역을 가리키는
-    # SpeakableSpecification. 기사 헤드라인(h1)과 본문 요약 블록
-    # (#article-detail-body, app/views/articles/show.rb) 을 대상으로 한다.
-    def article_speakable
-      SchemaDotOrg::SpeakableSpecification.new(
-        css_selector: [ "h1", "#article-detail-body" ]
-      )
     end
 end

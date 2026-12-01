@@ -206,3 +206,11 @@ module OauthCallbackFailures
 
   requires_ancestor { ApplicationController }
 end
+
+# ArticlesController와 meta 계약 API가 include한다. `request`, `t`, 라우트·
+# `rails_blob_url` 헬퍼만 쓰므로 ApplicationController를 self로 선언한다.
+module SpaMeta
+  extend T::Helpers
+
+  requires_ancestor { ApplicationController }
+end

@@ -175,3 +175,34 @@ module CommentThread
     def depth; end
   end
 end
+
+module SpaMeta
+  class Page
+    sig { returns(String) }
+    def title; end
+
+    sig { returns(T.nilable(String)) }
+    def description; end
+
+    sig { returns(T.nilable(String)) }
+    def keywords; end
+
+    sig { returns(T::Boolean) }
+    def robots_noindex; end
+
+    sig { returns(String) }
+    def og_type; end
+
+    sig { returns(T.nilable(String)) }
+    def og_image; end
+
+    sig { returns(T.nilable(T::Hash[Symbol, T.untyped])) }
+    def og_article; end
+
+    sig { returns(T.untyped) }
+    def news_article; end
+
+    sig { returns(T.untyped) }
+    def breadcrumbs; end
+  end
+end
