@@ -29,6 +29,12 @@ RSpec.configure do |config|
             type: :http,
             scheme: :bearer,
             bearerFormat: 'JWT'
+          },
+          cookie_auth: {
+            type: :apiKey,
+            in: :cookie,
+            name: '_ruby_news_session',
+            description: '같은 출처 SPA용 HttpOnly 세션 쿠키(Devise). SPA는 토큰을 다루지 않는다.'
           }
         }
       },

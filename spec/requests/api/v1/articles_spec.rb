@@ -50,6 +50,21 @@ RSpec.describe 'API V1 Articles', type: :request do
               description: '다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.'
   end
 
+  def self.article_detail_schema
+    base = article_schema
+    {
+      type: :object,
+      properties: base[:properties].merge(
+        display_title: { type: :string },
+        introduction: { type: :string, nullable: true },
+        body_html: { type: :string, nullable: true, description: '서버에서 sanitize한 본문 HTML' },
+        conclusion: { type: :string, nullable: true },
+        thumbnail_url: { type: :string, nullable: true }
+      ),
+      required: base[:required] + %w[display_title]
+    }
+  end
+
   path '/api/v1/articles' do
     get '기사 목록 조회' do
       tags 'Articles'
@@ -120,6 +135,39 @@ RSpec.describe 'API V1 Articles', type: :request do
                },
                required: %w[articles pagination]
 
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/articles/{slug}' do
+    get '기사 상세 조회' do
+      tags 'Articles'
+      description 'AI 요약(핵심 항목·서론·본문 HTML·결론)을 포함한 기사 상세를 반환합니다.'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
+      parameter name: :slug, in: :path, type: :string, required: true, description: '기사 slug'
+
+      response '200', '기사 상세 반환 성공' do
+        schema type: :object,
+               properties: { article: article_detail_schema },
+               required: %w[article]
+
+        let(:slug) { articles(:ruby_article).slug }
+        before { articles(:ruby_article).update_columns(summary_body: "## 성능 향상\n\nYJIT 개선") }
+        run_test! do |response|
+          article = JSON.parse(response.body)['article']
+          expect(article['slug']).to eq('ruby-3-4-features')
+          expect(article['introduction']).to eq('Ruby 3.4가 출시되었습니다.')
+          expect(article['body_html']).to include('성능 향상')
+          expect(article['liked']).to be(false)
+        end
+      end
+
+      response '404', '없거나 삭제된 기사' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:slug) { articles(:deleted_article).slug }
         run_test!
       end
     end

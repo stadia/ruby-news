@@ -5,7 +5,7 @@
 class Api::V1::ArticlesController < Api::V1::BaseController
   include Pagy::Method
 
-  skip_before_action :authenticate_user!, only: %i[index others tag]
+  skip_before_action :authenticate_user!, only: %i[index others tag show]
 
   def index
     @pagy, @articles = pagy(:keyset, Articles::Query.index_json(params[:search]))
@@ -20,6 +20,16 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   def tag
     @pagy, @articles = pagy(:keyset, Articles::Query.tagged(params[:keyword].to_s))
     render json: serialize_collection(@articles, @pagy)
+  end
+
+  def show
+    article = Article.kept.friendly.find(params[:id])
+    render json: {
+      article: ArticleDetailSerializer.new(article, params: {
+        liked_ids: liked_article_ids([ article ]),
+        boosted_ids: boosted_article_ids([ article ])
+      }).serializable_hash
+    }
   end
 
   private
