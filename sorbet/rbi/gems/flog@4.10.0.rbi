@@ -13,36 +13,36 @@
 # score, the more pain the code is in and the harder it is to
 # thoroughly test.
 #
-# pkg:gem/flog#lib/flog.rb:25
+# pkg:gem/flog#lib/flog.rb:29
 class Flog < ::MethodBasedSexpProcessor
   # Creates a new Flog instance with +options+.
   #
-  # pkg:gem/flog#lib/flog.rb:238
+  # pkg:gem/flog#lib/flog.rb:242
   def initialize(option = T.unsafe(nil)); end
 
   # Add a score to the tally. Score can be predetermined or looked up
   # automatically. Uses multiplier for additional spankings.
   # Spankings!
   #
-  # pkg:gem/flog#lib/flog.rb:115
+  # pkg:gem/flog#lib/flog.rb:119
   def add_to_score(name, score = T.unsafe(nil)); end
 
   # really?
   #
-  # pkg:gem/flog#lib/flog.rb:123
+  # pkg:gem/flog#lib/flog.rb:127
   def average; end
 
   # Calculates classes and methods scores.
   #
-  # pkg:gem/flog#lib/flog.rb:131
+  # pkg:gem/flog#lib/flog.rb:135
   def calculate; end
 
   # Calculates the total score and populates @totals.
   #
-  # pkg:gem/flog#lib/flog.rb:312
+  # pkg:gem/flog#lib/flog.rb:316
   def calculate_total_scores; end
 
-  # pkg:gem/flog#lib/flog.rb:103
+  # pkg:gem/flog#lib/flog.rb:107
   def calls; end
 
   # Returns true if the form looks like a "DSL" construct.
@@ -50,12 +50,12 @@ class Flog < ::MethodBasedSexpProcessor
   #   task :blah do ... end
   #   => s(:iter, s(:call, nil, :task, s(:lit, :blah)), ...)
   #
-  # pkg:gem/flog#lib/flog.rb:146
+  # pkg:gem/flog#lib/flog.rb:150
   def dsl_name?(args); end
 
   # Iterate over the calls sorted (descending) by score.
   #
-  # pkg:gem/flog#lib/flog.rb:160
+  # pkg:gem/flog#lib/flog.rb:164
   def each_by_score(max = T.unsafe(nil)); end
 
   # Flog the given files. Deals with "-", and syntax errors.
@@ -63,197 +63,199 @@ class Flog < ::MethodBasedSexpProcessor
   # Not as smart as FlogCLI's #flog method as it doesn't traverse
   # dirs. Use PathExpander to expand dirs into files.
   #
-  # pkg:gem/flog#lib/flog.rb:179
+  # pkg:gem/flog#lib/flog.rb:183
   def flog(*files); end
 
   # Flog the given ruby source, optionally using file to provide paths
   # for methods. Smart. Handles syntax errors and timeouts so you
   # don't have to.
   #
-  # pkg:gem/flog#lib/flog.rb:196
+  # pkg:gem/flog#lib/flog.rb:200
   def flog_ruby(ruby, file = T.unsafe(nil), timeout = T.unsafe(nil)); end
 
   # Flog the given ruby source, optionally using file to provide paths for
   # methods. Does not handle timeouts or syntax errors. See #flog_ruby.
   #
-  # pkg:gem/flog#lib/flog.rb:222
+  # pkg:gem/flog#lib/flog.rb:226
   def flog_ruby!(ruby, file = T.unsafe(nil), timeout = T.unsafe(nil)); end
 
-  # pkg:gem/flog#lib/flog.rb:103
+  # pkg:gem/flog#lib/flog.rb:107
   def mass; end
 
   # Returns the method/score pair of the maximum score.
   #
-  # pkg:gem/flog#lib/flog.rb:252
+  # pkg:gem/flog#lib/flog.rb:256
   def max_method; end
 
   # Returns the maximum score for a single method. Used for FlogTask.
   #
-  # pkg:gem/flog#lib/flog.rb:259
+  # pkg:gem/flog#lib/flog.rb:263
   def max_score; end
 
-  # pkg:gem/flog#lib/flog.rb:104
+  # pkg:gem/flog#lib/flog.rb:108
   def method_scores; end
 
   # :stopdoc:
   #
-  # pkg:gem/flog#lib/flog.rb:102
+  # pkg:gem/flog#lib/flog.rb:106
   def multiplier; end
 
   # :stopdoc:
   #
-  # pkg:gem/flog#lib/flog.rb:102
+  # pkg:gem/flog#lib/flog.rb:106
   def multiplier=(_arg0); end
 
-  # pkg:gem/flog#lib/flog.rb:326
+  # pkg:gem/flog#lib/flog.rb:330
   def no_method; end
 
-  # pkg:gem/flog#lib/flog.rb:103
+  # pkg:gem/flog#lib/flog.rb:107
   def option; end
 
   # For the duration of the block the complexity factor is increased
-  # by #bonus This allows the complexity of sub-expressions to be
-  # influenced by the expressions in which they are found.  Yields 42
-  # to the supplied block.
+  # by #bonus. This allows the complexity of sub-expressions to be
+  # influenced by the expressions in which they are found.
   #
-  # pkg:gem/flog#lib/flog.rb:269
+  # pkg:gem/flog#lib/flog.rb:272
   def penalize_by(bonus); end
 
   # :stopdoc:
   #
-  # pkg:gem/flog#lib/flog.rb:334
+  # pkg:gem/flog#lib/flog.rb:338
   def process_alias(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:341
+  # pkg:gem/flog#lib/flog.rb:345
   def process_and(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:351
+  # pkg:gem/flog#lib/flog.rb:355
   def process_attrasgn(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:359
+  # pkg:gem/flog#lib/flog.rb:363
   def process_block(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:366
+  # pkg:gem/flog#lib/flog.rb:370
   def process_block_pass(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:398
+  # pkg:gem/flog#lib/flog.rb:403
   def process_call(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:430
+  # pkg:gem/flog#lib/flog.rb:435
   def process_case(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:439
+  # pkg:gem/flog#lib/flog.rb:444
+  def process_cdecl(exp); end
+
+  # pkg:gem/flog#lib/flog.rb:461
   def process_class(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:448
+  # pkg:gem/flog#lib/flog.rb:470
   def process_dasgn_curr(exp); end
 
   # TODO:  it's not clear to me whether this can be generated at all.
   #
-  # pkg:gem/flog#lib/flog.rb:458
+  # pkg:gem/flog#lib/flog.rb:480
   def process_else(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:454
+  # pkg:gem/flog#lib/flog.rb:476
   def process_iasgn(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:468
+  # pkg:gem/flog#lib/flog.rb:490
   def process_if(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:478
+  # pkg:gem/flog#lib/flog.rb:500
   def process_iter(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:455
+  # pkg:gem/flog#lib/flog.rb:477
   def process_lasgn(exp); end
 
   # 1.8 / 1.9
   #
-  # pkg:gem/flog#lib/flog.rb:518
+  # pkg:gem/flog#lib/flog.rb:540
   def process_lit(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:534
+  # pkg:gem/flog#lib/flog.rb:556
   def process_masgn(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:349
+  # pkg:gem/flog#lib/flog.rb:353
   def process_or(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:465
+  # pkg:gem/flog#lib/flog.rb:487
   def process_rescue(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:414
+  # pkg:gem/flog#lib/flog.rb:419
   def process_safe_call(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:543
+  # pkg:gem/flog#lib/flog.rb:565
   def process_sclass(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:555
+  # pkg:gem/flog#lib/flog.rb:577
   def process_super(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:570
+  # pkg:gem/flog#lib/flog.rb:592
   def process_until(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:466
+  # pkg:gem/flog#lib/flog.rb:488
   def process_when(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:561
+  # pkg:gem/flog#lib/flog.rb:583
   def process_while(exp); end
 
-  # pkg:gem/flog#lib/flog.rb:572
+  # pkg:gem/flog#lib/flog.rb:594
   def process_yield(exp); end
 
   # Reset score data
   #
-  # pkg:gem/flog#lib/flog.rb:278
+  # pkg:gem/flog#lib/flog.rb:282
   def reset; end
 
   # Compute the distance formula for a given tally
   #
-  # pkg:gem/flog#lib/flog.rb:290
+  # pkg:gem/flog#lib/flog.rb:294
   def score_method(tally); end
 
-  # pkg:gem/flog#lib/flog.rb:104
+  # pkg:gem/flog#lib/flog.rb:108
   def scores; end
 
   # Final threshold that is used for report
   #
-  # pkg:gem/flog#lib/flog.rb:305
+  # pkg:gem/flog#lib/flog.rb:309
   def threshold; end
 
   # Final threshold that is used for report
   #
-  # pkg:gem/flog#lib/flog.rb:106
+  # pkg:gem/flog#lib/flog.rb:110
   def threshold=(_arg0); end
 
-  # pkg:gem/flog#lib/flog.rb:105
+  # pkg:gem/flog#lib/flog.rb:109
   def total_score; end
 
-  # pkg:gem/flog#lib/flog.rb:105
+  # pkg:gem/flog#lib/flog.rb:109
   def totals; end
 end
 
 # Names of nodes that branch.
 #
-# pkg:gem/flog#lib/flog.rb:43
+# pkg:gem/flog#lib/flog.rb:47
 Flog::BRANCHING = T.let(T.unsafe(nil), Array)
 
 # Cut off point where the report should stop unless --all given.
 #
-# pkg:gem/flog#lib/flog.rb:33
+# pkg:gem/flog#lib/flog.rb:37
 Flog::DEFAULT_THRESHOLD = T.let(T.unsafe(nil), Float)
 
-# pkg:gem/flog#lib/flog.rb:28
+# pkg:gem/flog#lib/flog.rb:32
 class Flog::NotRubyParser < ::Prism::Translation::RubyParser; end
 
 # Various non-call constructs
 #
-# pkg:gem/flog#lib/flog.rb:48
+# pkg:gem/flog#lib/flog.rb:52
 Flog::OTHER_SCORES = T.let(T.unsafe(nil), Hash)
 
 # The scoring system hash. Maps node type to score.
 #
-# pkg:gem/flog#lib/flog.rb:38
+# pkg:gem/flog#lib/flog.rb:42
 Flog::SCORES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/flog#lib/flog.rb:26
+# pkg:gem/flog#lib/flog.rb:30
 Flog::VERSION = T.let(T.unsafe(nil), String)
 
 # for Racc::ParseError
@@ -269,4 +271,7 @@ end
 module Prism::Translation::RubyParser::TweakIt
   # pkg:gem/flog#lib/flog.rb:9
   def visit_it_local_variable_read_node(node); end
+
+  # pkg:gem/flog#lib/flog.rb:13
+  def visit_local_variable_read_node(node); end
 end

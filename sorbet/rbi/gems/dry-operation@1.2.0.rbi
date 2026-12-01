@@ -144,18 +144,20 @@ class Dry::Operation
   # @return [Object] the block's return value when it's not a failure or the handler's
   #   return value when the block returns a failure
   #
-  # pkg:gem/dry-operation#lib/dry/operation.rb:184
+  # pkg:gem/dry-operation#lib/dry/operation.rb:185
   def intercepting_failure(handler = T.unsafe(nil), &block); end
 
   # Unwraps a {Dry::Monads::Result::Success}
   #
   # Throws `:halt` with a {Dry::Monads::Result::Failure} on failure.
   #
-  # @param result [Dry::Monads::Result]
+  # If the given result responds to `#to_result`, this will be called before processing.
+  #
+  # @param result [Dry::Monads::Result, #to_result]
   # @return [Object] wrapped value
   # @see #steps
   #
-  # pkg:gem/dry-operation#lib/dry/operation.rb:165
+  # pkg:gem/dry-operation#lib/dry/operation.rb:167
   def step(result); end
 
   # Wraps block's return value in a {Dry::Monads::Result::Success}
@@ -173,12 +175,12 @@ class Dry::Operation
   #
   # @param failure [Dry::Monads::Result::Failure]
   #
-  # pkg:gem/dry-operation#lib/dry/operation.rb:198
+  # pkg:gem/dry-operation#lib/dry/operation.rb:199
   def throw_failure(failure); end
 
   private
 
-  # pkg:gem/dry-operation#lib/dry/operation.rb:204
+  # pkg:gem/dry-operation#lib/dry/operation.rb:205
   def catching_failure(&block); end
 
   class << self
@@ -254,21 +256,24 @@ class Dry::Operation::ClassContext::PrependManager
   # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:10
   def initialize(klass:, methods_to_prepend:, prepended_methods: T.unsafe(nil)); end
 
-  # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:33
+  # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:37
   def call(method:); end
 
-  # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:40
+  # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:44
   def for_subclass(subclass); end
 
   # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:16
   def register(*methods); end
 
   # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:27
+  def registered_methods; end
+
+  # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:31
   def void; end
 
   private
 
-  # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:50
+  # pkg:gem/dry-operation#lib/dry/operation/class_context/prepend_manager.rb:54
   def ensure_pristine; end
 end
 
@@ -299,7 +304,7 @@ class Dry::Operation::Error < ::StandardError; end
 
 # An error related to an extension
 #
-# pkg:gem/dry-operation#lib/dry/operation/errors.rb:48
+# pkg:gem/dry-operation#lib/dry/operation/errors.rb:47
 class Dry::Operation::ExtensionError < ::StandardError; end
 
 # pkg:gem/dry-operation#lib/dry/operation.rb:141
@@ -307,9 +312,9 @@ Dry::Operation::FAILURE_TAG = T.let(T.unsafe(nil), Symbol)
 
 # Defined failure hook has wrong arity
 #
-# pkg:gem/dry-operation#lib/dry/operation/errors.rb:51
+# pkg:gem/dry-operation#lib/dry/operation/errors.rb:50
 class Dry::Operation::FailureHookArityError < ::StandardError
-  # pkg:gem/dry-operation#lib/dry/operation/errors.rb:52
+  # pkg:gem/dry-operation#lib/dry/operation/errors.rb:51
   def initialize(hook:); end
 end
 
