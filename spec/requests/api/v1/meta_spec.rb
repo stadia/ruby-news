@@ -3,7 +3,7 @@
 require 'swagger_helper'
 
 RSpec.describe 'API V1 Meta', type: :request do
-  fixtures :articles, :users, :sites
+  fixtures :articles, :users, :sites, :fedipub_actors
 
   path '/api/v1/meta' do
     get 'SPA 경로 메타데이터' do
@@ -53,13 +53,19 @@ RSpec.describe 'API V1 Meta', type: :request do
         end
       end
 
-      response '200', '목록 경로' do
+      response '200', '목록 경로(/articles)의 메타데이터' do
         let(:path) { '/articles' }
         run_test! do |response|
           body = JSON.parse(response.body)
           expect(body['og']['type']).to eq('website')
           expect(body['json_ld']).to eq([])
         end
+      end
+
+      response '400', 'path 누락' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        let(:path) { nil }
+        run_test!
       end
 
       response '404', 'SPA 경로가 아니거나 없는 기사' do

@@ -68,9 +68,9 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles' do
     get '기사 목록 조회' do
       tags 'Articles'
-      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다.'
+      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
       produces 'application/json'
-      security []
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       parameter name: :search,
                 in: :query,
                 type: :string,
@@ -95,9 +95,9 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles/others' do
     get '기타 기사 조회' do
       tags 'Articles'
-      description '관련(is_related) 기사가 아닌 기사들을 페이지네이션과 함께 반환합니다.'
+      description '관련(is_related) 기사가 아닌 기사들을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
       produces 'application/json'
-      security []
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       page_parameter
 
       response '200', '기타 기사 목록 반환 성공' do
@@ -116,9 +116,9 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles/tag/{keyword}' do
     get '태그로 기사 조회' do
       tags 'Articles'
-      description '특정 태그 키워드가 포함된 기사 목록을 페이지네이션과 함께 반환합니다.'
+      description '특정 태그 키워드가 포함된 기사 목록을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
       produces 'application/json'
-      security []
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       parameter name: :keyword,
                 in: :path,
                 type: :string,
@@ -164,7 +164,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '본문 HTML은 sanitize된다' do
+      response '200', '기사 상세 반환 (본문 HTML은 서버에서 sanitize됨)' do
         let(:slug) { articles(:ruby_article).slug }
         before do
           articles(:ruby_article).update_columns(
@@ -193,7 +193,7 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles/{slug}/similar' do
     get '유사 기사 조회' do
       tags 'Articles'
-      description '임베딩 코사인 거리로 가까운 기사를 최대 4건 반환합니다. 임베딩이 없으면 빈 배열입니다.'
+      description '임베딩 코사인 거리로 가까운 기사를 최대 4건 반환합니다. 임베딩이 없으면 빈 배열입니다. 페이지네이션 없음(유사 기사 최대 4건).'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       parameter name: :slug, in: :path, type: :string, required: true, description: '기사 slug'
@@ -230,6 +230,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       description <<~DESC
         기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
         depth는 들여쓰기 단계, reply_url은 답글 작성 화면(같은 출처 상대 경로)입니다.
+        페이지네이션 없음(기사의 모든 댓글).
       DESC
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
@@ -253,7 +254,7 @@ RSpec.describe 'API V1 Articles', type: :request do
                        author_name: { type: :string, nullable: true },
                        author_avatar_url: { type: :string, nullable: true },
                        depth: { type: :integer },
-                       reply_url: { type: :string, nullable: true }
+                       reply_url: { type: :string, nullable: true, description: 'slug가 없으면 null' }
                      },
                      required: %w[id body body_html created_at depth liked likes_count]
                    }
@@ -274,7 +275,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '본문 sanitize' do
+      response '200', '댓글 반환 (본문 HTML은 서버에서 sanitize됨)' do
         let(:slug) { articles(:ruby_article).slug }
         let!(:comment) do
           Post.create!(body: '<p>안전</p><script>alert(1)</script><img src=x onerror="alert(2)">',
@@ -289,7 +290,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '답글 정렬' do
+      response '200', '댓글 반환 (루트 최신순, 답글은 부모 아래 오래된순)' do
         let(:slug) { articles(:ruby_article).slug }
         let!(:old_root) do
           Post.create!(body: '옛 루트', user: users(:john), article: articles(:ruby_article), post_type: :comment)
@@ -314,7 +315,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '쿼리 수 고정' do
+      response '200', '댓글 반환 (쿼리 수는 댓글 수와 무관)' do
         let(:slug) { articles(:ruby_article).slug }
 
         def count_queries

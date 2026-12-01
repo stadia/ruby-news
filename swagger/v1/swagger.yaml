@@ -9,6 +9,8 @@ info:
     ## Authentication
     - **cookie_auth**: 같은 출처 SPA는 HttpOnly 세션 쿠키로 인증한다. 토큰을 다루지 않는다.
       `GET /api/v1/account`가 401이면 로그인 화면으로 보낸다.
+      쿠키 인증으로 보내는 쓰기 요청(POST·DELETE)은 본문이 없어도 `Content-Type: application/json` 헤더를 보낸다.
+      그렇지 않으면 CSRF 검사로 거부된다(422).
     - **bearer_auth**: 그 밖의 클라이언트는 OAuth·이메일 로그인 후 받은 JWT를
       `Authorization: Bearer <access_token>` 헤더로 보낸다.
 components:
@@ -32,6 +34,7 @@ paths:
       - Account
       description: 현재 로그인된 사용자의 프로필 정보를 반환합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       responses:
         '200':
@@ -97,8 +100,12 @@ paths:
       summary: 기사 목록 조회
       tags:
       - Articles
-      description: 확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다.
-      security: []
+      description: 확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가
+        사용자 기준으로 채워진다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
       parameters:
       - name: search
         in: query
@@ -106,12 +113,6 @@ paths:
         description: 검색 키워드 (제목/내용 기반 풀텍스트 검색)
         schema:
           type: string
-      - name: page
-        in: query
-        schema:
-          type: string
-        required: false
-        description: 다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.
       responses:
         '200':
           description: 기사 목록 반환 성공
@@ -204,15 +205,12 @@ paths:
       summary: 기타 기사 조회
       tags:
       - Articles
-      description: 관련(is_related) 기사가 아닌 기사들을 페이지네이션과 함께 반환합니다.
-      security: []
-      parameters:
-      - name: page
-        in: query
-        schema:
-          type: string
-        required: false
-        description: 다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.
+      description: 관련(is_related) 기사가 아닌 기사들을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가
+        사용자 기준으로 채워진다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
       responses:
         '200':
           description: 기타 기사 목록 반환 성공
@@ -305,8 +303,12 @@ paths:
       summary: 태그로 기사 조회
       tags:
       - Articles
-      description: 특정 태그 키워드가 포함된 기사 목록을 페이지네이션과 함께 반환합니다.
-      security: []
+      description: 특정 태그 키워드가 포함된 기사 목록을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가
+        사용자 기준으로 채워진다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
       parameters:
       - name: keyword
         in: path
@@ -314,12 +316,6 @@ paths:
         description: '검색할 태그 키워드 (예: ruby, rails)'
         schema:
           type: string
-      - name: page
-        in: query
-        schema:
-          type: string
-        required: false
-        description: 다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.
       responses:
         '200':
           description: 태그 기사 목록 반환 성공
@@ -426,7 +422,7 @@ paths:
           type: string
       responses:
         '200':
-          description: 본문 HTML은 sanitize된다
+          description: 기사 상세 반환 (본문 HTML은 서버에서 sanitize됨)
           content:
             application/json:
               schema:
@@ -526,7 +522,8 @@ paths:
       summary: 유사 기사 조회
       tags:
       - Articles
-      description: 임베딩 코사인 거리로 가까운 기사를 최대 4건 반환합니다. 임베딩이 없으면 빈 배열입니다.
+      description: 임베딩 코사인 거리로 가까운 기사를 최대 4건 반환합니다. 임베딩이 없으면 빈 배열입니다. 페이지네이션 없음(유사
+        기사 최대 4건).
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -619,6 +616,7 @@ paths:
       description: |
         기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
         depth는 들여쓰기 단계, reply_url은 답글 작성 화면(같은 출처 상대 경로)입니다.
+        페이지네이션 없음(기사의 모든 댓글).
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -632,7 +630,7 @@ paths:
           type: string
       responses:
         '200':
-          description: 쿼리 수 고정
+          description: 댓글 반환 (쿼리 수는 댓글 수와 무관)
           content:
             application/json:
               schema:
@@ -672,6 +670,7 @@ paths:
                         reply_url:
                           type: string
                           nullable: true
+                          description: slug가 없으면 null
                       required:
                       - id
                       - body
@@ -698,13 +697,6 @@ paths:
       responses:
         '200':
           description: 로그인 성공
-          headers:
-            Authorization:
-              schema:
-                type: string
-                pattern: "^Bearer .+$"
-              required: true
-              description: Bearer 접두사를 포함한 JWT 액세스 토큰
           content:
             application/json:
               schema:
@@ -786,20 +778,17 @@ paths:
                   - password
               required:
               - user
-        required: true
   "/api/v1/auth/logout":
     delete:
       summary: 로그아웃
       tags:
       - Authentication
-      description: 유효한 Bearer 토큰을 보내면 인증된 사용자를 로그아웃하고 활성 리프레시 토큰을 폐기합니다. 미인증 상태에서도
-        204를 반환합니다.
+      description: 현재 사용자의 세션을 종료하고 모든 리프레시 토큰을 폐기합니다. 인증이 필요합니다.
       security:
       - bearer_auth: []
-      - {}
       responses:
         '204':
-          description: 로그아웃 성공 (미인증 상태 포함)
+          description: 미인증 상태에서도 성공 (멱등)
   "/api/v1/auth/refresh":
     post:
       summary: 액세스 토큰 갱신
@@ -858,7 +847,6 @@ paths:
                   description: 유효한 리프레시 토큰
               required:
               - refresh_token
-        required: true
   "/api/v1/articles/{article_id}/boost":
     post:
       summary: 기사 부스트
@@ -866,6 +854,7 @@ paths:
       - Boosts
       description: 지정된 기사를 부스트(공유)합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: article_id
@@ -912,6 +901,7 @@ paths:
       - Boosts
       description: 지정된 기사의 부스트를 취소합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: article_id
@@ -959,6 +949,7 @@ paths:
       - Boosts
       description: 지정된 포스트를 부스트(공유)합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: post_id
@@ -1005,6 +996,7 @@ paths:
       - Boosts
       description: 지정된 포스트의 부스트를 취소합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: post_id
@@ -1052,6 +1044,7 @@ paths:
       - Feed
       description: 현재 사용자의 팔로잉, 자신의 포스트, 부스트된 포스트를 시간순으로 반환합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: page
@@ -1178,6 +1171,7 @@ paths:
       - Likes
       description: 지정된 기사에 좋아요를 추가합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: article_id
@@ -1224,6 +1218,7 @@ paths:
       - Likes
       description: 지정된 기사의 좋아요를 취소합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: article_id
@@ -1271,6 +1266,7 @@ paths:
       - Likes
       description: 지정된 포스트에 좋아요를 추가합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: post_id
@@ -1317,6 +1313,7 @@ paths:
       - Likes
       description: 지정된 포스트의 좋아요를 취소합니다. 인증이 필요합니다.
       security:
+      - cookie_auth: []
       - bearer_auth: []
       parameters:
       - name: post_id
@@ -1380,7 +1377,7 @@ paths:
           type: string
       responses:
         '200':
-          description: 목록 경로
+          description: 목록 경로(/articles)의 메타데이터
           content:
             application/json:
               schema:
@@ -1436,6 +1433,17 @@ paths:
                 - canonical
                 - og
                 - json_ld
+        '400':
+          description: path 누락
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
         '404':
           description: SPA 경로가 아니거나 없는 기사
           content:

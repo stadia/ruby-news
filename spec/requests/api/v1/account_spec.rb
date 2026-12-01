@@ -16,7 +16,7 @@ RSpec.describe 'Current User', type: :request do
       tags 'Account'
       description '현재 로그인된 사용자의 프로필 정보를 반환합니다. 인증이 필요합니다.'
       produces 'application/json'
-      security [ bearer_auth: [] ]
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
 
       response '200', '사용자 정보 반환 성공' do
         schema type: :object,

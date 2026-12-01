@@ -15,7 +15,7 @@ RSpec.describe 'Feed', type: :request do
       tags 'Feed'
       description '현재 사용자의 팔로잉, 자신의 포스트, 부스트된 포스트를 시간순으로 반환합니다. 인증이 필요합니다.'
       produces 'application/json'
-      security [ bearer_auth: [] ]
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
       parameter name: :page,
                 in: :query,
                 type: :integer,
