@@ -59,7 +59,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         introduction: { type: :string, nullable: true },
         body_html: { type: :string, nullable: true, description: '서버에서 sanitize한 본문 HTML' },
         conclusion: { type: :string, nullable: true },
-        thumbnail_url: { type: :string, nullable: true }
+        thumbnail_url: { type: :string, nullable: true, description: '같은 출처 상대 경로(rails_blob_path)' }
       ),
       required: base[:required] + %w[display_title]
     }
@@ -161,6 +161,23 @@ RSpec.describe 'API V1 Articles', type: :request do
           expect(article['introduction']).to eq('Ruby 3.4가 출시되었습니다.')
           expect(article['body_html']).to include('성능 향상')
           expect(article['liked']).to be(false)
+        end
+      end
+
+      response '200', '본문 HTML은 sanitize된다' do
+        let(:slug) { articles(:ruby_article).slug }
+        before do
+          articles(:ruby_article).update_columns(
+            summary_body: "안전한 문단\n\n<script>alert(1)</script>\n\n<img src=x onerror=\"alert(2)\">\n\n[링크](javascript:alert(3))"
+          )
+        end
+
+        run_test! do |response|
+          html = JSON.parse(response.body)['article']['body_html']
+          expect(html).to include('안전한 문단')
+          expect(html).not_to include('<script')
+          expect(html).not_to include('onerror')
+          expect(html).not_to include('javascript:')
         end
       end
 
