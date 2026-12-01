@@ -422,7 +422,7 @@ paths:
           type: string
       responses:
         '200':
-          description: 기사 상세 반환 (본문 HTML은 서버에서 sanitize됨)
+          description: 기사 상세 반환 성공
           content:
             application/json:
               schema:
@@ -608,6 +608,15 @@ paths:
                 - articles
         '404':
           description: 없는 기사
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
   "/api/v1/articles/{slug}/posts":
     get:
       summary: 기사 댓글 조회
@@ -630,7 +639,7 @@ paths:
           type: string
       responses:
         '200':
-          description: 댓글 반환 (쿼리 수는 댓글 수와 무관)
+          description: 댓글 반환 성공
           content:
             application/json:
               schema:
@@ -683,6 +692,15 @@ paths:
                 - posts
         '404':
           description: 없는 기사
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
   "/api/v1/auth/login":
     post:
       summary: 로그인
@@ -1377,7 +1395,7 @@ paths:
           type: string
       responses:
         '200':
-          description: 목록 경로(/articles)의 메타데이터
+          description: 메타데이터 반환 성공
           content:
             application/json:
               schema:

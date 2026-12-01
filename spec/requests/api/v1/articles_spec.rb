@@ -164,7 +164,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '기사 상세 반환 (본문 HTML은 서버에서 sanitize됨)' do
+      response '200', '기사 상세 반환 성공' do
         let(:slug) { articles(:ruby_article).slug }
         before do
           articles(:ruby_article).update_columns(
@@ -218,6 +218,8 @@ RSpec.describe 'API V1 Articles', type: :request do
       end
 
       response '404', '없는 기사' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
         let(:slug) { 'no-such-article' }
         run_test!
       end
@@ -275,7 +277,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '댓글 반환 (본문 HTML은 서버에서 sanitize됨)' do
+      response '200', '댓글 반환 성공' do
         let(:slug) { articles(:ruby_article).slug }
         let!(:comment) do
           Post.create!(body: '<p>안전</p><script>alert(1)</script><img src=x onerror="alert(2)">',
@@ -290,7 +292,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '댓글 반환 (루트 최신순, 답글은 부모 아래 오래된순)' do
+      response '200', '댓글 반환 성공' do
         let(:slug) { articles(:ruby_article).slug }
         let!(:old_root) do
           Post.create!(body: '옛 루트', user: users(:john), article: articles(:ruby_article), post_type: :comment)
@@ -315,7 +317,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '200', '댓글 반환 (쿼리 수는 댓글 수와 무관)' do
+      response '200', '댓글 반환 성공' do
         let(:slug) { articles(:ruby_article).slug }
 
         def count_queries
@@ -342,6 +344,8 @@ RSpec.describe 'API V1 Articles', type: :request do
       end
 
       response '404', '없는 기사' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
         let(:slug) { 'no-such-article' }
         run_test!
       end

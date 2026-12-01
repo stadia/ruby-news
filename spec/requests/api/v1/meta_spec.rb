@@ -53,7 +53,7 @@ RSpec.describe 'API V1 Meta', type: :request do
         end
       end
 
-      response '200', '목록 경로(/articles)의 메타데이터' do
+      response '200', '메타데이터 반환 성공' do
         let(:path) { '/articles' }
         run_test! do |response|
           body = JSON.parse(response.body)
