@@ -66,3 +66,4 @@ swagger/
 
 # Codex 로컬 설정 (머신별 PATH 등이 들어가므로 공유하지 않는다)
 .codex/config.toml
+.rubypowers
