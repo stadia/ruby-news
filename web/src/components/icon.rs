@@ -10,13 +10,19 @@ pub const MOON: &str = "M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.
 pub const SUN: &str = "M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z";
 
 #[component]
-pub fn Icon(path: &'static str, #[prop(default = "size-4")] class: &'static str) -> impl IntoView {
+pub fn Icon(
+    path: &'static str,
+    #[prop(default = "size-4")] class: &'static str,
+    /// 켜진 상태(좋아요 등)를 색 외의 단서로도 보이게 채운다.
+    #[prop(optional)]
+    filled: bool,
+) -> impl IntoView {
     view! {
         <svg
             class=class
             aria-hidden="true"
             xmlns="http://www.w3.org/2000/svg"
-            fill="none"
+            fill=if filled { "currentColor" } else { "none" }
             viewBox="0 0 24 24"
             stroke-width="1.5"
             stroke="currentColor"

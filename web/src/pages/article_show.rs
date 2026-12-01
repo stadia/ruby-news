@@ -129,7 +129,7 @@ fn SimilarSection(slug: String) -> impl IntoView {
                         <section class="mt-10" aria-labelledby="similar-heading">
                             <h2 id="similar-heading" class="text-lg font-semibold text-content">{heading.clone()}</h2>
                             <ul class="mt-3 grid gap-3 md:grid-cols-2 md:gap-4">
-                                {found.articles.into_iter().map(|article| view! { <li><ArticleCard article /></li> }).collect_view()}
+                                {found.articles.into_iter().map(|article| view! { <li><ArticleCard article heading_level=3 /></li> }).collect_view()}
                             </ul>
                         </section>
                     })

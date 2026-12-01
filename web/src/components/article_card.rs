@@ -21,7 +21,12 @@ pub fn summary_lines(article: &Article) -> Vec<String> {
 }
 
 #[component]
-pub fn ArticleCard(article: Article) -> impl IntoView {
+pub fn ArticleCard(
+    article: Article,
+    /// 제목 heading 수준. 목록은 h2, 상세의 유사 기사처럼 h2 섹션 안에서는 3.
+    #[prop(default = 2)]
+    heading_level: u8,
+) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let href = format!("/articles/{}", encode_component(&article.slug));
     let date = article.date().to_string();
@@ -43,15 +48,23 @@ pub fn ArticleCard(article: Article) -> impl IntoView {
                 " · "
                 <time datetime=date.clone()>{i18n.format_date(&date)}</time>
             </p>
-            <h2 class="mt-1 text-base md:text-lg font-bold text-content">
+            {
                 // 제목 링크가 카드 전체를 덮는다. 태그 링크는 z-10으로 그 위에 둔다.
-                <a
-                    href=href
-                    class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand"
-                >
-                    {article.list_title().to_string()}
-                </a>
-            </h2>
+                let link = view! {
+                    <a
+                        href=href
+                        class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-app"
+                    >
+                        {article.list_title().to_string()}
+                    </a>
+                };
+                let class = "mt-1 text-base md:text-lg font-bold text-content";
+                if heading_level == 3 {
+                    view! { <h3 class=class>{link}</h3> }.into_any()
+                } else {
+                    view! { <h2 class=class>{link}</h2> }.into_any()
+                }
+            }
             <Show when={
                 let empty = summary.is_empty();
                 move || !empty
@@ -76,7 +89,8 @@ pub fn ArticleCard(article: Article) -> impl IntoView {
                         })
                         .collect_view()}
                 </ul>
-                <p class="flex shrink-0 items-center gap-3" aria-label=reactions>
+                <p class="flex shrink-0 items-center gap-3">
+                    <span class="sr-only">{reactions}</span>
                     <span class="flex items-center gap-1" aria-hidden="true">
                         <Icon path=HEART />
                         {article.likers_count}

@@ -38,6 +38,10 @@ where
     container
 }
 
+fn has_class(element: &web_sys::Element, name: &str) -> bool {
+    element.class_name().split_whitespace().any(|c| c == name)
+}
+
 fn first_article() -> news_spa::types::Article {
     let page: ArticlesPage =
         serde_json::from_str(include_str!("../contract/articles_index.json")).unwrap();
@@ -60,6 +64,8 @@ fn article_card_links_title_to_detail_and_formats_date() {
     );
     let time = container.query_selector("time").unwrap().unwrap();
     assert_eq!(time.text_content().as_deref(), Some("2026년 11월 29일"));
+    let reactions = container.query_selector(".sr-only").unwrap().unwrap();
+    assert!(reactions.text_content().unwrap().contains("좋아요 0"));
 }
 
 #[wasm_bindgen_test]
@@ -98,6 +104,19 @@ fn article_actions_expose_pressed_state() {
     let like: web_sys::Element = buttons.item(0).unwrap().unchecked_into();
     assert_eq!(like.get_attribute("aria-pressed").as_deref(), Some("true"));
     assert!(like.text_content().unwrap().contains('3'));
+    assert!(has_class(&like, "ring-brand"));
+    assert!(like.inner_html().contains(r#"fill="currentColor""#));
+    assert_eq!(
+        like.get_attribute("aria-disabled").as_deref(),
+        Some("false")
+    );
+    let boost: web_sys::Element = buttons.item(1).unwrap().unchecked_into();
+    assert!(!has_class(&boost, "ring-brand"));
+    assert!(!boost.inner_html().contains(r#"fill="currentColor""#));
+    assert_eq!(
+        boost.get_attribute("aria-disabled").as_deref(),
+        Some("false")
+    );
     let original = container
         .query_selector("a[target=_blank]")
         .unwrap()

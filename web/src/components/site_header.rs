@@ -8,7 +8,7 @@ use crate::components::icon::{Icon, MOON, SUN};
 use crate::config::Config;
 use crate::i18n::I18n;
 
-const NAV_LINK: &str = "rounded-md px-3 py-2 text-sm font-medium text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+const NAV_LINK: &str = "inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 
 fn root_class_list() -> Option<web_sys::DomTokenList> {
     web_sys::window()

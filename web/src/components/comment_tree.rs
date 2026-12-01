@@ -47,7 +47,10 @@ fn CommentItem(comment: Comment) -> impl IntoView {
         <li class=indent_class(comment.depth) data-depth=comment.depth>
             <article class="bg-surface rounded-lg p-4">
                 <header class="flex items-center justify-between gap-2 text-sm">
-                    <span class="font-medium text-content">{author}</span>
+                    <span class="font-medium text-content">
+                        {(comment.depth > 0).then(|| view! { <span class="sr-only">{i18n.t("show.reply")}" "</span> })}
+                        {author}
+                    </span>
                     <time class="text-xs text-content-muted" datetime=comment.created_at.clone()>
                         {i18n.format_date(&comment.created_at)}
                     </time>

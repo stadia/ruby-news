@@ -45,10 +45,30 @@ impl Reaction {
     }
 }
 
+/// 원문 링크는 http(s)만 건다(`javascript:` 등 차단).
+pub fn is_http_url(url: &str) -> bool {
+    url.starts_with("https://") || url.starts_with("http://")
+}
+
+fn reaction_style(active: bool) -> &'static str {
+    if active {
+        "bg-surface ring-1 ring-brand text-accent-text"
+    } else {
+        "bg-surface-muted text-content-secondary hover:bg-surface"
+    }
+}
+
 const PILL: &str = "inline-flex min-h-11 items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 
 #[component]
-pub fn ReactionButton(reaction: Reaction, slug: String, active: bool, count: u32) -> impl IntoView {
+pub fn ReactionButton(
+    reaction: Reaction,
+    slug: String,
+    active: bool,
+    count: u32,
+    /// 401 밖의 실패를 ArticleActions의 상태 영역에 알린다.
+    failed: RwSignal<bool>,
+) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let active = RwSignal::new(active);
@@ -67,20 +87,26 @@ pub fn ReactionButton(reaction: Reaction, slug: String, active: bool, count: u32
             count.set(state.count);
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
-        _ => {}
+        Some(Err(_)) => failed.set(true),
+        None => {}
     });
 
     view! {
         <button
             type="button"
-            class=format!("{PILL} bg-surface-muted text-content-secondary hover:bg-surface")
+            class=move || format!("{PILL} aria-disabled:opacity-60 {}", reaction_style(active.get()))
             aria-pressed=move || active.get().to_string()
-            disabled=move || toggle.pending().get()
+            // disabled는 키보드 포커스를 잃게 하므로 aria-disabled로 알리고 클릭만 무시한다.
+            aria-disabled=move || toggle.pending().get().to_string()
             on:click=move |_| {
+                if toggle.pending().get_untracked() {
+                    return;
+                }
+                failed.set(false);
                 toggle.dispatch(active.get_untracked());
             }
         >
-            <Icon path=reaction.icon() />
+            {move || view! { <Icon path=reaction.icon() filled=active.get() /> }}
             {i18n.t(reaction.label_key())}
             <span class="tabular-nums">{move || count.get()}</span>
         </button>
@@ -97,9 +123,12 @@ pub fn ArticleActions(
     boosts_count: u32,
 ) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let failed = RwSignal::new(false);
+    let failed_message = i18n.t("error.generic");
     view! {
         <div class="flex flex-wrap items-center gap-2">
             {original_url
+                .filter(|url| is_http_url(url))
                 .map(|url| {
                     view! {
                         <a
@@ -113,9 +142,12 @@ pub fn ArticleActions(
                         </a>
                     }
                 })}
-            <ReactionButton reaction=Reaction::Like slug=slug.clone() active=liked count=likes_count />
-            <ReactionButton reaction=Reaction::Boost slug active=boosted count=boosts_count />
+            <ReactionButton reaction=Reaction::Like slug=slug.clone() active=liked count=likes_count failed />
+            <ReactionButton reaction=Reaction::Boost slug active=boosted count=boosts_count failed />
         </div>
+        <p role="status" class="mt-2 text-sm text-danger-text">
+            {move || failed.get().then(|| failed_message.clone())}
+        </p>
     }
 }
 
@@ -127,6 +159,14 @@ mod tests {
     fn builds_reaction_paths() {
         assert_eq!(Reaction::Like.path("a-b"), "/articles/a-b/like");
         assert_eq!(Reaction::Boost.path("a-b"), "/articles/a-b/boost");
+    }
+
+    #[test]
+    fn links_only_http_urls() {
+        assert!(is_http_url("https://example.com/a"));
+        assert!(is_http_url("http://example.com/a"));
+        assert!(!is_http_url("javascript:alert(1)"));
+        assert!(!is_http_url("/articles/a"));
     }
 
     #[test]
