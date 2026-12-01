@@ -246,6 +246,7 @@ RSpec.describe 'API V1 Articles', type: :request do
                        id: { type: :integer },
                        slug: { type: :string, nullable: true },
                        body: { type: :string },
+                       body_html: { type: :string, description: 'HTML 화면과 같은 규칙으로 sanitize한 본문. SPA는 body 대신 이 값을 렌더링한다.' },
                        created_at: { type: :string, format: 'date-time' },
                        likes_count: { type: :integer },
                        liked: { type: :boolean },
@@ -254,7 +255,7 @@ RSpec.describe 'API V1 Articles', type: :request do
                        depth: { type: :integer },
                        reply_url: { type: :string, nullable: true }
                      },
-                     required: %w[id body created_at depth liked likes_count]
+                     required: %w[id body body_html created_at depth liked likes_count]
                    }
                  }
                },
@@ -270,6 +271,72 @@ RSpec.describe 'API V1 Articles', type: :request do
           item = items.find { |p| p['id'] == comment.id }
           expect(item['depth']).to eq(0)
           expect(item['reply_url']).to start_with('/posts/')
+        end
+      end
+
+      response '200', '본문 sanitize' do
+        let(:slug) { articles(:ruby_article).slug }
+        let!(:comment) do
+          Post.create!(body: '<p>안전</p><script>alert(1)</script><img src=x onerror="alert(2)">',
+                       user: users(:john), article: articles(:ruby_article), post_type: :comment)
+        end
+
+        run_test! do |response|
+          html = JSON.parse(response.body)['posts'].find { |p| p['id'] == comment.id }['body_html']
+          expect(html).to include('안전')
+          expect(html).not_to include('<script')
+          expect(html).not_to include('onerror')
+        end
+      end
+
+      response '200', '답글 정렬' do
+        let(:slug) { articles(:ruby_article).slug }
+        let!(:old_root) do
+          Post.create!(body: '옛 루트', user: users(:john), article: articles(:ruby_article), post_type: :comment)
+        end
+        let!(:new_root) do
+          Post.create!(body: '새 루트', user: users(:john), article: articles(:ruby_article), post_type: :comment)
+        end
+        let!(:reply) do
+          Post.create!(body: '답글', user: users(:john), article: articles(:ruby_article),
+                       post_type: :comment, parent: old_root)
+        end
+
+        before do
+          old_root.update_column(:created_at, 2.days.ago)
+          new_root.update_column(:created_at, 1.day.ago)
+        end
+
+        run_test! do |response|
+          items = JSON.parse(response.body)['posts'].select { |p| [ old_root.id, new_root.id, reply.id ].include?(p['id']) }
+          expect(items.map { |p| p['id'] }).to eq([ new_root.id, old_root.id, reply.id ])
+          expect(items.map { |p| p['depth'] }).to eq([ 0, 0, 1 ])
+        end
+      end
+
+      response '200', '쿼리 수 고정' do
+        let(:slug) { articles(:ruby_article).slug }
+
+        def count_queries
+          count = 0
+          counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
+          ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get "/api/v1/articles/#{slug}/posts" }
+          count
+        end
+
+        def add_comment(i, parent: nil)
+          Post.create!(body: "댓글 #{i}", user: users(:john), article: articles(:ruby_article),
+                       post_type: :comment, parent: parent)
+        end
+
+        it '댓글 2개(루트+답글)와 4개의 쿼리 수가 같다' do
+          root = add_comment(0)
+          add_comment(1, parent: root) # parent preload 쿼리 1건은 답글이 있으면 항상 발생
+          get "/api/v1/articles/#{slug}/posts" # 캐시 워밍
+          one = count_queries
+          add_comment(2, parent: root)
+          add_comment(3)
+          expect(count_queries).to eq(one)
         end
       end
 

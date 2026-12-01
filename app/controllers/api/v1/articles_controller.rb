@@ -46,7 +46,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   # 라우트 이름은 posts(스펙 경로), 액션은 comments다(PostsController와 혼동 방지).
   def comments
     article = Article.kept.friendly.find(params[:id])
-    entries = CommentThread.flatten(article.posts.comments.kept.includes(:user, :fedipub_actor).to_a)
+    entries = CommentThread.flatten(article.posts.comments.kept.includes(:article, :parent, :fedipub_actor, user: { avatar_attachment: :blob }).to_a)
     posts = entries.map(&:comment)
     render json: {
       posts: CommentSerializer.new(posts, params: {
