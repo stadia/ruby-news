@@ -88,7 +88,7 @@ class ArticlesController < ApplicationController
     @comments = @article.posts.comments.kept.includes(:user)
 
     prepare_article_metadata
-    @similar_articles = similar_articles
+    @similar_articles = Articles::Similar.for(@article)
 
     @comment = Post.new
     respond_to do |format|
@@ -182,14 +182,6 @@ class ArticlesController < ApplicationController
       }
       attrs[:image] = @og_image if @og_image
       SchemaDotOrg::NewsArticle.new(**attrs)
-    end
-
-    def similar_articles
-      return Article.none if @article.embedding.blank?
-
-      Article.kept.confirmed.where.not(id: @article.id)
-             .nearest_neighbors(:embedding, @article.embedding, distance: "cosine")
-             .limit(4)
     end
 
     # Use callbacks to share common setup or constraints between actions.
