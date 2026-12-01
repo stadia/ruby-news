@@ -30,10 +30,11 @@ SPA는 분리가 끝나면 **별도 프로젝트**로 관리하고, **다른 뉴
 SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴스 서비스도 이 셋을 구현하면 같은 SPA를 붙일 수 있다.
 
 1. **같은 출처에서 서빙.** 배포마다 SPA와 `/api/v1`이 같은 출처에 있어야 한다. 백엔드가 직접 서빙하든 리버스 프록시를 거치든 상관없다.
-2. **API 계약.** `swagger/v1/swagger.yaml`(rswag가 생성하고 커밋한다)이 단일 원천이다. 기사·댓글·like/boost·account·meta 엔드포인트가 여기에 들어간다.
+2. **API 계약.** rswag spec이 단일 원천이다. `swagger/v1/swagger.yaml`은 `rswag:specs:swaggerize`로 필요할 때 생성하며, 지금처럼 `.gitignore` 대상이라 커밋하지 않는다. 기사·댓글·like/boost·account·meta 엔드포인트가 여기에 들어간다.
 3. **인증 계약.** 같은 출처의 HttpOnly 세션 쿠키를 쓴다. SPA는 토큰을 다루지 않는다.
    - `GET /api/v1/account`: 로그인 상태면 200과 사용자 정보, 아니면 401.
    - 401을 받으면 SPA는 설정의 `login_url`에 `return_to`를 붙여 전체 페이지를 이동한다.
+   - 지금 계약은 JWT `bearer_auth`만 선언한다. `spec/swagger_helper.rb`에 쿠키 세션 securityScheme(`cookie_auth`, `in: cookie`)을 추가하고, SPA가 쓰는 엔드포인트에는 `cookie_auth`와 `bearer_auth`를 둘 다 선언한다. 기존 JWT 클라이언트는 그대로 동작한다.
    - 로그인·로그아웃 API 계약(`POST /auth/login` 등 쿠키를 설정하는 방식)은 로그인 화면을 전환하는 후속 스펙에서 정한다. 기존 `api/v1/auth`의 JWT 엔드포인트는 그대로 두며 SPA는 쓰지 않는다.
 
 ### meta 계약 (SEO)
@@ -102,7 +103,7 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 - 오류 형식은 `{ "error": "<code>" }`이고, 계약에 명시한다.
 - 콘텐츠 locale은 백엔드가 정하고(이 앱은 도메인 기준), 번역된 필드는 응답에 담긴다. 날짜는 ISO8601로 내보낸다.
 - `Article`의 AI 요약, embedding, `discarded_at`, `social_post_ids` 구조는 건드리지 않는다. serializer에 읽기 전용 속성만 추가한다.
-- 모든 API 엔드포인트에 rswag spec을 둔다. 생성된 `swagger/v1/swagger.yaml`은 커밋한다.
+- 모든 API 엔드포인트에 rswag spec을 둔다. 계약 확인이 필요하면 rswag로 `swagger/v1/swagger.yaml`을 생성한다. 이 파일은 커밋하지 않는다.
 
 ## 댓글 작성 경로 (이번 범위는 읽기만)
 
@@ -126,7 +127,7 @@ web/
   locales/ja.json
   style/tokens.css    기본 시맨틱 토큰 (app/assets/tailwind/tokens.css에서 시작한 사본)
   style/app.css       tokens.css + Tailwind v4
-  contract/           swagger.yaml 사본 + 응답 fixture JSON (테스트용)
+  contract/           응답 fixture JSON (테스트용, rswag 예시 응답과 같은 모양)
   src/main.rs         config.json → i18n → mount + Router
   src/config.rs       런타임 설정 로드 (service_name, logo_url, login_url, api_base, tokens)
   src/api.rs          fetch 래퍼: same-origin 쿠키, {error} → ApiError, 401 → login_url 이동
@@ -164,8 +165,9 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
   - `GET /articles/:slug/posts/new`와 기사 댓글 HTML 작성 후 redirect.
   - 대체된 경로의 기존 Phlex HTML 테스트는 SPA 셸 테스트로 옮긴다.
 - **계약 검사**
-  - CI에서 `rswag:specs:swaggerize`를 실행한 결과가 커밋된 `swagger/v1/swagger.yaml`과 같아야 한다.
-  - `web/contract/swagger.yaml` 사본도 같아야 한다. 저장소를 분리한 뒤에는 이 사본이 SPA가 기대하는 계약 버전이 된다.
+  - 백엔드: rswag request spec이 실제 응답을 계약 스키마로 검증한다.
+  - SPA: `contract/` fixture를 역직렬화하는 테스트로 검증한다.
+  - 둘 사이의 드리프트(계약은 바뀌었는데 fixture가 그대로인 경우)를 자동으로 잡지는 않는다. shortcut: API를 바꾸는 PR에서 fixture도 함께 고친다. 저장소를 분리할 때 계약 버전 정책과 함께 자동 검사를 도입한다.
 - **Leptos**
   - `cargo test`: `api.rs`(오류 매핑, 401 → `login_url`), `config.rs`, i18n 조회와 날짜 포맷, 댓글 depth 배치를 검사한다.
   - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다(계약 드리프트 감지).
@@ -177,7 +179,6 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 
 - **CI**
   - `web` job: `working-directory: web`에서 `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `trunk build --release`를 실행한다.
-  - 계약 동기화 검사를 추가한다(위 "계약 검사").
   - `bin/rake quality`, packwerk, sorbet은 그대로 돌린다. `SpaController`·`MetaController`는 presentation 층, `SpaMeta`는 application 층이다.
 - **Docker**: `rust` builder stage를 추가한다.
   - `web/`만 복사해 `trunk build --release`를 실행한다.
@@ -199,7 +200,7 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 - SPA에서 댓글·블로그 작성
 - 로그인·가입·비밀번호 화면의 SPA 전환과 쿠키 기반 로그인 API 계약
 - `/articles/:slug.md` 마크다운 응답의 전환
-- `web/`을 별도 저장소로 떼어내기, SPA 릴리스와 버전 관리, 계약 버전 정책
+- `web/`을 별도 저장소로 떼어내기, SPA 릴리스와 버전 관리, 계약 버전 정책과 계약↔fixture 자동 검사
 - 두 번째 뉴스 서비스 백엔드의 계약 구현
 - E2E 테스트 자동화
 - iOS 앱
@@ -218,3 +219,4 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 - **롤백은 routes 블록을 되돌리는 것으로 한다. 대체된 Phlex는 후속 PR에서 삭제한다.** — 롤백을 쉽게 하려고.
 - **로그인·가입·비밀번호 화면과 `/articles/:slug.md` 마크다운 응답도 전환 대상이지만 "지금 당장은 아니다".** — 후속 스펙에서 다룬다.
 - **"web SPA 프런트엔드는 분리가 완료되면 별도 프로젝트로 관리되고 다른 뉴스 서비스의 프런트엔드가 될 것이다."** 형태는 "하나의 SPA, 여러 백엔드"다. — 그래서 `web/`은 바깥을 참조하지 않는다. 계약은 OpenAPI와 meta·인증 계약으로 정의하고, UI 문구·토큰·서비스 설정은 SPA가 소유한다.
+- **swagger는 rswag로 생성한다.** `swagger/v1/swagger.yaml`은 커밋하지 않는다(.gitignore 유지). — 사용자 지시: "swagger 는 rswagger 로 생성하면 된다". 그래서 계약의 원천은 rswag spec이다.
