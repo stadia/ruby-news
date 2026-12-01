@@ -31,7 +31,7 @@ SPA를 다른 뉴스 서비스에 붙일 때 서비스가 바꿀 수 있는 범�
 | 구분 | 항목 | 규칙 |
 |---|---|---|
 | override 허용 | 브랜드 색 5단계(`--brand-primary`, `-hover`, `-light`, `-dark`, `-deep`) | 라이트용과 다크용 값을 각각 제공한다 |
-| override 허용 | 글꼴(`--font-*` 대신 앱 전용 이름), 로고 | 한국어 글리프를 지원하는 글꼴이어야 한다 |
+| override 허용 | 글꼴(앱 전용 토큰 `--app-font-sans`), 로고 | 한국어 글리프를 지원하는 글꼴이어야 한다 |
 | 고정 | neutral, status, 간격, radius, 그림자, 타이포 크기 | 서비스가 바꾸지 않는다 |
 
 - override한 브랜드 색은 DESIGN.md "Contrast Validation Pairs"의 브랜드 관련 쌍을 라이트·다크 두 테마 모두에서 통과해야 한다. 예: `text-brand-foreground` on `bg-brand-solid`, `text-accent-text`·`text-link` on `bg-app`, `ring-brand` 비텍스트 3:1.
