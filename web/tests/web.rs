@@ -104,7 +104,7 @@ fn article_header_renders_thumbnail_titles_and_meta() {
         article.thumbnail_card_url.clone().unwrap(),
     );
     let container = render(move || {
-        view! { <ArticleHeader article markdown_url="/articles/ruby-3-4-features.md".to_string() /> }
+        view! { <ArticleHeader article markdown_url="/api/v1/articles/ruby-3-4-features/markdown".to_string() /> }
     });
 
     let img = container.query_selector("img").unwrap().unwrap();

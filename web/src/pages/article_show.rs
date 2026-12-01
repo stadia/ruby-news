@@ -17,7 +17,7 @@ use crate::i18n::I18n;
 use crate::pages::not_found::NotFound;
 use crate::types::{Article, ArticleDetail, ArticleEnvelope, Comments, SimilarArticles};
 
-/// 기사 API 경로이자 같은 출처의 화면 경로(`suffix`가 `.md`면 마크다운 내보내기).
+/// 기사 API 경로(`api_base` 기준). `suffix`는 `/posts`·`/markdown` 같은 하위 경로다.
 pub fn article_path(slug: &str, suffix: &str) -> String {
     format!("/articles/{}{suffix}", encode_component(slug))
 }
@@ -58,8 +58,9 @@ const SECTION_HEADING: &str =
 
 #[component]
 fn ArticleView(article: ArticleDetail) -> impl IntoView {
+    let config = expect_context::<Arc<Config>>();
     let slug = article.base.slug.clone();
-    let markdown_url = article_path(&slug, ".md");
+    let markdown_url = api::api_url(&config.api_base, &article_path(&slug, "/markdown"));
     let summary_key = article.base.summary_key.clone().unwrap_or_default();
     let (introduction, body_html, conclusion) = (
         article.introduction.clone(),
@@ -197,6 +198,9 @@ mod tests {
             article_path("ruby-3-4", "/posts"),
             "/articles/ruby-3-4/posts"
         );
-        assert_eq!(article_path("ruby-3-4", ".md"), "/articles/ruby-3-4.md");
+        assert_eq!(
+            article_path("ruby-3-4", "/markdown"),
+            "/articles/ruby-3-4/markdown"
+        );
     }
 }

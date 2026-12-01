@@ -718,6 +718,33 @@ paths:
                     type: string
                 required:
                 - error
+  "/api/v1/articles/{slug}/markdown":
+    get:
+      summary: 기사 마크다운 조회
+      tags:
+      - Articles
+      description: 기사를 마크다운(text/markdown)으로 반환합니다. 요청 locale의 표시 제목·요약을 씁니다. SPA의
+        마크다운 복사가 씁니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 기사 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 기사 마크다운 반환 성공
+          content:
+            text/markdown:
+              schema:
+                type: string
+        '404':
+          description: '없거나 삭제된 기사(JSON `{"error": "not_found"}`)'
   "/api/v1/articles/{slug}/posts":
     get:
       summary: 기사 댓글 조회

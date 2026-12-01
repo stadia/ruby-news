@@ -109,6 +109,7 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 | `GET /articles`, `/articles/others`, `/articles/tag/:keyword` | 기존 | 그대로 사용 |
 | `GET /articles/:slug` | 신규 | 기사 상세. `ArticleSerializer`에 상세 속성을 추가한다(요약 본문, 썸네일 URL, display title 등). liked/boosted 포함 |
 | `GET /articles/:slug/similar` | 신규 | 유사 기사 최대 4건. `ArticlesController#similar_articles`를 `app/functions`로 옮겨 HTML과 API가 함께 쓴다 |
+| `GET /articles/:slug/markdown` | 신규 | 기사 마크다운(text/markdown). SPA의 마크다운 복사가 쓴다 |
 | `GET /articles/:slug/posts` | 신규 | 댓글 목록. 화면 표시 순서(루트 최신순, 답글 오래된순, 같은 시각은 id순)와 depth를 포함하고 `PostSerializer`를 재사용한다. kept만 포함하고 HTML과 같이 `CommentThread::MAX_DEPTH`(1)까지만 내보낸다 |
 | `GET /meta?path=` | 신규 | 위의 meta 계약 |
 | `GET /account` | 기존 | 인증 계약. 401 동작을 계약에 명시 |

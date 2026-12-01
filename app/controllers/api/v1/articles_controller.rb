@@ -5,7 +5,7 @@
 class Api::V1::ArticlesController < Api::V1::BaseController
   include Pagy::Method
 
-  skip_before_action :authenticate_user!, only: %i[index others tag show similar comments]
+  skip_before_action :authenticate_user!, only: %i[index others tag show similar markdown comments]
 
   def index
     scope = Articles::Query.index_json(params[:search])
@@ -44,6 +44,11 @@ class Api::V1::ArticlesController < Api::V1::BaseController
         boosted_ids: boosted_article_ids(articles)
       }).serializable_hash
     }
+  end
+
+  # SPA의 마크다운 복사용. HTML 라우트(`/articles/:slug.md`)는 SPA 셸이 가로채므로 API로 제공한다.
+  def markdown
+    render markdown: Article.kept.friendly.find(params[:id])
   end
 
   # 라우트 이름은 posts(스펙 경로), 액션은 comments다(PostsController와 혼동 방지).

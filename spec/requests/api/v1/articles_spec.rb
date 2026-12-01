@@ -253,6 +253,36 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
   end
 
+  path '/api/v1/articles/{slug}/markdown' do
+    get '기사 마크다운 조회' do
+      tags 'Articles'
+      description '기사를 마크다운(text/markdown)으로 반환합니다. 요청 locale의 표시 제목·요약을 씁니다. SPA의 마크다운 복사가 씁니다.'
+      produces 'text/markdown'
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
+      parameter name: :slug, in: :path, type: :string, required: true, description: '기사 slug'
+
+      response '200', '기사 마크다운 반환 성공' do
+        schema type: :string
+
+        let(:slug) { articles(:ruby_article).slug }
+
+        run_test! do |response|
+          expect(response.media_type).to eq('text/markdown')
+          expect(response.body).to start_with("# #{articles(:ruby_article).display_title}\n")
+        end
+      end
+
+      # 오류 본문은 다른 API와 같은 JSON `{"error": "not_found"}`다(rescue_from).
+      response '404', '없거나 삭제된 기사(JSON `{"error": "not_found"}`)' do
+        let(:slug) { articles(:deleted_article).slug }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+        end
+      end
+    end
+  end
+
   path '/api/v1/articles/{slug}/posts' do
     get '기사 댓글 조회' do
       tags 'Articles'

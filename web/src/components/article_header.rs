@@ -17,15 +17,24 @@ pub fn thumbnail_srcset(card: Option<&str>, hero: &str) -> Option<String> {
     card.map(|card| format!("{card} 600w, {hero} 1200w"))
 }
 
-/// 같은 출처의 `/articles/:slug.md`를 받아 클립보드에 쓴다.
+/// 응답이 마크다운일 때만 복사한다. 프록시·SPA 셸이 돌려준 HTML(200 text/html)을 걸러낸다.
+pub fn is_markdown(status_ok: bool, content_type: Option<&str>) -> bool {
+    status_ok && content_type.is_some_and(|ct| ct.trim_start().starts_with("text/markdown"))
+}
+
+/// `GET /api/v1/articles/:slug/markdown`을 받아 클립보드에 쓴다.
 async fn copy_markdown(url: String) -> Result<(), String> {
     let response = gloo_net::http::Request::get(&url)
         .header("Accept", "text/markdown")
         .send()
         .await
         .map_err(|e| e.to_string())?;
-    if !response.ok() {
-        return Err(format!("status {}", response.status()));
+    let content_type = response.headers().get("content-type");
+    if !is_markdown(response.ok(), content_type.as_deref()) {
+        return Err(format!(
+            "status {} content-type {content_type:?}",
+            response.status()
+        ));
     }
     let text = response.text().await.map_err(|e| e.to_string())?;
     let clipboard = web_sys::window()
@@ -42,14 +51,16 @@ async fn copy_markdown(url: String) -> Result<(), String> {
 fn MarkdownCopyButton(url: String) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let copy = Action::new_local(move |_: &()| copy_markdown(url.clone()));
-    // Rails의 markdown-copy 컨트롤러처럼 실패는 콘솔에만 남긴다.
     Effect::new(move |_| {
         if let Some(Err(error)) = copy.value().get() {
             leptos::logging::warn!("Failed to copy markdown: {error}");
         }
     });
+    // 다시 누르면(진행 중엔 value가 아직 이전 값이므로 pending으로) 알림을 지운다.
+    let failed = move || !copy.pending().get() && matches!(copy.value().get(), Some(Err(_)));
     let label = i18n.t("show.copy_markdown");
     let done = i18n.t("show.copy_markdown_done");
+    let failed_message = i18n.t("error.generic");
     view! {
         <button
             type="button"
@@ -61,6 +72,10 @@ fn MarkdownCopyButton(url: String) -> impl IntoView {
             <Icon path=MARKDOWN />
             <span>{move || if matches!(copy.value().get(), Some(Ok(()))) { done.clone() } else { label.clone() }}</span>
         </button>
+        // 상태 영역은 항상 DOM에 두어(비었을 때 sr-only) 알림이 읽히게 한다.
+        <p role="status" class=move || if failed() { "basis-full text-sm text-danger-text" } else { "sr-only" }>
+            {move || failed().then(|| failed_message.clone())}
+        </p>
     }
 }
 
@@ -163,5 +178,13 @@ mod tests {
             Some("/c.png 600w, /h.png 1200w")
         );
         assert_eq!(thumbnail_srcset(None, "/h.png"), None);
+    }
+
+    #[test]
+    fn accepts_only_ok_markdown_responses() {
+        assert!(is_markdown(true, Some("text/markdown; charset=utf-8")));
+        assert!(!is_markdown(true, Some("text/html; charset=utf-8")));
+        assert!(!is_markdown(true, None));
+        assert!(!is_markdown(false, Some("text/markdown")));
     }
 }

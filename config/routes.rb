@@ -49,6 +49,7 @@ Rails.application.routes.draw do
         end
         member do
           get :similar
+          get :markdown, format: false
           get :posts, action: :comments
         end
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
