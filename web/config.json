@@ -2,5 +2,9 @@
   "service_name": "Ruby-News",
   "logo_url": null,
   "login_url": "http://localhost:3000/login",
-  "api_base": "/api/v1"
+  "api_base": "/api/v1",
+  "service_subtitle": {
+    "ko": "루비 AI 뉴스",
+    "ja": "Ruby AIニュース"
+  }
 }

@@ -8,6 +8,7 @@ use news_spa::components::article_card::ArticleCard;
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
+use news_spa::components::site_header::SiteHeader;
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_show::SimilarCard;
@@ -57,6 +58,50 @@ fn text(container: &web_sys::HtmlElement, selector: &str) -> String {
         .unwrap_or_else(|| panic!("{selector} not found"))
         .text_content()
         .unwrap_or_default()
+}
+
+// 클릭 후 속성 갱신은 렌더 이펙트가 다음 틱에 반영하므로 매번 기다린다.
+#[wasm_bindgen_test]
+async fn site_header_collapses_menu_behind_toggle_on_mobile() {
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+
+    let toggle: web_sys::HtmlElement = container
+        .query_selector("button[aria-controls=site-menu]")
+        .unwrap()
+        .expect("menu toggle")
+        .unchecked_into();
+    let menu = container
+        .query_selector("#site-menu")
+        .unwrap()
+        .expect("menu");
+    assert!(has_class(&toggle, "md:hidden"));
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("false")
+    );
+    assert!(has_class(&menu, "hidden") && has_class(&menu, "md:flex"));
+
+    toggle.click();
+    leptos::task::tick().await;
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("true")
+    );
+    assert!(!has_class(&menu, "hidden"));
+
+    toggle.click();
+    leptos::task::tick().await;
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("false")
+    );
+    assert!(has_class(&menu, "hidden"));
 }
 
 #[wasm_bindgen_test]

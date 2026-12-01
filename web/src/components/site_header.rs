@@ -1,14 +1,19 @@
-//! 상단 내비게이션과 테마 전환(DESIGN.md §4 Navigation, §11 Theme Switching).
+//! 상단 내비게이션(Rails `Components::Layout::NavBar`와 같은 구성, DESIGN.md §4 Navigation):
+//! 브랜드(서비스 이름 || 부제) → 모바일 메뉴 토글 → 메뉴(링크·검색). 테마 전환은 SPA에 푸터가 없어 헤더에 둔다.
+//! 로그인 상태에 따른 항목(피드·글 등록·사용자 메뉴)은 1단계-C에서 `/account`로 붙인다.
 
 use std::sync::Arc;
 
 use leptos::prelude::*;
+use leptos_router::components::{A, Form};
+use leptos_router::hooks::{use_location, use_query_map};
 
-use crate::components::icon::{Icon, MOON, SUN};
+use crate::components::icon::{BARS_3, Icon, MOON, SUN, X_MARK};
 use crate::config::Config;
-use crate::i18n::I18n;
+use crate::i18n::{I18n, Locale};
 
-const NAV_LINK: &str = "inline-flex min-h-11 items-center rounded-md px-3 py-2 text-sm font-medium text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+const NAV_LINK: &str = "flex min-h-11 items-center rounded-sm px-4 text-content-secondary transition-colors duration-150 hover:text-content aria-[current=page]:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:px-0";
+const ICON_BUTTON: &str = "inline-flex size-11 items-center justify-center rounded-lg text-content hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
 
 fn root_class_list() -> Option<web_sys::DomTokenList> {
     web_sys::window()
@@ -34,6 +39,19 @@ fn set_theme(dark: bool) {
     }
 }
 
+/// 메뉴 목록 클래스. 모바일은 열렸을 때만 보이는 패널, `md` 이상은 항상 가로 목록이다.
+pub fn menu_class(open: bool, locale: Locale) -> String {
+    // 일본어는 메뉴 텍스트 폭이 넓어 데스크톱 간격을 좁힌다(Rails NavBar와 같음).
+    let spacing = match locale {
+        Locale::Ja => "md:gap-x-4",
+        Locale::Ko => "md:gap-x-8",
+    };
+    let visibility = if open { "flex" } else { "hidden" };
+    format!(
+        "{visibility} mt-4 w-full flex-col gap-y-3 rounded-lg border border-border-strong bg-surface-muted p-4 font-medium md:mt-0 md:flex md:w-auto md:flex-row md:items-center md:gap-y-0 md:border-0 md:bg-surface md:p-0 {spacing}"
+    )
+}
+
 #[component]
 fn ThemeToggle() -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
@@ -43,7 +61,7 @@ fn ThemeToggle() -> impl IntoView {
     view! {
         <button
             type="button"
-            class="inline-flex size-11 items-center justify-center rounded-md text-content-secondary hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            class=ICON_BUTTON
             aria-label=move || if dark.get() { to_light.clone() } else { to_dark.clone() }
             on:click=move |_| {
                 let next = !dark.get_untracked();
@@ -57,25 +75,116 @@ fn ThemeToggle() -> impl IntoView {
 }
 
 #[component]
+fn SearchForm() -> impl IntoView {
+    let i18n = expect_context::<Arc<I18n>>();
+    let query = use_query_map();
+    let current = move || query.read().get("search").unwrap_or_default();
+    let label = i18n.t("search.aria_label");
+    let form_label = label.clone();
+    let placeholder = i18n.t("search.placeholder");
+    let submit = i18n.t("search.submit");
+    view! {
+        // GET /articles?search= 로 클라이언트 이동한다(목록 화면이 search 쿼리를 API로 넘긴다).
+        <Form action="/articles" method="get" attr:role="search" attr:aria-label=form_label attr:class="flex items-center gap-2">
+            <input
+                type="search"
+                name="search"
+                prop:value=current
+                placeholder=placeholder
+                aria-label=label
+                class="w-40 rounded-lg border border-input bg-app px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
+            />
+            <button
+                type="submit"
+                class="min-h-11 rounded-lg border border-brand-solid bg-brand-solid px-4 text-sm font-medium text-brand-foreground transition-colors duration-150 hover:bg-brand-solid-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface"
+            >
+                {submit}
+            </button>
+        </Form>
+    }
+}
+
+#[component]
 pub fn SiteHeader() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
+    let locale = i18n.locale();
+    let open = RwSignal::new(false);
+    let (nav_label, toggle_label) = (i18n.t("nav.aria_label"), i18n.t("nav.menu_toggle"));
+    let (home, past, others) = (
+        i18n.t("nav.home"),
+        i18n.t("nav.past_articles"),
+        i18n.t("nav.other_news"),
+    );
+
+    // 페이지를 옮기면 모바일 메뉴를 닫는다.
+    let location = use_location();
+    // 첫 실행(마운트 직후 지연 실행)에는 닫지 않는다. 그 사이 열린 메뉴를 덮지 않도록.
+    Effect::new(move |previous: Option<()>| {
+        location.pathname.track();
+        location.search.track();
+        if previous.is_some() {
+            open.set(false);
+        }
+    });
+
     let brand = match config.logo_url.clone() {
-        Some(src) => view! { <img src=src alt=config.service_name.clone() class="h-7 w-auto" /> }.into_any(),
-        None => view! { <span class="text-lg font-bold text-content">{config.service_name.clone()}</span> }.into_any(),
+        Some(src) => {
+            view! { <img src=src alt=config.service_name.clone() class="h-8 w-auto" /> }.into_any()
+        }
+        None => {
+            let subtitle = config.subtitle(locale).map(str::to_string);
+            view! {
+                <span class="self-center text-xl font-semibold text-content transition-colors duration-200 group-hover:text-link-hover md:whitespace-nowrap md:text-2xl">
+                    {config.service_name.clone()}
+                    {subtitle.map(|text| view! { " || " <span class="text-accent-text">{text}</span> })}
+                </span>
+            }
+            .into_any()
+        }
     };
+
     view! {
-        <header class="bg-surface border-b border-border-strong border-t-4 border-t-brand">
-            <nav aria-label=i18n.t("nav.aria_label") class="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2">
+        <nav aria-label=nav_label class="bg-surface border-b border-border-strong border-t-4 border-t-brand">
+            <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between p-4 md:flex-nowrap">
                 // 홈은 아직 SPA가 대체하지 않은 서버 화면이다.
-                <a href="/" rel="external" class="mr-2 flex items-center">{brand}</a>
-                <a href="/" rel="external" class=NAV_LINK>{i18n.t("nav.home")}</a>
-                <a href="/articles" class=NAV_LINK>{i18n.t("nav.past_articles")}</a>
-                <a href="/others" class=NAV_LINK>{i18n.t("nav.other_news")}</a>
-                <div class="ml-auto">
+                <a href="/" rel="external" class="group flex min-w-0 items-center md:min-w-fit">{brand}</a>
+                <div class="flex items-center gap-1 md:order-2">
                     <ThemeToggle />
+                    <button
+                        type="button"
+                        class=format!("{ICON_BUTTON} md:hidden")
+                        aria-controls="site-menu"
+                        aria-expanded=move || open.get().to_string()
+                        aria-label=toggle_label
+                        on:click=move |_| open.update(|o| *o = !*o)
+                    >
+                        {move || if open.get() { view! { <Icon path=X_MARK class="size-5" /> } } else { view! { <Icon path=BARS_3 class="size-5" /> } }}
+                    </button>
                 </div>
-            </nav>
-        </header>
+                <ul id="site-menu" class=move || menu_class(open.get(), locale)>
+                    <li><a href="/" rel="external" class=NAV_LINK>{home}</a></li>
+                    <li><A href="/articles" attr:class=NAV_LINK>{past}</A></li>
+                    <li><A href="/others" attr:class=NAV_LINK>{others}</A></li>
+                    <li class="flex items-center px-4 md:px-0"><SearchForm /></li>
+                </ul>
+            </div>
+        </nav>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn menu_is_a_mobile_panel_only_when_open() {
+        let closed = menu_class(false, Locale::Ko);
+        let open = menu_class(true, Locale::Ko);
+        assert!(closed.split_whitespace().any(|c| c == "hidden"));
+        assert!(!open.split_whitespace().any(|c| c == "hidden"));
+        // md 이상은 열림 여부와 무관하게 가로 목록이다.
+        assert!(closed.contains("md:flex") && open.contains("md:flex"));
+        assert!(menu_class(false, Locale::Ja).contains("md:gap-x-4"));
     }
 }

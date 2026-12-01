@@ -25,10 +25,19 @@ impl Locale {
             .unwrap_or_default();
         Self::from_lang(&lang)
     }
+
+    /// `<html lang>`·설정 키에 쓰는 코드.
+    pub fn code(self) -> &'static str {
+        match self {
+            Self::Ko => "ko",
+            Self::Ja => "ja",
+        }
+    }
 }
 
 #[derive(Clone, Debug)]
 pub struct I18n {
+    locale: Locale,
     messages: HashMap<String, String>,
 }
 
@@ -39,8 +48,13 @@ impl I18n {
             Locale::Ja => include_str!("../locales/ja.json"),
         };
         Self {
+            locale,
             messages: serde_json::from_str(source).expect("locales json"),
         }
+    }
+
+    pub fn locale(&self) -> Locale {
+        self.locale
     }
 
     /// 없는 키는 키 자체를 돌려줘 화면에서 누락이 드러나게 한다.

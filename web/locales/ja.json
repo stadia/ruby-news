@@ -28,5 +28,9 @@
   "show.copy_markdown_done": "コピーしました",
   "comments.title": "コメント",
   "show.no_comments": "まだコメントはありません。",
-  "show.reply": "返信"
+  "show.reply": "返信",
+  "nav.menu_toggle": "メニュー開閉",
+  "search.aria_label": "記事を検索",
+  "search.placeholder": "検索...",
+  "search.submit": "検索"
 }
