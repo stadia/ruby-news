@@ -30,7 +30,7 @@ SPA는 분리가 끝나면 **별도 프로젝트**로 관리하고, **다른 뉴
 SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴스 서비스도 이 셋을 구현하면 같은 SPA를 붙일 수 있다.
 
 1. **같은 출처에서 서빙.** 배포마다 SPA와 `/api/v1`이 같은 출처에 있어야 한다. 백엔드가 직접 서빙하든 리버스 프록시를 거치든 상관없다.
-2. **API 계약.** rswag spec이 단일 원천이다. `swagger/v1/swagger.yaml`은 `rswag:specs:swaggerize`로 필요할 때 생성하며, 지금처럼 `.gitignore` 대상이라 커밋하지 않는다. 기사·댓글·like/boost·account·meta 엔드포인트가 여기에 들어간다.
+2. **API 계약.** rswag spec이 단일 원천이다. `swagger/v1/swagger.yaml`은 `rswag:specs:swaggerize`로 생성해 커밋한다. 이 파일이 SPA와 다른 백엔드가 읽는 계약 문서다. 기사·댓글·like/boost·account·meta 엔드포인트가 여기에 들어간다.
 3. **인증 계약.** 같은 출처의 HttpOnly 세션 쿠키를 쓴다. SPA는 토큰을 다루지 않는다.
    - `GET /api/v1/account`: 로그인 상태면 200과 사용자 정보, 아니면 401.
    - 401을 받으면 SPA는 설정의 `login_url`에 `return_to`를 붙여 전체 페이지를 이동한다.
@@ -103,7 +103,7 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 - 오류 형식은 `{ "error": "<code>" }`이고, 계약에 명시한다.
 - 콘텐츠 locale은 백엔드가 정하고(이 앱은 도메인 기준), 번역된 필드는 응답에 담긴다. 날짜는 ISO8601로 내보낸다.
 - `Article`의 AI 요약, embedding, `discarded_at`, `social_post_ids` 구조는 건드리지 않는다. serializer에 읽기 전용 속성만 추가한다.
-- 모든 API 엔드포인트에 rswag spec을 둔다. 계약 확인이 필요하면 rswag로 `swagger/v1/swagger.yaml`을 생성한다. 이 파일은 커밋하지 않는다.
+- 모든 API 엔드포인트에 rswag spec을 둔다. API를 바꾸는 PR에서는 rswag로 `swagger/v1/swagger.yaml`을 다시 생성해 같은 커밋에 넣는다.
 
 ## 댓글 작성 경로 (이번 범위는 읽기만)
 
@@ -219,4 +219,5 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 - **롤백은 routes 블록을 되돌리는 것으로 한다. 대체된 Phlex는 후속 PR에서 삭제한다.** — 롤백을 쉽게 하려고.
 - **로그인·가입·비밀번호 화면과 `/articles/:slug.md` 마크다운 응답도 전환 대상이지만 "지금 당장은 아니다".** — 후속 스펙에서 다룬다.
 - **"web SPA 프런트엔드는 분리가 완료되면 별도 프로젝트로 관리되고 다른 뉴스 서비스의 프런트엔드가 될 것이다."** 형태는 "하나의 SPA, 여러 백엔드"다. — 그래서 `web/`은 바깥을 참조하지 않는다. 계약은 OpenAPI와 meta·인증 계약으로 정의하고, UI 문구·토큰·서비스 설정은 SPA가 소유한다.
-- **swagger는 rswag로 생성한다.** `swagger/v1/swagger.yaml`은 커밋하지 않는다(.gitignore 유지). — 사용자 지시: "swagger 는 rswagger 로 생성하면 된다". 그래서 계약의 원천은 rswag spec이다.
+- **swagger는 rswag로 생성한다.** — 사용자 지시: "swagger 는 rswagger 로 생성하면 된다". 계약의 원천은 rswag spec이다.
+- **"gitignore 에서 swagger.yaml 을 제거".** 생성한 `swagger/v1/swagger.yaml`을 커밋한다. — 저장소를 분리한 뒤에도 SPA와 다른 백엔드가 읽을 계약 문서가 저장소에 남아 있어야 하기 때문이다.
