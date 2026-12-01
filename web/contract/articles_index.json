@@ -9,9 +9,12 @@
       "is_related": true,
       "likers_count": 0,
       "posts_count": 2,
-      "published_at": "2026-11-29T23:33:35.000+09:00",
-      "created_at": "2026-12-01T23:33:36.337+09:00",
-      "updated_at": "2026-12-01T23:33:36.337+09:00",
+      "published_at": "2026-11-29T12:00:00.000+09:00",
+      "created_at": "2026-12-02T07:21:22.096+09:00",
+      "updated_at": "2026-12-02T07:21:22.517+09:00",
+      "display_title": "Ruby 3.4의 놀라운 새 기능들",
+      "author_name": "Ruby Weekly",
+      "author_url": "https://rubyweekly.com",
       "summary_key": [
         "Ruby 3.4의 주요 개선사항"
       ],
@@ -29,9 +32,12 @@
       "is_related": true,
       "likers_count": 0,
       "posts_count": 0,
-      "published_at": "2026-11-28T23:33:35.000+09:00",
-      "created_at": "2026-12-01T23:33:36.337+09:00",
-      "updated_at": "2026-12-01T23:33:36.337+09:00",
+      "published_at": "2026-11-29T07:21:21.000+09:00",
+      "created_at": "2026-12-02T07:21:22.096+09:00",
+      "updated_at": "2026-12-02T07:21:22.096+09:00",
+      "display_title": "레일스 8.0의 새로운 변화들",
+      "author_name": "Rails Blog",
+      "author_url": "https://weblog.rubyonrails.org",
       "summary_key": [
         "레일스 8.0 주요 변경사항"
       ],
@@ -49,9 +55,12 @@
       "is_related": true,
       "likers_count": 0,
       "posts_count": 0,
-      "published_at": "2026-11-24T23:33:35.000+09:00",
-      "created_at": "2026-12-01T23:33:36.337+09:00",
-      "updated_at": "2026-12-01T23:33:36.337+09:00",
+      "published_at": "2026-11-25T07:21:21.000+09:00",
+      "created_at": "2026-12-02T07:21:22.096+09:00",
+      "updated_at": "2026-12-02T07:21:22.096+09:00",
+      "display_title": "유사 기사",
+      "author_name": "RubyConf",
+      "author_url": "https://youtube.com",
       "summary_key": null,
       "tags": [],
       "liked": false,
@@ -62,6 +71,7 @@
   "pagination": {
     "page": null,
     "next_page": null,
-    "limit": 15
+    "limit": 15,
+    "count": 3
   }
 }

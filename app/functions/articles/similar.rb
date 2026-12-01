@@ -12,7 +12,7 @@ module Articles
       def for(article, limit: DEFAULT_LIMIT)
         return Article.none if article.embedding.blank?
 
-        Article.kept.confirmed.where.not(id: article.id).includes(:tags)
+        Article.kept.confirmed.where.not(id: article.id).includes(:tags, :site)
                .nearest_neighbors(:embedding, article.embedding, distance: "cosine")
                .limit(limit)
       end

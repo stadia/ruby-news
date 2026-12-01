@@ -7,9 +7,9 @@
   "canonical": "http://www.example.com/articles/ruby-3-4-features",
   "og": {
     "type": "article",
-    "image": null,
-    "published_time": "2026-11-29T23:33:35+09:00",
-    "modified_time": "2026-12-01T23:33:36+09:00"
+    "image": "http://www.example.com/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjMsInB1ciI6ImJsb2JfaWQifX0=--8a5e9ad2b1a7293b51ed2dd8cd20c76d37d43626/thumb.png?disposition=inline",
+    "published_time": "2026-11-29T12:00:00+09:00",
+    "modified_time": "2026-12-02T07:21:22+09:00"
   },
   "json_ld": [
     {
@@ -18,8 +18,8 @@
       "headline": "Ruby 3.4의 놀라운 새 기능들",
       "description": "Ruby 3.4의 주요 개선사항",
       "url": "http://www.example.com/articles/ruby-3-4-features",
-      "datePublished": "2026-11-29T23:33:35+09:00",
-      "dateModified": "2026-12-01T23:33:36+09:00",
+      "datePublished": "2026-11-29T12:00:00+09:00",
+      "dateModified": "2026-12-02T07:21:22+09:00",
       "inLanguage": "ko-KR",
       "isBasedOn": "https://rubyweekly.com/ruby-3-4-features",
       "translationOfWork": {
@@ -56,7 +56,8 @@
           "https://x.com/rubynewskr"
         ],
         "masthead": "https://ruby-news.dev/about"
-      }
+      },
+      "image": "http://www.example.com/rails/active_storage/blobs/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjMsInB1ciI6ImJsb2JfaWQifX0=--8a5e9ad2b1a7293b51ed2dd8cd20c76d37d43626/thumb.png?disposition=inline"
     },
     {
       "@context": "https://schema.org",

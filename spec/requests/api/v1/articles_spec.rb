@@ -12,6 +12,9 @@ RSpec.describe 'API V1 Articles', type: :request do
         slug: { type: :string },
         title: { type: :string },
         title_ko: { type: :string, nullable: true },
+        display_title: { type: :string, description: '현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)' },
+        author_name: { type: :string, nullable: true, description: '출처 사이트 이름(사이트가 없으면 호스트)' },
+        author_url: { type: :string, nullable: true, description: '출처 사이트 주소. http(s)일 때만 값이 있다' },
         url: { type: :string },
         host: { type: :string },
         is_related: { type: :boolean },
@@ -20,13 +23,13 @@ RSpec.describe 'API V1 Articles', type: :request do
         published_at: { type: :string, format: 'date-time', nullable: true },
         created_at: { type: :string, format: 'date-time' },
         updated_at: { type: :string, format: 'date-time' },
-        summary_key: { type: :array, nullable: true, items: { type: :string } },
+        summary_key: { type: :array, nullable: true, items: { type: :string }, description: '현재 로케일의 핵심 항목(번역이 없으면 한국어)' },
         tags: { type: :array, items: { type: :string } },
         liked: { type: :boolean },
         boosted: { type: :boolean },
         boosts_count: { type: :integer }
       },
-      required: %w[slug title url host is_related likers_count posts_count created_at updated_at tags liked boosted boosts_count]
+      required: %w[slug title display_title url host is_related likers_count posts_count created_at updated_at tags liked boosted boosts_count]
     }
   end
 
@@ -36,9 +39,10 @@ RSpec.describe 'API V1 Articles', type: :request do
       properties: {
         page: { type: :string, nullable: true, description: 'keyset 페이지네이션 커서 (nullable)' },
         next_page: { type: :string, nullable: true, description: '다음 페이지 keyset 커서' },
-        limit: { type: :integer }
+        limit: { type: :integer },
+        count: { type: :integer, description: '페이지네이션 전 전체 기사 수' }
       },
-      required: %w[limit]
+      required: %w[limit count]
     }
   end
 
@@ -59,14 +63,13 @@ RSpec.describe 'API V1 Articles', type: :request do
         title: { type: :string, nullable: true },
         url: { type: :string, nullable: true },
         host: { type: :string, nullable: true },
-        summary_key: { type: :array, nullable: true, items: { type: :string }, description: '현재 로케일의 핵심 항목(번역이 없으면 한국어)' },
-        display_title: { type: :string },
         introduction: { type: :string, nullable: true },
         body_html: { type: :string, nullable: true, description: '서버에서 sanitize한 본문 HTML' },
         conclusion: { type: :string, nullable: true },
-        thumbnail_url: { type: :string, nullable: true, description: '같은 출처 상대 경로(rails_blob_path)' }
+        thumbnail_url: { type: :string, nullable: true, description: 'hero 변형(1200x675) URL. CDN 직접 URL을 만들 수 없으면 같은 출처 상대 경로' },
+        thumbnail_card_url: { type: :string, nullable: true, description: 'card 변형(600x338) URL. srcset용' }
       ),
-      required: base[:required] + %w[display_title]
+      required: base[:required]
     }
   end
 
@@ -92,7 +95,14 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[articles pagination]
 
         let(:search) { nil }
-        run_test!
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          item = body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
+          expect(item['display_title']).to eq('Ruby 3.4의 놀라운 새 기능들')
+          expect(item['author_name']).to eq(sites(:ruby_weekly).name)
+          expect(item['author_url']).to eq('https://rubyweekly.com')
+          expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.count)
+        end
       end
     end
   end
@@ -429,8 +439,47 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
   end
 
+  describe '기사 목록 API 추가 케이스' do
+    it '.jp 호스트에서는 목록의 핵심 항목과 표시 제목도 일본어 번역을 쓴다' do
+      articles(:ruby_article).update_columns(summary_key_ja: [ '日本語の要点' ], title_ja: '日本語タイトル')
+      host! 'ruby-news.jp'
+      get '/api/v1/articles'
+      item = response.parsed_body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
+      expect(item['summary_key']).to eq([ '日本語の要点' ])
+      expect(item['display_title']).to eq('日本語タイトル')
+    end
+
+    it '태그 목록의 count는 태그 필터를 따른다' do
+      articles(:ruby_article).update!(tag_list: [ 'counttag' ])
+      get '/api/v1/articles/tag/counttag'
+      expect(response.parsed_body['pagination']['count']).to eq(1)
+    end
+
+    it '사이트 주소가 http(s)가 아니면 author_url은 null이다' do
+      sites(:ruby_weekly).update_columns(base_uri: 'ftp://rubyweekly.com')
+      get '/api/v1/articles'
+      item = response.parsed_body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
+      expect(item['author_url']).to be_nil
+    end
+  end
+
   describe '기사 상세 API 추가 케이스' do
     include Devise::Test::IntegrationHelpers
+
+    it '섬네일이 있으면 hero·card 변형 URL을 준다' do
+      png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+      articles(:ruby_article).thumbnail.attach(io: StringIO.new(png), filename: 'thumb.png', content_type: 'image/png')
+      get "/api/v1/articles/#{articles(:ruby_article).slug}"
+      article = response.parsed_body['article']
+      expect(article['thumbnail_url']).to start_with('/')
+      expect(article['thumbnail_card_url']).to start_with('/')
+      expect(article['thumbnail_url']).not_to eq(article['thumbnail_card_url'])
+    end
+
+    it '섬네일이 없으면 변형 URL은 null이다' do
+      get "/api/v1/articles/#{articles(:ruby_article).slug}"
+      expect(response.parsed_body['article'].values_at('thumbnail_url', 'thumbnail_card_url')).to eq([ nil, nil ])
+    end
 
     it '.jp 호스트에서는 핵심 항목도 일본어 번역을 쓴다' do
       articles(:ruby_article).update_columns(summary_key_ja: [ '日本語の要点' ])

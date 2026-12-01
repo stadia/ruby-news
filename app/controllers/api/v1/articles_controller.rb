@@ -8,18 +8,21 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   skip_before_action :authenticate_user!, only: %i[index others tag show similar comments]
 
   def index
-    @pagy, @articles = pagy(:keyset, Articles::Query.index_json(params[:search]))
-    render json: serialize_collection(@articles, @pagy)
+    scope = Articles::Query.index_json(params[:search])
+    @pagy, @articles = pagy(:keyset, scope)
+    render json: serialize_collection(@articles, @pagy, scope)
   end
 
   def others
-    @pagy, @articles = pagy(:keyset, Articles::Query.others)
-    render json: serialize_collection(@articles, @pagy)
+    scope = Articles::Query.others
+    @pagy, @articles = pagy(:keyset, scope)
+    render json: serialize_collection(@articles, @pagy, scope)
   end
 
   def tag
-    @pagy, @articles = pagy(:keyset, Articles::Query.tagged(params[:keyword].to_s))
-    render json: serialize_collection(@articles, @pagy)
+    scope = Articles::Query.tagged(params[:keyword].to_s)
+    @pagy, @articles = pagy(:keyset, scope)
+    render json: serialize_collection(@articles, @pagy, scope)
   end
 
   def show
@@ -58,7 +61,8 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   end
 
   private
-    def serialize_collection(articles, pagy)
+    # count는 페이지네이션 전 scope의 전체 개수다. without_toast의 select 목록 대신 COUNT(*)를 쓴다.
+    def serialize_collection(articles, pagy, scope)
       {
         articles: ArticleSerializer.new(articles, params: {
           liked_ids: liked_article_ids(articles),
@@ -67,7 +71,8 @@ class Api::V1::ArticlesController < Api::V1::BaseController
         pagination: {
           page: pagy.page,
           next_page: pagy.next,
-          limit: pagy.limit
+          limit: pagy.limit,
+          count: scope.count(:all)
         }
       }
     end

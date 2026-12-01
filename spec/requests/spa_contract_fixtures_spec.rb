@@ -23,6 +23,9 @@ RSpec.describe 'SPA 계약 fixture 생성', type: :request do
     vector = Array.new(3072, 0.0).tap { |v| v[0] = 1.0 }
     article.update_column(:embedding, vector)
     articles(:youtube_ruby_talk).update_columns(embedding: vector, title_ko: '유사 기사')
+    # 상세 fixture에 thumbnail_url·thumbnail_card_url이 나오게 1x1 PNG를 붙인다.
+    png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+    article.thumbnail.attach(io: StringIO.new(png), filename: 'thumb.png', content_type: 'image/png')
     root = Post.create!(body: '<p>루트 댓글</p>', user: users(:john), article:, post_type: :comment)
     Post.create!(body: '<p>답글</p>', user: users(:jane), article:, post_type: :comment, parent: root)
 
