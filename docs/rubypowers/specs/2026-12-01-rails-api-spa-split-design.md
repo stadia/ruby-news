@@ -4,7 +4,15 @@
 
 지금은 Rails가 화면 전체를 서버에서 렌더링한다. 화면은 Phlex 뷰·컴포넌트(약 185개 파일)와 Stimulus 컨트롤러 18개로 되어 있다. 이것을 "Rails = API 백엔드, 브라우저 = Leptos SPA" 구조로 **점진 전환**한다.
 
-이 스펙은 첫 하위 프로젝트만 다룬다. 범위는 SPA 기반(빌드·서빙·셸 주입·i18n·CI)을 갖추고, 기사 목록·태그·others·상세 화면을 SPA로 대체하는 것이다. 나머지 화면(프로필, 블로그, 피드, 팔로우, 계정 등)은 이후 스펙에서 같은 방식으로 옮긴다.
+SPA는 분리가 끝나면 **별도 프로젝트**로 관리하고, **다른 뉴스 서비스의 프런트엔드로도 쓴다**. 형태는 "하나의 SPA, 여러 백엔드"다.
+
+- 하나의 배포는 SPA 하나와 백엔드 하나의 쌍이다.
+- SPA 코드는 모든 배포가 같고, 서비스별 설정(이름·로고·토큰·로그인 URL)만 다르다.
+- 각 백엔드는 같은 **API 계약(OpenAPI)**을 구현한다. 이 Rails 앱이 첫 번째 구현체다.
+
+그래서 이번 단계부터 SPA는 **`web/` 바깥의 어떤 파일도 참조하지 않는다.** Rails에 대한 지식은 HTTP 계약으로만 갖는다.
+
+이 스펙은 첫 하위 프로젝트만 다룬다. 범위는 SPA 기반(빌드·서빙·meta 계약·i18n·설정·CI)을 갖추고, 기사 목록·태그·others·상세 화면을 SPA로 대체하는 것이다. 나머지 화면은 이후 스펙에서 같은 방식으로 옮긴다.
 
 ### Rails에 계속 남는 것 (전환 대상 아님)
 
@@ -17,29 +25,67 @@
 - `/articles/:slug.md` 마크다운 응답
 - 아직 대체하지 않은 모든 Phlex 화면
 
-## 아키텍처
+## 경계: SPA ↔ 백엔드 계약
+
+SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴스 서비스도 이 셋을 구현하면 같은 SPA를 붙일 수 있다.
+
+1. **같은 출처에서 서빙.** 배포마다 SPA와 `/api/v1`이 같은 출처에 있어야 한다. 백엔드가 직접 서빙하든 리버스 프록시를 거치든 상관없다.
+2. **API 계약.** `swagger/v1/swagger.yaml`(rswag가 생성하고 커밋한다)이 단일 원천이다. 기사·댓글·like/boost·account·meta 엔드포인트가 여기에 들어간다.
+3. **인증 계약.** 같은 출처의 HttpOnly 세션 쿠키를 쓴다. SPA는 토큰을 다루지 않는다.
+   - `GET /api/v1/account`: 로그인 상태면 200과 사용자 정보, 아니면 401.
+   - 401을 받으면 SPA는 설정의 `login_url`에 `return_to`를 붙여 전체 페이지를 이동한다.
+   - 로그인·로그아웃 API 계약(`POST /auth/login` 등 쿠키를 설정하는 방식)은 로그인 화면을 전환하는 후속 스펙에서 정한다. 기존 `api/v1/auth`의 JWT 엔드포인트는 그대로 두며 SPA는 쓰지 않는다.
+
+### meta 계약 (SEO)
+
+`GET /api/v1/meta?path=<SPA 경로>`가 경로별 머리말 데이터를 JSON으로 돌려준다.
+
+```json
+{
+  "status": 200,
+  "lang": "ko",
+  "title": "…",
+  "description": "…",
+  "robots": "index,follow",
+  "canonical": "https://…",
+  "og": { "type": "article", "image": "…", "published_time": "…", "modified_time": "…" },
+  "json_ld": [ { "@context": "https://schema.org", "@type": "NewsArticle", "…": "…" } ]
+}
+```
+
+- 없는 기사는 `status: 404`로 표시한다. 셸 서빙 쪽은 이 값을 HTTP 상태 코드로 그대로 쓴다.
+- 셸 서빙 쪽(이 Rails 앱, 또는 다른 서비스의 백엔드나 엣지 프록시)은 이 데이터를 `index.html`의 `<!--HEAD-->` 자리에 렌더링해 넣는다. 렌더링 규칙(어떤 태그가 어떤 필드에서 나오는지)도 계약 문서에 적는다.
+- SPA도 클라이언트 라우팅으로 경로가 바뀔 때 이 API를 불러 `document.title` 등을 갱신한다.
+
+## 이 Rails 앱의 구현
 
 ```
 브라우저 ──▶ Rails (같은 도메인)
-              ├─ /api/v1/*                 JSON (기존 + 이번 확장)
+              ├─ /api/v1/*                 JSON (기존 + 이번 확장, meta 포함)
               ├─ SPA 경로                  SpaController#show
               │   /articles, /others, /tag/:keyword, /articles/:slug
-              │     → web/dist/index.html 셸 + 경로별 meta/OG/JSON-LD + i18n JSON 주입
-              ├─ /spa-assets/*             Trunk 산출물(wasm/js/css), public/에서 정적 서빙
+              │     → spa-assets/index.html + <!--HEAD--> 렌더링 + <html lang>
+              ├─ /spa-assets/*             SPA 릴리스(dist) 정적 서빙, config.json 포함
               └─ 그 밖의 경로               기존 Rails 화면(Phlex, fedipub, madmin …)
 ```
 
-### 셸 주입 (`SpaController`)
+### meta 생성
 
-- 빌드된 `public/spa-assets/index.html`을 읽는다. production에서는 프로세스당 한 번만 읽어 캐시한다. 그런 다음 `<!--META-->`와 `<!--I18N-->` 자리 표시자를 바꿔 넣는다.
-- meta 생성은 지금 있는 로직을 재사용한다. 기사 상세의 `prepare_article_metadata`와 `Layout::MetaTags`·`Layout::StructuredData`의 출력 부분이 그 대상이다. 공용으로 쓰도록 꺼내되, HTML 결과는 지금과 같아야 한다.
-- 기사 상세 셸은 응답 전에 `Article`을 조회한다. 없거나 discarded이면 지금처럼 404를 돌려준다. 현재 locale로 번역이 없으면 `robots noindex`를 붙이는 기존 규칙도 유지한다.
-- i18n은 SPA가 쓰는 키만 골라 `<script type="application/json" id="i18n">`에 넣는다. 날짜 `:short` 포맷 문자열도 함께 넣는다. 번역 원본은 `config/locales/*.yml` 하나뿐이다.
+- `Api::V1::MetaController`와 `SpaController`는 같은 함수 모듈(`app/functions/spa_meta.rb`)을 쓴다. 이 모듈은 경로를 받아 `Data.define` 값 객체를 돌려준다. SpaController는 HTTP로 자기 자신을 호출하지 않고 이 함수를 직접 부른다.
+- 기사 상세의 meta 값은 지금 `prepare_article_metadata`와 `Layout::MetaTags`·`Layout::StructuredData`가 만드는 값과 같아야 한다. 해당 로직을 이 함수 모듈로 옮기고, 기존 Phlex 레이아웃도 이 모듈을 쓰게 바꿔 중복을 없앤다.
+- 번역이 없는 locale에서 noindex를 붙이는 규칙, discarded·없는 기사를 404로 처리하는 규칙은 그대로 유지한다.
 
-### 인증
+### 셸 서빙 (`SpaController`)
 
-- 같은 도메인의 Devise 세션 쿠키를 쓴다. `Api::V1::BaseController`가 `ApplicationController`를 상속하므로 세션 인증이 이미 동작한다. JSON 요청은 CSRF 면제 대상이다(`skip_csrf_for_api_request?`). 그래서 SPA는 `credentials: "same-origin"`으로 fetch하기만 하면 된다.
-- 로그인 상태는 `GET /api/v1/account`로 확인한다. 401을 받으면 `/login?return_to=<현재 경로>`로 전체 페이지를 이동한다.
+- `public/spa-assets/index.html`을 읽는다. production에서는 프로세스당 한 번만 읽어 캐시한다.
+- `<!--HEAD-->`에 meta 계약을 렌더링한 결과를 넣고, `<html lang>`을 설정한다.
+- i18n과 서비스 설정은 주입하지 않는다. SPA가 스스로 소유한다.
+
+### 서비스 설정
+
+- 이 배포용 `config.json`은 `config/spa/config.json`에 커밋한다. Docker 빌드에서 `public/spa-assets/config.json`으로 복사한다.
+- 담는 값: `service_name`, `logo_url`, `login_url: "/login"`, `api_base: "/api/v1"`, 토큰 CSS 경로.
+- 서비스별 브랜드 토큰은 `config/spa/tokens.css`로 덮어쓴다. SPA는 기본 토큰을 자기 안에 갖고, 이 파일이 있으면 그 값으로 override한다.
 
 ## API 확장 (`/api/v1`)
 
@@ -47,96 +93,128 @@
 |---|---|---|
 | `GET /articles`, `/articles/others`, `/articles/tag/:keyword` | 기존 | 그대로 사용 |
 | `GET /articles/:slug` | 신규 | 기사 상세. `ArticleSerializer`에 상세 속성을 추가한다(요약 본문, 썸네일 URL, display title 등). liked/boosted 포함 |
-| `GET /articles/:slug/similar` | 신규 | 유사 기사 최대 4건. `ArticlesController#similar_articles`를 `app/functions`의 함수 모듈로 옮겨 HTML과 API가 함께 쓴다 |
-| `GET /articles/:slug/posts` | 신규 | 댓글 목록. nested set 순서(lft)와 depth를 포함하고 `PostSerializer`를 재사용한다. kept만 포함 |
+| `GET /articles/:slug/similar` | 신규 | 유사 기사 최대 4건. `ArticlesController#similar_articles`를 `app/functions`로 옮겨 HTML과 API가 함께 쓴다 |
+| `GET /articles/:slug/posts` | 신규 | 댓글 목록. nested set 순서와 depth를 포함하고 `PostSerializer`를 재사용한다. kept만 포함 |
+| `GET /meta?path=` | 신규 | 위의 meta 계약 |
+| `GET /account` | 기존 | 인증 계약. 401 동작을 계약에 명시 |
 | like/boost 생성·삭제 | 기존 | 그대로 사용 |
 
-- 오류 형식은 기존 `{ "error": "<code>" }`를 따른다(not_found, parameter_missing …).
-- locale은 도메인별 기존 규칙을 따르고, 번역된 필드는 응답에 그대로 담긴다.
-- 날짜는 ISO8601로 내보낸다.
+- 오류 형식은 `{ "error": "<code>" }`이고, 계약에 명시한다.
+- 콘텐츠 locale은 백엔드가 정하고(이 앱은 도메인 기준), 번역된 필드는 응답에 담긴다. 날짜는 ISO8601로 내보낸다.
 - `Article`의 AI 요약, embedding, `discarded_at`, `social_post_ids` 구조는 건드리지 않는다. serializer에 읽기 전용 속성만 추가한다.
+- 모든 API 엔드포인트에 rswag spec을 둔다. 생성된 `swagger/v1/swagger.yaml`은 커밋한다.
 
 ## 댓글 작성 경로 (이번 범위는 읽기만)
 
 - SPA는 댓글을 읽기만 한다.
 - 대댓글 "답글" 링크는 `/posts/:slug`로 보낸다. 기존 `Views::Posts::Show`에 있는 `Posts::ReplyForm`이 처리한다.
-- 최상위 "댓글 쓰기" 링크는 새 Phlex 화면 `GET /articles/:slug/posts/new`로 보낸다. 이 화면은 기존 `Components::Comments::CommentForm`만 렌더링한다. 로그인이 필요하다.
+- 최상위 "댓글 쓰기" 링크는 새 Phlex 화면 `GET /articles/:slug/posts/new`로 보낸다. 이 화면은 기존 `Components::Comments::CommentForm`만 렌더링하고, 로그인이 필요하다.
 - `PostsController#create`(기사 댓글)는 HTML 요청이면 작성에 성공한 뒤 `/articles/:slug#comments`로 redirect한다. 기존 turbo_stream 응답은 유지한다.
 - `awesome_nested_set` 구조와 `Comment::MAX_DEPTH` 제한은 바꾸지 않는다.
+- 이 링크 경로들은 이 백엔드에만 해당하므로 SPA 코드에 하드코딩하지 않는다. API 응답의 링크 필드(`reply_url`, `comment_url`)로 받는다. 값이 없으면 SPA는 작성 링크를 숨긴다.
 
 ## Leptos 앱 (`web/`)
+
+`web/`은 독립 프로젝트로 다룬다. `web/` 밖의 경로를 참조하지 않고, 나중에 이 디렉터리를 그대로 떼어 별도 저장소로 옮길 수 있어야 한다.
 
 ```
 web/
   Cargo.toml          leptos (csr), leptos_router, gloo-net, serde, wasm-bindgen-test(dev)
-  Trunk.toml          public_url = "/spa-assets/", dist = "../public/spa-assets"
-  index.html          셸 템플릿 (<!--META-->, <!--I18N--> 자리 표시)
-  style/app.css       @import "../../app/assets/tailwind/tokens.css" + Tailwind v4
-  src/main.rs         mount + Router
-  src/api.rs          fetch 래퍼: same-origin 쿠키, JSON 파싱, {error} → ApiError, 401 → 로그인 이동
-  src/types.rs        Article, ArticleDetail, Post, Pagination (serde)
-  src/i18n.rs         #i18n JSON 로드, t(key), 날짜 포맷
+  Trunk.toml          public_url = "/spa-assets/", dist = "dist"
+  index.html          셸 템플릿 (<!--HEAD--> 자리 표시)
+  locales/ko.json     UI 문구 + 날짜 포맷 (기본)
+  locales/ja.json
+  style/tokens.css    기본 시맨틱 토큰 (app/assets/tailwind/tokens.css에서 시작한 사본)
+  style/app.css       tokens.css + Tailwind v4
+  contract/           swagger.yaml 사본 + 응답 fixture JSON (테스트용)
+  src/main.rs         config.json → i18n → mount + Router
+  src/config.rs       런타임 설정 로드 (service_name, logo_url, login_url, api_base, tokens)
+  src/api.rs          fetch 래퍼: same-origin 쿠키, {error} → ApiError, 401 → login_url 이동
+  src/meta.rs         경로가 바뀔 때 /meta로 document.title 등 갱신
+  src/types.rs        Article, ArticleDetail, Post, Pagination, Meta (serde)
+  src/i18n.rs         <html lang>으로 locale 선택, t(key), 날짜 포맷
   src/pages/          articles_index.rs, articles_others.rs, articles_tag.rs, article_show.rs
   src/components/     article_card.rs, comment_tree.rs, like_boost_buttons.rs, load_more.rs
 ```
 
-- 라우트: `/articles`, `/others`, `/tag/:keyword`, `/articles/:slug`(기존 HTML 경로와 동일). `/`(`home#index`)는 이번 범위 밖이다. 이 밖으로 가는 링크는 일반 `<a>`로 두어 전체 페이지를 이동한다.
-- 데이터 로딩은 `Resource`, like/boost 같은 변경은 `Action`을 쓴다. 목록은 keyset `next_page`를 이용한 "더 보기" 방식이다.
+- 라우트: `/articles`, `/others`, `/tag/:keyword`, `/articles/:slug`(기존 HTML 경로와 같음). `/`(`home#index`)는 이번 범위 밖이다. 다른 경로로 가는 링크는 일반 `<a>`로 두어 전체 페이지를 이동한다.
+- 데이터 로딩은 `Resource`, 변경은 `Action`을 쓴다. 목록은 keyset `next_page`를 이용한 "더 보기" 방식이다.
 - 스타일:
-  - 시맨틱 토큰 클래스만 쓴다. Tailwind 색상 클래스를 직접 쓰지 않는다.
+  - 시맨틱 토큰 클래스만 쓴다.
   - v4 유틸리티 명칭을 쓴다.
-  - 인라인 style은 쓰지 않는다.
-  - 다크 모드는 루트의 `theme-dark` 클래스로 처리한다.
-  - RubyUI 컴포넌트에서 쓰던 클래스 조합과 `DESIGN.md`의 접근성 기준을 Leptos 컴포넌트에 그대로 옮긴다.
-- 아이콘은 Hero 아이콘 SVG를 쓴다. PhlexIcons와 같은 원본이다.
+  - 인라인 style을 쓰지 않는다.
+  - 다크 모드는 루트 `theme-dark` 클래스로 처리한다.
+  - `DESIGN.md`의 접근성 기준을 따른다.
+- 아이콘은 Hero 아이콘 SVG를 쓴다.
+- 토큰 사본에 관한 shortcut: 점진 전환 동안 Phlex 화면과 SPA가 같은 토큰을 각자 따로 갖는다. 토큰을 바꿀 때는 두 파일을 같은 PR에서 함께 고친다. Phlex 전환이 끝나면 `app/assets/tailwind/tokens.css`를 삭제한다.
+
+### UI 문구 소유권
+
+- SPA의 UI 문구는 `web/locales/*.json`이 원본이다. Rails의 `config/locales/ko.yml`은 Rails가 렌더링하는 화면과 API가 돌려주는 메시지에만 쓴다.
+- AGENTS.md의 "새 번역 키는 ko.yml" 규칙에 예외를 추가한다: "SPA 문구는 `web/locales/ko.json`에 추가한다."
 
 ## 테스트
 
-AGENTS.md에 따라 테스트를 먼저 쓰고(RED→GREEN) PostgreSQL 기준으로 검증한다.
+Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 
 - **Rails**
-  - rswag request spec: `articles#show`, `similar`, `posts` 읽기. 404, discarded, 비로그인 상태의 liked=false를 확인한다.
-  - `SpaController`: 경로별 title, description, OG, JSON-LD, i18n JSON이 주입되는지 본다. 없는 slug는 404, 번역이 없으면 noindex가 붙는지 확인한다. 셸 파일은 테스트용 fixture를 쓴다.
-  - `GET /articles/:slug/posts/new`: 비로그인 시 로그인으로 redirect, 로그인 시 폼 렌더링을 확인한다. 기사 댓글 HTML 작성 후 redirect도 확인한다.
-  - 유사 기사 함수 모듈의 단위 테스트.
+  - rswag request spec: `articles#show`, `similar`, `posts`, `meta`, `account`의 401. 404, discarded, 비로그인 상태의 liked=false를 확인한다.
+  - `SpaMeta` 함수 모듈: 기사 상세의 title, description, OG, JSON-LD, noindex 값이 기존 `ArticlesController#show` HTML의 head와 같은지 확인한다.
+  - `SpaController`: `<!--HEAD-->` 렌더링, `<html lang>`, 없는 slug의 404. 셸은 fixture를 쓴다.
+  - `GET /articles/:slug/posts/new`와 기사 댓글 HTML 작성 후 redirect.
   - 대체된 경로의 기존 Phlex HTML 테스트는 SPA 셸 테스트로 옮긴다.
-- **Leptos**: `cargo test`로 `api.rs`(오류 매핑, 401 처리), i18n 조회와 날짜 포맷, 댓글 depth 배치를 검사한다. 핵심 컴포넌트 두세 개는 `wasm-bindgen-test`로 확인한다.
-- **수동 점검**: 배포 전에 브라우저로 목록 → 태그 → 상세 → 좋아요/부스트 → 댓글/답글 링크 흐름과 OG 미리보기(셸 소스 확인)를 점검한다.
+- **계약 검사**
+  - CI에서 `rswag:specs:swaggerize`를 실행한 결과가 커밋된 `swagger/v1/swagger.yaml`과 같아야 한다.
+  - `web/contract/swagger.yaml` 사본도 같아야 한다. 저장소를 분리한 뒤에는 이 사본이 SPA가 기대하는 계약 버전이 된다.
+- **Leptos**
+  - `cargo test`: `api.rs`(오류 매핑, 401 → `login_url`), `config.rs`, i18n 조회와 날짜 포맷, 댓글 depth 배치를 검사한다.
+  - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다(계약 드리프트 감지).
+  - 핵심 컴포넌트 두세 개는 `wasm-bindgen-test`로 확인한다.
+- **수동 점검**: 목록 → 태그 → 상세 → 좋아요/부스트 → 댓글·답글 링크 흐름, 그리고 OG 미리보기(셸 소스)를 확인한다.
 - E2E 자동화는 이번 범위에 넣지 않는다.
 
 ## CI·배포
 
 - **CI**
-  - 새 `web` job에서 `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `trunk build --release`를 실행한다.
-  - Rails 테스트는 fixture 셸을 쓰므로 `web` 산출물 없이 돈다.
-  - `bin/rake quality`, packwerk, sorbet은 기존 그대로 돌린다. `SpaController`는 presentation 층이다.
+  - `web` job: `working-directory: web`에서 `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `trunk build --release`를 실행한다.
+  - 계약 동기화 검사를 추가한다(위 "계약 검사").
+  - `bin/rake quality`, packwerk, sorbet은 그대로 돌린다. `SpaController`·`MetaController`는 presentation 층, `SpaMeta`는 application 층이다.
 - **Docker**: `rust` builder stage를 추가한다.
-  - wasm32 target과 trunk를 설치하고 cargo 캐시 mount를 쓴다.
-  - `trunk build --release`를 실행하고, 결과를 최종 이미지의 `public/spa-assets`로 복사한다.
+  - `web/`만 복사해 `trunk build --release`를 실행한다.
+  - 결과 `web/dist`와 `config/spa/*`를 최종 이미지의 `public/spa-assets`로 복사한다.
 
 ## 롤백과 정리
 
-- SPA 경로 전환은 `config/routes.rb`의 한 블록에 모은다. 되돌리려면 그 블록만 되돌리면 되고, 그러면 기존 Phlex 화면이 다시 서빙된다. feature flag는 두지 않는다.
-- 대체된 `Views::Articles::Index/Others/Tagged/Show`와 그 화면에서만 쓰는 컴포넌트는 이번 PR에서 지우지 않는다. 운영에서 안정된 것을 확인한 뒤 후속 PR에서 삭제한다.
-- AGENTS.md에 예외를 추가한다: "SPA로 대체된 경로의 화면은 `web/`(Leptos)에서 작성한다. 디자인 토큰·접근성 규칙은 동일하게 적용한다."
+- SPA 경로 전환은 `config/routes.rb`의 한 블록에 모은다. 되돌리면 기존 Phlex 화면이 다시 서빙된다. feature flag는 두지 않는다.
+- 대체된 `Views::Articles::Index/Others/Tagged/Show`와 그 화면에서만 쓰는 컴포넌트는 운영에서 안정된 것을 확인한 뒤 후속 PR에서 삭제한다.
+- AGENTS.md에 다음을 추가한다.
+  - SPA로 대체된 경로의 화면은 `web/`(Leptos)에서 작성한다.
+  - `web/`은 바깥을 참조하지 않는다.
+  - SPA 문구는 `web/locales`에 둔다.
+  - 디자인 토큰·접근성 규칙은 동일하게 적용한다.
 
 ## 범위 밖 (후속 스펙)
 
 - 나머지 화면의 SPA 전환과 Phlex 삭제
 - SPA에서 댓글·블로그 작성
-- 로그인·가입·비밀번호 화면의 SPA 전환
+- 로그인·가입·비밀번호 화면의 SPA 전환과 쿠키 기반 로그인 API 계약
 - `/articles/:slug.md` 마크다운 응답의 전환
+- `web/`을 별도 저장소로 떼어내기, SPA 릴리스와 버전 관리, 계약 버전 정책
+- 두 번째 뉴스 서비스 백엔드의 계약 구현
 - E2E 테스트 자동화
 - iOS 앱
 
 ## Decisions
 
 - **전환 방식: 점진 전환.** API를 화면 단위로 넓히면서 SPA가 경로를 하나씩 대체하고, 대체가 끝난 경로의 Phlex는 삭제한다. — 서비스를 멈추지 않으려고, 두 UI를 오래 병행 유지하지 않으려고.
-- **SEO: Rails가 SPA 셸 HTML에 경로별 meta, OG, JSON-LD를 주입한다.** — SSR 서버 없이도 검색 노출과 링크 미리보기를 지키려고.
-- **배포·인증: 같은 도메인과 Devise 세션 쿠키.** Rails가 SPA 정적 파일을 서빙한다. — CORS와 토큰 저장 문제를 없애고 기존 Devise를 재사용하려고.
-- **프레임워크: Leptos(CSR)로 확정.** 사용자가 Rust Leptos와 Swift ElementaryUI를 후보로 지정했다. 이후 Dioxus(iOS 겸용)도 검토했지만 "laptos 로 확정"했다. — Leptos는 웹 전용 목표에 맞고 0.8 안정판과 라우터가 있다. ElementaryUI는 0.1.1이고 라우터·fetch가 아직 로드맵 단계다.
-- **저장소: 같은 저장소의 `web/`.** — API와 화면 변경을 한 PR로, Docker 빌드도 하나로 유지하려고.
+- **SEO: 셸 HTML에 경로별 meta를 주입한다.** — SSR 서버 없이 검색 노출과 링크 미리보기를 지키려고.
+  - 이후 "백엔드가 meta 계약만 구현"으로 구체화했다. 백엔드는 `GET /api/v1/meta`를 구현하고, 셸 서빙 쪽이 그 결과를 `index.html`에 끼워 넣는다. 이 Rails 앱은 셸도 직접 서빙한다. — 여러 백엔드가 같은 SPA를 쓸 수 있게 하려고.
+- **배포·인증: 같은 도메인과 Devise 세션 쿠키. Rails가 SPA 정적 파일을 서빙한다.** — CORS와 토큰 저장 문제를 없애려고.
+  - 이후 "같은 출처 HttpOnly 쿠키"를 백엔드 공통 인증 계약으로 확정했다. — 토큰이 JS에 노출되지 않는다.
+- **프레임워크: Leptos(CSR)로 확정.** 사용자가 Rust Leptos와 Swift ElementaryUI를 후보로 지정했다. 이후 Dioxus(iOS 겸용)도 검토했지만 "laptos 로 확정"했다. — 웹 전용 목표에 맞고 0.8 안정판과 라우터가 있다.
+- **저장소: 지금은 같은 저장소의 `web/`에 둔다.** — API와 화면 변경을 한 PR로 묶으려고. 분리는 아래 결정을 따른다.
 - **첫 범위: 기반 + 기사 목록·태그·상세.** — 전체를 한 스펙에 담기에는 범위가 크다.
-- **댓글: "이번에는 읽기만 하고 작성 링크는 기존 Phlex 화면으로 연결"(옵션 c).** 대댓글은 `/posts/:slug`로 보내고, 최상위 댓글은 새 `GET /articles/:slug/posts/new`로 보낸다. — API에 쓰기 경로를 늘리지 않으면서 작성 기능이 빠지지 않게 하려고.
-- **롤백은 routes 블록을 되돌리는 것으로 한다. 대체된 Phlex는 후속 PR에서 삭제한다.** — 롤백을 쉽게 하려고. 섹션 3과 함께 승인됐다.
-- **로그인·가입·비밀번호 화면과 `/articles/:slug.md` 마크다운 응답도 전환 대상이지만 "지금 당장은 아니다".** — 이번 스펙에서는 기존 Rails 응답을 그대로 두고, 후속 스펙에서 다룬다.
+- **댓글: "이번에는 읽기만 하고 작성 링크는 기존 Phlex 화면으로 연결"(옵션 c).** — API에 쓰기 경로를 늘리지 않으면서 작성 기능이 빠지지 않게 하려고. 링크는 API 응답 필드로 받는다(백엔드 독립성).
+- **롤백은 routes 블록을 되돌리는 것으로 한다. 대체된 Phlex는 후속 PR에서 삭제한다.** — 롤백을 쉽게 하려고.
+- **로그인·가입·비밀번호 화면과 `/articles/:slug.md` 마크다운 응답도 전환 대상이지만 "지금 당장은 아니다".** — 후속 스펙에서 다룬다.
+- **"web SPA 프런트엔드는 분리가 완료되면 별도 프로젝트로 관리되고 다른 뉴스 서비스의 프런트엔드가 될 것이다."** 형태는 "하나의 SPA, 여러 백엔드"다. — 그래서 `web/`은 바깥을 참조하지 않는다. 계약은 OpenAPI와 meta·인증 계약으로 정의하고, UI 문구·토큰·서비스 설정은 SPA가 소유한다.
