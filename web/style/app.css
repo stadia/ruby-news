@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@plugin "@tailwindcss/typography";
+
+@source "../src";
+
+@custom-variant dark (&:is(.theme-dark *, .dark *));
+
+:root {
+    --radius: 0.625rem;
+}
+
+/* 시맨틱 토큰 → Tailwind 유틸리티 이름. Rails의 app/assets/tailwind/application.css와 같은 이름을 쓴다(DESIGN.md §11). */
+@theme inline {
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --radius-2xl: calc(var(--radius) + 14px);
+
+    --color-app: var(--color-bg-primary);
+    --color-surface: var(--color-bg-secondary);
+    --color-surface-muted: var(--color-bg-tertiary);
+    --color-surface-hover: var(--color-bg-hover);
+    --color-surface-elevated: var(--color-bg-elevated);
+    --color-content: var(--color-text-primary);
+    --color-content-secondary: var(--color-text-secondary);
+    --color-content-muted: var(--color-text-muted);
+    --color-content-disabled: var(--color-text-disabled);
+    --color-border-strong: var(--semantic-border);
+    --color-border-muted: var(--color-border-light);
+    --color-border-subtle: var(--color-border-dark);
+    --color-brand: var(--semantic-brand);
+    --color-brand-solid: var(--semantic-brand-solid);
+    --color-brand-solid-hover: var(--semantic-brand-solid-hover);
+    --color-brand-foreground: oklch(1 0 0);
+    --color-link: var(--semantic-link);
+    --color-link-hover: var(--semantic-link-hover);
+    --color-accent-text: var(--semantic-accent-text);
+    --color-danger-text: var(--semantic-danger-text);
+    --color-prose-heading-accent: var(--color-accent-text);
+    --color-prose-strong-accent: var(--color-prose-strong);
+}
+
+@layer base {
+    body {
+        @apply bg-app text-content antialiased;
+        font-family: var(--app-font-sans);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            transition-duration: 0.01ms !important;
+            animation-duration: 0.01ms !important;
+        }
+    }
+}
