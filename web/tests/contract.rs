@@ -12,6 +12,7 @@ fn articles_index_fixture() {
     let page: ArticlesPage = fixture(include_str!("../contract/articles_index.json"));
     assert!(!page.articles.is_empty());
     assert_eq!(page.pagination.next_page, None);
+    assert_eq!(page.pagination.count, page.articles.len() as u32);
 }
 
 #[test]
@@ -19,6 +20,8 @@ fn article_show_fixture() {
     let envelope: ArticleEnvelope = fixture(include_str!("../contract/article_show.json"));
     assert_eq!(envelope.article.base.slug, "ruby-3-4-features");
     assert!(envelope.article.body_html.unwrap().contains("<h2>"));
+    assert!(envelope.article.thumbnail_url.is_some());
+    assert!(envelope.article.thumbnail_card_url.is_some());
 }
 
 #[test]

@@ -19,6 +19,11 @@
     --radius-xl: calc(var(--radius) + 4px);
     --radius-2xl: calc(var(--radius) + 14px);
 
+    /* 상태 색(success/warning)은 배경·링 전용이다. 글자와 아이콘은 -text 토큰을 쓴다. */
+    --color-success-text: var(--semantic-success-text);
+    --color-warning-text: var(--semantic-warning-text);
+
+    /* app semantic aliases (OKLCH — no rgb() wrapper needed) */
     --color-app: var(--color-bg-primary);
     --color-surface: var(--color-bg-secondary);
     --color-surface-muted: var(--color-bg-tertiary);
@@ -32,13 +37,25 @@
     --color-border-muted: var(--color-border-light);
     --color-border-subtle: var(--color-border-dark);
     --color-brand: var(--semantic-brand);
+    --color-brand-hover: var(--brand-primary-hover);
+    --color-brand-soft: var(--brand-primary-light);
+    --color-brand-strong: var(--brand-primary-dark);
     --color-brand-solid: var(--semantic-brand-solid);
     --color-brand-solid-hover: var(--semantic-brand-solid-hover);
     --color-brand-foreground: oklch(1 0 0);
     --color-link: var(--semantic-link);
     --color-link-hover: var(--semantic-link-hover);
     --color-accent-text: var(--semantic-accent-text);
+    --color-accent-text-hover: var(--semantic-accent-text-hover);
+    --color-state-info: var(--status-info);
+    --color-info-solid: var(--semantic-info-solid);
+    --color-info-solid-hover: var(--semantic-info-solid-hover);
+    --color-info-text: var(--semantic-info-text);
+    --color-info-text-hover: var(--semantic-info-text-hover);
+    --color-danger-solid: var(--semantic-danger-solid);
+    --color-danger-solid-hover: var(--semantic-danger-solid-hover);
     --color-danger-text: var(--semantic-danger-text);
+    --color-danger-text-hover: var(--semantic-danger-text-hover);
     --color-prose-heading-accent: var(--color-accent-text);
     --color-prose-strong-accent: var(--color-prose-strong);
 }

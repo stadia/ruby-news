@@ -1,5 +1,5 @@
-//! 기사 상세(DESIGN.md §5 Article Detail Layout):
-//! 출처·시간 → 제목 → 행동 버튼 → AI 요약 → 유사 기사 → 댓글. 단일 칼럼, 사이드바 없음.
+//! 기사 상세(Rails `Views::Articles::Show`와 같은 구성, DESIGN.md §5 Article Detail Layout):
+//! 본문 카드(헤더 → 구분선 → 요약·본문) → 관련 글 카드 → 댓글 카드.
 
 use std::sync::Arc;
 
@@ -7,14 +7,17 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
 
 use crate::api::{self, ApiError, encode_component};
-use crate::components::article_card::ArticleCard;
+use crate::components::article_header::ArticleHeader;
+use crate::components::article_summary::ArticleSummary;
 use crate::components::comment_tree::CommentList;
-use crate::components::like_boost_buttons::ArticleActions;
+use crate::components::icon::{CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS, Icon, NEWSPAPER};
+use crate::components::ui::{Badge, BadgeSize, Separator};
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::not_found::NotFound;
-use crate::types::{ArticleDetail, ArticleEnvelope, Comments, SimilarArticles};
+use crate::types::{Article, ArticleDetail, ArticleEnvelope, Comments, SimilarArticles};
 
+/// 기사 API 경로이자 같은 출처의 화면 경로(`suffix`가 `.md`면 마크다운 내보내기).
 pub fn article_path(slug: &str, suffix: &str) -> String {
     format!("/articles/{}{suffix}", encode_component(slug))
 }
@@ -49,61 +52,58 @@ pub fn ArticleShow() -> impl IntoView {
     }
 }
 
+const CARD: &str = "overflow-hidden rounded-xl border border-border-strong bg-surface shadow";
+const SECTION_HEADING: &str =
+    "mb-6 flex scroll-m-20 items-center text-2xl font-bold tracking-tight text-content";
+
 #[component]
 fn ArticleView(article: ArticleDetail) -> impl IntoView {
-    let i18n = expect_context::<Arc<I18n>>();
-    let base = article.base;
-    let date = base.date().to_string();
-    let summary = base.summary_key.clone().unwrap_or_default();
-    let slug = base.slug.clone();
-    let ai_summary = i18n.t("show.ai_summary");
-    let intro_heading = i18n.t("show.intro_heading");
-    let conclusion_heading = i18n.t("show.conclusion_heading");
+    let slug = article.base.slug.clone();
+    let markdown_url = article_path(&slug, ".md");
+    let summary_key = article.base.summary_key.clone().unwrap_or_default();
+    let (introduction, body_html, conclusion) = (
+        article.introduction.clone(),
+        article.body_html.clone(),
+        article.conclusion.clone(),
+    );
 
     view! {
-        <article class="mx-auto max-w-2xl">
-            <p class="text-sm font-medium text-content-muted">
-                {base.host.clone().unwrap_or_default()}
-                " · "
-                <time datetime=date.clone()>{i18n.format_date(&date)}</time>
-            </p>
-            <h1 class="mt-2 text-3xl md:text-4xl font-bold leading-tight text-content">{article.display_title}</h1>
-            <div class="mt-4">
-                <ArticleActions
-                    slug=slug.clone()
-                    original_url=base.url.clone()
-                    liked=base.liked
-                    likes_count=base.likers_count
-                    boosted=base.boosted
-                    boosts_count=base.boosts_count
-                />
-            </div>
-            <Show when={
-                let empty = summary.is_empty();
-                move || !empty
-            }>
-                <section class="mt-6 bg-surface-elevated border-l-4 border-brand rounded-lg p-4" aria-labelledby="ai-summary">
-                    <h2 id="ai-summary" class="text-xs font-bold text-accent-text">{ai_summary.clone()}</h2>
-                    <ul class="mt-2 list-disc space-y-1 pl-5 text-sm leading-relaxed text-content-secondary">
-                        {summary.clone().into_iter().map(|item| view! { <li>{item}</li> }).collect_view()}
-                    </ul>
-                </section>
-            </Show>
-            <div class="mt-6 prose dark:prose-invert max-w-none prose-headings:text-prose-heading-accent prose-strong:text-prose-strong-accent">
-                {article.introduction.map(|text| view! {
-                    <h2>{intro_heading}</h2>
-                    <p>{text}</p>
-                })}
-                // body_html은 서버가 sanitize한 HTML이다(계약). id는 JSON-LD speakable 선택자다.
-                {article.body_html.map(|html| view! { <div id="article-detail-body" inner_html=html></div> })}
-                {article.conclusion.map(|text| view! {
-                    <h2>{conclusion_heading}</h2>
-                    <p>{text}</p>
-                })}
-            </div>
+        <div class="mx-auto max-w-6xl space-y-6 lg:space-y-8">
+            <article class="overflow-hidden rounded-xl border border-border-strong bg-surface">
+                <ArticleHeader article markdown_url />
+                <Separator />
+                <ArticleSummary summary_key introduction body_html conclusion />
+            </article>
             <SimilarSection slug=slug.clone() />
             <CommentsSection slug />
-        </article>
+        </div>
+    }
+}
+
+/// 관련 글 한 칸(`Components::Articles::Show::SimilarArticles#render_card`). 요약은 첫 항목만 미리 보인다.
+#[component]
+pub fn SimilarCard(article: Article) -> impl IntoView {
+    let i18n = expect_context::<Arc<I18n>>();
+    let preview = article
+        .summary_key
+        .and_then(|items| items.into_iter().next())
+        .unwrap_or_default();
+    view! {
+        <li class="group overflow-hidden rounded-lg border border-border-muted bg-surface-muted transition-all duration-200 hover:border-border-strong hover:shadow-sm">
+            <a
+                href=article_path(&article.slug, "")
+                class="block p-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-inset lg:p-6"
+            >
+                <h3 class="mb-3 line-clamp-2 scroll-m-20 text-xl font-semibold tracking-tight text-content transition-colors duration-200 group-hover:text-link-hover">
+                    {article.display_title}
+                </h3>
+                <Badge size=BadgeSize::Sm class="mb-3">{article.host.unwrap_or_default()}</Badge>
+                <p class="mb-4 line-clamp-3 text-sm leading-relaxed text-content-secondary">{preview}</p>
+                <div class="flex items-center justify-end text-xs text-content-secondary">
+                    <span class="transition-colors duration-200 group-hover:text-link-hover">{i18n.t("show.read_more")}</span>
+                </div>
+            </a>
+        </li>
     }
 }
 
@@ -117,7 +117,7 @@ fn SimilarSection(slug: String) -> impl IntoView {
         let (api_base, path) = (api_base.clone(), path.clone());
         async move { api::get::<SimilarArticles>(&api_base, &path).await }
     });
-    let heading = i18n.t("show.similar_heading");
+    let heading = i18n.t("show.related_heading");
     view! {
         <Transition fallback=|| ()>
             {move || {
@@ -126,11 +126,16 @@ fn SimilarSection(slug: String) -> impl IntoView {
                     .and_then(Result::ok)
                     .filter(|found| !found.articles.is_empty())
                     .map(|found| view! {
-                        <section class="mt-10" aria-labelledby="similar-heading">
-                            <h2 id="similar-heading" class="text-lg font-semibold text-content">{heading.clone()}</h2>
-                            <ul class="mt-3 grid gap-3 md:grid-cols-2 md:gap-4">
-                                {found.articles.into_iter().map(|article| view! { <li><ArticleCard article heading_level=3 /></li> }).collect_view()}
-                            </ul>
+                        <section class=CARD aria-labelledby="similar-heading">
+                            <div class="p-4 md:p-6 lg:p-8">
+                                <h2 id="similar-heading" class=SECTION_HEADING>
+                                    <Icon path=NEWSPAPER class="mr-2 size-6 text-brand" />
+                                    {heading.clone()}
+                                </h2>
+                                <ul class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
+                                    {found.articles.into_iter().map(|article| view! { <SimilarCard article /> }).collect_view()}
+                                </ul>
+                            </div>
                         </section>
                     })
             }}
@@ -150,19 +155,32 @@ fn CommentsSection(slug: String) -> impl IntoView {
     });
     let failed = i18n.t("error.generic");
     view! {
-        <section id="comments" class="mt-10" aria-labelledby="comments-heading">
-            <h2 id="comments-heading" class="text-lg font-semibold text-content">{i18n.t("show.comments_heading")}</h2>
-            <div class="mt-3">
-                <Transition fallback=|| ()>
+        <section id="comments" class=CARD aria-labelledby="comments-heading">
+            <div class="p-4 md:p-6 lg:p-8">
+                <h2 id="comments-heading" class=SECTION_HEADING>
+                    <Icon path=CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS class="mr-2 size-6 text-info-text" />
+                    {i18n.t("comments.title")}
                     {move || {
                         comments
                             .get()
-                            .map(|result| match result {
-                                Ok(found) => view! { <CommentList comments=found.posts /> }.into_any(),
-                                Err(_) => view! { <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p> }.into_any(),
-                            })
+                            .and_then(Result::ok)
+                            .map(|found| view! { <Badge class="ml-2">{found.posts.len()}</Badge> })
                     }}
-                </Transition>
+                </h2>
+                <Separator class="mb-4" />
+                // 작성 폼은 아직 기존 서버 화면이 맡는다(1단계-C).
+                <div class="pt-2">
+                    <Transition fallback=|| ()>
+                        {move || {
+                            comments
+                                .get()
+                                .map(|result| match result {
+                                    Ok(found) => view! { <CommentList comments=found.posts /> }.into_any(),
+                                    Err(_) => view! { <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p> }.into_any(),
+                                })
+                        }}
+                    </Transition>
+                </div>
             </div>
         </section>
     }
@@ -179,5 +197,6 @@ mod tests {
             article_path("ruby-3-4", "/posts"),
             "/articles/ruby-3-4/posts"
         );
+        assert_eq!(article_path("ruby-3-4", ".md"), "/articles/ruby-3-4.md");
     }
 }

@@ -47,6 +47,15 @@ impl ListSource {
     }
 }
 
+/// 목록 개수 문구(`articles.*.count`). 검색어가 있으면 뒤에 붙인다.
+pub fn count_text(i18n: &I18n, count: u32, search: Option<&str>) -> String {
+    let text = i18n.t_with("articles.count", &[("count", &count.to_string())]);
+    match search.filter(|s| !s.is_empty()) {
+        Some(search) => format!("{text} {search}"),
+        None => text,
+    }
+}
+
 /// "더 보기" 응답은 보낸 시점의 소스가 지금 소스와 같을 때만 목록에 붙인다.
 pub fn accepts_more(dispatched: &ListSource, current: &ListSource) -> bool {
     dispatched == current
@@ -113,26 +122,34 @@ pub fn ArticleList(
     let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let more_error = failed.clone();
-    let empty = i18n.t("articles.empty");
 
     view! {
         <section aria-labelledby="list-heading">
-            <h1 id="list-heading" class="text-3xl md:text-4xl font-bold text-content">{heading}</h1>
-            <Transition fallback=move || view! { <p class="mt-6 text-sm text-content-muted">{loading.clone()}</p> }>
+            <h1 id="list-heading" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1>
+            <Transition fallback=move || view! { <p class="text-sm text-content-muted">{loading.clone()}</p> }>
                 {move || {
                     first
                         .get()
                         .map(|result| match result {
-                            Err(_) => view! { <p role="alert" class="mt-6 text-sm text-danger-text">{failed.clone()}</p> }.into_any(),
-                            Ok(page) if page.articles.is_empty() => view! { <p class="mt-6 text-sm text-content-muted">{empty.clone()}</p> }.into_any(),
-                            Ok(page) => view! {
-                                <ul class="mt-6 grid gap-3 md:gap-4">
-                                    {page.articles.into_iter().map(|article| view! { <li><ArticleCard article /></li> }).collect_view()}
-                                    <For each=move || extra.get() key=|article| article.slug.clone() let:article>
-                                        <li><ArticleCard article /></li>
-                                    </For>
-                                </ul>
-                            }.into_any(),
+                            Err(_) => view! { <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p> }.into_any(),
+                            Ok(page) => {
+                                let search = match source.get_untracked() {
+                                    ListSource::Index { search } => search,
+                                    _ => None,
+                                };
+                                view! {
+                                    <p class="mb-8 text-lg text-content-secondary">
+                                        {count_text(&i18n, page.pagination.count, search.as_deref())}
+                                    </p>
+                                    <ul class="space-y-6 lg:space-y-8">
+                                        {page.articles.into_iter().map(|article| view! { <li><ArticleCard article /></li> }).collect_view()}
+                                        <For each=move || extra.get() key=|article| article.slug.clone() let:article>
+                                            <li><ArticleCard article /></li>
+                                        </For>
+                                    </ul>
+                                }
+                                .into_any()
+                            }
                         })
                 }}
             </Transition>
@@ -154,6 +171,17 @@ pub fn ArticleList(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn count_text_appends_search_term() {
+        let ko = I18n::new(crate::i18n::Locale::Ko);
+        assert_eq!(count_text(&ko, 3, None), "3개의 글이 있습니다");
+        assert_eq!(count_text(&ko, 0, Some("")), "0개의 글이 있습니다");
+        assert_eq!(
+            count_text(&ko, 12, Some("rails")),
+            "12개의 글이 있습니다 rails"
+        );
+    }
 
     #[test]
     fn accepts_more_results_only_for_the_current_source() {

@@ -5,8 +5,13 @@ use serde::Deserialize;
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Article {
     pub slug: String,
+    /// 원제.
     pub title: Option<String>,
-    pub title_ko: Option<String>,
+    /// 현재 로케일의 표시 제목(백엔드가 번역·원제 폴백을 정한다).
+    pub display_title: String,
+    pub author_name: Option<String>,
+    /// 출처 사이트 주소. http(s)일 때만 값이 있다.
+    pub author_url: Option<String>,
     pub url: Option<String>,
     pub host: Option<String>,
     pub likers_count: u32,
@@ -20,36 +25,25 @@ pub struct Article {
     pub boosted: bool,
 }
 
-impl Article {
-    /// 목록 API에는 로케일별 표시 제목이 없어 한국어 제목, 원제 순으로 고른다.
-    pub fn list_title(&self) -> &str {
-        self.title_ko
-            .as_deref()
-            .or(self.title.as_deref())
-            .unwrap_or_default()
-    }
-
-    /// 발행일이 없으면 등록일을 쓴다.
-    pub fn date(&self) -> &str {
-        self.published_at.as_deref().unwrap_or(&self.created_at)
-    }
-}
-
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ArticleDetail {
     #[serde(flatten)]
     pub base: Article,
-    pub display_title: String,
     pub introduction: Option<String>,
     pub body_html: Option<String>,
     pub conclusion: Option<String>,
+    /// 히어로(1200w) 변형.
     pub thumbnail_url: Option<String>,
+    /// 카드(600w) 변형. srcset에 함께 쓴다.
+    pub thumbnail_card_url: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Pagination {
     pub next_page: Option<String>,
     pub limit: u32,
+    /// 페이지네이션 전 전체 기사 수.
+    pub count: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -138,16 +132,5 @@ mod tests {
                 count: 0
             }
         );
-    }
-
-    #[test]
-    fn list_title_prefers_korean_title() {
-        let mut article: Article =
-            serde_json::from_str(include_str!("../contract/articles_index.json"))
-                .map(|page: ArticlesPage| page.articles[0].clone())
-                .unwrap();
-        assert_eq!(article.list_title(), "Ruby 3.4의 놀라운 새 기능들");
-        article.title_ko = None;
-        assert_eq!(article.list_title(), "Ruby 3.4 새로운 기능들");
     }
 }

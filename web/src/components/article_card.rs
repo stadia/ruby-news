@@ -1,109 +1,76 @@
-//! 목록 카드. 위계: 출처·시간 → 제목 → 요약 → 태그·반응 수 (DESIGN.md §4 Article Card).
+//! 목록 카드(Rails `Components::Articles::Article`과 같은 구성, DESIGN.md §4 Article Card):
+//! 표시 제목·원제 → 출처 배지 → 핵심 항목 전체 → 구분선 → 작성자·좋아요·부스트·댓글 수.
 
 use std::sync::Arc;
 
 use leptos::prelude::*;
 
 use crate::api::encode_component;
-use crate::components::icon::{ARROW_PATH, CHAT_BUBBLE, HEART, Icon};
+use crate::components::icon::{CHAT_BUBBLE_LEFT_ELLIPSIS, Icon, USER};
+use crate::components::like_boost_buttons::{Reactions, is_http_url};
+use crate::components::ui::{Badge, BadgeSize, Separator};
 use crate::i18n::I18n;
 use crate::types::Article;
 
-/// 카드 요약은 핵심 항목 앞쪽 두 개만 보인다.
-pub fn summary_lines(article: &Article) -> Vec<String> {
-    article
-        .summary_key
-        .iter()
-        .flatten()
-        .take(2)
-        .cloned()
-        .collect()
+/// 작성자 이름. 사이트 주소가 http(s)면 새 창 링크로 건다(`Components::Articles::ArticleUser`).
+#[component]
+pub fn ArticleUser(name: Option<String>, url: Option<String>) -> impl IntoView {
+    let name = name.unwrap_or_default();
+    match url.filter(|url| is_http_url(url)) {
+        Some(url) => view! {
+            <a href=url target="_blank" rel="noopener noreferrer" class="hover:text-link-hover">{name}</a>
+        }
+        .into_any(),
+        None => name.into_any(),
+    }
 }
 
 #[component]
-pub fn ArticleCard(
-    article: Article,
-    /// 제목 heading 수준. 목록은 h2, 상세의 유사 기사처럼 h2 섹션 안에서는 3.
-    #[prop(default = 2)]
-    heading_level: u8,
-) -> impl IntoView {
+pub fn ArticleCard(article: Article) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let href = format!("/articles/{}", encode_component(&article.slug));
-    let date = article.date().to_string();
-    let reactions = i18n.t_with(
-        "articles.reactions",
-        &[
-            ("likes", &article.likers_count.to_string()),
-            ("boosts", &article.boosts_count.to_string()),
-            ("comments", &article.posts_count.to_string()),
-        ],
-    );
-    let summary = summary_lines(&article);
-    let tags = article.tags.clone();
+    let summary = article.summary_key.clone().unwrap_or_default();
 
     view! {
-        <article class="relative bg-surface-elevated rounded-xl p-4 md:p-5 border border-border-strong dark:border-transparent">
-            <p class="text-xs text-content-muted">
-                {article.host.clone().unwrap_or_default()}
-                " · "
-                <time datetime=date.clone()>{i18n.format_date(&date)}</time>
-            </p>
-            {
-                // 제목 링크가 카드 전체를 덮는다. 태그 링크는 z-10으로 그 위에 둔다.
-                let link = view! {
+        <article class="relative flex flex-col overflow-hidden rounded-xl border border-border-muted bg-surface p-3 shadow transition-all duration-300 hover:border-border-strong hover:shadow-md md:p-6">
+            <div class="mb-3">
+                // 제목 링크가 카드 전체를 덮는다. 푸터는 z-10으로 그 위에 둔다.
+                <h2 class="text-xl font-semibold text-content transition-colors duration-200 hover:text-link-hover">
                     <a
                         href=href
                         class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-app"
                     >
-                        {article.list_title().to_string()}
+                        {article.display_title.clone()}
                     </a>
-                };
-                let class = "mt-1 text-base md:text-lg font-bold text-content";
-                if heading_level == 3 {
-                    view! { <h3 class=class>{link}</h3> }.into_any()
-                } else {
-                    view! { <h2 class=class>{link}</h2> }.into_any()
-                }
-            }
-            <Show when={
-                let empty = summary.is_empty();
-                move || !empty
-            }>
-                <ul class="mt-2 space-y-1 text-sm leading-relaxed text-content-secondary">
-                    {summary.clone().into_iter().map(|line| view! { <li class="line-clamp-2">{line}</li> }).collect_view()}
-                </ul>
-            </Show>
-            <div class="mt-3 flex items-center justify-between gap-3 text-xs text-content-muted">
-                <ul class="flex flex-wrap gap-2">
-                    {tags
-                        .into_iter()
-                        .map(|tag| {
-                            let href = format!("/tag/{}", encode_component(&tag));
-                            view! {
-                                <li>
-                                    <a href=href class="relative z-10 hover:text-link-hover">
-                                        "#"{tag}
-                                    </a>
-                                </li>
-                            }
-                        })
-                        .collect_view()}
-                </ul>
-                <p class="flex shrink-0 items-center gap-3">
-                    <span class="sr-only">{reactions}</span>
-                    <span class="flex items-center gap-1" aria-hidden="true">
-                        <Icon path=HEART />
-                        {article.likers_count}
-                    </span>
-                    <span class="flex items-center gap-1" aria-hidden="true">
-                        <Icon path=ARROW_PATH />
-                        {article.boosts_count}
-                    </span>
-                    <span class="flex items-center gap-1" aria-hidden="true">
-                        <Icon path=CHAT_BUBBLE />
-                        {article.posts_count}
-                    </span>
-                </p>
+                </h2>
+                {article.title.clone().map(|title| view! { <p class="text-content-secondary wrap-break-word">{title}</p> })}
+            </div>
+            <Badge size=BadgeSize::Sm class="mb-4 self-start">{article.host.clone().unwrap_or_default()}</Badge>
+            <div class="mb-4 grow text-sm leading-relaxed text-content-secondary">
+                {(!summary.is_empty()).then(|| view! {
+                    <ul class="list-disc space-y-1 pl-5">
+                        {summary.into_iter().map(|item| view! { <li>{item}</li> }).collect_view()}
+                    </ul>
+                })}
+            </div>
+            <Separator class="mt-auto" />
+            <div class="relative z-10 flex flex-wrap items-center justify-between gap-y-2 pt-4 text-xs text-content-muted">
+                <span class="inline-flex items-center">
+                    <Icon path=USER class="mr-1 size-4 text-content-muted" />
+                    <ArticleUser name=article.author_name.clone() url=article.author_url.clone() />
+                </span>
+                <Reactions
+                    slug=article.slug.clone()
+                    liked=article.liked
+                    likes_count=article.likers_count
+                    boosted=article.boosted
+                    boosts_count=article.boosts_count
+                />
+                <span class="inline-flex items-center">
+                    <Icon path=CHAT_BUBBLE_LEFT_ELLIPSIS class="mr-1 size-4 text-content-muted" />
+                    <span class="sr-only">{i18n.t("comments.title")}</span>
+                    {article.posts_count}
+                </span>
             </div>
         </article>
     }

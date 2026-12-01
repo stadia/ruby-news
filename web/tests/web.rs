@@ -5,11 +5,13 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 use news_spa::components::article_card::ArticleCard;
+use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
-use news_spa::components::like_boost_buttons::ArticleActions;
+use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
-use news_spa::types::{ArticlesPage, Comments};
+use news_spa::pages::article_show::SimilarCard;
+use news_spa::types::{ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
@@ -48,8 +50,17 @@ fn first_article() -> news_spa::types::Article {
     page.articles[0].clone()
 }
 
+fn text(container: &web_sys::HtmlElement, selector: &str) -> String {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("{selector} not found"))
+        .text_content()
+        .unwrap_or_default()
+}
+
 #[wasm_bindgen_test]
-fn article_card_links_title_to_detail_and_formats_date() {
+fn article_card_follows_the_rails_card_structure() {
     let article = first_article();
     let container = render(move || view! { <ArticleCard article /> });
 
@@ -62,10 +73,78 @@ fn article_card_links_title_to_detail_and_formats_date() {
         link.text_content().as_deref(),
         Some("Ruby 3.4의 놀라운 새 기능들")
     );
-    let time = container.query_selector("time").unwrap().unwrap();
-    assert_eq!(time.text_content().as_deref(), Some("2026년 11월 29일"));
-    let reactions = container.query_selector(".sr-only").unwrap().unwrap();
-    assert!(reactions.text_content().unwrap().contains("좋아요 0"));
+    assert_eq!(text(&container, "h2 + p"), "Ruby 3.4 새로운 기능들");
+    assert_eq!(text(&container, "span.ring-1"), "rubyweekly.com");
+    assert_eq!(text(&container, "ul.list-disc"), "Ruby 3.4의 주요 개선사항");
+    let author = container
+        .query_selector("a[target=_blank]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(author.text_content().as_deref(), Some("Ruby Weekly"));
+    assert_eq!(
+        author.get_attribute("href").as_deref(),
+        Some("https://rubyweekly.com")
+    );
+    assert_eq!(
+        container
+            .query_selector_all("button[aria-pressed]")
+            .unwrap()
+            .length(),
+        2
+    );
+}
+
+#[wasm_bindgen_test]
+fn article_header_renders_thumbnail_titles_and_meta() {
+    let envelope: ArticleEnvelope =
+        serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
+    let article = envelope.article;
+    let (hero, card) = (
+        article.thumbnail_url.clone().unwrap(),
+        article.thumbnail_card_url.clone().unwrap(),
+    );
+    let container = render(move || {
+        view! { <ArticleHeader article markdown_url="/articles/ruby-3-4-features.md".to_string() /> }
+    });
+
+    let img = container.query_selector("img").unwrap().unwrap();
+    assert_eq!(img.get_attribute("src").as_deref(), Some(hero.as_str()));
+    let srcset = img.get_attribute("srcset").unwrap();
+    assert!(srcset.contains(&format!("{card} 600w")));
+    assert!(srcset.contains(&format!("{hero} 1200w")));
+    assert_eq!(
+        img.get_attribute("alt").as_deref(),
+        Some("Ruby 3.4의 놀라운 새 기능들")
+    );
+    assert_eq!(text(&container, "h1"), "Ruby 3.4의 놀라운 새 기능들");
+    assert_eq!(text(&container, "h1 + p"), "Ruby 3.4 새로운 기능들");
+    let header = container.text_content().unwrap();
+    assert!(header.contains("작성자"));
+    assert!(header.contains("Ruby Weekly"));
+    assert!(header.contains("발행일"));
+    assert!(header.contains("마크다운 복사"));
+    assert_eq!(text(&container, "time"), "2026년 11월 29일");
+    let source = container
+        .query_selector("a[href='https://rubyweekly.com/ruby-3-4-features']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(source.get_attribute("target").as_deref(), Some("_blank"));
+}
+
+#[wasm_bindgen_test]
+fn similar_card_links_and_shows_read_more() {
+    let similar: SimilarArticles =
+        serde_json::from_str(include_str!("../contract/article_similar.json")).unwrap();
+    let article = similar.articles[0].clone();
+    let slug = article.slug.clone();
+    let container = render(move || view! { <SimilarCard article /> });
+
+    let link = container.query_selector("a").unwrap().unwrap();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some(format!("/articles/{slug}").as_str())
+    );
+    assert!(link.text_content().unwrap().ends_with("읽어보기 →"));
 }
 
 #[wasm_bindgen_test]
@@ -83,12 +162,11 @@ fn comment_list_indents_replies_and_links_only_root_replies() {
 }
 
 #[wasm_bindgen_test]
-fn article_actions_expose_pressed_state() {
+fn reactions_show_solid_icon_when_active_and_hide_zero_count() {
     let container = render(|| {
         view! {
-            <ArticleActions
+            <Reactions
                 slug="ruby-3-4-features".to_string()
-                original_url=Some("https://example.com/a".to_string())
                 liked=true
                 likes_count=3
                 boosted=false
@@ -103,26 +181,22 @@ fn article_actions_expose_pressed_state() {
     assert_eq!(buttons.length(), 2);
     let like: web_sys::Element = buttons.item(0).unwrap().unchecked_into();
     assert_eq!(like.get_attribute("aria-pressed").as_deref(), Some("true"));
-    assert!(like.text_content().unwrap().contains('3'));
-    assert!(has_class(&like, "ring-brand"));
+    assert_eq!(like.text_content().as_deref(), Some("좋아요3"));
+    assert!(has_class(&like, "text-danger-text"));
     assert!(like.inner_html().contains(r#"fill="currentColor""#));
     assert_eq!(
         like.get_attribute("aria-disabled").as_deref(),
         Some("false")
     );
     let boost: web_sys::Element = buttons.item(1).unwrap().unchecked_into();
-    assert!(!has_class(&boost, "ring-brand"));
-    assert!(!boost.inner_html().contains(r#"fill="currentColor""#));
     assert_eq!(
-        boost.get_attribute("aria-disabled").as_deref(),
+        boost.get_attribute("aria-pressed").as_deref(),
         Some("false")
     );
-    let original = container
-        .query_selector("a[target=_blank]")
-        .unwrap()
-        .unwrap();
-    assert_eq!(
-        original.get_attribute("href").as_deref(),
-        Some("https://example.com/a")
-    );
+    // 0이면 숫자 없이 sr-only 라벨만 남는다.
+    assert_eq!(boost.text_content().as_deref(), Some("부스트"));
+    assert!(!boost.inner_html().contains(r#"fill="currentColor""#));
+    assert!(boost.inner_html().contains(r#"stroke="currentColor""#));
+    let status = container.query_selector("[role=status]").unwrap().unwrap();
+    assert_eq!(status.text_content().as_deref(), Some(""));
 }

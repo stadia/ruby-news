@@ -88,8 +88,8 @@ mod tests {
         let ko = I18n::new(Locale::Ko);
         assert_eq!(ko.t("nav.past_articles"), "지난 글");
         assert_eq!(
-            ko.t_with("articles.tagged.heading", &[("tag", "ruby")]),
-            "#ruby 태그 글"
+            ko.t_with("articles.count", &[("count", "3")]),
+            "3개의 글이 있습니다"
         );
         assert_eq!(ko.t("no.such.key"), "no.such.key");
     }
