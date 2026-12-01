@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # tokens.css의 OKLCH 토큰을 읽어 WCAG 대비를 계산하는 테스트 공용 헬퍼.
-# ActiveSupport::TestCase에 include해서 쓴다(색역 검사에 assert_operator가 필요하다).
+# ActiveSupport::TestCase에 include해서 쓴다(토큰·색역 검사에 assert와 assert_operator가 필요하다).
 module OklchContrast
   TOKENS_PATH = Rails.root.join("app/assets/tailwind/tokens.css")
   GAMUT_EPSILON = 0.001 # 소수 셋째 자리 OKLCH 반올림 오차만 허용한다.
@@ -56,6 +56,10 @@ module OklchContrast
   end
 
   def contrast(one, other)
+    unless [ one, other ].all? { |color| color.fetch(3, 1.0) == 1.0 }
+      raise ArgumentError, "반투명 색은 배경에 합성한 뒤 대비를 계산해야 한다"
+    end
+
     high, low = [ luminance(one), luminance(other) ].sort.reverse
     (high + 0.05) / (low + 0.05)
   end

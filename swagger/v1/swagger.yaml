@@ -102,6 +102,12 @@ paths:
         description: 검색 키워드 (제목/내용 기반 풀텍스트 검색)
         schema:
           type: string
+      - name: page
+        in: query
+        schema:
+          type: string
+        required: false
+        description: 다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.
       responses:
         '200':
           description: 기사 목록 반환 성공
@@ -195,6 +201,13 @@ paths:
       - Articles
       description: 관련(is_related) 기사가 아닌 기사들을 페이지네이션과 함께 반환합니다.
       security: []
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: string
+        required: false
+        description: 다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.
       responses:
         '200':
           description: 기타 기사 목록 반환 성공
@@ -295,6 +308,12 @@ paths:
         description: '검색할 태그 키워드 (예: ruby, rails)'
         schema:
           type: string
+      - name: page
+        in: query
+        schema:
+          type: string
+        required: false
+        description: 다음 페이지를 조회하려면 이전 응답의 pagination.next_page 값을 전달합니다.
       responses:
         '200':
           description: 태그 기사 목록 반환 성공
@@ -395,6 +414,13 @@ paths:
       responses:
         '200':
           description: 로그인 성공
+          headers:
+            Authorization:
+              schema:
+                type: string
+                pattern: "^Bearer .+$"
+              required: true
+              description: Bearer 접두사를 포함한 JWT 액세스 토큰
           content:
             application/json:
               schema:
@@ -476,17 +502,20 @@ paths:
                   - password
               required:
               - user
+        required: true
   "/api/v1/auth/logout":
     delete:
       summary: 로그아웃
       tags:
       - Authentication
-      description: 현재 사용자의 세션을 종료하고 모든 리프레시 토큰을 폐기합니다. 인증이 필요합니다.
+      description: 유효한 Bearer 토큰을 보내면 인증된 사용자를 로그아웃하고 활성 리프레시 토큰을 폐기합니다. 미인증 상태에서도
+        204를 반환합니다.
       security:
       - bearer_auth: []
+      - {}
       responses:
         '204':
-          description: 미인증 상태에서도 성공 (멱등)
+          description: 로그아웃 성공 (미인증 상태 포함)
   "/api/v1/auth/refresh":
     post:
       summary: 액세스 토큰 갱신
@@ -545,6 +574,7 @@ paths:
                   description: 유효한 리프레시 토큰
               required:
               - refresh_token
+        required: true
   "/api/v1/articles/{article_id}/boost":
     post:
       summary: 기사 부스트

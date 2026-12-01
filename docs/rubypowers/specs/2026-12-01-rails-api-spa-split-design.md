@@ -19,7 +19,7 @@ SPA는 분리가 끝나면 **별도 프로젝트**로 관리하고, **다른 뉴
 1. 별도 스펙 `디자인 시스템 개정`을 진행한다. 내용은 현재 화면 점검, 방향 시안 비교, DESIGN.md 개정, `tokens.css` 반영이다. Phlex 화면은 토큰을 통해 바뀌는 범위까지 함께 바뀐다.
 2. 이 스펙(1단계)의 SPA 화면은 개정된 DESIGN.md에 따라 레이아웃까지 새로 만든다.
 
-이 스펙의 구현 계획은 디자인 시스템 개정 스펙이 승인된 뒤에 작성한다.
+이 스펙의 화면 구현은 이 PR에서 개정한 `DESIGN.md`를 기준으로 계획한다.
 
 이 스펙은 첫 하위 프로젝트만 다룬다. 범위는 SPA 기반(빌드·서빙·meta 계약·i18n·설정·CI)을 갖추고, 기사 목록·태그·others·상세 화면을 SPA로 대체하는 것이다. 나머지 화면은 이후 스펙에서 같은 방식으로 옮긴다.
 
@@ -40,10 +40,11 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 
 1. **같은 출처에서 서빙.** 배포마다 SPA와 `/api/v1`이 같은 출처에 있어야 한다. 백엔드가 직접 서빙하든 리버스 프록시를 거치든 상관없다.
 2. **API 계약.** rswag spec이 단일 원천이다. `swagger/v1/swagger.yaml`은 `rswag:specs:swaggerize`로 생성해 커밋한다. 이 파일이 SPA와 다른 백엔드가 읽는 계약 문서다. 기사·댓글·like/boost·account·meta 엔드포인트가 여기에 들어간다.
-3. **인증 계약.** 같은 출처의 HttpOnly 세션 쿠키를 쓴다. SPA는 토큰을 다루지 않는다.
+3. **인증 계약.** SPA는 같은 출처의 HttpOnly 세션 쿠키로 인증한다. JWT 액세스·리프레시 토큰은 다루지 않는다.
    - `GET /api/v1/account`: 로그인 상태면 200과 사용자 정보, 아니면 401.
-   - 401을 받으면 SPA는 설정의 `login_url`에 `return_to`를 붙여 전체 페이지를 이동한다.
-   - 지금 계약은 JWT `bearer_auth`만 선언한다. `spec/swagger_helper.rb`에 쿠키 세션 securityScheme(`cookie_auth`, `in: cookie`)을 추가하고, SPA가 쓰는 엔드포인트에는 `cookie_auth`와 `bearer_auth`를 둘 다 선언한다. 기존 JWT 클라이언트는 그대로 동작한다.
+   - 401을 받으면 SPA는 현재 경로·쿼리·프래그먼트를 합친 값을 하나의 `return_to` 쿼리 값으로 URL 인코딩해 `login_url`로 전체 페이지를 이동한다.
+   - 1단계의 인증 필수 작업(`/account`, like/boost 생성·삭제)은 `spec/swagger_helper.rb`에 쿠키 세션 security scheme(`cookie_auth`, `in: cookie`)을 추가한 뒤 `security: [{ cookie_auth: [] }, { bearer_auth: [] }]`처럼 서로 다른 객체로 선언한다. 둘 중 하나면 된다. 기사 목록·상세·유사 기사·댓글 읽기와 meta는 공개이며 `security: []`로 선언한다.
+   - like/boost 쓰기를 세션 쿠키로 인증할 때 SPA는 셸의 `meta[name="csrf-token"]`에서 읽은 값을 `X-CSRF-Token` 헤더로 보낸다. 서버는 세션에 연결된 토큰을 검증하고 값이 없거나 유효하지 않으면 변경 없이 `403`과 `{ "error": "invalid_csrf_token" }`을 반환한다. 쿠키 인증이면 JSON 여부에 관계없이 검증하며, 유효한 Bearer 토큰만으로 인증한 기존 클라이언트에는 세션용 CSRF 토큰을 요구하지 않는다. 헤더와 실패 응답은 rswag에 기록한다.
    - 로그인·로그아웃 API 계약(`POST /auth/login` 등 쿠키를 설정하는 방식)은 로그인 화면을 전환하는 후속 스펙에서 정한다. 기존 `api/v1/auth`의 JWT 엔드포인트는 그대로 두며 SPA는 쓰지 않는다.
 
 ### meta 계약 (SEO)
@@ -79,6 +80,8 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
               └─ 그 밖의 경로               기존 Rails 화면(Phlex, fedipub, madmin …)
 ```
 
+SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Markdown 핸들러를 보존한다. `/articles/:slug.md`는 `ArticlesController#show`의 Markdown 응답으로 보내고, 확장자 없는 `/articles/:slug`만 SPA 셸로 보낸다. 고정 경로와 Markdown 라우트를 SPA 상세보다 먼저 평가하고, SPA 상세에는 `format: false`와 점을 제외하는 slug 제약을 두어 기존 범용 `show`보다 먼저 매칭한다.
+
 ### meta 생성
 
 - `Api::V1::MetaController`와 `SpaController`는 같은 함수 모듈(`app/functions/spa_meta.rb`)을 쓴다. 이 모듈은 경로를 받아 `Data.define` 값 객체를 돌려준다. SpaController는 HTTP로 자기 자신을 호출하지 않고 이 함수를 직접 부른다.
@@ -89,13 +92,15 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 
 - `public/spa-assets/index.html`을 읽는다. production에서는 프로세스당 한 번만 읽어 캐시한다.
 - `<!--HEAD-->`에 meta 계약을 렌더링한 결과를 넣고, `<html lang>`을 설정한다.
+- Rails는 캐시한 템플릿에 요청별 CSRF 메타 태그(`csrf_meta_tags`)를 주입한다. 토큰을 포함하는 최종 셸 응답은 `Cache-Control: private, no-store`로 공유 캐시와 브라우저에 저장하지 않는다. 공개 `/api/v1/meta`와 정적 빌드에는 토큰을 담지 않는다.
 - i18n과 서비스 설정은 주입하지 않는다. SPA가 스스로 소유한다.
 
 ### 서비스 설정
 
 - 이 배포용 `config.json`은 `config/spa/config.json`에 커밋한다. Docker 빌드에서 `public/spa-assets/config.json`으로 복사한다.
 - 담는 값: `service_name`, `logo_url`, `login_url: "/login"`, `api_base: "/api/v1"`, 토큰 CSS 경로.
-- 서비스별 브랜드 토큰은 `config/spa/tokens.css`로 덮어쓴다. SPA는 기본 토큰을 자기 안에 갖고, 이 파일이 있으면 그 값으로 override한다.
+- 1단계에서도 기존 Rails 로그인 폼은 `return_to`를 인증 완료까지 유지한다. Rails가 검증한 같은 출처의 루트 상대 경로만 허용해 쿼리와 앵커도 복원한다. 외부 URL과 다른 호스트로 해석되는 값은 무시하고, 값이 없거나 유효하지 않으면 기존 Devise 리다이렉트 동작을 유지한다.
+- 서비스별 브랜드 토큰은 `config/spa/tokens.css`로 덮어쓴다. SPA는 기본 토큰을 자기 안에 갖고, 이 파일이 있으면 그 값으로 override한다. 1단계에서 실제 override 파일을 읽어 기본 토큰에 합친 뒤, 두 테마 모두에서 `DESIGN.md` §9·§11의 대비 기준을 검증한다.
 
 ## API 확장 (`/api/v1`)
 
@@ -120,7 +125,7 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 - 대댓글 "답글" 링크는 `/posts/:slug`로 보낸다. 기존 `Views::Posts::Show`에 있는 `Posts::ReplyForm`이 처리한다.
 - 최상위 "댓글 쓰기" 링크는 새 Phlex 화면 `GET /articles/:slug/posts/new`로 보낸다. 이 화면은 기존 `Components::Comments::CommentForm`만 렌더링하고, 로그인이 필요하다.
 - `PostsController#create`(기사 댓글)는 HTML 요청이면 작성에 성공한 뒤 `/articles/:slug#comments`로 redirect한다. 기존 turbo_stream 응답은 유지한다.
-- `awesome_nested_set` 구조와 `Comment::MAX_DEPTH` 제한은 바꾸지 않는다.
+- `Post`의 `awesome_nested_set` 트리 구조와 답글 동작은 그대로 유지한다. 이 단계에서 새로운 댓글 깊이 상한을 도입하지 않는다.
 - 이 링크 경로들은 이 백엔드에만 해당하므로 SPA 코드에 하드코딩하지 않는다. API 응답의 링크 필드(`reply_url`, `comment_url`)로 받는다. 값이 없으면 SPA는 작성 링크를 숨긴다.
 
 ## Leptos 앱 (`web/`)
@@ -148,7 +153,7 @@ web/
 ```
 
 - 라우트: `/articles`, `/others`, `/tag/:keyword`, `/articles/:slug`(기존 HTML 경로와 같음). `/`(`home#index`)는 이번 범위 밖이다. 다른 경로로 가는 링크는 일반 `<a>`로 두어 전체 페이지를 이동한다.
-- 데이터 로딩은 `Resource`, 변경은 `Action`을 쓴다. 목록은 keyset `next_page`를 이용한 "더 보기" 방식이다.
+- 데이터 로딩은 `Resource`, 변경은 `Action`을 쓴다. 목록의 "더 보기"는 이전 응답의 `pagination.next_page` 값을 다음 요청의 `page` 쿼리로 보낸다. 값이 없으면 더 요청하지 않는다.
 - 스타일:
   - 시맨틱 토큰 클래스만 쓴다.
   - v4 유틸리티 명칭을 쓴다.
@@ -171,16 +176,18 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 - **Rails**
   - rswag request spec: `articles#show`, `similar`, `posts`, `meta`, `account`의 401. 404, discarded, 비로그인 상태의 liked=false를 확인한다.
   - `SpaMeta` 함수 모듈: 기사 상세의 title, description, OG, JSON-LD, noindex 값이 기존 `ArticlesController#show` HTML의 head와 같은지 확인한다.
-  - `SpaController`: `<!--HEAD-->` 렌더링, `<html lang>`, 없는 slug의 404. 셸은 fixture를 쓴다.
+  - `SpaController`: `<!--HEAD-->` 렌더링, `<html lang>`, 없는 slug의 404. 셸은 fixture를 쓴다. 확장자 없는 기사만 셸로 가고 `.md`는 기존 응답을 유지하는지 확인한다.
+  - 세션 쿠키 쓰기는 유효한 CSRF 헤더로만 성공하고, 토큰 누락·불일치 시 403으로 거부되며, Bearer 전용 쓰기는 세션 토큰 없이 성공하는지 확인한다.
+  - Rails 로그인 후 같은 출처의 `return_to`는 쿼리·앵커까지 복원되고 외부 목적지는 무시되는지 확인한다.
   - `GET /articles/:slug/posts/new`와 기사 댓글 HTML 작성 후 redirect.
   - 대체된 경로의 기존 Phlex HTML 테스트는 SPA 셸 테스트로 옮긴다.
 - **계약 검사**
   - 백엔드: rswag request spec이 실제 응답을 계약 스키마로 검증한다.
-  - SPA: `contract/` fixture를 역직렬화하는 테스트로 검증한다.
+  - SPA: `contract/` fixture가 SPA 타입과 호환되는지만 역직렬화 테스트로 확인한다.
   - 둘 사이의 드리프트(계약은 바뀌었는데 fixture가 그대로인 경우)를 자동으로 잡지는 않는다. shortcut: API를 바꾸는 PR에서 fixture도 함께 고친다. 저장소를 분리할 때 계약 버전 정책과 함께 자동 검사를 도입한다.
 - **Leptos**
   - `cargo test`: `api.rs`(오류 매핑, 401 → `login_url`), `config.rs`, i18n 조회와 날짜 포맷, 댓글 depth 배치를 검사한다.
-  - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다(계약 드리프트 감지).
+  - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다. 실제 서버 응답과 fixture 사이의 드리프트는 감지하지 않는다.
   - 핵심 컴포넌트 두세 개는 `wasm-bindgen-test`로 확인한다.
 - **수동 점검**: 목록 → 태그 → 상세 → 좋아요/부스트 → 댓글·답글 링크 흐름, 그리고 OG 미리보기(셸 소스)를 확인한다.
 - E2E 자동화는 이번 범위에 넣지 않는다.
@@ -196,7 +203,7 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 
 ## 롤백과 정리
 
-- SPA 경로 전환은 `config/routes.rb`의 한 블록에 모은다. 되돌리면 기존 Phlex 화면이 다시 서빙된다. feature flag는 두지 않는다.
+- SPA 경로 전환은 `config/routes.rb`의 한 블록에 모은다. 이 블록만 제거하면 기존 Phlex 화면과 Markdown 핸들러가 그대로 서빙된다. feature flag는 두지 않는다.
 - 대체된 `Views::Articles::Index/Others/Tagged/Show`와 그 화면에서만 쓰는 컴포넌트는 운영에서 안정된 것을 확인한 뒤 후속 PR에서 삭제한다.
 - AGENTS.md에 다음을 추가한다.
   - SPA로 대체된 경로의 화면은 `web/`(Leptos)에서 작성한다.

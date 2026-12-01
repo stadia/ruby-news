@@ -7,14 +7,21 @@ require "test_helper"
 class FontTokenTest < ActiveSupport::TestCase
   include OklchContrast
 
-  test "기본 :root에 --app-font-sans가 한국어 글꼴로 정의된다" do
-    assert_equal '"Noto Sans KR", sans-serif', theme_tokens(:dark).fetch("--app-font-sans")
+  test "기본 :root에 --app-font-sans가 비어 있지 않은 값으로 정의된다" do
+    base = TOKENS_PATH.read[BLOCKS.fetch(:base), 1]
+
+    assert_match(/--app-font-sans:\s*[^\s;}][^;}]*;/, base.to_s)
   end
 
   test "본문 글꼴은 토큰을 통해서만 지정된다" do
     site = Rails.root.join("app/assets/tailwind/site.css").read
 
     assert_match(/body \{[^}]*font-family: var\(--app-font-sans\);/m, site)
-    refute_match(/font-family: "Noto Sans KR"/, site)
+  end
+
+  test "앱 Tailwind CSS에서 Noto Sans KR을 font-family에 직접 지정하지 않는다" do
+    Rails.root.glob("app/assets/tailwind/**/*.css").each do |path|
+      refute_match(/\bfont-family\s*:[^;}]*\bNoto Sans KR\b/i, path.read, path.to_s)
+    end
   end
 end

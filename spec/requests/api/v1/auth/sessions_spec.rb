@@ -18,6 +18,7 @@ RSpec.describe 'Sessions', type: :request do
       security []
       parameter name: :body,
                 in: :body,
+                required: true,
                 schema: {
                   type: :object,
                   properties: {
@@ -34,6 +35,10 @@ RSpec.describe 'Sessions', type: :request do
                 }
 
       response '200', '로그인 성공' do
+        header 'Authorization', schema: { type: :string, pattern: '^Bearer .+$' },
+                                required: true,
+                                description: 'Bearer 접두사를 포함한 JWT 액세스 토큰'
+
         let(:body) { { user: { email: 'john@example.com', password: 'password' } } }
 
         schema type: :object,
@@ -59,6 +64,7 @@ RSpec.describe 'Sessions', type: :request do
                required: %w[user refresh_token]
 
         run_test! do |response|
+          expect(response.headers["Authorization"]).to match(/\ABearer \S+\z/)
           expect(response.headers["Cache-Control"]).to eq("no-store")
         end
       end
@@ -80,23 +86,27 @@ RSpec.describe 'Sessions', type: :request do
   path '/api/v1/auth/logout' do
     delete '로그아웃' do
       tags 'Authentication'
-      description '현재 사용자의 세션을 종료하고 모든 리프레시 토큰을 폐기합니다. 인증이 필요합니다.'
+      description '유효한 Bearer 토큰을 보내면 인증된 사용자를 로그아웃하고 활성 리프레시 토큰을 폐기합니다. 미인증 상태에서도 204를 반환합니다.'
       produces 'application/json'
-      security [ bearer_auth: [] ]
+      security [ { bearer_auth: [] }, {} ]
 
-      response '204', '로그아웃 성공' do
-        let(:Authorization) do
-          post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' } }, as: :json
-          response.headers['Authorization']
+      response '204', '로그아웃 성공 (미인증 상태 포함)' do
+        context 'Bearer 토큰이 있는 경우' do
+          let(:Authorization) do
+            post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' } }, as: :json
+            token = response.headers.fetch('Authorization')
+            reset!
+            token
+          end
+
+          run_test! do
+            expect(users(:john).refresh_tokens.active).to be_empty
+          end
         end
 
-        run_test!
-      end
-
-      response '204', '미인증 상태에서도 성공 (멱등)' do
-        let(:Authorization) { nil }
-
-        run_test!
+        context 'Bearer 토큰이 없는 경우' do
+          run_test!
+        end
       end
     end
   end

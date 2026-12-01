@@ -44,7 +44,7 @@ The design system is expressed through Phlex components, RubyUI primitives, and 
 
 **Key Characteristics:**
 - Background base: neutral-900 `oklch(0.208 0.040 266)` (dark) / neutral-50 `oklch(0.984 0.003 248)` (light)
-- Primary font: `Noto Sans KR`, sans-serif
+- Primary font: `var(--app-font-sans)` (§3)
 - Brand accent: green-500 `oklch(0.723 0.192 150)` (dark) / green-700 `oklch(0.527 0.137 150)` (light)
 - Border style: neutral-700 (dark) / neutral-300 (light) via `--semantic-border`
 
@@ -391,13 +391,16 @@ Dark interfaces need visible separation. Priority order:
 - `text-{success,warning,danger,info}-text` on `bg-*/10` 틴트
 - `border-input` on `bg-app`, `bg-surface` (3:1)
 - Lexxy 글자색 `--highlight-1..9` on `bg-app`, `bg-surface`, 모든 `--highlight-bg-*` (다크는 `--semantic-highlight-*`로 바꿔 4.5:1 이상, `test/assets/highlight_palette_test.rb`. 라이트는 Lexxy 원래 값이며 1·2·4·7번이 4.10~4.30:1로 미달 — 별도 이슈 후보)
+- `text-content`, `text-content-secondary`, `text-content-muted` on `bg-surface`: 13.95 / 18.40, 11.86 / 13.32, 5.70 / 6.90 (≥4.5, 다크 / 라이트)
 - 브랜드 쌍(서비스 테마 계약, `test/assets/brand_contrast_test.rb`) — 다크 / 라이트
   - 흰 글자 on `bg-brand-solid`: 5.02 / 5.02 (≥4.5)
   - 흰 글자 on `bg-brand-solid-hover`: 7.13 / 7.13 (≥4.5)
   - `text-accent-text` on `bg-app`: 10.23 / 4.80 (≥4.5)
   - `text-accent-text` on `bg-surface-elevated`: 8.37 / 5.02 (≥4.5)
-  - `text-link` on `bg-app`: 10.23 / 4.80 (≥4.5)
-  - `text-link-hover` on `bg-app`: 7.84 / 6.81 (≥4.5)
+  - `text-accent-text`, `text-link` on `bg-surface`: 각각 8.37 / 4.58 (≥4.5)
+  - `text-accent-text-hover` on `bg-app`, `bg-surface-elevated`, `bg-surface`: 각각 7.84 / 6.81, 6.42 / 7.13, 6.42 / 6.50 (≥4.5)
+  - `text-link` on `bg-app`, `bg-surface-elevated`: 각각 10.23 / 4.80, 8.37 / 5.02 (≥4.5)
+  - `text-link-hover` on `bg-app`, `bg-surface-elevated`, `bg-surface`: 각각 7.84 / 6.81, 6.42 / 7.13, 6.42 / 6.50 (≥4.5)
   - `ring-brand` on `bg-app`: 7.84 / 4.80 (≥3)
   - `border-brand` on `bg-surface-elevated`: 6.42 / 5.02 (≥3)
 
@@ -456,8 +459,9 @@ SPA 프런트엔드를 다른 뉴스 서비스가 쓸 때 서비스가 바꿀 �
 | override 허용 | 로고(SPA 설정 `logo_url`) | — |
 | 고정 | `--neutral-*`, status·semantic 상태 토큰, spacing, radius, shadow, 타이포 크기 | 서비스가 바꾸지 않는다 |
 
-- override는 별도 CSS 파일(SPA의 `config/spa/tokens.css`)에서 `:root`에 브랜드 primitive만 다시 선언한다. semantic 매핑(`--semantic-*`)은 primitive를 참조하므로 따라 바뀐다.
-- 검증 기준과 쌍 목록은 `test/assets/brand_contrast_test.rb`가 원본이다.
+- 별도 CSS 파일(SPA의 `config/spa/tokens.css`)의 `:root`에 변경할 브랜드 primitive와 글꼴 토큰만 다시 선언한다. 브랜드 semantic 매핑(`--semantic-*`)은 기본값을 유지하고 공통 primitive를 참조한다.
+- `--brand-primary-hover`는 현재 §9 대비 쌍에 직접 쓰이지 않는다. 흰 글자를 쓰는 버튼 hover는 `--semantic-brand-solid-hover`가 매핑하는 `--brand-primary-deep`으로 검증한다.
+- 검증 기준과 쌍 목록은 `test/assets/brand_contrast_test.rb`가 원본이다. 이 테스트는 기본 테마의 불투명 색을 검증한다. 실제 override 파일을 읽는 검증은 SPA 1단계에서 추가한다.
 
 ---
 
@@ -470,7 +474,7 @@ SPA 프런트엔드를 다른 뉴스 서비스가 쓸 때 서비스가 바꿀 �
 - `2026-09-22` — Contrast review (`docs/design-system-review-2026-09-22.md`). RubyUI `--primary`/`--destructive` now alias the solid tokens (`--semantic-brand-solid`, `--semantic-danger-solid`) with white foreground; they are background-only. Text uses `text-link` / `text-danger-text`, never `text-primary` / `text-destructive`. `--color-brand` is theme-aware via `--semantic-brand` (green-700 in light) so `ring-brand` meets 3:1.
 - `2026-09-22` — RubyUI surface tokens now alias app tokens (single source in `tokens.css`): `--background` → `bg-app`, `--card`/`--popover` → `bg-surface-elevated`, `--muted`/`--secondary` → `bg-surface-muted`, `--accent` → `bg-surface-hover`, `--border` → `--semantic-border`. Floating UI uses `bg-popover`, cards `bg-card`. Reference borders via `--semantic-border`, not `--color-border` (collides with Tailwind's theme namespace).
 - `2026-09-27` — #994 follow-up. Added `--semantic-success-text` / `--semantic-warning-text` (`text-success-text`, `text-warning-text`); status colors are background-only. `--input` → `--semantic-input-border` (neutral-500) for 3:1 input boundaries; 로그인·비밀번호·인증 메일·기사 URL·헤더 검색·원격 계정 조회·블로그 편집은 `bg-app border-input`이다. Post 답글 폼은 `bg-surface`, 회원 폼은 `bg-surface/50` 배경을 유지하며 테두리만 `border-input`으로 바꿨다. 에러는 `border-danger-text`다. `text-content-disabled` is for disabled state only. Removed Tailwind-namespace redefinitions from `tokens.css`; status info is `--status-info`. `color-scheme` per theme, `theme-color` meta per theme. RubyUI primary hover uses `bg-brand-solid-hover`; destructive hover의 `bg-danger-solid-hover`는 `[a&]` 조건으로 링크에만 적용된다(일반 button에는 적용되지 않음), Switch thumb is white. Devise `flash[:alert]` (e.g. already signed in) stays destructive: the key, not the message, decides the tone, and Devise uses `:alert` for refused actions.
-- `2026-12-01` — 디자인 시스템 개정(`docs/rubypowers/specs/2026-12-01-design-system-revision-design.md`). 방향 A "다듬은 다크"(라이트 동등 지원)를 채택하고 Spotify 참조 서술을 제거했다. 기사 카드 위계, AI 요약 박스, 원문 보기 Primary, 상세 단일 칼럼(`max-w-2xl`) 규칙을 추가했다. 구현은 SPA에서 하고 Phlex 기사 화면은 다시 만들지 않는다. 서비스 테마 계약: 브랜드 primitive 5단계, `--app-font-sans`, 로고만 override할 수 있다. 브랜드 대비(hover 포함 8쌍)는 `test/assets/brand_contrast_test.rb`로 고정한다.
+- `2026-12-01` — 디자인 시스템 개정(`docs/rubypowers/specs/2026-12-01-design-system-revision-design.md`). 방향 A "다듬은 다크"(라이트 동등 지원)를 채택하고 Spotify 참조 서술을 제거했다. 기사 카드 위계, AI 요약 박스, 원문 보기 Primary, 상세 단일 칼럼(`max-w-2xl`) 규칙을 추가했다. 구현은 SPA에서 하고 Phlex 기사 화면은 다시 만들지 않는다. 서비스 테마 계약: 브랜드 primitive 5단계, `--app-font-sans`, 로고만 override할 수 있다. 기본 테마의 브랜드 대비(hover 포함)는 `test/assets/brand_contrast_test.rb`로 고정한다.
 
 ---
 
