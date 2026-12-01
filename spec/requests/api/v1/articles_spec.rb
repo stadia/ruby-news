@@ -223,4 +223,60 @@ RSpec.describe 'API V1 Articles', type: :request do
       end
     end
   end
+
+  path '/api/v1/articles/{slug}/posts' do
+    get '기사 댓글 조회' do
+      tags 'Articles'
+      description <<~DESC
+        기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
+        depth는 들여쓰기 단계, reply_url은 답글 작성 화면(같은 출처 상대 경로)입니다.
+      DESC
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
+      parameter name: :slug, in: :path, type: :string, required: true, description: '기사 slug'
+
+      response '200', '댓글 반환 성공' do
+        schema type: :object,
+               properties: {
+                 posts: {
+                   type: :array,
+                   items: {
+                     type: :object,
+                     properties: {
+                       id: { type: :integer },
+                       slug: { type: :string, nullable: true },
+                       body: { type: :string },
+                       created_at: { type: :string, format: 'date-time' },
+                       likes_count: { type: :integer },
+                       liked: { type: :boolean },
+                       author_name: { type: :string, nullable: true },
+                       author_avatar_url: { type: :string, nullable: true },
+                       depth: { type: :integer },
+                       reply_url: { type: :string, nullable: true }
+                     },
+                     required: %w[id body created_at depth liked likes_count]
+                   }
+                 }
+               },
+               required: %w[posts]
+
+        let(:slug) { articles(:ruby_article).slug }
+        let!(:comment) do
+          Post.create!(body: '기사 댓글', user: users(:john), article: articles(:ruby_article), post_type: :comment)
+        end
+
+        run_test! do |response|
+          items = JSON.parse(response.body)['posts']
+          item = items.find { |p| p['id'] == comment.id }
+          expect(item['depth']).to eq(0)
+          expect(item['reply_url']).to start_with('/posts/')
+        end
+      end
+
+      response '404', '없는 기사' do
+        let(:slug) { 'no-such-article' }
+        run_test!
+      end
+    end
+  end
 end
