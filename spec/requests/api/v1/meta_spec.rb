@@ -113,5 +113,30 @@ RSpec.describe 'API V1 Meta', type: :request do
       get '/api/v1/meta', params: { path: '/articles/ruby-3-4-features' }
       expect(response.parsed_body['robots']).to eq('noindex, follow')
     end
+
+    it '잘못된 인코딩·제어문자 path는 500이 아니라 404' do
+      %w[/articles/%FF /tag/%E3%81 /tag/%00x].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:not_found), p
+      end
+    end
+
+    it 'format이 붙은 path는 404' do
+      %w[/articles.json /articles/ruby-3-4-features.md].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:not_found), p
+      end
+    end
+
+    it '끝 슬래시는 제거되어 canonical에 남지 않는다' do
+      get '/api/v1/meta', params: { path: '/articles/' }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['canonical']).to end_with('/articles')
+    end
+
+    it '2000자를 넘는 path는 404' do
+      get '/api/v1/meta', params: { path: "/tag/#{'a' * 2000}" }
+      expect(response).to have_http_status(:not_found)
+    end
   end
 end

@@ -8,12 +8,14 @@ class Api::V1::MetaController < Api::V1::BaseController
 
   skip_before_action :authenticate_user!
 
+  MAX_PATH_LENGTH = 2000
   JSON_LD_CONTEXT = { "@context" => "https://schema.org" }.freeze
 
   def show
-    path = params.require(:path).to_s.split(/[?#]/, 2).first.to_s
+    path = params.require(:path).to_s.split(/[?#]/, 2).first.to_s.chomp("/")
+    path = "/" if path.empty?
     # canonical에 절대 URL이 섞이지 않도록 "/"로 시작하고 "//"가 없는 경로만 받는다.
-    page = spa_meta_for(path) if path.start_with?("/") && !path.include?("//")
+    page = spa_meta_for(path) if path.length <= MAX_PATH_LENGTH && path.start_with?("/") && !path.include?("//")
     return render(json: { error: "not_found" }, status: :not_found) unless page
 
     render json: {

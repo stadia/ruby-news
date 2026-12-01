@@ -84,7 +84,7 @@ class ArticlesController < ApplicationController
   def show
     @comments = @article.posts.comments.kept.includes(:user)
 
-    assign_spa_meta(article_meta(@article))
+    assign_spa_meta(spa_article_meta(@article))
     @similar_articles = Articles::Similar.for(@article)
 
     @comment = Post.new

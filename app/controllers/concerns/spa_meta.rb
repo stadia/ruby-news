@@ -26,13 +26,17 @@ module SpaMeta
   #: (String path) -> SpaMeta::Page?
   def spa_meta_for(path)
     route = Rails.application.routes.recognize_path(path, method: :get)
-    return unless route[:controller] == "articles"
+    return unless route[:controller] == "articles" && !route.key?(:format)
+
+    # recognize_path는 퍼센트 디코딩한 값을 바이너리로 돌려준다. 잘못된 UTF-8·제어문자는 DB/I18n에서 터지므로 거른다.
+    id, keyword = route.values_at(:id, :keyword).map { |v| v&.dup&.force_encoding(Encoding::UTF_8) }
+    return if [ id, keyword ].compact.any? { |v| !v.valid_encoding? || v.match?(/[[:cntrl:]]/) }
 
     case route[:action]
-    when "show" then article_meta(Article.kept.friendly.find(route[:id]))
-    when "index" then listing_meta(t("articles.index.title"))
-    when "others" then listing_meta(t("articles.others.title"))
-    when "tag" then listing_meta(t("articles.tagged.title", tag: route[:keyword]))
+    when "show" then spa_article_meta(Article.kept.friendly.find(id))
+    when "index" then spa_listing_meta(t("articles.index.title"))
+    when "others" then spa_listing_meta(t("articles.others.title"))
+    when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
     end
   rescue ActionController::RoutingError
     nil
@@ -52,7 +56,7 @@ module SpaMeta
   end
 
   #: (String title) -> SpaMeta::Page
-  def listing_meta(title)
+  def spa_listing_meta(title)
     Page.new(
       title:, description: t("layout.default_description"), keywords: nil, robots_noindex: false,
       og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil
@@ -60,7 +64,7 @@ module SpaMeta
   end
 
   #: (Article article) -> SpaMeta::Page
-  def article_meta(article)
+  def spa_article_meta(article)
     title = article.display_title
     description = article.summary_key_preview
     tags = article.tags.map(&:name)
@@ -81,7 +85,7 @@ module SpaMeta
       og_type: "article",
       og_image:,
       og_article:,
-      news_article: (news_article_schema(article, title:, description:, og_image:, og_article:) if title.present?),
+      news_article: (spa_news_article_schema(article, title:, description:, og_image:, og_article:) if title.present?),
       breadcrumbs: SchemaDotOrg.make_breadcrumbs([
         { name: t("layout.nav.home"), url: root_url },
         { name: t("articles.index.heading"), url: articles_url },
@@ -90,7 +94,8 @@ module SpaMeta
     )
   end
 
-  def news_article_schema(article, title:, description:, og_image:, og_article:)
+  #: (Article article, title: String, description: String?, og_image: String?, og_article: Hash[Symbol, untyped]) -> SchemaDotOrg::NewsArticle
+  def spa_news_article_schema(article, title:, description:, og_image:, og_article:)
     # publisher(발행 주체)는 쿠키·사용자 로케일이 아니라 실제 요청 호스트로
     # 결정한다. in_language는 실제 렌더 콘텐츠 언어이므로 I18n.locale을 쓴다.
     publisher = HomeController.publisher_schema(Hosts.locale_for_host(request.host))
