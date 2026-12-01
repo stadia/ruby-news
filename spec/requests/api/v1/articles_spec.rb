@@ -20,7 +20,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         published_at: { type: :string, format: 'date-time', nullable: true },
         created_at: { type: :string, format: 'date-time' },
         updated_at: { type: :string, format: 'date-time' },
-        summary_key: { type: :array, items: { type: :string } },
+        summary_key: { type: :array, nullable: true, items: { type: :string } },
         tags: { type: :array, items: { type: :string } },
         liked: { type: :boolean },
         boosted: { type: :boolean },
@@ -185,6 +185,40 @@ RSpec.describe 'API V1 Articles', type: :request do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
         let(:slug) { articles(:deleted_article).slug }
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/articles/{slug}/similar' do
+    get '유사 기사 조회' do
+      tags 'Articles'
+      description '임베딩 코사인 거리로 가까운 기사를 최대 4건 반환합니다. 임베딩이 없으면 빈 배열입니다.'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
+      parameter name: :slug, in: :path, type: :string, required: true, description: '기사 slug'
+
+      response '200', '유사 기사 반환 성공' do
+        schema type: :object,
+               properties: { articles: { type: :array, items: article_schema } },
+               required: %w[articles]
+
+        let(:slug) { articles(:ruby_article).slug }
+        before do
+          vector = Array.new(3072, 0.0).tap { |v| v[0] = 1.0 }
+          articles(:ruby_article).update_column(:embedding, vector)
+          articles(:youtube_ruby_talk).update_columns(embedding: vector, title_ko: '유사 기사')
+        end
+
+        run_test! do |response|
+          slugs = JSON.parse(response.body)['articles'].map { |a| a['slug'] }
+          expect(slugs).to include(articles(:youtube_ruby_talk).slug)
+          expect(slugs).not_to include('ruby-3-4-features')
+        end
+      end
+
+      response '404', '없는 기사' do
+        let(:slug) { 'no-such-article' }
         run_test!
       end
     end
