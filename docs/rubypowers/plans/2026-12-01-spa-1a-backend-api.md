@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use rubypowers:subagent-driven-development (recommended) or rubypowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **작성 시점 초안이다.** 아래 코드 블록은 구현 전에 쓴 것으로, 최종 코드(PR #1206)와 이름·검증 로직이 다르다. 정본은 저장소 코드다.
+
 **Goal:** Leptos SPA가 기사 목록·태그·상세 화면을 그릴 수 있게 Rails API와 계약을 갖춘다. 계약은 기사 상세·유사 기사·댓글 API, meta 계약, 쿠키 인증 선언이다. 화면과 라우트는 아직 바꾸지 않는다.
 
 **Architecture:**
@@ -22,7 +24,9 @@
    - meta 생성에는 `request.base_url`, `root_url`·`article_url`·`rails_blob_url`, `t`, `HomeController.publisher_schema(…request.host)`가 필요하다. 모두 컨트롤러 맥락이다. 함수 모듈로 빼면 이 값들을 전부 인자로 넘겨야 한다.
    - 반환값은 스펙대로 `Data.define` 값 객체(`SpaMeta::Page`)다.
 2. meta 계약의 "없는 기사는 `status: 404`"는 **HTTP 404 + `{error: "not_found"}`**로 표현한다. 성공 응답 본문에는 `status` 필드를 두지 않는다. 기존 API 오류 형식과 같고, 셸 서빙 쪽은 HTTP 상태를 그대로 쓰면 된다.
-3. `reply_url`은 같은 출처 상대 경로(`/posts/:slug`)다. 스펙의 "링크는 API 응답 필드로 받는다"를 만족한다.
+3. `reply_url`은 같은 출처 상대 경로(`/posts/:slug`)다. 스펙의 "링크는 API 응답 필드로 받는다"를 만족한다. HTML처럼 답글을 달 수 있는 루트 댓글에만 준다(리뷰 반영).
+4. 쿠키 CSRF는 스펙의 `X-CSRF-Token`·`403` 대신 기존 `Api::V1::BaseController` 동작(JSON Content-Type 면제, 그 밖은 `422`)을 계약으로 채택했다. 스펙 문서도 이에 맞췄다(리뷰 반영).
+5. 공개 읽기 엔드포인트는 `security: []`가 아니라 `[cookie_auth, bearer_auth, {}]`(인증 선택)다. 로그인 상태면 liked/boosted를 채우기 때문이다.
 
 **환경:** 모든 테스트 명령 앞에 `export TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/ra-news_test`. 로컬 기본 DB(Postgres.app 15)에서는 fixture가 깨진다. 컨테이너가 꺼져 있으면 `container start ra-pg18-test`. Sorbet은 `bundle exec srb tc --ignore=.delta/`.
 
@@ -388,7 +392,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
           cookie_auth: {
             type: :apiKey,
             in: :cookie,
-            name: '_ra_news_session',
+            name: '_ruby_news_session',
             description: '같은 출처 SPA용 HttpOnly 세션 쿠키(Devise). SPA는 토큰을 다루지 않는다.'
           },
 ```
