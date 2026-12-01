@@ -1,3 +1,4 @@
+# typed: false
 # config/initializers/opentelemetry.rb
 # rbs_inline: enabled
 
@@ -35,10 +36,9 @@ if Rails.env.production?
 
   # --- Logs: send structured records to SigNoz over OTLP ---
   # rails_semantic_logger still writes JSON to $stdout (see production.rb) for
-  # `kubectl logs`. OtelLogAppender (lib/otel_log_appender.rb) additionally
-  # emits OTLP LogRecords with body = message and everything else (logger name,
-  # named tags, payload, duration, exception) as typed `attributes`, so SigNoz
-  # can index/filter fields instead of tokenizing them inside `body`.
+  # `kubectl logs`. The OpenTelemetry appender uses OtelLogFormatter
+  # (lib/otel_log_formatter.rb) to keep the message in `body` and metadata in
+  # typed `attributes`, so SigNoz can index/filter fields independently.
   #
   # Endpoint/headers come from the standard OTEL_EXPORTER_OTLP_* env vars
   # (falls back to OTEL_EXPORTER_OTLP_LOGS_ENDPOINT), same as traces.
@@ -53,9 +53,9 @@ if Rails.env.production?
   # Must run AFTER logger_provider is set: the appender captures the provider
   # at construction time. metrics:false — no meter pipeline is configured.
   # after_initialize: the main autoloader (lib/ via autoload_lib) is set up
-  # after config/initializers run, so OtelLogAppender cannot be referenced here.
+  # after config/initializers run, so OtelLogFormatter is referenced here.
   Rails.application.config.after_initialize do
-    SemanticLogger.add_appender(appender: OtelLogAppender.new(metrics: false))
+    SemanticLogger.add_appender(appender: :open_telemetry, formatter: OtelLogFormatter.new, metrics: false)
   end
 
   # at_exit runs in reverse order, so this runs before semantic_logger's own

@@ -10,7 +10,7 @@ require "semantic_logger/appender/open_telemetry"
 # body에는 message만 두고, 나머지는 typed attributes(attributes_string/number/bool 맵)로 평탄화한다.
 # application·environment는 resource(service.name·deployment.environment)와 중복이라 버린다.
 # host·pid는 resource에 없지만 버린다. 필요해지면 attributes에 추가한다.
-class OtelLogAppender < SemanticLogger::Appender::OpenTelemetry
+class OtelLogFormatter < SemanticLogger::Formatters::OpenTelemetry
   # 요청 완료 로그(Completed)의 method·path·status만 semconv 키로 바꾼다(rack span 키와 같다).
   # 다른 로그의 payload status·path는 도메인 값이라 그대로 둔다.
   REQUEST_METRIC = "rails.controller.process_action"
@@ -22,26 +22,18 @@ class OtelLogAppender < SemanticLogger::Appender::OpenTelemetry
   TAG_RENAMES = { "ip" => "client.address" }.freeze
 
   # @rbs log: SemanticLogger::Log
-  # @rbs return: bool
-  def log(log)
-    record = formatter.call(log, self)
-
-    @logger.on_emit(
-      severity_text: record[:level].upcase,
-      severity_number: record[:level_index],
-      timestamp: record[:time],
-      body: record[:message],
-      attributes: attributes(record),
-      context: log.context&.dig(:open_telemetry) || ::OpenTelemetry::Context.current
-    )
-    true
+  # @rbs logger: SemanticLogger::Subscriber
+  # @rbs return: Hash[Symbol, untyped]
+  def call(log, logger)
+    super.merge(severity_text: log.level.to_s.upcase)
   end
 
-  private
-
-  # @rbs record: Hash[Symbol, untyped]
   # @rbs return: Hash[String, untyped]
-  def attributes(record)
+  def attributes
+    # 새 OTel 포매터는 emit용 키워드를 반환하므로, 기존 속성 매핑의
+    # 원본 필드는 별도의 Raw 포매터로 얻는다.
+    @raw_formatter ||= SemanticLogger::Formatters::Raw.new
+    record = @raw_formatter.call(log, logger)
     attrs = {
       "code.namespace" => record[:name],
       "metric" => record[:metric],
@@ -59,12 +51,20 @@ class OtelLogAppender < SemanticLogger::Appender::OpenTelemetry
     request = record[:metric] == REQUEST_METRIC
     # payload는 호출부가 넣는 값이라 request_id·client.address·exception.* 같은 기준 필드를 덮지 못하게 한다.
     # 충돌은 이름을 바꾼 뒤의 키로 검사한다.
-    record[:payload]&.each do |key, value|
-      pairs = request ? request_attributes(key, value) : { key => value }
-      pairs.each { |name, v| attrs[attrs.key?(name) ? "payload.#{name}" : name] = v }
+    if log.payload?
+      payload = log.payload.is_a?(Hash) ? log.payload : { payload: log.payload }
+      payload.each do |key, value|
+        next if value.nil?
+
+        key = key.to_s
+        pairs = request ? request_attributes(key, value) : { key => value }
+        pairs.each { |name, v| attrs[attrs.key?(name) ? "payload.#{name}" : name] = coerce_value(v) }
+      end
     end
     attrs
   end
+
+  private
 
   # Rails는 payload path를 filtered_path("/articles?page=2")로 채운다. url.path 카디널리티를 지키려고 query를 뗀다.
   # @rbs key: String
