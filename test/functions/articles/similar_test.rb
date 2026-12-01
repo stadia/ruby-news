@@ -21,7 +21,10 @@ class Articles::SimilarTest < ActiveSupport::TestCase
     near = articles(:youtube_ruby_talk)
     deleted = articles(:deleted_article)
     source.update_column(:embedding, unit_vector(0))
+    unconfirmed = articles(:korean_content_article)
+    # confirmed 스코프(slug·title_ko 필수)를 통과시킨다
     near.update_columns(embedding: unit_vector(0), title_ko: "가까운 기사")
+    unconfirmed.update_columns(embedding: unit_vector(0), title_ko: nil)
     deleted.update_column(:embedding, unit_vector(0))
 
     result = Articles::Similar.for(source)
@@ -29,6 +32,7 @@ class Articles::SimilarTest < ActiveSupport::TestCase
     assert_equal near, result.first
     refute_includes result, source
     refute_includes result, deleted
+    refute_includes result, unconfirmed
   end
 
   test "limit 개수까지만 돌려준다" do
