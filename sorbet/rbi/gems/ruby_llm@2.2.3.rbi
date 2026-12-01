@@ -197,7 +197,7 @@ module RubyLLM
     #   video = RubyLLM.animate("a paper boat sailing down a rainy gutter")
     #   video.save("boat.mp4")
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:445
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:444
     def animate(*, **, &); end
 
     # Submits a video generation job and returns a VideoJob immediately,
@@ -208,7 +208,7 @@ module RubyLLM
     #   job.wait
     #   job.video.save("boat.mp4")
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:457
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:456
     def animate_later(*, **, &); end
 
     # Submits requests staged with Chat#ask_later or ::embed_later as a
@@ -221,7 +221,7 @@ module RubyLLM
     #   end
     #   batch = RubyLLM.batch(chats)
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:365
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:364
     def batch(chats); end
 
     # Creates a provider-side prompt cache and returns a CachedContent
@@ -231,7 +231,7 @@ module RubyLLM
     #   cache = RubyLLM.cache(big_document, model: 'gemini-3.7-flash', ttl: 3600)
     #   chat = RubyLLM.chat(model: 'gemini-3.7-flash').with_caching(id: cache)
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:535
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:534
     def cache(*, **, &); end
 
     # Creates a Chat conversation. Arguments are forwarded to Chat.new:
@@ -243,12 +243,12 @@ module RubyLLM
     #
     #   chat = RubyLLM.chat(model: 'claude-sonnet-5')
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:315
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:314
     def chat(*, **, &); end
 
     # Returns the global Configuration instance.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:586
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:585
     def config; end
 
     # Yields the global configuration for block-style setup. Call this once
@@ -258,7 +258,7 @@ module RubyLLM
     #     config.openai_api_key = ENV['OPENAI_API_KEY']
     #   end
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:581
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:580
     def configure; end
 
     # Returns a Context, an isolated set of configuration overrides.
@@ -272,7 +272,7 @@ module RubyLLM
     #   end
     #   context.chat.ask "Hello"
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:257
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:256
     def context; end
 
     # Counts the tokens +text+ would consume as a single user message,
@@ -281,10 +281,10 @@ module RubyLLM
     #
     #   RubyLLM.count_tokens("What is the capital of France?", model: 'claude-haiku-4-5')
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:344
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:343
     def count_tokens(text, model: T.unsafe(nil), provider: T.unsafe(nil)); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:238
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:237
     def deprecator; end
 
     # Downloads a provider file and returns a DownloadedFile. Save it with
@@ -293,7 +293,7 @@ module RubyLLM
     #
     #   RubyLLM.download(file.id, provider: :openai).save("report.pdf")
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:524
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:523
     def download(*, **, &); end
 
     # Generates a vector embedding for a text, or one embedding per element
@@ -303,7 +303,7 @@ module RubyLLM
     #   embedding = RubyLLM.embed("Ruby is a programmer's best friend")
     #   embedding.vector # => [0.018, -0.027, ...]
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:376
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:375
     def embed(*, **, &); end
 
     # Stages a text for embedding without contacting the provider, and
@@ -314,10 +314,10 @@ module RubyLLM
     #   requests = texts.map { |text| RubyLLM.embed_later(text) }
     #   batch = RubyLLM.batch(requests)
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:388
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:387
     def embed_later(text, model: T.unsafe(nil), provider: T.unsafe(nil), dimensions: T.unsafe(nil)); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:242
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:241
     def instrument(*, **, &); end
 
     # Judges text, structured data, or images against typed questions and
@@ -328,10 +328,10 @@ module RubyLLM
     #   RubyLLM.judge("Please help today",
     #     questions: { urgent: { type: :probability, instructions: "Is this urgent?" } })
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:411
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:410
     def judge(*, **, &); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:601
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:600
     def logger; end
 
     # Connects to a Model Context Protocol server without writing an MCP
@@ -350,7 +350,7 @@ module RubyLLM
     #
     # Returns an MCP.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:334
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:333
     def mcp(*, **, &); end
 
     # Returns the Models registry, used to browse, find, and refresh model
@@ -359,7 +359,7 @@ module RubyLLM
     #   RubyLLM.models.find("claude-haiku-4-5")
     #   RubyLLM.models.refresh
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:561
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:560
     def models; end
 
     # Checks text or image attachments against the provider's moderation model and returns a
@@ -370,7 +370,7 @@ module RubyLLM
     #   result = RubyLLM.moderate("Some user input text")
     #   result.flagged? # => false
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:400
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:399
     def moderate(*, **, &); end
 
     # Extracts the text of a document or image and returns an OCR result.
@@ -379,7 +379,7 @@ module RubyLLM
     #   ocr = RubyLLM.ocr("contract.pdf")
     #   ocr.markdown
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:493
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:492
     def ocr(*, **, &); end
 
     # Generates or edits an image and returns an Image, or an array when
@@ -389,7 +389,7 @@ module RubyLLM
     #   image = RubyLLM.paint("a sunset over mountains in watercolor style")
     #   image.save("sunset.png")
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:434
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:433
     def paint(*, **, &); end
 
     # Returns the registered provider classes.
@@ -397,7 +397,7 @@ module RubyLLM
     #   RubyLLM.providers.map(&:slug)
     #   # => ["anthropic", "azure", "bedrock", ...]
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:570
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:569
     def providers; end
 
     # Renders the ERB prompt template +name+ and returns the result as a
@@ -413,7 +413,7 @@ module RubyLLM
     #
     # Raises PromptNotFoundError if the template file does not exist.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:551
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:550
     def render_prompt(name, **locals); end
 
     # Ranks documents by relevance to a query on providers with a rerank
@@ -423,19 +423,19 @@ module RubyLLM
     #                           model: "voyageai/rerank-2.5-lite", provider: :openrouter)
     #   rerank.results.first.document
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:504
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:503
     def rerank(*, **, &); end
 
     # Runs a hosted research task and returns its report as a Message.
     # Requires explicit +provider:+ and +agent:+. See ResearchJob.research.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:417
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:416
     def research(*, **, &); end
 
     # Submits a hosted research task and returns a ResearchJob immediately.
     # Requires explicit +provider:+ and +agent:+. See ResearchJob.research_later.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:423
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:422
     def research_later(*, **, &); end
 
     # Returns the sandbox set with Configuration#sandbox, or +nil+ when
@@ -446,7 +446,7 @@ module RubyLLM
     #
     # Raises ConfigurationError when the configured value is not a sandbox.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:597
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:596
     def sandbox; end
 
     # Synthesizes speech from text and returns a Speech. Given a block,
@@ -456,14 +456,14 @@ module RubyLLM
     #   speech = RubyLLM.speak "Hello, welcome to RubyLLM!"
     #   speech.save("welcome.mp3")
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:468
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:467
     def speak(*, **, &); end
 
     # Tokenizes plain text and returns a Tokenization with its token IDs
     # and count. Excludes chat formatting and billable generation usage.
     # See Tokenization.tokenize for options.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:351
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:350
     def tokenize(*, **, &); end
 
     # Transcribes an audio file and returns a Transcription. Arguments are
@@ -477,7 +477,7 @@ module RubyLLM
     #     print chunk.delta
     #   end
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:483
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:482
     def transcribe(*, **, &); end
 
     # Uploads a file to a provider and returns an UploadedFile that can be
@@ -486,7 +486,7 @@ module RubyLLM
     #   file = RubyLLM.upload("document.pdf", provider: :anthropic)
     #   chat.ask "Summarize this document", with: file
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:514
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:513
     def upload(*, **, &); end
 
     # Attributes the usage of every operation inside the block to +owner+,
@@ -504,12 +504,12 @@ module RubyLLM
     #
     # A chat's own Chat#with_owner wins inside it.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:296
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:295
     def with_owner(owner, &); end
 
     # Deprecated alias for ::with_owner.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:301
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:300
     def with_usage_owner(owner, &); end
 
     # Runs ordinary Ruby code as a named, instrumented workflow. Every RubyLLM
@@ -528,7 +528,7 @@ module RubyLLM
     # workflow and step of every attempt inside the block. The block's return
     # value is returned unchanged.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm.rb:278
+    # pkg:gem/ruby_llm#lib/ruby_llm.rb:277
     def workflow(name, id: T.unsafe(nil), metadata: T.unsafe(nil), &); end
   end
 end
@@ -769,33 +769,33 @@ class RubyLLM::Accounting::Usage::Tracker
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:335
+  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:336
   def attach_to_result(result); end
 
   # A request that never reached the provider, or that the provider
   # answered with an error before streaming anything, cannot have been
   # billed; possibly-billed failures keep their usage unknown.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:286
+  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:287
   def failure_tokens(entry, error); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:318
+  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:319
   def finish(entry, status:, tokens:, **details); end
 
   # Faraday also raises its connection errors for a connection that
   # drops after the request was sent, so only the wrapped cause tells
   # whether the connection was ever established.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:296
+  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:297
   def never_sent?(entry, error); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:311
+  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:312
   def refused?(entry, error); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:275
   def result_model(result); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:307
+  # pkg:gem/ruby_llm#lib/ruby_llm/accounting/usage.rb:308
   def transport_error(error); end
 end
 
@@ -1447,7 +1447,7 @@ module RubyLLM::ActiveRecord::ChatMethods
   include ::RubyLLM::ActiveRecord::SystemInstructions
   extend ::ActiveSupport::Concern
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def add_completion(*args, **kwargs, &block); end
 
   # Persists +message_or_attributes+ as a message record, including any
@@ -1457,22 +1457,22 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.add_message(role: :user, content: long_context)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:720
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:747
   def add_message(message_or_attributes); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def after_fallback(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def after_file_write(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def after_message(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def after_tool_progress(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def after_tool_result(*args, **kwargs, &block); end
 
   # Records approval for +tool_call+ (an approval RubyLLM::Question, a
@@ -1487,20 +1487,20 @@ module RubyLLM::ActiveRecord::ChatMethods
   #   chat.approve(params[:tool_call_id], remember: true)
   #   CompleteJob.perform_later(chat.id)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:130
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:157
   def approve(tool_call, remember: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def around_join(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def around_tool_call(*args, **kwargs, &block); end
 
   # Returns the record's attributes as a Hash, accepting the same options
   # as any Active Record model, rather than the message list Enumerable
   # would serialize.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:77
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:104
   def as_json(options = T.unsafe(nil)); end
 
   # Persists +message+ as a user message, after every queued message
@@ -1511,7 +1511,7 @@ module RubyLLM::ActiveRecord::ChatMethods
   #   chat.ask "What is the capital of France?"
   #   chat.ask "What's in this file?", with: "diagram.png"
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:807
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:834
   def ask(*args, **kwargs, &block); end
 
   # Persists +message+ as a user message without calling the model, so
@@ -1530,31 +1530,31 @@ module RubyLLM::ActiveRecord::ChatMethods
   # Raises PendingToolCallsError while the last response has tool calls
   # waiting for their results and no run holds the chat.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:841
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:868
   def ask_later(*args, **kwargs, &block); end
 
   # When +true+, skips the model registry lookup so unregistered model ids
   # are accepted. Not persisted; set it again after reloading the record.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:83
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:110
   def assume_model_exists; end
 
   # When +true+, skips the model registry lookup so unregistered model ids
   # are accepted. Not persisted; set it again after reloading the record.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:83
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:110
   def assume_model_exists=(_arg0); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def before_fallback(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def before_message(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def before_request(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def before_tool_call(*args, **kwargs, &block); end
 
   # Deprecated: mark the message itself, or pass +cache_until_here:+ to
@@ -1568,10 +1568,10 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   # Raises ArgumentError if the chat has no messages.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:758
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:785
   def cache_until_here(ttl: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def caching(*args, **kwargs, &block); end
 
   # Requests cancellation of the current in-flight chat operation, or of
@@ -1580,22 +1580,22 @@ module RubyLLM::ActiveRecord::ChatMethods
   # Does nothing when no run holds the chat and nothing waits to run.
   # Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:107
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:134
   def cancel; end
 
   # Returns whether this record or its memoized in-memory chat has a
   # pending cancellation request.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:114
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:141
   def cancelled?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def citations(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:137
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:164
   def claiming_delivery(&); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def code_execution(*args, **kwargs, &block); end
 
   # Compacts the model context and persists its assistant Message without
@@ -1603,10 +1603,10 @@ module RubyLLM::ActiveRecord::ChatMethods
   # without calling the model while another process is #running? the
   # chat.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:864
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:891
   def compact(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def compaction(*args, **kwargs, &block); end
 
   # Runs the completion loop on the underlying chat, persisting each
@@ -1653,33 +1653,33 @@ module RubyLLM::ActiveRecord::ChatMethods
   # +ruby_llm.reply_error.failed+ for any other error, with English
   # defaults.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:938
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:965
   def complete(*args, **kwargs, &block); end
 
   # Returns whether the conversation has no pending work, neither a
   # response to generate nor tool calls to run. See
   # RubyLLM::Chat#complete?.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:891
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:918
   def complete?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def concurrency(*args, **kwargs, &block); end
 
   # An optional RubyLLM::Context supplying per-chat configuration. Not
   # persisted; set it again after reloading the record. Assigning one
   # rebinds the underlying chat, like #with_context.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:100
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:127
   def context; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:272
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:299
   def context=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def context_budget(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def convert_unsupported_attachments(*args, **kwargs, &block); end
 
   # Returns a RubyLLM::Cost aggregating every persisted usage entry,
@@ -1687,13 +1687,13 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.cost.total
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:788
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:815
   def cost; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def count_tokens(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def deferred_tools(*args, **kwargs, &block); end
 
   # Deprecated: iterate <tt>to_llm.messages</tt> for the same objects, or
@@ -1703,19 +1703,19 @@ module RubyLLM::ActiveRecord::ChatMethods
   # deprecated with it. Warns through RubyLLM.deprecator. RubyLLM 3.0
   # removes them.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:820
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:847
   def each(&); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def end_user(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def fallbacks(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def file_store(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:170
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:197
   def find_tool_call(tool_call_id); end
 
   # Makes a single generation attempt, persists the response, and returns it as a
@@ -1724,10 +1724,10 @@ module RubyLLM::ActiveRecord::ChatMethods
   # while another process is #running? the chat. A block receives the
   # chunks as it does in #complete.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:856
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:883
   def generate(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def headers(*args, **kwargs, &block); end
 
   # Persists every queued message as a user message record, without
@@ -1737,16 +1737,16 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.join_queued_messages.map(&:content) # => ["Use the EU file"]
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1004
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1031
   def join_queued_messages; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def max_output_tokens(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def mcp(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:166
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:193
   def messages_association; end
 
   # Sets the chat's model from an id, a RubyLLM::Model value, or the
@@ -1754,7 +1754,7 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.model = 'gpt-6-luna'
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:197
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:224
   def model=(value); end
 
   # Returns the model id assigned since the last save, or that of the
@@ -1762,56 +1762,56 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.model_id # => "gpt-6-luna"
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:219
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:246
   def model_id; end
 
   # Stores +value+ as the model id, resolved to a model record before save.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:210
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:237
   def model_id=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def pending_tasks(*args, **kwargs, &block); end
 
   # Persists +message_or_attributes+ like #add_message, assigning
   # +record_attributes+ to the new record. Returns the message record.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:726
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:753
   def persist_message(message_or_attributes, record_attributes = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:178
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:205
   def persist_usage_entry(entry); end
 
   # Overrides the wire protocol the provider would pick for the model, such
   # as +:responses+ or +:chat_completions+ for OpenAI, or +nil+ for the
   # provider default. Not persisted; set it again after reloading the record.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:88
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:115
   def protocol; end
 
   # Sets the protocol override, switching the underlying chat to it when
   # that is already built.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:92
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:119
   def protocol=(value); end
 
   # Returns the provider assigned since the last save, or that of the
   # associated model record, or +nil+. A model id assigned without a
   # provider has none until save resolves it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:233
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:260
   def provider; end
 
   # Stores +value+ as the provider used when resolving the model id
   # before save.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:225
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:252
   def provider=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def provider_options(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def provider_tools(*args, **kwargs, &block); end
 
   # Queues +message+ in the chat's +ruby_llm_queued_messages+ table, as
@@ -1831,16 +1831,16 @@ module RubyLLM::ActiveRecord::ChatMethods
   #   chat.queue params[:content], sender: Current.user
   #   ChatResponseJob.perform_later(chat.id)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:980
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1007
   def queue(message = T.unsafe(nil), with: T.unsafe(nil), steer: T.unsafe(nil), sender: T.unsafe(nil)); end
 
   # Returns the QueuedMessage records waiting in the queue, oldest
   # first, ready to render.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:986
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1013
   def queued_messages; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:186
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:213
   def refresh_messages; end
 
   # Reloads the record from the database, Rails-style, and refreshes the
@@ -1849,20 +1849,20 @@ module RubyLLM::ActiveRecord::ChatMethods
   # a model or provider assigned since the last save is discarded.
   # Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:255
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:282
   def reload(*, **, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def render(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:793
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:820
   def ruby_llm_usage_entries; end
 
   # Executes the pending tool calls and persists their results without
   # calling the model. See RubyLLM::Chat#run_tools. Does nothing while
   # another process is #running? the chat. Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:871
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:898
   def run_tools(*args, **kwargs, &block); end
 
   # Returns whether a process is running this chat's conversation loop:
@@ -1874,16 +1874,16 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   retry_job wait: 1.minute if chat.running?
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:150
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:177
   def running?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:812
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:839
   def say(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def schema(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def skills(*args, **kwargs, &block); end
 
   # Advances the conversation by one move: runs the pending tool calls if
@@ -1894,13 +1894,13 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.step until chat.complete? || chat.waiting?
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:884
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:911
   def step(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def temperature(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def thinking(*args, **kwargs, &block); end
 
   # Returns the underlying RubyLLM::Chat for this record, building it on
@@ -1910,7 +1910,7 @@ module RubyLLM::ActiveRecord::ChatMethods
   # assigned since; use #reload to refresh its message history from the
   # record.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:243
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:270
   def to_llm; end
 
   # Returns token usage aggregated across every persisted usage entry,
@@ -1918,13 +1918,13 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.tokens.input
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:779
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:806
   def tokens; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def tool_options(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:687
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:714
   def tools(*args, **kwargs, &block); end
 
   # Returns whether the conversation can't continue until something
@@ -1933,19 +1933,19 @@ module RubyLLM::ActiveRecord::ChatMethods
   # tasks persist on their tool calls, so any process sees what the
   # chat waits on.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:162
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:189
   def waiting?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_caching(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_citations(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_code_execution(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_compaction(*args, **kwargs, &block); end
 
   # Rebinds the underlying chat to +value+ so subsequent requests use its
@@ -1953,19 +1953,19 @@ module RubyLLM::ActiveRecord::ChatMethods
   # configuration. The Context itself is runtime-only and is not
   # persisted.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:267
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:294
   def with_context(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_context_budget(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_end_user(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_fallbacks(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_headers(*args, **kwargs, &block); end
 
   # Sets the system instructions, persisting them as a message with the
@@ -1980,13 +1980,13 @@ module RubyLLM::ActiveRecord::ChatMethods
   #   chat.with_instructions "Use short bullet points.", append: true
   #   chat.with_instructions current_context, persist: false
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:286
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:313
   def with_instructions(instructions, append: T.unsafe(nil), persist: T.unsafe(nil), cache_until_here: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_max_output_tokens(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_mcp(*args, **kwargs, &block); end
 
   # Switches the chat to +model_name+, resolving and saving the model
@@ -1996,34 +1996,34 @@ module RubyLLM::ActiveRecord::ChatMethods
   #
   #   chat.with_model 'claude-sonnet-5'
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:701
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:728
   def with_model(model_name, provider: T.unsafe(nil), protocol: T.unsafe(nil), assume_model_exists: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_owner(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_provider_options(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_provider_tools(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_schema(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_skills(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_temperature(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_thinking(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_tool_options(*args, **kwargs, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:655
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:682
   def with_tools(*args, **kwargs, &block); end
 
   # Takes +queued+, a QueuedMessage record or its id, out of the queue
@@ -2032,128 +2032,128 @@ module RubyLLM::ActiveRecord::ChatMethods
   # QueuedMessage#withdraw does the same from the record. See
   # RubyLLM::Chat#withdraw.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:993
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1020
   def withdraw(queued); end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1304
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1331
   def assign_fallback_attributes(attributes, message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1309
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1336
   def assign_supported_attribute(attributes, name, value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1154
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1181
   def attachment_association?(message_class); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1037
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1064
   def bind_message_chat(message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1017
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1044
   def broadcasts_messages?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1158
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1185
   def build_llm_chat; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1237
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1264
   def cache_boundary_attributes(cache_until_here); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1029
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1056
   def chat_model_moved?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1130
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1157
   def cleanup_after_block_failure; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1123
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1150
   def cleanup_after_failure(error); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1134
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1161
   def cleanup_failed_messages(reason:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1196
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1223
   def clear_persisted_system_instructions; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1022
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1049
   def completing(block = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1010
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1037
   def create_message_record(llm_message, record_attributes); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1139
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1166
   def eager_load_messages; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1102
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1129
   def find_or_create_model(model_info); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1081
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1108
   def find_registered_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1190
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1217
   def install_persistence_callbacks(chat); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1033
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1060
   def latest_message; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1042
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1069
   def link_usage_entries(message); end
 
   # An empty store would otherwise hold only this chat's model on the next
   # boot, since the registry reads whatever the store returns.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1087
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1114
   def load_model_registry_into_store; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1287
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1314
   def message_attributes(message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1094
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1121
   def model_store_empty?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1268
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1295
   def persist_message_completion(message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1223
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1250
   def persist_system_instruction(instructions, append:, cache_until_here:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1313
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1340
   def persist_tool_calls(tool_calls, message_record: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1262
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1289
   def reapply_runtime_instructions(chat); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1098
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1125
   def remember_model_registry_stored; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1202
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1229
   def replace_persisted_system_instructions(instructions, cache_until_here:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1057
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1084
   def resolve_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1069
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1096
   def resolve_model_info; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1248
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1275
   def store_unpersisted_instruction(instructions, append:, cache_until_here:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1172
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1199
   def sync_messages(chat = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1244
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1271
   def unpersisted_instructions; end
 
   # Rewriting the same instructions every turn would move the system row
   # behind the user messages and rebroadcast it each time.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1215
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1242
   def update_persisted_system_instruction(record, instructions, cache_until_here:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1053
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1080
   def usage_records_by_entry; end
 
   # PostgreSQL jsonb cannot store U+0000.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1325
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:1352
   def without_nul(text); end
 end
 
@@ -2164,7 +2164,7 @@ RubyLLM::ActiveRecord::ChatMethods::CANCELLATION_POLL_INTERVAL = T.let(T.unsafe(
 # RubyLLM::Chat. Each behaves exactly as documented on RubyLLM::Chat,
 # then returns the record so calls chain.
 #
-# pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:306
+# pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:333
 RubyLLM::ActiveRecord::ChatMethods::CHAINABLE_CHAT_DELEGATES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:46
@@ -2174,7 +2174,7 @@ RubyLLM::ActiveRecord::ChatMethods::COMPLETION_ERRORS = T.let(T.unsafe(nil), Arr
 #
 # The public methods behave as documented on RubyLLM::Chat.
 #
-# pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:665
+# pkg:gem/ruby_llm#lib/ruby_llm/active_record/chat_methods.rb:692
 RubyLLM::ActiveRecord::ChatMethods::PASSTHROUGH_CHAT_DELEGATES = T.let(T.unsafe(nil), Array)
 
 # Keeps the assistant record a run writes its answer into. An answer
@@ -3187,30 +3187,30 @@ class RubyLLM::ActiveRecord::Model < ::RubyLLM::ActiveRecord::Record
   include ::RubyLLM::ActiveRecord::Model::GeneratedAttributeMethods
   include ::RubyLLM::ActiveRecord::Model::GeneratedAssociationMethods
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:185
   def cost_for(*, **, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:185
   def label(*, **, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:185
   def price(*, **, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:185
   def provider_class(*, **, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:185
   def supports?(*, **, &); end
 
   # Returns this registry record as a RubyLLM::Model.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:141
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:166
   def to_llm; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:185
   def type(*, **, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:185
   def unlisted?(*, **, &); end
 
   class << self
@@ -3269,13 +3269,26 @@ class RubyLLM::ActiveRecord::Model < ::RubyLLM::ActiveRecord::Record
     # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:12
     def __class_attr_defined_enums=(new_value); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:121
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:146
     def attributes_from_llm(model_info); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:109
+    def destroy_unreferenced(model); end
+
+    # Not every schema has the foreign key that refuses the delete, and the
+    # application's chat classes may not be loaded yet, so this checks
+    # every table with the ruby_llm_model_id column acts_as_chat uses.
+    #
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:94
+    def referenced_ids(ids); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:103
+    def referencing_tables; end
 
     # Active Record's MySQL adapter rejects a named conflict target;
     # MySQL matches every unique index on its own.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:117
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:142
     def registry_key; end
 
     # A refresh replaces the registry, so models it no longer carries go
@@ -3286,16 +3299,16 @@ class RubyLLM::ActiveRecord::Model < ::RubyLLM::ActiveRecord::Record
     # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:79
     def unlist(dropped_ids); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:101
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:126
     def unlisted_listing(names); end
 
     # upsert_all skips validations. An entry missing a required value goes
     # through them on its own, so it raises RecordInvalid as a save would.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:109
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:134
     def validate_incomplete(rows); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:90
+    # pkg:gem/ruby_llm#lib/ruby_llm/active_record/model.rb:115
     def warn_unlisted(names); end
   end
 end
@@ -3603,7 +3616,7 @@ module RubyLLM::ActiveRecord::RunClaims
   # the result. Its claim is left expired, or lapses, while a call that
   # never started is released.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:149
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:151
   def persisted_tool_call_interrupted?(tool_call_id); end
 
   # Counts a claimed tool call's run time from now, when it starts, not
@@ -3614,7 +3627,7 @@ module RubyLLM::ActiveRecord::RunClaims
   # heartbeat's next renewal, and the call doesn't run once another
   # process took either over.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:127
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:129
   def persisted_tool_call_started(tool_call_id); end
 
   # A call that was running when its process shut down may have done
@@ -3622,10 +3635,10 @@ module RubyLLM::ActiveRecord::RunClaims
   # expired at once like the chat's: the expired claim is the only
   # record that it started. So does an interrupted call this run didn't
   # get to answer, which stays interrupted for the next one. Every other
-  # call is released. A round that
-  # stopped before it +finished+ writes its claims without yielding to a
-  # fiber scheduler, as #unyielding explains, while one that finished
-  # releases the calls that paused as usual.
+  # call is released. A round that was stopped before it +finished+
+  # writes its claims without yielding to a fiber scheduler, as
+  # #unyielding explains, while one that finished, or failed with an
+  # error, releases them as usual.
   #
   # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:103
   def release_persisted_tool_calls(tool_call_ids, stopped_by = T.unsafe(nil), finished: T.unsafe(nil)); end
@@ -3633,12 +3646,12 @@ module RubyLLM::ActiveRecord::RunClaims
   # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:77
   def run_claim_lost?(error); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:153
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:155
   def tool_call_running_elsewhere?(tool_call); end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:434
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:489
   def by_exit(claimed_until); end
 
   # Writes the chat's claim, moving its stored expiry forward and never
@@ -3647,19 +3660,19 @@ module RubyLLM::ActiveRecord::RunClaims
   # is to the process's exit, past which no claim lasts. Returns whether
   # the claim is still this run's.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:325
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:367
   def chat_claim_extended?(token, claimed_until); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:594
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:649
   def chat_row; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:663
   def claim_lock; end
 
   # A max_run_time shorter than the lease is the claim's whole life, so
   # a renewal has to land within it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:441
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:496
   def claim_renewal_interval; end
 
   # A released call has no expiry, while a call that started keeps its
@@ -3667,34 +3680,55 @@ module RubyLLM::ActiveRecord::RunClaims
   # process dies. Returns whether the claim was written, and whether it
   # took over an expired one.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:512
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:567
   def claim_tool_call_row(scope, written); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:159
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:161
   def claim_tool_call_rows(leases, executing); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:426
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:481
   def claims_in_transaction?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:534
+  # Whether a checkout from +pool+ would get a connection without
+  # waiting: one is idle, or the pool may open another, and no thread
+  # is waiting ahead of it. Max connections is nil when unlimited.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:269
+  def connection_free?(pool); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:589
   def decide_persisted_tool_call(record, decision); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:541
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:596
   def decision_recorded?(record, decision); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:551
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:606
   def discard_superseded_message; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:193
+  # A fiber that can't yield to its scheduler holds up every other fiber
+  # on its thread while it waits for a connection from the pool of
+  # +model+, so none of them can return one, and the wait ends in
+  # ActiveRecord::ConnectionTimeoutError. Such a fiber ends a claim only
+  # with a connection it holds or one that is free, and otherwise leaves
+  # the claim to lapse within its lease, rather than raise over what
+  # stopped the run. Returns the block's result, or nil when skipped.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:248
+  def ending_claim(model, &); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:254
+  def ending_claim_without_waiting(pool); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:195
   def exclusively(busy, &); end
 
   # Whole seconds, so a column that rounds fractions up still holds a
   # time that has passed.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:281
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:318
   def expire_run_claim; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:518
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:573
   def extend_run_claim_for_tool_calls; end
 
   # Renewing inside the transaction holds the chat row until the result
@@ -3704,74 +3738,81 @@ module RubyLLM::ActiveRecord::RunClaims
   # foreign key on it and locks each row the chat references until the
   # commit, which can deadlock with the application's own locks.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:562
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:617
   def fenced_by_run_claim(&); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:297
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:338
   def free_chat_row(token); end
 
   # A run stopped because its process is shutting down didn't end, so
   # it keeps its claim but expires it, and the chat counts as
   # interrupted at once.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:202
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:204
   def holding_run_claim(busy); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:171
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:173
   def initialize_dup(*); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:459
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:514
   def latest_message_id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:430
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:485
   def leased_until(deadline, now); end
 
   # Calls whose claim the heartbeat found taken, so their start fails
   # rather than taking them for calls that were never claimed.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:604
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:659
   def lost_tool_calls; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:575
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:630
   def message_chat_touch; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:287
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:328
   def release_run_claim(completed); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:471
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:526
   def reload_usages; end
 
   # Runs on the heartbeat's thread. A chat claim it finds taken is lost,
   # but only the run's own thread raises, at its next renewal.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:336
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:378
   def renew_claim_leases; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:304
+  # A callback that raises may have rolled back renewals already
+  # counted as written, so the expiries from before stay good matches
+  # for the rows, and with more than one the next renewal writes again.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:461
+  def renew_claim_leases_in_callbacks; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:346
   def renew_run_claim(force: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:342
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:384
   def renew_run_claim_lease(now); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:394
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:436
   def renew_tool_call_lease(tool_call_id, row, written, claimed_until); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:355
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:397
   def renew_tool_call_leases(now); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:465
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:520
   def resync_messages; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:682
   def row_supports_approval?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:247
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:284
   def run_claim_acquired?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:631
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:686
   def run_claim_duration; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:619
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:674
   def run_claims?; end
 
   # A released claim leaves no token behind, so what another process's
@@ -3780,10 +3821,10 @@ module RubyLLM::ActiveRecord::RunClaims
   # keeps its id and may lose its usage row, so such a reply is always
   # read again: repeating it would bill the model twice.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:270
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:307
   def run_finished_elsewhere?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:445
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:500
   def running_elsewhere?; end
 
   # Whether the process is shutting down: a thread killed at exit, or
@@ -3791,43 +3832,43 @@ module RubyLLM::ActiveRecord::RunClaims
   # count: Ctrl-C in a console stops the run, and a job backend that
   # interrupts a job on shutdown, as Sidekiq does, runs it again.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:241
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:278
   def shutting_down?(stopped_by); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:476
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:531
   def snapshot_run_claim; end
 
   # Hold the same row a run claims without replacing its token, so a
   # failed submission leaves an interrupted run discoverable.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:180
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:182
   def stage_while_idle; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:407
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:449
   def start_claim_heartbeat; end
 
   # Writes a starting call's claim to its row, unless another process
   # took the row over, and returns whether this process still holds it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:374
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:416
   def started_tool_call_claimed?(tool_call_id, claim, now); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:420
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:475
   def stop_claim_heartbeat; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:416
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:471
   def stop_idle_claim_heartbeat; end
 
   # Tool call rows carry no token, so this process recognizes its claim
   # on a row by the whole-second expiries it wrote there.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:487
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:542
   def tool_call_claimed?(tool_call_id, row, seconds, executing); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:598
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:653
   def tool_call_claims; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:678
   def tool_call_claims?; end
 
   # A call that hasn't started yet, waiting for the calls before it in
@@ -3835,42 +3876,43 @@ module RubyLLM::ActiveRecord::RunClaims
   # another process takes the chat over, this run won't start it, so
   # there is no deadline to renew to.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:387
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:429
   def tool_call_deadline(claim); end
 
   # Keeps the heartbeat and a starting call from writing a tool call's
   # row at once, when one write would find the other's expiry there and
   # take the claim for lost.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:615
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:670
   def tool_call_renewal_lock; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:581
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:636
   def tool_call_rows(tool_call_ids); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:526
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:581
   def tool_result_recorded?(tool_call, message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:589
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:644
   def unclaimed(scope, now); end
 
   # Under a fiber scheduler, as in Async or Solid Queue's fiber workers,
   # a fiber whose thread is exiting or whose reactor is stopping is
   # cancelled, or never resumed, once it waits on a socket, a file or a
-  # thread. So a run that +stopped+ before it finished ends its claims
-  # without yielding to the scheduler, and one that finished yields as
-  # usual.
+  # thread. So a run that was stopped before it +finished+, by a thread
+  # kill, a signal, an exit or the scheduler's own stop, ends its claims
+  # without yielding to the scheduler. One that finished, or that
+  # +stopped_by+ an error while its thread carries on, yields as usual.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:233
-  def unyielding(stopped, &); end
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:236
+  def unyielding(finished, stopped_by, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:275
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:312
   def usage_row_count; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:452
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:507
   def work_arrived_during_run?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:313
+  # pkg:gem/ruby_llm#lib/ruby_llm/active_record/run_claims.rb:355
   def write_run_claim(now = T.unsafe(nil)); end
 
   class << self
@@ -5120,8 +5162,8 @@ class RubyLLM::Agent
 
     # Sets how chats this agent builds use their tools, applied via
     # Chat#with_tool_options. Accepts +choice:+, +calls:+, +concurrency:+,
-    # and +rounds:+. A block defers evaluation until the chat is built.
-    # Called with no arguments, returns the configured options.
+    # +workers:+, and +rounds:+. A block defers evaluation until the chat
+    # is built. Called with no arguments, returns the configured options.
     #
     #   tool_options choice: :required, calls: :one
     #   tool_options rounds: 25, calls: 50
@@ -6371,13 +6413,13 @@ class RubyLLM::Chat
   # which requires +provider:+. Pass a Context as +context:+ to use its
   # configuration instead of the global one.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:158
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:159
   def initialize(model: T.unsafe(nil), provider: T.unsafe(nil), protocol: T.unsafe(nil), assume_model_exists: T.unsafe(nil), context: T.unsafe(nil)); end
 
   # Receives a completion produced out-of-band (e.g. by a batch), running the
   # same callbacks as a synchronous completion so persistence works unchanged.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1703
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1710
   def add_completion(*args, **kwargs, &block); end
 
   # Appends a message to the conversation and returns it as a Message.
@@ -6386,23 +6428,23 @@ class RubyLLM::Chat
   #
   #   chat.add_message(role: :user, content: "What's the capital of France?")
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1666
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1673
   def add_message(message_or_attributes); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1715
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1722
   def add_usage_entry(entry); end
 
   # Registers a callback that receives the Fallback attempt once it has
   # succeeded or failed. Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1501
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1508
   def after_fallback(&); end
 
   # Registers a callback that receives each StoredFile the conversation
   # writes to the chat's FileStore (see #with_file_store): attachments as they
   # are kept, long tool results, and the files tools and code write.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1488
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1495
   def after_file_write(&); end
 
   # Registers a callback that receives each assistant response, each
@@ -6411,7 +6453,7 @@ class RubyLLM::Chat
   #
   #   chat.after_message { |message| puts message.content }
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1402
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1409
   def after_message(&); end
 
   # Registers a callback that receives the ToolCall and a Progress each
@@ -6428,25 +6470,25 @@ class RubyLLM::Chat
   # fibers the tool starts. With concurrent tool execution, callbacks for
   # different tool calls can run at the same time.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1481
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1488
   def after_tool_progress(&); end
 
   # Registers a callback that receives each local tool's result after
   # execution. Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1464
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1471
   def after_tool_result(&); end
 
   # The Agent class that configured the chat, which its instrumentation
   # events name.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1638
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1645
   def agent_class; end
 
   # The Agent class that configured the chat, which its instrumentation
   # events name.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1638
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1645
   def agent_class=(_arg0); end
 
   # Answers +question+, a Question from #pending_questions or its id, as
@@ -6465,13 +6507,13 @@ class RubyLLM::Chat
   # Raises ArgumentError for a question the chat never asked, and for an
   # answer the question can't take.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:590
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:591
   def answer(question, value = T.unsafe(nil), **values); end
 
   # Returns whether +tool_call+ requires approval and has no recorded
   # decision.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:628
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:629
   def approval_pending?(tool_call); end
 
   # Records approval for +tool_call+, the approval Question from
@@ -6495,7 +6537,7 @@ class RubyLLM::Chat
   # ArgumentError, and the approval never applies to another call.
   # Raises ArgumentError for a Question that is not an approval.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:519
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:520
   def approve(tool_call, remember: T.unsafe(nil)); end
 
   # Registers a callback that wraps the moment each queued message joins
@@ -6523,7 +6565,7 @@ class RubyLLM::Chat
   # chat has no such columns, so its +join+ raises ArgumentError when
   # given attributes. Registering the same block again does nothing.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1430
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1437
   def around_join(&block); end
 
   # Registers a callback that wraps each local tool's execution. It
@@ -6540,7 +6582,7 @@ class RubyLLM::Chat
   # the tool's, whatever the block returns. A block that never calls
   # +run+ skips the tool, and the model is told the call did not run.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1458
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1465
   def around_tool_call(&); end
 
   # Adds +message+ as a user message and runs the conversation loop,
@@ -6562,7 +6604,7 @@ class RubyLLM::Chat
   #   chat.ask("Tell me a story") { |chunk| print chunk.content }
   #   chat.ask github.prompt(:code_review, code: diff)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:258
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:259
   def ask(*args, **kwargs, &block); end
 
   # Stages +message+ as a user message without requesting a completion,
@@ -6580,21 +6622,21 @@ class RubyLLM::Chat
   # tool calls: finish the round first, recording #approve or #decline
   # decisions for calls that require approval.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:279
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:280
   def ask_later(*args, **kwargs, &block); end
 
   # Registers a callback that receives the Fallback attempt after the
   # current model fails and before the next model is tried, or the same
   # model again without a parameter it rejected. Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1495
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1502
   def before_fallback(&); end
 
   # Registers a callback that runs before each assistant response or tool
   # result is appended to the conversation. Callbacks are additive: every
   # registered block runs. Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1392
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1399
   def before_message(&); end
 
   # Registers a callback that receives the fully rendered request payload
@@ -6603,7 +6645,7 @@ class RubyLLM::Chat
   #
   #   chat.before_request { |payload| logger.debug payload }
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1511
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1518
   def before_request(&); end
 
   # Registers a callback that receives each local ToolCall before the tool
@@ -6611,7 +6653,7 @@ class RubyLLM::Chat
   #
   #   chat.before_tool_call { |tool_call| puts tool_call.name }
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1441
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1448
   def before_tool_call(&); end
 
   # Deprecated: mark the message itself with Message#cache_until_here, or
@@ -6624,7 +6666,7 @@ class RubyLLM::Chat
   #
   # Raises ArgumentError if the chat has no messages.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1690
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1697
   def cache_until_here(ttl: T.unsafe(nil)); end
 
   # The prompt caching options set with #with_caching, +false+ when
@@ -6643,12 +6685,12 @@ class RubyLLM::Chat
   # text a cancelled stream showed stays as a reply that is
   # Message#cancelled?.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:675
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:676
   def cancel; end
 
   # Returns whether this in-memory chat has been marked for cancellation.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:681
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:682
   def cancelled?; end
 
   # Whether #with_citations asked the provider for citations.
@@ -6664,7 +6706,7 @@ class RubyLLM::Chat
   # process runs, stays pending. A call that raised once its questions
   # were answered is closed too, so the answers don't run it again.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1773
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1780
   def close_unfinished_tool_calls; end
 
   # The code execution options set with #with_code_execution, +false+
@@ -6687,7 +6729,7 @@ class RubyLLM::Chat
   # when the provider has no manual compaction endpoint, and
   # PendingToolCallsError until pending tool calls have been answered.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1603
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1610
   def compact(*args, **kwargs, &block); end
 
   # The context compaction options set with #with_compaction, +false+ when
@@ -6720,7 +6762,7 @@ class RubyLLM::Chat
   # retry, or a pause for an approval, continues that turn: only
   # messages that steer join. See #queue.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:364
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:365
   def complete(*args, **kwargs, &block); end
 
   # Returns whether the chat has no pending response or tool execution:
@@ -6730,7 +6772,7 @@ class RubyLLM::Chat
   # <tt>steer: false</tt> don't count, so the chat is complete while
   # they wait for the next #complete.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:397
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:398
   def complete?; end
 
   # The tool concurrency mode, or +nil+ when tools run sequentially.
@@ -6754,7 +6796,7 @@ class RubyLLM::Chat
   # loop goes on with the turn that is running, so messages queued with
   # <tt>steer: false</tt> stay queued.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:373
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:374
   def continue_turn(steering_only: T.unsafe(nil), &); end
 
   # Converts attachments the current protocol cannot render with the
@@ -6770,7 +6812,7 @@ class RubyLLM::Chat
   #     Attachment.new(StringIO.new(text), filename: 'extracted.txt') if text
   #   end
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1527
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1534
   def convert_unsupported_attachments(&); end
 
   # Returns a Cost aggregating every provider attempt this chat has made,
@@ -6778,7 +6820,7 @@ class RubyLLM::Chat
   #
   #   chat.cost.total
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1559
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1566
   def cost; end
 
   # Counts input tokens for the conversation, including instructions,
@@ -6793,7 +6835,7 @@ class RubyLLM::Chat
   # are not included. Raises Error when the provider has no token counting
   # endpoint.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1574
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1581
   def count_tokens(*args, **kwargs, &block); end
 
   # Declines +question+, a Question from #pending_questions, its id, or
@@ -6815,7 +6857,7 @@ class RubyLLM::Chat
   #
   # Raises ArgumentError for a question the chat never asked.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:617
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:618
   def decline(question, note = T.unsafe(nil)); end
 
   # Returns the tools whose definitions stay out of the model's context
@@ -6825,7 +6867,7 @@ class RubyLLM::Chat
   #   chat.with_tools(Weather).with_mcp(GitHub, defer: true)
   #   chat.deferred_tools.keys # => [:search_issues, :create_issue, ...]
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:776
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:777
   def deferred_tools; end
 
   # Deprecated: iterate #messages instead. Yields each Message in the
@@ -6836,7 +6878,7 @@ class RubyLLM::Chat
   #
   #   chat.messages.each { |message| puts message.content }
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1539
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1546
   def each(&); end
 
   # The opaque per-user identifier set with #with_end_user, or
@@ -6859,7 +6901,7 @@ class RubyLLM::Chat
   #   chat.file_store.list
   #   chat.file_store.read("notes/plan.md")
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1293
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1300
   def file_store; end
 
   # Requests one completion from the model, appends the response to the
@@ -6868,7 +6910,7 @@ class RubyLLM::Chat
   # Chunk objects. Tool calls in the response are not executed; that is
   # #run_tools.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:296
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:297
   def generate(*args, **kwargs, &block); end
 
   # Extra HTTP headers set with #with_headers.
@@ -6888,7 +6930,7 @@ class RubyLLM::Chat
   # Raises PendingToolCallsError while the last response has unanswered
   # tool calls, as #ask_later does.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:456
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:457
   def join_queued_messages; end
 
   # The output cap set with #with_max_output_tokens, or +nil+.
@@ -6904,7 +6946,7 @@ class RubyLLM::Chat
 
   # Hooks installed by the Rails integration.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1634
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1641
   def message_queue=(_arg0); end
 
   # The Message objects exchanged so far, including system instructions.
@@ -6916,7 +6958,7 @@ class RubyLLM::Chat
   # into a Message. Accepts Message objects, attribute Hashes, and
   # records responding to +to_llm+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1623
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1630
   def messages=(new_messages); end
 
   # The Model the chat sends requests to.
@@ -6958,7 +7000,7 @@ class RubyLLM::Chat
   # Consults each pending tool's approval resolver when one is declared,
   # so resolvers must be idempotent reads.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:564
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:565
   def pending_questions; end
 
   # Returns the Task objects that tool calls wait on, as they were when
@@ -6979,10 +7021,10 @@ class RubyLLM::Chat
   #   sleep chat.pending_tasks.first.poll_interval
   #   chat.complete
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:656
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:657
   def pending_tasks; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1672
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1679
   def prepare_message(message_or_attributes, &taken); end
 
   # The Provider instance handling requests for the current model.
@@ -7026,38 +7068,38 @@ class RubyLLM::Chat
   # running, call #complete. +sender+, whoever queued the message, is
   # stored with it and handed back without RubyLLM interpreting it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:424
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:425
   def queue(message = T.unsafe(nil), with: T.unsafe(nil), steer: T.unsafe(nil), sender: T.unsafe(nil)); end
 
   # Returns the messages waiting in the queue, as QueuedMessage objects,
   # oldest first.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:430
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:431
   def queued_messages; end
 
   # Refuses to stage a user message onto an unfinished tool round, which
   # providers reject. Called by #ask_later here and in the Rails
   # integration before it persists anything.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1755
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1762
   def raise_if_pending_tool_calls!; end
 
   # Refuses attachments an MCP::Prompt has no place for. Called by
   # #ask_later here and in the Rails integration.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1746
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1753
   def raise_if_prompt_attachments!(message, with); end
 
   # Returns the request payload this chat would send to the provider for
   # its next completion, with #before_request hooks applied. Useful for
   # inspecting and testing request output.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1722
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1729
   def render(*args, **kwargs, &block); end
 
   # Hooks installed by the Rails integration.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1634
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1641
   def run=(_arg0); end
 
   # Runs the #around_join callbacks for +queued+, outermost first, around
@@ -7066,7 +7108,7 @@ class RubyLLM::Chat
   # callback withdrew it. Takes the message back out of the conversation
   # when a callback raises.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:480
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:481
   def run_around_join(queued, &add); end
 
   # Executes the tool calls pending in the latest response and appends
@@ -7080,7 +7122,7 @@ class RubyLLM::Chat
   # is then ready for the next #generate, or the next batch round.
   # Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:317
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:318
   def run_tools(*args, **kwargs, &block); end
 
   # Runs the block inside one +agent.ruby_llm+ event when an Agent
@@ -7088,10 +7130,10 @@ class RubyLLM::Chat
   # and threads started during a run inherit its marker, which is emptied
   # when the run ends, so their later turns open events of their own.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1644
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1651
   def running_agent(&); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:263
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:264
   def say(*args, **kwargs, &block); end
 
   # The normalized structured output schema set with #with_schema, or +nil+.
@@ -7113,14 +7155,14 @@ class RubyLLM::Chat
   # #queue) joins the conversation before the model is asked, whether it
   # steers or not.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:337
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:338
   def step(*args, **kwargs, &block); end
 
   # Adds every queued message to the conversation, or with
   # <tt>steering_only: true</tt> only those that steer, and runs
   # #after_message for each one that joined. Returns the joined messages.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:464
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:465
   def take_queued_messages(steering_only: T.unsafe(nil)); end
 
   # The sampling temperature set with #with_temperature, or +nil+ to let
@@ -7135,7 +7177,7 @@ class RubyLLM::Chat
   # the request itself, <tt>{ enabled: true }</tt> or
   # <tt>{ enabled: false }</tt>; the request then raises ArgumentError.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1013
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1020
   def thinking; end
 
   # Returns token usage aggregated across every provider attempt this chat
@@ -7143,18 +7185,19 @@ class RubyLLM::Chat
   #
   #   chat.tokens.input
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1550
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1557
   def tokens; end
 
   # Hooks installed by the Rails integration.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1634
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1641
   def tool_call_state=(_arg0); end
 
-  # Returns the +choice+, +calls+, +concurrency+, and +rounds+ set with
-  # #with_tool_options, with +nil+ for anything left at the default.
+  # Returns the +choice+, +calls+, +concurrency+, +workers+, and +rounds+
+  # set with #with_tool_options, with +nil+ for anything left at the
+  # default.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:143
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:144
   def tool_options; end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:139
@@ -7169,7 +7212,7 @@ class RubyLLM::Chat
   # <tt>:crm_customer_lookup</tt>. Raises ArgumentError when two tools
   # share a key.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:756
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:757
   def tools; end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:139
@@ -7178,7 +7221,7 @@ class RubyLLM::Chat
   # Replaces the usage ledger. Used by the Rails integration when
   # rebuilding a persisted chat.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1629
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1636
   def usage_entries=(entries); end
 
   # Returns whether the conversation can't continue until something
@@ -7189,7 +7232,7 @@ class RubyLLM::Chat
   #
   #   chat.step until chat.complete? || chat.waiting?
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:535
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:536
   def waiting?; end
 
   # Enables provider prompt caching. With no arguments the provider's
@@ -7207,7 +7250,7 @@ class RubyLLM::Chat
   #   chat.with_caching(cache)
   #   chat.with_caching(false)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1055
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1062
   def with_caching(options = T.unsafe(nil)); end
 
   # Enables document citations, so the model backs its claims with quotes
@@ -7218,7 +7261,7 @@ class RubyLLM::Chat
   #   response = chat.ask "Who created Ruby?", with: "facts.txt"
   #   response.citations.each { |citation| puts citation.cited_text }
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1033
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1040
   def with_citations(enabled = T.unsafe(nil)); end
 
   # Lets the model run code in a Sandbox. The model gets one tool,
@@ -7270,7 +7313,7 @@ class RubyLLM::Chat
   # runs outside a sandbox. To run code on the provider's servers
   # instead, use <tt>with_provider_tools(:code_execution)</tt>.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1181
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1188
   def with_code_execution(enabled = T.unsafe(nil), **options); end
 
   # Enables provider-side context compaction, so a long conversation keeps
@@ -7298,14 +7341,14 @@ class RubyLLM::Chat
   # replaces it; OpenRouter drops messages from the middle of the
   # conversation instead, and has no threshold of its own.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1090
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1097
   def with_compaction(options = T.unsafe(nil)); end
 
   # Rebinds the chat to +context+, a Context built with RubyLLM.context,
   # so subsequent requests use its configuration. Pass +nil+ to return to
   # the global RubyLLM.config. Returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1331
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1338
   def with_context(context); end
 
   # Keeps tool results within shares of the model's context window, from
@@ -7335,7 +7378,7 @@ class RubyLLM::Chat
   # known window the budget does nothing, and the chat logs a warning
   # once.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1126
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1133
   def with_context_budget(budget = T.unsafe(nil), **shares); end
 
   # Identifies the end user behind the conversation for the provider's
@@ -7348,7 +7391,7 @@ class RubyLLM::Chat
   # The value is sent as given, so use an opaque id such as a hash of
   # your user id, never personal data.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1306
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1313
   def with_end_user(end_user); end
 
   # Sets fallback models to try, in order, when generation fails. +on:+
@@ -7384,7 +7427,7 @@ class RubyLLM::Chat
   #
   #   chat.with_temperature(0.2).with_fallbacks(drop_unsupported: true)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:943
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:950
   def with_fallbacks(*models, on: T.unsafe(nil), drop_unsupported: T.unsafe(nil)); end
 
   # Attaches +store+ to the chat and gives the model tools to work
@@ -7435,7 +7478,7 @@ class RubyLLM::Chat
   # converter for PDFs and images, in Configuration#file_converters to
   # read more.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1276
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1283
   def with_file_store(store = T.unsafe(nil), inline_limit: T.unsafe(nil), tools: T.unsafe(nil)); end
 
   # Sets extra HTTP headers sent with completion requests, replacing any
@@ -7445,7 +7488,7 @@ class RubyLLM::Chat
   #
   #   chat.with_headers('anthropic-beta' => 'fine-grained-tool-streaming-2025-05-14')
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1359
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1366
   def with_headers(headers); end
 
   # Sets the system instructions for the conversation, replacing any
@@ -7461,7 +7504,7 @@ class RubyLLM::Chat
   #   chat.with_instructions policy, cache_until_here: { ttl: "1h" }
   #   chat.with_instructions nil
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:698
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:699
   def with_instructions(instructions, append: T.unsafe(nil), cache_until_here: T.unsafe(nil)); end
 
   # Caps the number of tokens the model may generate.
@@ -7470,7 +7513,7 @@ class RubyLLM::Chat
   #
   #   chat.with_max_output_tokens(1000)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:967
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:974
   def with_max_output_tokens(max_output_tokens); end
 
   # Connects MCP servers, each an MCP instance or class, and gives the
@@ -7491,7 +7534,7 @@ class RubyLLM::Chat
   #
   #   chat.with_mcp(GitHub, defer: true)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:798
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:799
   def with_mcp(*servers, defer: T.unsafe(nil)); end
 
   # Switches the chat to +model_id+ and its provider. Pass +provider:+ to
@@ -7511,7 +7554,7 @@ class RubyLLM::Chat
   #   chat.with_model('claude-sonnet-5')
   #   chat.with_model('gpt-6.1-sol', protocol: :chat_completions)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:902
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:909
   def with_model(model_id, provider: T.unsafe(nil), protocol: T.unsafe(nil), assume_model_exists: T.unsafe(nil)); end
 
   # Attributes the usage of every attempt the chat makes to +owner+, such
@@ -7527,7 +7570,7 @@ class RubyLLM::Chat
   # RubyLLM never sends the owner to the provider; see #with_end_user
   # for the identifier providers receive.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1323
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1330
   def with_owner(owner); end
 
   # Sets options in the provider's request vocabulary, merged into the
@@ -7536,7 +7579,7 @@ class RubyLLM::Chat
   #
   #   chat.with_provider_options(service_tier: "flex")
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1347
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1354
   def with_provider_options(provider_options); end
 
   # Enables tools that run on the provider's servers, such as web search
@@ -7565,7 +7608,7 @@ class RubyLLM::Chat
   # Raises UnsupportedServerToolError at request time when the provider
   # has no provider-tool support or does not define a requested alias.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:837
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:838
   def with_provider_tools(*tools, **tools_with_options); end
 
   # Sets the schema for structured output. Accepts a JSON Schema Hash, a
@@ -7584,7 +7627,7 @@ class RubyLLM::Chat
   # Pass +nil+ to remove the schema, returning the chat to plain text
   # responses.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1379
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1386
   def with_schema(schema); end
 
   # Gives the model skills: folders of instructions, scripts, and files
@@ -7609,7 +7652,7 @@ class RubyLLM::Chat
   # a +SKILL.md+ that breaks the specification, and ArgumentError when
   # two skills share a name.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1223
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1230
   def with_skills(*skills); end
 
   # Sets the sampling temperature for subsequent requests. Pass +nil+ to
@@ -7617,7 +7660,7 @@ class RubyLLM::Chat
   #
   #   chat.with_temperature(0.2)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:956
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:963
   def with_temperature(temperature); end
 
   # Configures extended thinking for models that support it. With no
@@ -7636,7 +7679,7 @@ class RubyLLM::Chat
   #   chat.with_thinking(budget: 10_000)
   #   chat.with_thinking(display: :summarized)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:988
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:995
   def with_thinking(enabled = T.unsafe(nil), **options); end
 
   # Configures how the model uses the registered tools. +choice:+
@@ -7649,6 +7692,9 @@ class RubyLLM::Chat
   # emits one +tool_calls_capped.ruby_llm+ event per response. It is off
   # by default. +concurrency:+ runs tool calls
   # concurrently: +true+ or +:threads+ for threads, +:fibers+ for fibers.
+  # +workers:+ limits how many of a response's calls run at once under
+  # +concurrency:+. The others wait their turn, and every call still
+  # runs. Without it they all start together.
   # +rounds:+ limits how many model responses that ask for tools one
   # #complete may run, however many calls each holds. It is off by
   # default. Once the last round's results are saved, #complete raises
@@ -7656,14 +7702,16 @@ class RubyLLM::Chat
   # #complete continues with a fresh count, as does a pause for a person.
   # #step is not limited. An omitted option is left unchanged; passing
   # +nil+ explicitly resets that option (+concurrency: nil+ returns to the
-  # configured default, +rounds: nil+ removes the limit). Returns +self+.
+  # configured default, +rounds: nil+ and +workers: nil+ remove the
+  # limit). Returns +self+.
   #
   #   chat.with_tools(Weather, Search).with_tool_options(choice: :required)
   #   chat.with_tool_options(calls: :one, concurrency: :threads)
+  #   chat.with_tool_options(concurrency: :threads, workers: 4)
   #   chat.with_tool_options(rounds: 25, calls: 50)
   #   chat.with_tool_options(choice: nil)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:872
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:878
   def with_tool_options(**options); end
 
   # Registers +tools+, each a Tool class or instance, for the model to
@@ -7688,7 +7736,7 @@ class RubyLLM::Chat
   #
   #   chat.with_tools(nil).with_tools(NewTool)
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:728
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:729
   def with_tools(*tools, defer: T.unsafe(nil)); end
 
   # Takes +queued+, a QueuedMessage or its id, out of the queue before the
@@ -7698,30 +7746,30 @@ class RubyLLM::Chat
   #
   #   chat.withdraw(queued) # => true
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:441
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:442
   def withdraw(queued); end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1895
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1902
   def add_callback(name, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2814
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2821
   def add_tool_result_message(tool_call, result); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1925
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1932
   def advance(steering_only:, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1791
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1798
   def agent_fields; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1789
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1796
   def agent_run_chat; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2554
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2560
   def answer_capped_tool_calls(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2595
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2601
   def answer_claimed_tool_calls(claimed, server_calls, decisions, executable, denied); end
 
   # A call that had started in a process that stopped before saving its
@@ -7730,177 +7778,175 @@ class RubyLLM::Chat
   # paused for an answer or a task carries on as usual. Returns the calls
   # left to run.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2617
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2623
   def answer_interrupted_tool_calls(tool_calls); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1979
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1986
   def answered?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3101
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3108
   def apply_tool_calls(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3049
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3056
   def apply_tool_choice(choice); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3084
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3091
   def apply_tool_concurrency(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2702
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2708
   def approval_decision(tool, tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3011
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3018
   def asked_question?(id); end
 
-  # A run's names shift as files arrive, so descriptions are not memoized.
-  #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2373
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2379
   def attachment_describer; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3197
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3204
   def awaiting_approval_names; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3176
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3183
   def blank_response?(message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1800
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1807
   def build_file_tools; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1915
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1922
   def build_message_queue(queued = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1881
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1888
   def build_schema_payload(schema, schema_def, strict); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1796
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1803
   def build_skill_loader; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2985
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2992
   def cancel_task(task); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2959
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2966
   def cancel_tasks; end
 
   # The transport retries through the checkpoint, so a cancelled request
   # stops at its failure. A chat cancelled while a request failed was going
   # to stop anyway, so the cancellation is what the caller hears about.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1908
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1915
   def cancellable_request(&); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2575
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2581
   def capped_tool_call?(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2582
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2588
   def capped_tool_call_error; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2569
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2575
   def capped_tool_call_ids(response); end
 
   # A forced call with no tools to call would reach the provider without
   # the constraint, since protocols drop a choice when there are no tools.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3070
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3077
   def check_requested_tool_choice; end
 
   # A chat with MCP servers checks its choice once it lists their tools,
   # so building it never contacts them.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3061
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3068
   def check_tool_choice(choice, given = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2628
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2634
   def claim_tool_calls(executable, answered); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2972
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2979
   def close_unstarted_tool_calls; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1845
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1852
   def coerce_message(message_or_attributes); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2331
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2338
   def context_budget_for_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3041
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3048
   def decline_note(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2676
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2682
   def deny_tool_calls(tool_calls); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2484
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2490
   def discard_missing_uploads(error); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2225
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2232
   def drop_provider_option(parameter); end
 
   # Clears the setting +error+ names for one retry, and returns how to put
   # it back, or +nil+ when the chat did not opt in or never set it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2210
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2217
   def drop_unsupported_parameter(error); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2741
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2747
   def escalation_approved?(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2540
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2546
   def execute_pending_tool_calls(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2836
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2843
   def execute_tool(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2784
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2791
   def execute_tool_with_callbacks(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2776
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2782
   def execute_tools_concurrently(tool_calls, &on_result); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2667
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2673
   def execution_decision(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1869
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1876
   def extract_schema_definition(schema); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1874
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1881
   def extract_schema_strict(schema, schema_def); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2312
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2319
   def fallback_error?(error); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2280
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2287
   def fallback_to_next_model!(fallback_queue, error:, attempt:, streaming:, chunks_yielded:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2729
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2735
   def find_tool_call(id); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2305
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2312
   def finish_fallback(fallback, response: T.unsafe(nil), fallback_error: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3143
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3150
   def forced_tool_choice?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1832
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1839
   def format_option_keys(keys); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2010
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2017
   def generate_attempt(stream_tracker:, usage_start:, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1996
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2003
   def generate_once(stream_tracker: T.unsafe(nil), usage_start: T.unsafe(nil), &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2121
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2128
   def generate_with_fallbacks(&block); end
 
   # A tool that halted ends the turn once its round has every result.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1992
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1999
   def halted_result; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2767
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2773
   def handle_concurrent_tool_calls(tool_calls); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2754
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2760
   def handle_sequential_tool_calls(tool_calls); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3151
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3158
   def hidden_from_model?(tool); end
 
   # :method: dup
@@ -7920,111 +7966,111 @@ class RubyLLM::Chat
   # original. The copy starts with the same queued messages in a queue
   # of its own.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:222
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:223
   def initialize_copy(source); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2943
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2950
   def input_pending?(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3187
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3194
   def inspect_attributes; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2587
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2593
   def instrument_capped_tool_calls(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2080
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2087
   def instrumentation_payload(streaming:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3078
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3085
   def invalid_tool_choice(message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2882
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2889
   def invoke_tool(tool, tool_call, arguments); end
 
   # Keeps the text a cancelled stream showed, as a reply marked
   # cancelled. Tool calls it had not finished and its thinking, whose
   # signature would not verify, are left out.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2040
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2047
   def keep_cancelled_reply(text, usage_start); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1975
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1982
   def last_conversation_message; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3147
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3154
   def last_non_system_message; end
 
   # A blank response answers nothing, so it never hides the round before
   # it, as the placeholder of a process that died after a tool finished.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3162
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3169
   def latest_response(list); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2498
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2504
   def link_completion_usage(response, usage_start, resumed = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2642
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2648
   def max_run_time_for(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1836
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1843
   def message_list(new_messages); end
 
   # Retries the same model without each parameter it rejects, when the
   # chat opted in, then moves on to the next model with every parameter
   # back. Each parameter is dropped at most once per model.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2194
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2201
   def next_attempt!(fallback_queue, drops, error:, **details); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3108
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3115
   def normalize_calls(calls); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1821
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1828
   def normalize_compaction(options); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3120
-  def normalize_rounds(rounds); end
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3127
+  def normalize_limit(option, limit); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1859
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1866
   def normalize_schema_payload(raw_schema); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3126
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3133
   def normalize_tool_choice(choice); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3089
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3096
   def normalize_tool_concurrency(concurrency); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2067
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2074
   def note_fallback(message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3045
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3052
   def note_text(note); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2920
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2927
   def noted_result(result, notes); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2663
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2669
   def partition_pending_tool_calls(pending); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2933
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2940
   def pause_tool_call(tool_call, state); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2938
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2945
   def paused?(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3005
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3012
   def pending_question(question); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3182
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3189
   def pending_tool_calls(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3155
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3162
   def pending_tool_response; end
 
   # What a process leaves behind before the provider answers, unlike a
   # blank answer, which carries its finish reason or usage.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3170
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3177
   def placeholder?(message); end
 
   # Preprocessing builds a per-request view of the conversation: the
@@ -8032,86 +8078,86 @@ class RubyLLM::Chat
   # the original attachments while each provider's upload is memoized on
   # them. An attachment's store keeps its uploads for later processes.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2320
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2327
   def preprocessed_messages(list = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2876
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2883
   def progress_listener(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2461
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2467
   def provider_compaction; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2416
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2422
   def provider_completion(usage_recorder:, progress_recorder: T.unsafe(nil), stream_tracker: T.unsafe(nil), &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1900
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1907
   def raise_if_cancelled!; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1957
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1964
   def raise_if_tool_rounds_spent!(rounds); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3015
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3022
   def record_answer(question, response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2108
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2115
   def record_completion_event(event, result); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2050
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2057
   def record_generated_message(result, usage_start, announce: T.unsafe(nil), resumed: T.unsafe(nil), keep_unfinished: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2503
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2509
   def record_out_of_band_usage(response); end
 
   # An unfinished response stands in the transcript while it continues,
   # so a later #complete resumes it when the run stops early.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2061
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2068
   def record_progress(partial); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2696
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2702
   def record_tool_call_decision(tool_call, decision); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2995
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3002
   def record_tool_call_input(tool_call, input); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2492
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2498
   def record_usage_entry(entry); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2684
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2690
   def refusal(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2689
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2695
   def refusal_error(tool_call, note); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3036
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3043
   def refuse(tool_call, note); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2637
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2643
   def release_tool_calls(ids, stopped_by, finished:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2712
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2718
   def remembered_tool?(call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2716
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2722
   def remembered_tool_identity(tool_call); end
 
   # A provider-executed call is closed with the refusal its provider
   # expects. Another provider takes it as an ordinary tool call.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2410
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2416
   def remote_refusal(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2071
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2078
   def replace_unfinished(message); end
 
   # A provider can delete a file RubyLLM uploaded for an attachment. A
   # request that fails over such a file before streaming anything uploads
   # the file again and runs once more; one that streamed is not repeated.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2476
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2482
   def replacing_missing_uploads(request_messages, streamed = T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1810
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1817
   def request_caching; end
 
   # A process that dies mid-round leaves a blank assistant placeholder,
@@ -8120,7 +8166,7 @@ class RubyLLM::Chat
   # conversation moved past as unfinished. The latest round stays as it
   # is: the loop runs its calls or waits on them.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2384
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2390
   def request_history(list); end
 
   # The one place a tool's Tool.rescue_from handlers run, so they cover
@@ -8129,142 +8175,142 @@ class RubyLLM::Chat
   # stops, not a failure, so it never reaches a handler; a handler may
   # end the turn with Tool#halt.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2902
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2909
   def rescuing_tool(tool); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1806
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1813
   def resolved_thinking; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2650
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2656
   def respond_to_tool_approvals(tool_calls, decisions); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2234
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2241
   def restore_parameters(drops); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2172
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2179
   def resume_stand_in(fallback_queue); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2238
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2245
   def retry_without_parameter!(error:, attempt:, streaming:, chunks_yielded:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2737
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2743
   def reused_tool_call_id?(id); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2795
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2802
   def run_around_tool_call(tool_call, &execute); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2520
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2526
   def run_callbacks(name, *args); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2646
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2652
   def running_elsewhere?(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1890
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1897
   def sanitize_schema_name(name); end
 
   # Records +response+ to +question+ and returns whether it did. An
   # approval is approved or denied only while no decision came first, so
   # of two people deciding at once, the first one's decision stands.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3022
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3029
   def settle_question(question, response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1971
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1978
   def settled?(steering_only); end
 
   # The tool has run, so a result that cannot be sent goes back as an
   # error: raising would leave the call pending and run it again.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2830
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2837
   def split_tool_result(result); end
 
   # A round can stall once while another process lets its claim go, and
   # goes on the next time, perhaps to pause. A second stall in a row that
   # leaves nothing to wait on would repeat forever.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1944
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1951
   def stalled_round?(stalled, generated:, move:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1965
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1972
   def stop_tool_round; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2262
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2269
   def switch_to_fallback_model(fallback); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2301
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2308
   def switch_to_usable_fallback(fallback_queue); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2951
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2958
   def task_for(tool_call, state); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2724
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2730
   def tool_call_answered?(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2748
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2754
   def tool_call_approval(tool, tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2991
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2998
   def tool_call_input(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3134
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3141
   def tool_name_for_choice_class(tool_class); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1953
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:1960
   def turn_result; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2947
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2954
   def unanswered?(state); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2565
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2571
   def unanswered_capped_tool_calls(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2999
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:3006
   def unanswered_questions(tool_call); end
 
   # Names a few close tools rather than every tool, which can run to
   # thousands of characters in a chat with many.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2868
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2875
   def unavailable_tool_error(name); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2076
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2083
   def unfinished?(message); end
 
   # A call +interrupted+ after it started may have done its work, so the
   # model hears it may have partly run, as for an MCP call that broke off.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2401
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2407
   def unfinished_result(tool_call, interrupted: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2394
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2400
   def unfinished_results(response, answered); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2360
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2367
   def unsupported_attachment_handler; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2337
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2344
   def warn_about_unknown_window; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2912
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2919
   def with_decline_notes(result, input); end
 
   # While a fallback is left, the transport hands a timeout, a failed
   # connection, or a long retry wait to it instead of retrying the same
   # model. Without one, the model is retried as configured.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2185
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2192
   def with_fallback_ready(fallback_queue, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2350
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2357
   def with_mcp_outages(list); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2248
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2255
   def with_model_restored; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2273
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2280
   def with_resolved_model(model); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2343
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2350
   def with_skill_listing(list); end
 
   # One #complete is a run. While it lasts, @stand_ins holds the
@@ -8273,10 +8319,10 @@ class RubyLLM::Chat
   # replies are marked as stood in, rather than waiting on the model that
   # just failed again; the next run starts on the chat's own model.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2164
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2171
   def within_run; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2524
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2530
   def wrap_streaming_block(tool_call_ids:, stream_tracker: T.unsafe(nil), &block); end
 end
 
@@ -8391,7 +8437,7 @@ RubyLLM::Chat::ContextBudget::STEP = T.let(T.unsafe(nil), Float)
 # pkg:gem/ruby_llm#lib/ruby_llm/chat/context_budget.rb:17
 RubyLLM::Chat::ContextBudget::TOO_LONG = T.let(T.unsafe(nil), String)
 
-# pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2205
+# pkg:gem/ruby_llm#lib/ruby_llm/chat.rb:2212
 RubyLLM::Chat::DROPPED_VALUES = T.let(T.unsafe(nil), Hash)
 
 # What Chat#with_file_store changes in a conversation. Every attachment is
@@ -8796,7 +8842,7 @@ class RubyLLM::Chat::ToolCallState
   def record_input(tool_call, input); end
 
   # Frees the claims on +ids+ once their round ends, whether it ended
-  # normally or by +stopped_by+, the signal or exit that stopped it.
+  # normally or by +stopped_by+, the signal, exit or error that stopped it.
   # A round that +finished+ left only calls that paused unanswered.
   #
   # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_call_state.rb:109
@@ -8846,14 +8892,17 @@ end
 module RubyLLM::Chat::ToolConcurrency
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:129
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:168
   def capture_result(index, tool_call, caller_context, execute, workflow_context:, instrumentation_context:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:113
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:152
   def collect_results(queue, count, results, on_result:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:163
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:202
   def execution_context; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:129
+  def fail_remaining(jobs, queue, error); end
 
   # Rails gives a thread, and a fiber under fiber isolation, execution
   # state of its own: the block runs as its own unit of work, so its
@@ -8862,62 +8911,80 @@ module RubyLLM::Chat::ToolConcurrency
   # attributes. Unlike wrap, run! reports no errors: they reach the
   # caller, whose own executor reports what nothing rescues.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:151
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:190
   def isolated(caller_context); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:109
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:101
+  def jobs(round); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:148
   def paused?(round, results, paused); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:167
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:108
+  def pool_size(round, workers); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:206
   def rails_executor; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:96
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:135
   def require_async; end
 
   # Groups the calls in the order the model gave them, so an exclusive
   # call waits for the calls before it and the calls after it wait for
   # it, as with a fair read-write lock.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:27
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:28
   def rounds(tool_calls, exclusive); end
 
   # Runs +tool_calls+ in rounds split by the calls +exclusive+ picks
   # out. A round with a result +paused+ picks out stops the rounds
-  # after it, which wait for that call to finish.
+  # after it, which wait for that call to finish. +workers+ threads or
+  # fibers share a round's calls; without it each call gets its own.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:14
-  def run(mode, tool_calls, exclusive: T.unsafe(nil), paused: T.unsafe(nil), on_result: T.unsafe(nil), config: T.unsafe(nil), &); end
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:15
+  def run(mode, tool_calls, exclusive: T.unsafe(nil), paused: T.unsafe(nil), workers: T.unsafe(nil), on_result: T.unsafe(nil), config: T.unsafe(nil), &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:80
-  def run_fiber_round(task, round, results, caller_context, contexts, on_result:, &execute); end
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:81
+  def run_fiber_round(task, round, results, caller_context, contexts, workers:, on_result:, &execute); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:61
-  def run_with_fibers(rounds, paused:, on_result:, config:, &execute); end
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:62
+  def run_with_fibers(rounds, paused:, workers:, on_result:, config:, &execute); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:34
-  def run_with_threads(rounds, paused:, on_result:, config:, &execute); end
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:35
+  def run_with_threads(rounds, paused:, workers:, on_result:, config:, &execute); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:141
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:180
   def thread_exited_error(tool_call); end
+
+  # Takes one call, or with a pool every call it can get. A pool has
+  # nobody left to run the calls behind one that raised or whose thread
+  # exited, so they fail with the same error and the round still ends.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:115
+  def work_through(jobs, queue, pooled); end
 
   class << self
     # Runs +tool_calls+ in rounds split by the calls +exclusive+ picks
     # out. A round with a result +paused+ picks out stops the rounds
-    # after it, which wait for that call to finish.
+    # after it, which wait for that call to finish. +workers+ threads or
+    # fibers share a round's calls; without it each call gets its own.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:14
-    def run(mode, tool_calls, exclusive: T.unsafe(nil), paused: T.unsafe(nil), on_result: T.unsafe(nil), config: T.unsafe(nil), &); end
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:15
+    def run(mode, tool_calls, exclusive: T.unsafe(nil), paused: T.unsafe(nil), workers: T.unsafe(nil), on_result: T.unsafe(nil), config: T.unsafe(nil), &); end
 
     private
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:129
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:168
     def capture_result(index, tool_call, caller_context, execute, workflow_context:, instrumentation_context:); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:113
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:152
     def collect_results(queue, count, results, on_result:); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:163
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:202
     def execution_context; end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:129
+    def fail_remaining(jobs, queue, error); end
 
     # Rails gives a thread, and a fiber under fiber isolation, execution
     # state of its own: the block runs as its own unit of work, so its
@@ -8926,36 +8993,49 @@ module RubyLLM::Chat::ToolConcurrency
     # attributes. Unlike wrap, run! reports no errors: they reach the
     # caller, whose own executor reports what nothing rescues.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:151
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:190
     def isolated(caller_context); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:109
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:101
+    def jobs(round); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:148
     def paused?(round, results, paused); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:167
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:108
+    def pool_size(round, workers); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:206
     def rails_executor; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:96
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:135
     def require_async; end
 
     # Groups the calls in the order the model gave them, so an exclusive
     # call waits for the calls before it and the calls after it wait for
     # it, as with a fair read-write lock.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:27
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:28
     def rounds(tool_calls, exclusive); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:80
-    def run_fiber_round(task, round, results, caller_context, contexts, on_result:, &execute); end
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:81
+    def run_fiber_round(task, round, results, caller_context, contexts, workers:, on_result:, &execute); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:61
-    def run_with_fibers(rounds, paused:, on_result:, config:, &execute); end
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:62
+    def run_with_fibers(rounds, paused:, workers:, on_result:, config:, &execute); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:34
-    def run_with_threads(rounds, paused:, on_result:, config:, &execute); end
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:35
+    def run_with_threads(rounds, paused:, workers:, on_result:, config:, &execute); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:141
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:180
     def thread_exited_error(tool_call); end
+
+    # Takes one call, or with a pool every call it can get. A pool has
+    # nobody left to run the calls behind one that raised or whose thread
+    # exited, so they fail with the same error and the round still ends.
+    #
+    # pkg:gem/ruby_llm#lib/ruby_llm/chat/tool_concurrency.rb:115
+    def work_through(jobs, queue, pooled); end
   end
 end
 
@@ -9322,13 +9402,13 @@ class RubyLLM::CodeExecution < ::RubyLLM::Tool
   # instance each call: it stands for one sandbox, checked once.
   # Raises ConfigurationError without a sandbox.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:250
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:282
   def initialize(sandbox:, escalate_to: T.unsafe(nil), attachments: T.unsafe(nil), file_store: T.unsafe(nil), attached_files: T.unsafe(nil), written: T.unsafe(nil), skills: T.unsafe(nil), mounts: T.unsafe(nil), approval: T.unsafe(nil), chat: T.unsafe(nil), config: T.unsafe(nil), package_cache_dir: T.unsafe(nil), languages: T.unsafe(nil), **packages); end
 
   # Returns the description the model sees, naming only the languages
   # the sandbox can run and the sandboxes it may ask for.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:339
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:371
   def description; end
 
   # Returns the names of the sandboxes the model may ask for, leaving out
@@ -9336,7 +9416,7 @@ class RubyLLM::CodeExecution < ::RubyLLM::Tool
   #
   #   chat.tools[:run_code].escalations # => ["workspace", "online"]
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:282
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:314
   def escalations; end
 
   # Runs +code+ written in +language+ and returns its report, followed by
@@ -9345,39 +9425,39 @@ class RubyLLM::CodeExecution < ::RubyLLM::Tool
   # +sandbox+, runs in that sandbox only when the chat recorded an
   # approval for +tool_call+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:371
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:403
   def execute(language:, code:, sandbox: T.unsafe(nil), reason: T.unsafe(nil), files: T.unsafe(nil), tool_call: T.unsafe(nil)); end
 
   # Returns the languages the model may use: those requested that the
   # sandbox can run. Raises ConfigurationError when it can run none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:320
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:352
   def languages; end
 
   # Returns the directories mounted read-only in each run directory, keyed
   # by their path there. Raises ArgumentError for a path outside the run
   # directory or a directory that does not exist.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:300
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:332
   def mounts; end
 
   # Returns the JSON Schema of the arguments: +language+ and +code+,
   # +files+ when runs copy in the chat's files, and +sandbox+ and
   # +reason+ when the model may ask for another sandbox.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:354
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:386
   def parameters_schema; end
 
   # Returns whether +tool_call+ asks for a sandbox wider than the default:
   # such a call waits for Chat#approve, every time.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:314
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:346
   def requires_approval?(tool_call = T.unsafe(nil)); end
 
   # Returns the default Sandbox calls run in. Raises ConfigurationError
   # when there is none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:274
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:306
   def sandbox; end
 
   # Returns what the sandbox named +name+ allows, in one sentence, for the
@@ -9387,90 +9467,90 @@ class RubyLLM::CodeExecution < ::RubyLLM::Tool
   #   chat.tools[:run_code].summary("workspace")
   #   # => "Starts in /srv/app. Can change /srv/app. No network access. Stops after 300 seconds."
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:292
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:324
   def summary(name); end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:404
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:436
   def approved?(tool_call, name, code); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:566
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:598
   def changed_since_read?(store, file); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:426
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:458
   def configuration; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:534
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:566
   def copies_files?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:497
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:529
   def copy_from_store(workspace, store, names, read_only); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:747
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:779
   def describe_sandbox(sandbox, directory: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:727
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:759
   def directory_note(runner); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:754
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:786
   def directory_sentence(runner); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:411
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:443
   def escalation_for(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:452
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:484
   def escalation_properties; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:418
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:450
   def escalation_sandboxes; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:735
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:767
   def escalations_note; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:444
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:476
   def failed_checks(checks); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:691
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:723
   def files_note; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:602
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:634
   def instrument(language, runner, name, tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:448
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:480
   def isolated(runner); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:686
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:718
   def language_list; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:764
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:796
   def limits_sentence(limits); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:711
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:743
   def mounts_note; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:773
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:805
   def network_sentence(network); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:716
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:748
   def packages_note; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:759
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:791
   def paths_sentence(label, paths); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:503
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:535
   def prepare(workspace, language, code); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:585
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:617
   def progress_listener; end
 
   # Names the files this run changed after the model read them, since
   # edit_file refuses them until it reads them again.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:561
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:593
   def read_again_note(store, files); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:643
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:675
   def record(event, result, paths); end
 
   # A run spends the application's machines, not a provider's, so its
@@ -9478,97 +9558,100 @@ class RubyLLM::CodeExecution < ::RubyLLM::Tool
   # that failed or was cancelled still used its seconds. A class without
   # a name has nothing to name, so its runs have no entry.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:655
   def record_usage(runner, event, config, status); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:652
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:684
   def report(result, files, skipped, **notes); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:589
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:621
   def report_line(line); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:422
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:454
   def resolve(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:434
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:466
   def resolved(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:461
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:493
   def run(language, code, workspace, runner:, name:, tool_call:, store:, names:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:671
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:703
   def run_error(result); end
 
   # Runs in the store's own folder: the code reads and writes the files in
   # place, and each file it creates or changes is passed to +written+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:479
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:511
   def run_in_place(language, code, workspace, root:, runner:, name:, tool_call:, store:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:573
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:605
   def run_in_sandbox(runner, command, workspace, readable:, directory: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:394
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:426
   def runner_for(name, code, tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:638
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:670
   def sandbox_class(runner); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:439
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:471
   def sandbox_key(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:430
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:462
   def sandbox_value; end
 
   # Saves what the run wrote. A file the store has no room for, or whose
   # name it refuses, is left out, and the report names it with the
   # store's reason, so the model reads why instead of the reply failing.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:542
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:574
   def save(store, result, files, skipped); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:594
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:626
   def setting(runner, name); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:509
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:541
   def snapshot(store); end
 
   # Returns the StoredFiles +names+ asks for: each a file, or a folder
   # standing for every file in it. Raises Workspace::Unavailable for a
   # name with no file, or one under a read-only folder.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:516
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:548
   def stored_files(store, names, read_only); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:520
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:552
   def stored_files_at(store, name, read_only); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:598
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:630
   def timeout_for(runner); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:678
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:710
   def truncate(text); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:666
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:698
   def unmounted_note(paths); end
 
   class << self
     # Returns +true+ when +sandbox+ runs +language+, or why it cannot.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:133
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:136
     def check(key, sandbox, language, **); end
 
     # Returns a text Attachment telling the model where its code finds
-    # +attachment+.
+    # +attachment+, and where the earlier files it displaced went.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:125
-    def describe(attachment, name: T.unsafe(nil)); end
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:128
+    def describe(attachment, name: T.unsafe(nil), moved: T.unsafe(nil)); end
 
-    # Returns a callable that describes one of +attachments+, the
-    # conversation's files, under the name its run finds.
+    # Returns a callable that describes a file in +messages+ under the
+    # name its run found when the file arrived. A newer file of the same
+    # name takes that name over, and its description says where the
+    # earlier files moved, so what the model has already read never
+    # changes and its cached prompt and signed reasoning stay valid.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:118
-    def describer(attachments); end
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:121
+    def describer(messages); end
 
     # Returns the sandboxes +escalate_to+ names, as a Hash of names to
     # sandboxes. Raises ArgumentError for a name the model cannot use or
@@ -9588,7 +9671,7 @@ class RubyLLM::CodeExecution < ::RubyLLM::Tool
     # ArgumentError for a path outside it, or inside a folder code
     # execution fills itself.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:145
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:148
     def mount_name(name); end
 
     # Returns the options +enabled+ and +options+ describe, +false+ when
@@ -9602,37 +9685,49 @@ class RubyLLM::CodeExecution < ::RubyLLM::Tool
 
     private
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:162
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:238
+    def arrival_names(messages); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:165
     def check_failure(result); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:154
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:249
+    def earlier(moves, fresh); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:157
     def failure(sandbox, language, **); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:201
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:204
     def languages_for(options); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:218
-    def model_view(files, names); end
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:221
+    def model_view(files, arrivals); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:170
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:173
     def named_sandboxes(escalate_to); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:226
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:258
     def readable_by_model?(attachment); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:214
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:230
+    def relocation_note(name: T.unsafe(nil), moved: T.unsafe(nil)); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:234
+    def relocations(moved); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:217
     def returned_files?(message, ids); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:222
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:254
     def run_code_call_ids(message); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:194
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:197
     def validate_mounts(mounts); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:176
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:179
     def validate_options(options); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:186
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:189
     def validate_packages(options); end
   end
 end
@@ -9652,6 +9747,86 @@ RubyLLM::CodeExecution::ESCALATION_NAME = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/ruby_llm#lib/ruby_llm/code_execution.rb:62
 RubyLLM::CodeExecution::FILES_PROPERTY = T.let(T.unsafe(nil), Hash)
+
+# Names the conversation's files under +attachments/+ in the order they
+# arrived. The newest file of a name keeps it, as it would on a disk,
+# and the file that held it moves to a numbered name once and stays
+# there, so a name the model was told never points at another earlier
+# file. Names compare without case, for the filesystems that do, and
+# files with equal content share one.
+#
+# pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:11
+class RubyLLM::CodeExecution::InputNames
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:17
+  def initialize; end
+
+  # Names +attachment+ and returns the moves that made room for it.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:24
+  def add(attachment); end
+
+  # Returns each named attachment's name, by identity.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:15
+  def names; end
+
+  private
+
+  # A numbered file gives way to a folder another input needs.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:56
+  def clear_folders(name); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:41
+  def hold(name, files); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:73
+  def numbered_names(name); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:69
+  def original_name(files); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:46
+  def relocate(holder); end
+end
+
+# pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+class RubyLLM::CodeExecution::InputNames::Move < ::Struct
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+  def files; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+  def files=(_); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+  def from; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+  def from=(_); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+  def to; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+  def to=(_); end
+
+  class << self
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+    def [](*_arg0); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+    def inspect; end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+    def keyword_init?; end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+    def members; end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/input_names.rb:12
+    def new(*_arg0); end
+  end
+end
 
 # The languages code execution can run.
 #
@@ -10012,22 +10187,22 @@ RubyLLM::CodeExecution::USAGE_PROVIDER = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:18
 class RubyLLM::CodeExecution::Workspace
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:102
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:69
   def initialize(root, attachments: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:220
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:187
   def close_outputs; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:181
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:148
   def copy_files(store, files); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:162
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:129
   def copy_in(attachments); end
 
   # Copies +files+, StoredFiles of the conversation's files, to
   # +attachments/+ at their paths in +store+, where the model finds them.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:173
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:140
   def copy_stored_inputs(store, files); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:30
@@ -10042,10 +10217,10 @@ class RubyLLM::CodeExecution::Workspace
   # Returns +files+, from #outputs, copied to tempfiles that outlive
   # the workspace, one file at a time.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:212
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:179
   def keep(files); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:158
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:125
   def link_packages(node_modules); end
 
   # Links each mount into +into+ and returns the targets. Into a folder
@@ -10054,16 +10229,16 @@ class RubyLLM::CodeExecution::Workspace
   # (see #unmounted), and is removed with the folders it made by
   # #remove_links.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:129
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:96
   def mount(mounts, into: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:193
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:160
   def outputs(max_files:, max_size:, unchanged: T.unsafe(nil)); end
 
   # Ends this run in a store's folder. The last run there removes what
   # the runs placed.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:141
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:108
   def remove_links; end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:30
@@ -10075,57 +10250,55 @@ class RubyLLM::CodeExecution::Workspace
   # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:30
   def unmounted; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:154
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:121
   def write_source(language, code); end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:253
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:220
   def make_parents(folder, root); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:273
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:240
   def make_room(path, base); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:309
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:276
   def open_output(path); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:283
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:250
   def output_paths; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:294
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:261
   def output_size(path); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:237
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:204
   def place(link, target); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:226
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:193
   def place_all(mounts, into); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:242
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:209
   def place_in_store(link, target, root); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:263
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:230
   def remove_placed(path, target); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:303
+  # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:270
   def unchanged?(path, size, copied); end
 
   class << self
     # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:51
     def filename(name); end
 
-    # Returns each attachment's name under +attachments/+, newest first:
-    # the newest keeps its name, as it would on a disk, and an older one
-    # stays readable beside it. Names compare without case, for the
-    # filesystems that do, and files with equal content share one.
+    # Returns each attachment's name under +attachments/+, as InputNames
+    # gives them.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:67
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:65
     def input_names(attachments); end
 
     # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:59
     def invalid_name(name); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:115
+    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:82
     def mount_path(name); end
 
     # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:32
@@ -10133,17 +10306,6 @@ class RubyLLM::CodeExecution::Workspace
 
     # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:43
     def unlock(root); end
-
-    private
-
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:82
-    def different?(holder, attachment); end
-
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:87
-    def input_folders(attachments); end
-
-    # pkg:gem/ruby_llm#lib/ruby_llm/code_execution/workspace.rb:95
-    def numbered_names(name); end
   end
 end
 
@@ -10222,860 +10384,904 @@ class RubyLLM::CodeExecution::Workspace::Unavailable < ::StandardError; end
 #
 # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:26
 class RubyLLM::Configuration
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:466
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:483
   def initialize; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:606
   def anthropic_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:606
   def anthropic_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:606
   def anthropic_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:606
   def anthropic_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:606
   def anthropic_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:606
   def anthropic_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def auto_upload_large_files; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def auto_upload_large_files=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_ai_auth_token; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_ai_auth_token=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_deployments; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_deployments=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:607
   def azure_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def batch_store; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def batch_store=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_batch_role_arn; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_batch_role_arn=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_batch_s3_uri; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_batch_s3_uri=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_credential_provider; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_credential_provider=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_guardrail_id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_guardrail_id=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_guardrail_version; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_guardrail_version=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_mantle_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_mantle_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_region; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_region=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_secret_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_secret_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_session_token; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_session_token=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_video_s3_uri; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:608
   def bedrock_video_s3_uri=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def broadcast_messages; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def broadcast_messages=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def code_execution_max_file_size; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def code_execution_max_file_size=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
   def cohere_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
   def cohere_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
   def cohere_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
   def cohere_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
   def cohere_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:609
   def cohere_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def connect_timeout; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def connect_timeout=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def context_budget; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def context_budget=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
   def deepgram_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
   def deepgram_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
   def deepgram_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
   def deepgram_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
   def deepgram_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:610
   def deepgram_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
   def deepseek_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
   def deepseek_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
   def deepseek_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
   def deepseek_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
   def deepseek_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:611
   def deepseek_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_embedding_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_embedding_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_image_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_image_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_judgment_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_judgment_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_moderation_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_moderation_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_ocr_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_ocr_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_speech_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_speech_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_transcription_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_transcription_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def default_video_model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def default_video_model=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def deprecation_behavior; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def deprecation_behavior=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
   def elevenlabs_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
   def elevenlabs_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
   def elevenlabs_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
   def elevenlabs_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
   def elevenlabs_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:612
   def elevenlabs_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def faraday_adapter; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def faraday_adapter=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def file_converters; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def file_converters=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
   def gemini_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
   def gemini_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
   def gemini_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
   def gemini_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
   def gemini_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:613
   def gemini_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
   def gpustack_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
   def gpustack_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
   def gpustack_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
   def gpustack_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
   def gpustack_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:614
   def gpustack_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
   def hetzner_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
   def hetzner_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
   def hetzner_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
   def hetzner_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
   def hetzner_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:615
   def hetzner_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def http_proxy; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def http_proxy=(value); end
 
   # Object#inspect reads the instance variable table directly, so
   # credentials only stay out of console and log output when #inspect is
   # built from the redacted #instance_variables.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:489
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:544
   def inspect; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:482
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:537
   def instance_variables; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def instrumenter; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def instrumenter=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  def log_bodies; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
+  def log_bodies=(value); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def log_file; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def log_file=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def log_level; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def log_level=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def log_regexp_timeout; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def log_regexp_timeout=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def log_stream_debug; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def log_stream_debug=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def logger; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def logger=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def max_retries; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def max_retries=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def max_run_time; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def max_run_time=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def mcp_client_id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def mcp_client_id=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def mcp_client_name; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def mcp_client_name=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def mcp_credential_store; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def mcp_credential_store=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
   def meta_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
   def meta_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
   def meta_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
   def meta_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
   def meta_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:616
   def meta_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
   def minimax_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
   def minimax_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
   def minimax_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
   def minimax_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
   def minimax_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:617
   def minimax_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
   def mistral_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
   def mistral_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
   def mistral_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
   def mistral_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
   def mistral_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:618
   def mistral_protocol=(value); end
 
   # Keeps custom 1.x initializers bootable long enough to run the 2.0
   # upgrade generator. The registry is always RubyLLM-owned in 2.0.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:254
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:257
   def model_registry_class=(_value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def model_registry_file; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def model_registry_file=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def model_registry_store; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def model_registry_store=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
   def moonshot_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
   def moonshot_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
   def moonshot_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
   def moonshot_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
   def moonshot_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:619
   def moonshot_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
   def ollama_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
   def ollama_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
   def ollama_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
   def ollama_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
   def ollama_cloud_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
   def ollama_cloud_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
   def ollama_cloud_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
   def ollama_cloud_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
   def ollama_cloud_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
   def ollama_cloud_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
   def ollama_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:621
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:620
   def ollama_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_organization_id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_organization_id=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_project_id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_project_id=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_use_system_role; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:622
   def openai_use_system_role=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_app_name; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_app_name=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_app_url; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_app_url=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:623
   def openrouter_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def package_cache_dir; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def package_cache_dir=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
   def perplexity_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
   def perplexity_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
   def perplexity_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
   def perplexity_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
   def perplexity_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:624
   def perplexity_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # Sets what +model+ costs on +provider+, in USD per million, in place
+  # of the registry's prices. Use it when you pay another price than the
+  # list price, or when the registry has none:
+  #
+  #   RubyLLM.configure do |config|
+  #     config.price 'gpt-5.6-luna', provider: :azure, input: 0.24, output: 1.44
+  #     config.price 'Cohere-rerank-v4.0-fast', provider: :azure, input: 0.024
+  #   end
+  #
+  # The prices are +input+, +output+, +cache_read+, and +cache_write+ per
+  # million tokens, and +characters+, +audio_seconds+, and +search_units+
+  # per million of those units. Prices you leave out stay as the registry
+  # has them, and so do the batch and long-context rates. A model takes
+  # its prices under the id you call it by, including an id the registry
+  # does not list.
+  #
+  # Model#pricing, Model#price, and every Cost use the prices from then
+  # on, and a registry refresh keeps them. They belong to the global
+  # configuration: a context raises ConfigurationError.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:510
+  def price(model, provider:, **prices); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:477
+  def prices; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def redact_error_messages; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def redact_error_messages=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def request_timeout; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def request_timeout=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def retry_backoff_factor; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def retry_backoff_factor=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def retry_interval; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def retry_interval=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def retry_interval_randomness; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def retry_interval_randomness=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def retry_max_interval; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def retry_max_interval=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # Counts the assignments to this configuration, so that what was
+  # derived from it can tell when to derive it again.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:481
+  def revision; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def sandbox; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def sandbox=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def sandbox_backend; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def sandbox_backend=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # The values of the credential options set on this configuration, which
+  # logging replaces before writing a line.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:530
+  def secret_values; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def split_think_tags; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def split_think_tags=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def ssl; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def ssl=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def stream_idle_timeout; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def stream_idle_timeout=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def tool_concurrency; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def tool_concurrency=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
   def typesafe_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
   def typesafe_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
   def typesafe_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
   def typesafe_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
   def typesafe_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:625
   def typesafe_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:260
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:263
   def use_new_acts_as=(_value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_batch_gcs_uri; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_batch_gcs_uri=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_location; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_location=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_project_id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_project_id=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_ranking_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_ranking_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_ranking_config; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_ranking_config=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_service_account_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_service_account_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_token_timeout; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:626
   def vertexai_token_timeout=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def video_generation_poll_interval; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def video_generation_poll_interval=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:32
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
   def video_generation_timeout; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:34
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:36
   def video_generation_timeout=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
   def xai_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
   def xai_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
   def xai_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
   def xai_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
   def xai_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:627
   def xai_protocol=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:629
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
   def zai_api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:629
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
   def zai_api_base=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:629
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
   def zai_api_key; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:629
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
   def zai_api_key=(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:629
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
   def zai_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm.rb:629
+  # pkg:gem/ruby_llm#lib/ruby_llm.rb:628
   def zai_protocol=(value); end
 
   private
@@ -11084,38 +11290,41 @@ class RubyLLM::Configuration
   # yes, so that <tt>RUBYLLM_DEBUG=false</tt> reads as off rather than as
   # merely set.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:499
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:554
   def env_says_yes?(name); end
 
   # Copies file_converters too, so registering one on a context's copy,
   # <tt>config.file_converters["image/*"] = ...</tt>, leaves the
   # original alone.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:476
+  # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:521
   def initialize_copy(source); end
 
   class << self
     # Returns the names of all declared options as an array of symbols,
     # including options registered by providers.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:50
+    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:53
     def options; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:44
+    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:47
     def register_provider_options(options); end
 
     private
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:57
+    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:60
     def defaults; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:28
+    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:30
     def option(key, default = T.unsafe(nil), &normalize); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:56
+    # pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:59
     def option_keys; end
   end
 end
+
+# pkg:gem/ruby_llm#lib/ruby_llm/configuration.rb:27
+RubyLLM::Configuration::SECRET_OPTION = T.let(T.unsafe(nil), Regexp)
 
 # Raised when required configuration, such as a provider API key, is
 # missing, or when a setup can't do what a chat asks of it, such as a
@@ -13906,22 +14115,25 @@ class RubyLLM::FileStore::Directory < ::RubyLLM::FileStore
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:174
+  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:177
   def file_content_type(full, path); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:168
+  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:171
   def folder?(path); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:132
   def full_path(path); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:159
+  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:144
+  def linked_folder?(path); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:162
   def make_room(full); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:183
+  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:186
   def stored_file(full, stat); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:147
+  # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:148
   def walk(start); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/file_store/directory.rb:117
@@ -16024,45 +16236,45 @@ end
 # Reads MCP content blocks into text and attachments. Tool results and
 # prompt messages share the format.
 #
-# pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:7
+# pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:9
 module RubyLLM::MCP::Content
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:31
+  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:33
   def attachment(data, mime_type, name); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:24
+  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:26
   def embedded(resource); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:35
+  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:37
   def file(bytes, mime_type, name); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:44
   def filename(uri); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:15
+  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:17
   def part(block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:10
+  # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:12
   def read(blocks); end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:31
+    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:33
     def attachment(data, mime_type, name); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:24
+    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:26
     def embedded(resource); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:35
+    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:37
     def file(bytes, mime_type, name); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:42
+    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:44
     def filename(uri); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:15
+    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:17
     def part(block); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:10
+    # pkg:gem/ruby_llm#lib/ruby_llm/mcp/content.rb:12
     def read(blocks); end
   end
 end
@@ -18352,7 +18564,7 @@ RubyLLM::Message::ROLES = T.let(T.unsafe(nil), Array)
 class RubyLLM::Model
   include ::RubyLLM::Support::Inspectable
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:76
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:102
   def initialize(data); end
 
   # The model's capability names as an array of Strings,
@@ -18360,6 +18572,12 @@ class RubyLLM::Model
   #
   # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:50
   def capabilities; end
+
+  # Whether the configuration prices this model, so that its costs use
+  # those prices whatever model id the provider answers with.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:77
+  def configured_prices?; end
 
   # The maximum number of input tokens the model accepts, or +nil+.
   #
@@ -18377,7 +18595,7 @@ class RubyLLM::Model
   # Pass <tt>tier: :batch</tt> to use the model's explicit batch rates.
   # Amounts the model has no batch price for are +nil+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:163
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:190
   def cost_for(tokens, tier: T.unsafe(nil)); end
 
   # The model's release timestamp as a UTC Time, or +nil+.
@@ -18403,7 +18621,7 @@ class RubyLLM::Model
   # Returns the provider display name and model name combined,
   # e.g. <tt>"OpenAI - GPT-5.6"</tt>.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:115
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:142
   def label; end
 
   # The maximum number of tokens the model can generate, or +nil+.
@@ -18413,7 +18631,7 @@ class RubyLLM::Model
 
   # Provider-specific metadata as a Hash.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:56
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:82
   def metadata; end
 
   # The supported input and output modalities as a Model::Modalities object.
@@ -18436,12 +18654,14 @@ class RubyLLM::Model
   #   model.price(:input)   # => 2.5
   #   model.price(:output)  # => 10.0
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:145
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:172
   def price(kind); end
 
-  # The model's pricing as a Model::Pricing object, in USD per million tokens.
+  # The model's pricing as a Model::Pricing object, in USD per million
+  # tokens: the registry's prices, with the ones set through
+  # Configuration#price in their place.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:53
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:55
   def pricing; end
 
   # The provider slug as a String, e.g. <tt>"openai"</tt>.
@@ -18452,34 +18672,39 @@ class RubyLLM::Model
   # Returns the Provider class registered for this model's provider slug,
   # or +nil+ if no such provider is registered.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:176
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:203
   def provider_class; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:120
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:147
   def reasoning_option(type); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:124
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:151
   def reasoning_option_values(type); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:63
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:89
   def reasoning_options; end
+
+  # The registry's own pricing, which is what a registry store keeps.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:71
+  def registry_pricing; end
 
   # Returns whether #capabilities includes +capability+, given as a String
   # or Symbol.
   #
   #   model.supports?(:function_calling) # => true
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:99
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:126
   def supports?(capability); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:196
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:223
   def to_h; end
 
   # Returns the model's primary function, inferred from its output
   # modalities: +:chat+, +:embedding+, +:moderation+, +:image+, +:audio+,
   # +:video+, +:rerank+, or +:judgment+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:183
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:210
   def type; end
 
   # Returns whether the configured provider has stopped listing the model.
@@ -18488,38 +18713,56 @@ class RubyLLM::Model
   #
   #   model.unlisted? # => false
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:109
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:136
   def unlisted?; end
 
   # The time the configured provider stopped listing the model, as a UTC
   # Time, or +nil+ while the provider still lists it. Only a store that keeps
   # unlisted entries, such as the Rails model table, sets it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:61
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:87
   def unlisted_at; end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:264
+  # A deployment costs what its model costs, unless it has prices of its
+  # own. A deployment a context declared carries its model's id.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:247
+  def configured_prices(prices); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:315
   def inspect_attributes; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:252
+  # Whether lookup resolves +name+ to +model_id+: an alias, or an id the
+  # provider's registry stores under another one.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:263
+  def names?(name, model_id); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:303
   def normalize_reasoning_options(options); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:225
+  # The prices set under another name of +model_id+, then the ones set
+  # under the id itself.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:254
+  def prices_named(prices, model_id); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:276
   def pricing_data_with_long_context(pricing); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:241
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:292
   def reasoning_options_from(data); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:245
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:296
   def store_reasoning_options_metadata; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:218
+  # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:269
   def usage_entries_of(source); end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:65
+    # pkg:gem/ruby_llm#lib/ruby_llm/model.rb:91
     def default(model_id, provider); end
   end
 end
@@ -18557,7 +18800,7 @@ end
 # The standard text-token price columns, keyed by the symbol #price
 # accepts.
 #
-# pkg:gem/ruby_llm#lib/ruby_llm/model.rb:130
+# pkg:gem/ruby_llm#lib/ruby_llm/model.rb:157
 RubyLLM::Model::PRICES = T.let(T.unsafe(nil), Hash)
 
 # A Pricing groups a model's prices by usage category: text tokens,
@@ -18572,73 +18815,94 @@ RubyLLM::Model::PRICES = T.let(T.unsafe(nil), Hash)
 #
 # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:15
 class RubyLLM::Model::Pricing
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:19
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:65
   def initialize(data); end
 
   # Returns the PricingCategory for prices per million seconds of
   # input audio, such as a transcription model's, or an empty category
   # if the model has none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:61
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:107
   def audio_seconds; end
 
   # Returns the PricingCategory for audio token prices, or an empty
   # category if the model has none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:41
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:87
   def audio_tokens; end
 
   # Returns the PricingCategory for prices per million input
   # characters, such as a text-to-speech model's, or an empty category
   # if the model has none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:54
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:100
   def characters; end
 
   # Returns the PricingCategory for embedding prices, or an empty
   # category if the model has none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:47
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:93
   def embeddings; end
 
   # Returns the PricingCategory for image generation prices, or an empty
   # category if the model has none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:35
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:81
   def images; end
 
   # Returns the PricingCategory for prices per million search units,
   # such as a rerank model's, or an empty category if the model has
   # none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:68
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:114
   def search_units; end
 
   # Returns the PricingCategory for text token prices, or an empty
   # category if the model has none.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:29
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:75
   def text_tokens; end
 
   # Returns the pricing data as a nested Hash keyed by category.
   # Categories without prices are omitted.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:74
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:120
   def to_h; end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:80
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:126
   def category(name); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:84
+  # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:130
   def empty_pricing?(data); end
+
+  class << self
+    # Returns pricing +data+ with the standard-tier +prices+ replaced.
+    # A thinking price that equals the output price is the same price,
+    # so it follows a new output price.
+    #
+    # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:51
+    def overridden(data, prices); end
+
+    # Returns +prices+ checked against the prices a configuration can
+    # set.
+    #
+    # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:35
+    def override(prices); end
+  end
 end
 
 # The pricing categories a model may define.
 #
 # pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:17
 RubyLLM::Model::Pricing::CATEGORIES = T.let(T.unsafe(nil), Array)
+
+# The prices Configuration#price sets, each as the category and the
+# standard-tier price it replaces.
+#
+# pkg:gem/ruby_llm#lib/ruby_llm/model/pricing.rb:21
+RubyLLM::Model::Pricing::OVERRIDES = T.let(T.unsafe(nil), Hash)
 
 # A PricingCategory holds the standard, batch, and long-context pricing
 # tiers for one kind of model usage, such as text tokens or images.
@@ -19556,30 +19820,30 @@ RubyLLM::Models::INSTANCE_LOCK = T.let(T.unsafe(nil), Thread::Mutex)
 module RubyLLM::Models::Lookup
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:86
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:87
   def aliased_matches(model_id, resolved_id); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:54
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:55
   def bare_matches(model_id); end
 
   # Bare-name matches come first so they win ties; each configured
   # provider then adds what it serves under its own alias or registry
   # id, as with provider:.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:73
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:74
   def configured_candidates(model_id, config, errors); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:24
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:25
   def find_deployed_model(deployment, model_id, provider, config); end
 
   # One provider's configuration problem, such as a stale Azure
   # deployment, must not hide another provider that serves the name,
   # so it is raised only when nothing else resolves it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:63
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:64
   def find_on_configured_providers(model_id, config); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:31
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:32
   def find_registered(model_id, provider, config); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:17
@@ -19589,22 +19853,22 @@ module RubyLLM::Models::Lookup
   # claude-opus-4 is exact on vertexai, an alias on anthropic.
   # Provider preference settles it, not the kind of match.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:50
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:51
   def find_without_provider(model_id); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:10
   def models_by_id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:103
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:104
   def preferred_match(candidates); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:92
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:93
   def raise_model_not_found(model_id, provider: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:99
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:100
   def refresh_registry_guidance; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:40
+  # pkg:gem/ruby_llm#lib/ruby_llm/models/lookup.rb:41
   def resolve_provider_registry_id(model_id, provider, config = T.unsafe(nil)); end
 end
 
@@ -21642,9 +21906,9 @@ RubyLLM::Protocol::StoredUploads::FILES = T.let(T.unsafe(nil), RubyLLM::Support:
 # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:8
 class RubyLLM::Protocol::StreamAccumulator
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:11
-  def initialize; end
+  def initialize(log: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:29
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:30
   def add(chunk); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:9
@@ -21653,7 +21917,7 @@ class RubyLLM::Protocol::StreamAccumulator
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:9
   def model; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:45
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:46
   def to_message(response); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:9
@@ -21663,61 +21927,64 @@ class RubyLLM::Protocol::StreamAccumulator
 
   # Providers like Perplexity repeat the full citation list on every chunk.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:88
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:89
   def accumulate_citations(new_citations); end
 
   # A stream can judge the same category again as it goes; a verdict
   # that filtered stays, and otherwise the latest one does.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:80
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:81
   def accumulate_content_filters(filters); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:98
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:99
   def accumulate_server_tool_calls(calls); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:149
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:150
   def accumulate_tool_calls(new_tool_calls); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:226
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:227
   def append_thinking_from_chunk(chunk); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:200
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:201
   def append_tool_call_fragment(stream_key, tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:164
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:165
   def continues_tool_call?(stream_key, tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:216
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:217
   def count_tokens(chunk); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:145
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:146
   def cut_off?(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:210
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:211
   def find_tool_call(stream_key); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:220
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:221
   def handle_chunk_content(chunk); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:193
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:194
   def initial_tool_call_arguments(tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:71
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:72
   def keep_native_fields(chunk); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:115
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:238
+  def log_stream_debug(&); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:116
   def resolve_citation_text(citation); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:111
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:112
   def resolved_citations; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:173
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:174
   def start_tool_call(stream_key, tool_call); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:136
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:137
   def streamed_arguments(tool_call, response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:122
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/stream_accumulator.rb:123
   def tool_calls_from_stream(response); end
 end
 
@@ -21728,31 +21995,31 @@ module RubyLLM::Protocol::Streaming
   # Some adapters omit the env, so ErrorMiddleware also resets the
   # request's fallback state before each attempt.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:127
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:141
   def build_on_data_handler(progress = T.unsafe(nil), fallback_state: T.unsafe(nil), &handler); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:270
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:284
   def build_stream_error_response(parsed_data, env, status); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:281
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:295
   def failed_http_status(env); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:106
   def faraday_1?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:234
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:248
   def handle_data(data, env); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:243
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:257
   def handle_error_event(data, env); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:203
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:217
   def handle_failed_response(chunk, buffer, env); end
 
   # Faraday 1 knows the status only once the response ends, so the error
   # waits in the buffer until the error middleware reports it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:176
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:190
   def handle_json_body(chunk, state, env); end
 
   # Marking progress just before a chunk reaches the user lets the retry
@@ -21760,46 +22027,58 @@ module RubyLLM::Protocol::Streaming
   # must not be retried into the same accumulator and user block. An error
   # event raises out of handle_data first, leaving the stream retriable.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:217
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:231
   def handle_sse(chunk, parser, env, progress); end
 
   # Adapters cut reads anywhere, so a read inside an event can start with
   # "{". Only the first bytes of a body can open a bare JSON error.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:169
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:183
   def json_body?(chunk, state); end
 
   # Faraday 1 knows the status only once the response ends, so a failure
   # body that is not JSON has to be kept until then.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:163
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:177
   def keep_for_failure(chunk, state); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:263
-  def parse_error_from_json(data, env, error_message); end
-
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:247
-  def parse_streaming_error(data); end
+  # For lines that quote what the provider sent, such as the answer or a
+  # JSON parse error, which includes the text it could not parse.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:116
+  def log_body_debug(&); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:110
+  def log_debug(&); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:120
+  def log_stream_debug(&); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:277
+  def parse_error_from_json(data, env, error_message); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:261
+  def parse_streaming_error(data); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:124
   def post_stream(url, payload, on_data:, progress:, on_reset:, on_failure: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:145
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:159
   def process_stream_chunk(chunk, state, env, progress, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:185
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:199
   def raise_buffered_error(state, env); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:157
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:171
   def raise_stray_error(state, env); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:256
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:270
   def raise_stream_error(raw_data, parsed_data, env); end
 
   # Runs once the response has ended, when a body that never parsed as
   # JSON is the only account of the failure.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:194
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:208
   def raise_stream_failure(state, env); end
 
   # Posts +payload+ to +url+ as a server-sent event stream, yielding each
@@ -21808,7 +22087,7 @@ module RubyLLM::Protocol::Streaming
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:88
   def stream_events(url, payload, additional_headers = T.unsafe(nil), &handler); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:121
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:135
   def stream_failure(fallback_state); end
 
   # Returns a last Chunk for text a protocol held back while streaming,
@@ -21820,7 +22099,7 @@ module RubyLLM::Protocol::Streaming
   # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:58
   def stream_response(payload, additional_headers = T.unsafe(nil), &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:139
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:153
   def stream_state(env, fallback_state); end
 
   class << self
@@ -21841,27 +22120,27 @@ module RubyLLM::Protocol::Streaming
   end
 end
 
-# pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:288
+# pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:302
 module RubyLLM::Protocol::Streaming::FaradayHandlers
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:291
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:305
   def build(faraday_v1:, on_chunk:, on_failed_response:); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:299
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:313
   def v1_on_data(on_chunk); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:305
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:319
   def v2_on_data(on_chunk, on_failed_response); end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:291
+    # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:305
     def build(faraday_v1:, on_chunk:, on_failed_response:); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:299
+    # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:313
     def v1_on_data(on_chunk); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:305
+    # pkg:gem/ruby_llm#lib/ruby_llm/protocol/streaming.rb:319
     def v2_on_data(on_chunk, on_failed_response); end
   end
 end
@@ -23458,7 +23737,7 @@ module RubyLLM::Protocols::Bedrock::EventStream
   # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:102
   def chunk_error_message(parsed); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:153
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:149
   def decode_error_frame(headers); end
 
   # Modeled errors arrive as a frame after the 200, with the type in the
@@ -23466,16 +23745,16 @@ module RubyLLM::Protocols::Bedrock::EventStream
   # exception name so raise_stream_error classifies it instead of the
   # frame passing for an empty event.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:136
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:132
   def decode_event(message); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:172
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:168
   def decode_event_payload(payload); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:109
   def decode_events(decoder, raw_chunk); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:167
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:163
   def event_header(headers, name); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:45
@@ -23496,19 +23775,19 @@ module RubyLLM::Protocols::Bedrock::EventStream
   # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:69
   def parse_stream_chunk(decoder, raw_chunk, progress); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:189
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:185
   def raise_stream_error(event); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:94
   def raise_streaming_chunk_error(payload); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:185
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:181
   def stream_error_event?(event); end
 
   # Failures the API does not model arrive as an error frame instead,
   # with the code and message in the headers and nothing in the payload.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:149
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:145
   def stream_error_frame?(message); end
 
   # Posts +body+ as an event stream request, yielding each decoded
@@ -23518,7 +23797,7 @@ module RubyLLM::Protocols::Bedrock::EventStream
   # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:28
   def stream_events(url, body, additional_headers = T.unsafe(nil), &handler); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:160
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/bedrock/event_stream.rb:156
   def stream_exception_type(message); end
 end
 
@@ -28229,6 +28508,44 @@ end
 
 # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/chat.rb:17
 RubyLLM::Protocols::Gemini::Chat::VERTEX_INLINE_FILE_THRESHOLD = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:6
+class RubyLLM::Protocols::Gemini::Decisions < ::RubyLLM::Protocol
+  include ::RubyLLM::Protocols::SystemOne::Judgments
+  include ::RubyLLM::Protocols::SystemOne::Responses
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:10
+  def judge(*, **, &); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:19
+  def judgment_url; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:36
+  def parse_judgment_response(response, questions:); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:23
+  def render_judgment_payload(input, questions:, model:, with: T.unsafe(nil), provider_options: T.unsafe(nil)); end
+
+  private
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:100
+  def describe(value); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:52
+  def parse_score(answer, question); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:83
+  def render_attachment(attachment); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:74
+  def render_input(input, attachments); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:61
+  def render_question(question); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/protocols/gemini/decisions.rb:94
+  def render_resolution(attachment); end
+end
 
 # Inline embedding requests and results for Gemini's asynchronous Batch API.
 #
@@ -33063,7 +33380,7 @@ end
 # pkg:gem/ruby_llm#lib/ruby_llm/provider.rb:38
 RubyLLM::Provider::BATCH_RATE_BY_COMPONENT = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/ruby_llm#lib/ruby_llm.rb:607
+# pkg:gem/ruby_llm#lib/ruby_llm.rb:606
 module RubyLLM::Providers; end
 
 # Anthropic Claude API integration.
@@ -34844,35 +35161,35 @@ end
 class RubyLLM::Providers::Gemini < ::RubyLLM::Provider
   include ::RubyLLM::Protocols::Gemini::RetryInfo
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:33
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:35
   def account_identity; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:22
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:24
   def api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:37
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:39
   def batch_cost_multiplier(component:, **); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:27
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:29
   def headers; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:14
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:15
   def protocol_for(model, operation: T.unsafe(nil), **); end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:50
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:52
     def capabilities; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:54
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:56
     def configuration_options; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:58
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:60
     def configuration_requirements; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:46
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:48
     def models_dev_provider_ids; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:42
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/gemini.rb:44
     def open_telemetry_name; end
   end
 end
@@ -35077,36 +35394,36 @@ RubyLLM::Providers::Meta::Responses::SERVER_TOOL_ALIASES = T.let(T.unsafe(nil), 
 #
 # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:6
 class RubyLLM::Providers::MiniMax < ::RubyLLM::Provider
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:49
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:43
   def account_identity; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:37
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:31
   def api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:53
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:47
   def error_status(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:45
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:39
   def headers; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:41
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:35
   def media_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:58
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:52
   def parse_error(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:30
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:25
   def protocol_for(model, schema: T.unsafe(nil), thinking: T.unsafe(nil), tool_prefs: T.unsafe(nil), provider_tools: T.unsafe(nil), messages: T.unsafe(nil), **); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:25
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:20
   def resolve_protocol(name, model, operation: T.unsafe(nil), **options); end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:95
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:89
   def failure_code(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:91
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:85
   def messages_only_request?(schema, thinking, tool_prefs); end
 
   # Only Responses cites web pages, but it ignores an attached PDF, so a
@@ -35114,17 +35431,17 @@ class RubyLLM::Providers::MiniMax < ::RubyLLM::Provider
   # raises on what MiniMax cannot carry and honours a thinking budget or
   # off switch, all of which Responses would drop.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:84
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:78
   def web_search_route?(schema, thinking, tool_prefs, provider_tools, messages); end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:69
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:63
     def configuration_options; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:73
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:67
     def configuration_requirements; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:65
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:59
     def models_dev_provider_ids; end
   end
 end
@@ -35188,38 +35505,13 @@ RubyLLM::Providers::MiniMax::Anthropic::RESPONSES_ITEMS = T.let(T.unsafe(nil), A
 # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/anthropic.rb:10
 RubyLLM::Providers::MiniMax::Anthropic::SERVER_TOOL_ALIASES = T.let(T.unsafe(nil), Hash)
 
-# MiniMax's own Chat Completion v2 route, used only for structured
-# output on the one model that applies response_format. That model
-# nests its answer under the schema name, so parsing removes the
-# wrapper, which cannot be done part by part on a stream.
-#
-# pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/chat_completions.rb:10
-class RubyLLM::Providers::MiniMax::ChatCompletions < ::RubyLLM::Protocols::ChatCompletions
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/chat_completions.rb:11
-  def completion_url; end
-
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/chat_completions.rb:22
-  def parse_completion_body(data, raw:); end
-
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/chat_completions.rb:15
-  def render_payload(messages, schema: T.unsafe(nil), stream: T.unsafe(nil), **); end
-
-  private
-
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/chat_completions.rb:40
-  def parse_json(content); end
-
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/chat_completions.rb:28
-  def unwrap_schema_result(data); end
-end
-
 # The HTTP status each MiniMax status code stands for on endpoints that
 # answer 200 and report the failure in base_resp.
 #
-# pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:21
+# pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:16
 RubyLLM::Providers::MiniMax::FAILURE_STATUSES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:13
+# pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:12
 RubyLLM::Providers::MiniMax::MEDIA_OPERATIONS = T.let(T.unsafe(nil), Array)
 
 # MiniMax's Responses route, used for web search because only this
@@ -35259,12 +35551,6 @@ end
 
 # pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax/responses.rb:10
 RubyLLM::Providers::MiniMax::Responses::SERVER_TOOL_ALIASES = T.let(T.unsafe(nil), Hash)
-
-# The one MiniMax model that applies a response_format, on Chat
-# Completion v2. The others ignore every structured output field.
-#
-# pkg:gem/ruby_llm#lib/ruby_llm/providers/minimax.rb:17
-RubyLLM::Providers::MiniMax::STRUCTURED_OUTPUT_MODEL = T.let(T.unsafe(nil), String)
 
 # Mistral API integration.
 #
@@ -36334,81 +36620,87 @@ class RubyLLM::Providers::OllamaCloud::SystemOne < ::RubyLLM::Providers::Ollama:
 #
 # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:6
 class RubyLLM::Providers::OpenAI < ::RubyLLM::Provider
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:45
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:54
   def account_identity; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:21
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:22
   def api_base; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:69
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:78
   def batch_cost_multiplier(**); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:65
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:74
   def batch_results(id, batch_protocol: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:58
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:67
   def find_batch(id); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:37
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:46
   def headers; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:17
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:18
   def original_image_detail?; end
 
   # Audio, realtime, and dedicated search models only exist on Chat Completions.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:31
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:40
   def protocol_for(model, **); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:25
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:32
+  def rerank(*, **, &); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:26
   def resolve_protocol(name, model, operation: T.unsafe(nil), **options); end
 
   # OpenAI reports when each rate limit resets in its own headers,
   # as durations like "6m0s", "7.66s" or "76ms".
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:51
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:60
   def retry_delay(response); end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:110
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:124
   def batch_protocol; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:114
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:128
   def batch_protocol_for(requests); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:141
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:155
   def batch_protocol_for_endpoint(endpoint); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:136
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:150
   def batch_protocol_for_stored_batch(id); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:121
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:135
   def batch_protocol_name_for(payload); end
 
   # Responses payloads carry the conversation as an array of message hashes
   # under :input; embedding payloads put the text itself there.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:132
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:146
   def embeddings_input?(input); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:101
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:110
+  def openai_hosted?; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:115
   def parse_reset_duration(value); end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:76
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:85
     def capabilities; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:84
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:93
     def configuration_options; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:94
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:103
     def configuration_requirements; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:80
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:89
     def models_dev_alias(*, **, &); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:72
+    # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:81
     def models_dev_provider_ids; end
   end
 end
@@ -36463,11 +36755,19 @@ end
 # pkg:gem/ruby_llm#lib/ruby_llm/providers/openai/models.rb:8
 RubyLLM::Providers::OpenAI::Models::SNAPSHOT_BASES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:14
+# pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:15
 RubyLLM::Providers::OpenAI::RATE_LIMIT_RESET_HEADERS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:15
+# pkg:gem/ruby_llm#lib/ruby_llm/providers/openai.rb:16
 RubyLLM::Providers::OpenAI::RESET_DURATION_UNITS = T.let(T.unsafe(nil), Hash)
+
+# The Jina-style rerank endpoint that OpenAI-compatible servers such as
+# llama.cpp and vLLM serve at /v1/rerank. OpenAI's own API has none.
+#
+# pkg:gem/ruby_llm#lib/ruby_llm/providers/openai/rerank.rb:8
+class RubyLLM::Providers::OpenAI::Rerank < ::RubyLLM::Protocols::ChatCompletions
+  include ::RubyLLM::Protocols::ChatCompletions::Rerank
+end
 
 # OpenAI's Responses API, including input-token counting.
 #
@@ -38583,7 +38883,7 @@ RubyLLM::Providers::ZAI::Videos::MAX_VIDEO_IMAGES = T.let(T.unsafe(nil), Integer
 class RubyLLM::Question
   include ::RubyLLM::Support::Inspectable
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:117
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:145
   def initialize(key, params, id: T.unsafe(nil), response: T.unsafe(nil), tool_call: T.unsafe(nil), chat: T.unsafe(nil), approval: T.unsafe(nil)); end
 
   # Answers the question and returns +self+. A question with one field,
@@ -38608,25 +38908,25 @@ class RubyLLM::Question
   # person, for a value the question does not ask for, a choice it does
   # not offer, a value of the wrong type, or a required value left out.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:183
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:211
   def answer(value = T.unsafe(nil), **values); end
 
   # Returns whether the question has been answered or declined.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:158
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:186
   def answered?; end
 
   # Returns +input+, the state the question's call paused on, with
   # +response+ as its answer while it still waits for one.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:255
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:293
   def answered_input(input, response); end
 
   # Returns whether the question asks whether its call may run: the
   # approval of a tool declared with Tool.requires_approval. Answer it
   # with #approve or #decline.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:143
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:171
   def approval?; end
 
   # Approves the call an approval asks about, as Chat#approve does, and
@@ -38635,15 +38935,25 @@ class RubyLLM::Question
   #
   # Raises ArgumentError for a question that is not an approval.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:218
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:246
   def approve(remember: T.unsafe(nil)); end
 
   # Returns what Tool#ask returns for the question's answer: +nil+ when
   # it was declined, +true+ for a page to visit, the values by name when
   # +by_name+ (a block declared the fields), or else the one value.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:239
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:267
   def asked_answer(by_name); end
+
+  # Returns whether +question+ asks what this one asks, so that an answer
+  # to one answers the other: the same message and the same kind of
+  # answer, with the same choices or fields, however the keys that
+  # describe them are ordered or stored. A page to visit is the same
+  # page under another address, since a sign-in link often changes on
+  # every run.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:281
+  def asks?(question); end
 
   # Declines the question and returns +self+. Declining an approval
   # keeps its call from running. A +note+ tells the model why: an
@@ -38657,55 +38967,55 @@ class RubyLLM::Question
   #   question.decline("The order shipped already")
   #   question.decline(error: "Denied", reason: "Wrong account")
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:204
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:232
   def decline(note = T.unsafe(nil)); end
 
   # The values the question asks for, as Field objects: one for a question
   # Tool#ask asks without a block, none for an approval or a page to visit.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:60
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:68
   def fields; end
 
   # Returns whether the question asks for #fields.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:153
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:181
   def form?; end
 
   # Returns a String that identifies the question among those of its
   # chat. Chat#answer and the other methods that take a question take its
   # id too, so a form can send it. An approval has its tool call's id.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:134
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:162
   def id; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:65
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:73
   def key; end
 
   # The question, or +nil+ for an approval.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:50
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:58
   def message; end
 
   # Records +response+ as the question's own, and returns +self+.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:248
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:286
   def respond(response); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:65
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:73
   def response; end
 
   # Returns the response an answer of +value+ and +values+ makes, as
   # #answer describes, raising ArgumentError for one it can't take.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:226
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:254
   def response_to(value, values); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:263
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:301
   def to_h; end
 
   # The ToolCall that waits on the question, when it came from a chat.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:63
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:71
   def tool_call; end
 
   # The page the question asks the person to visit, or +nil+. When an MCP
@@ -38713,100 +39023,128 @@ class RubyLLM::Question
   # the server chose it. RubyLLM declines a server's request to visit
   # anything but an +http+ or +https+ address (see MCP.input_requests).
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:56
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:64
   def url; end
 
   # Returns whether the question asks the person to visit #url.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:148
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:176
   def url?; end
+
+  protected
+
+  # The question's params as JSON stores them, without a page's address.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:308
+  def comparable; end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:350
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:413
   def blank?(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:379
-  def choices(property); end
-
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:295
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:342
   def content_from(given); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:370
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:433
   def fields_from(schema); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:275
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:322
   def given_values(value, values); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:358
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:421
   def humanized(name); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:385
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:457
   def inspect_attributes; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:354
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:417
   def label(field); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:364
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:427
   def listed(words, conjunction); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:332
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:449
+  def named(values, names); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:368
+  def of_type?(field, value); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:395
   def offered(field, value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:320
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:453
+  def options(property); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:383
   def parsed(field, text); end
 
   # The values of +params+, such as the ActionController::Parameters a
   # form sends, that the question asks for.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:291
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:338
   def permitted(params); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:269
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:316
   def response_without(value, values); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:342
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:443
+  def titled_choices(property); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:405
   def trimmed(value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:312
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:359
   def typed(field, value); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:305
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:374
+  def typed_items(field, values); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:352
   def value_for(field, value); end
 
   class << self
     # Returns the approval +chat+ waits on before it runs +tool_call+.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:82
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:90
     def approval(tool_call, chat:); end
 
     # Returns the question Tool#ask asks as its +index+th: one that takes
     # free text or one of +choices+, a visit to +url+, or the fields
     # +schema+ describes.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:71
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:79
     def asked(index, message, choices: T.unsafe(nil), url: T.unsafe(nil), schema: T.unsafe(nil)); end
 
     # Returns the call +decision+ approves: the ToolCall of an approval,
     # or +decision+ itself, such as a ToolCall or its id. Raises
     # ArgumentError for any other Question, which takes +instead+.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:100
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:108
     def decided_call(decision, instead); end
 
     # Returns the response that declines a question, keeping +note+ for
     # the model unless it is blank.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:92
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:100
     def declined(note); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:86
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:94
     def from_h(data, tool_call: T.unsafe(nil), chat: T.unsafe(nil)); end
 
     private
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:109
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:117
     def answer_schema(choices); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:140
+    def choice(value, title); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:124
+    def choice_schema(choices); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:132
+    def distinct(choices); end
   end
 end
 
@@ -38822,69 +39160,82 @@ RubyLLM::Question::CLASSES = T.let(T.unsafe(nil), Hash)
 # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:32
 RubyLLM::Question::DECLINED = T.let(T.unsafe(nil), Hash)
 
-# A value a question asks for.
+# A value a question asks for. +choices+ lists the values a field
+# offers, and +choice_titles+ maps each one to the title to show for
+# it, which is the value itself when the field gives it none:
 #
-# pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+#   field.choices       # => ["s", "l"]
+#   field.choice_titles # => {"s" => "Small", "l" => "Large"}
+#
+# Both are +nil+ for a field that takes any value.
+#
+# pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
 class RubyLLM::Question::Field < ::Struct
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
+  def choice_titles; end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
+  def choice_titles=(_); end
+
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def choices; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def choices=(_); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def default; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def default=(_); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def description; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def description=(_); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def name; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def name=(_); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def required; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def required=(_); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:44
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:52
   def required?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def title; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def title=(_); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def type; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+  # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
   def type=(_); end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
     def [](*_arg0); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
     def inspect; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
     def keyword_init?; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
     def members; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:42
+    # pkg:gem/ruby_llm#lib/ruby_llm/question.rb:49
     def new(*_arg0); end
   end
 end
@@ -41604,14 +41955,25 @@ class RubyLLM::Tool
   #
   # Code before +ask+ runs again too, so make it safe to repeat: ask
   # first, then act. A call may ask several questions, one after
-  # another, and each run asks them in the same order.
+  # another, and each run asks them in the same order. An answer
+  # reaches only the question it was given to: when a run asks
+  # something else in its place, such as after skipping a question or
+  # with other choices, the call pauses on the new question, and the
+  # questions after it are asked again.
   #
   # Without options, +ask+ takes free text and returns the String. With
-  # +choices:+ it returns the one the person picked. With a block, it
+  # +choices:+ it returns the one the person picked, as a String: a
+  # choice given as +17+ comes back as <tt>"17"</tt>. With a block, it
   # asks for the fields the block declares, in the DSL of
   # Tool.parameters, and returns their values by name. With +url:+, it
   # asks the person to visit a page, such as to connect an account, and
   # returns +true+ once they say they did.
+  #
+  # A Hash of +choices:+ gives each value the title to show for it, and
+  # +ask+ returns the value. A value whose title is +nil+ is shown as
+  # itself.
+  #
+  #   ask("Which card?", choices: { "17" => "River bank", "42" => "Money bank" }) # => "42"
   #
   #   passenger = ask("Who is flying?") do
   #     string :name, description: "As on the passport"
@@ -41626,7 +41988,7 @@ class RubyLLM::Tool
   # ArgumentError when given more than one of +choices:+, +url:+, and a
   # block.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:563
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:574
   def ask(message, choices: T.unsafe(nil), url: T.unsafe(nil), &fields); end
 
   # Runs the tool with keyword arguments, validating them against the
@@ -41684,7 +42046,7 @@ class RubyLLM::Tool
   #     Search.run(query)
   #   end
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:595
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:607
   def execute(*, **, &); end
 
   # Ends the turn with +result+ as this call's result: the model is not
@@ -41699,7 +42061,7 @@ class RubyLLM::Tool
   #     halt "Filed as #{category}"
   #   end
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:644
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:656
   def halt(result = T.unsafe(nil)); end
 
   # Returns the limit declared on the class with ::inline_limit: a number
@@ -41748,7 +42110,7 @@ class RubyLLM::Tool
   #     end.join("\n")
   #   end
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:662
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:674
   def progress(message = T.unsafe(nil), value: T.unsafe(nil), total: T.unsafe(nil)); end
 
   # Returns the provider-specific tool metadata declared on the class.
@@ -41778,10 +42140,10 @@ class RubyLLM::Tool
   #     envelope.signed? ? "Signed on #{envelope.signed_on}" : task
   #   end
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:611
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:623
   def resume(task, **arguments); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:626
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:638
   def resume_call(state, arguments, tool_call:); end
 
   # Returns the Task that +tool_call+ paused on, from +state+, the Hash
@@ -41791,7 +42153,7 @@ class RubyLLM::Tool
   #     SignatureTask.load(state, tool_call:)
   #   end
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:622
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:634
   def task(state, tool_call: T.unsafe(nil)); end
 
   protected
@@ -41799,19 +42161,25 @@ class RubyLLM::Tool
   # Runs a call again that paused on its questions (#ask), now answered or
   # declined, with +input+, the state Chat saved for it.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:706
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:718
   def answered(input, arguments, tool_call:); end
+
+  # The question +data+ stored, when it was answered and asks what
+  # +question+ asks.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:727
+  def answered_as(data, question); end
 
   # The call a chat makes of a tool takes the questions Tool.asking
   # opened for it, which its handler then shares.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:694
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:706
   def asking; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:713
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:732
   def execute_accepts_tool_call?; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:719
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:738
   def execute_keyword_signature; end
 
   # A call's questions are counted from its start; one resumed keeps the
@@ -41820,13 +42188,13 @@ class RubyLLM::Tool
   # A fresh Hash each time: fibers inherit their parent's storage, and
   # parallel calls mustn't share a count.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:688
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:700
   def halting(&); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:728
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:747
   def inferred_parameters; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:669
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:681
   def validate_keyword_arguments(arguments); end
 
   class << self
@@ -42112,39 +42480,39 @@ RubyLLM::Tool::KEYWORD_PARAMETER_KINDS = T.let(T.unsafe(nil), Array)
 # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:50
 RubyLLM::Tool::RESUMING = T.let(T.unsafe(nil), Symbol)
 
-# pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:736
+# pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:755
 class RubyLLM::Tool::SchemaDefinition
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:780
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:799
   def initialize(schema: T.unsafe(nil), block: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:789
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:808
   def json_schema; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:785
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:804
   def present?; end
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:814
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:833
   def build_from_block(&); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:819
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:838
   def extract_schema(schema_hash); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:804
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:823
   def resolve_direct_schema(schema); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:797
+  # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:816
   def resolve_schema; end
 
   class << self
-    # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:776
+    # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:795
     def default_items_schema; end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:737
+    # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:756
     def from_parameters(parameters, allow_empty: T.unsafe(nil)); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:764
+    # pkg:gem/ruby_llm#lib/ruby_llm/tool.rb:783
     def map_type(type); end
   end
 end
@@ -42961,7 +43329,7 @@ module RubyLLM::Transport; end
 class RubyLLM::Transport::Connection
   include ::RubyLLM::Support::Inspectable
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:128
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:131
   def initialize(provider, config, api_base: T.unsafe(nil), headers: T.unsafe(nil), signer: T.unsafe(nil)); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:41
@@ -42974,19 +43342,19 @@ class RubyLLM::Transport::Connection
   # their own: some adapters, such as httpx, only stream if their first
   # request did.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:143
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:146
   def connection(stream: T.unsafe(nil)); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:178
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:181
   def delete(url, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:159
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:162
   def get(url, raw: T.unsafe(nil), &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:169
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:172
   def patch(url, payload, &); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:148
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:151
   def post(url, payload, usage: T.unsafe(nil), idempotent: T.unsafe(nil), stream: T.unsafe(nil), &); end
 
   # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:41
@@ -42994,32 +43362,32 @@ class RubyLLM::Transport::Connection
 
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:384
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:387
   def inspect_attributes; end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:189
-  def instrument_request(method, url); end
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:192
+  def instrument_request(method, url, &block); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:379
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:382
   def keep_raw_body(request); end
 
   # A request that creates server-side state cannot be replayed: a retry
   # after a lost response submits the job a second time.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:374
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:377
   def mark_non_idempotent(request); end
 
   # Credentials, the signer, and the provider that parses errors travel
   # with each request, because the Faraday connection is shared across
   # contexts.
   #
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:232
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:235
   def prepare(request); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:367
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:370
   def set_usage_tracker(request, tracker); end
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:206
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:209
   def settings_for(stream); end
 
   class << self
@@ -43030,22 +43398,22 @@ class RubyLLM::Transport::Connection
     # stack is built now rather than lazily, without a lock, on the first
     # request, and the defaults every request copies are frozen.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:114
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:117
     def build(settings); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:88
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:91
     def cache; end
 
     # Fetches the body at +url+ with no credentials, so a redirect to
     # another host carries none.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:63
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:66
     def download(url, config = T.unsafe(nil)); end
 
     # A frozen copy of +ssl+, so a value changed in place afterwards
     # reaches neither a cache key nor a connection already built.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:107
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:110
     def ssl_snapshot(ssl); end
 
     # Runs the block with a fallback model ready to take over its
@@ -43054,7 +43422,7 @@ class RubyLLM::Transport::Connection
     # the same model, nor an error whose retry hint asks for a wait
     # longer than FALLBACK_WAIT, when +ready+ accepts the error.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:97
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:100
     def with_fallback_ready(ready); end
 
     private
@@ -43062,58 +43430,58 @@ class RubyLLM::Transport::Connection
     # async-http-faraday reads its timeout for each read from its own
     # options rather than the request's.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:329
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:332
     def adapter_options(settings); end
 
     # Whether a fallback set up by ::with_fallback_ready takes this
     # failure instead of a retry on the same model.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:294
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:297
     def fall_back_instead?(env, exception); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:311
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:314
     def header_seconds(value); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:288
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:291
     def idempotent?(env); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:260
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:263
     def logging_regexp(pattern, settings); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:78
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:81
     def redirect_target(from, location); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:347
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:350
     def retry_exceptions; end
 
     # The wait in seconds the response's retry hints ask for, read as the
     # retry middleware reads them, or 0 without one.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:306
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:309
     def retry_wait(env, error); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:335
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:338
     def setup_http_proxy(faraday, settings); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:247
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:250
     def setup_logging(faraday, settings); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:318
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:321
     def setup_middleware(faraday, settings); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:266
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:269
     def setup_retry(faraday, settings); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:341
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:344
     def setup_ssl(faraday, settings); end
 
     # Adapters time each read of a response with +read_timeout+, so on a
     # streaming connection it is the longest wait for the next bytes.
     #
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:241
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:244
     def setup_timeout(faraday, settings); end
 
-    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:284
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/connection.rb:287
     def stream_delivered?(env); end
   end
 end
@@ -43476,20 +43844,58 @@ RubyLLM::Transport::JsonResponse::RAW_KEY = T.let(T.unsafe(nil), Symbol)
 # A request that succeeded and was billed must not fail because a debug
 # log filter ran out of time on a large body.
 #
-# pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:10
+# The cached connection's formatter is shared by every context, so the
+# configuration whose credentials it filters is set in fiber storage for
+# the duration of each request. A Connection.basic formatter serves one
+# configuration and is given it directly.
+#
+# pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:15
 class RubyLLM::Transport::LogFormatter < ::Faraday::Logging::Formatter
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:19
+  def config=(_arg0); end
+
+  # Faraday 2.12 and earlier write exception messages without
+  # apply_filters, so credentials are replaced on the way out instead.
+  # Connection.setup_logging logs every line at debug.
+  #
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:45
+  def debug(progname = T.unsafe(nil)); end
+
   private
 
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:13
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:52
   def apply_filters(output); end
+
+  class << self
+    # Writes a debug line to +config+'s logger with its credentials
+    # replaced. The block runs only when the logger is at debug level.
+    #
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:31
+    def log_debug(config, &message); end
+
+    # Longer secrets go first, so a key that contains another key is
+    # replaced whole instead of leaving its remainder in the line.
+    #
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:37
+    def redact(text, secrets); end
+
+    # pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:21
+    def with_config(config); end
+  end
 end
+
+# pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:16
+RubyLLM::Transport::LogFormatter::CONFIG_KEY = T.let(T.unsafe(nil), Symbol)
+
+# pkg:gem/ruby_llm#lib/ruby_llm/transport/log_formatter.rb:17
+RubyLLM::Transport::LogFormatter::FILTERED = T.let(T.unsafe(nil), String)
 
 # Sits outside everything on a connection without retries, so an error
 # leaves it without the credentials of the request it answers.
 #
 # pkg:gem/ruby_llm#lib/ruby_llm/transport/release_request.rb:9
 class RubyLLM::Transport::ReleaseRequest < ::Faraday::Middleware
-  # pkg:gem/ruby_llm#lib/ruby_llm/transport/release_request.rb:27
+  # pkg:gem/ruby_llm#lib/ruby_llm/transport/release_request.rb:31
   def call(env); end
 
   class << self

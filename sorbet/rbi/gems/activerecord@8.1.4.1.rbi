@@ -8244,7 +8244,6 @@ class ActiveRecord::Base
   extend ::CollectiveIdea::Acts::NestedSet
   extend ::HairTrigger::Base
   extend ::Neighbor::Model
-  extend ::SemanticLogger::Loggable::ClassMethods
   extend ::Devise::Models
   extend ::RubyLLM::ActiveRecord::ActsAs::ClassMethods
   extend ::ActiveStorage::Attached::Model::ClassMethods

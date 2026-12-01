@@ -379,11 +379,13 @@ class ActionView::Base
   include ::CollectiveIdea::Acts::NestedSet::Helper
   include ::SemanticLogger::Loggable
   include ::MetaTags::ViewHelper
+  include ::RubyLLM::ActiveRecord::ChatHelper
+  include ::ActionCable::Helpers::ActionCableHelper
+  include ::Devise::Controllers::UrlHelpers
   include ::Devise::OmniAuth::UrlHelpers
   include ::Propshaft::Helper
   extend ::ActionView::Helpers::UrlHelper::ClassMethods
   extend ::ActionView::Helpers::SanitizeHelper::ClassMethods
-  extend ::SemanticLogger::Loggable::ClassMethods
 
   # :startdoc:
   #

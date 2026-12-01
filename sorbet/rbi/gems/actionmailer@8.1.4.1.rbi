@@ -559,7 +559,6 @@ class ActionMailer::Base < ::AbstractController::Base
   extend ::AbstractController::Caching::ConfigMethods
   extend ::ActionView::Rendering::ClassMethods
   extend ::ActionView::Layouts::ClassMethods
-  extend ::SemanticLogger::Loggable::ClassMethods
   extend ::AbstractController::UrlFor::ClassMethods
 
   # pkg:gem/actionmailer#lib/action_mailer/base.rb:649

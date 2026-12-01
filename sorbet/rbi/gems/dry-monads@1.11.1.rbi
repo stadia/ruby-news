@@ -538,12 +538,12 @@ class Dry::Monads::Lazy < ::Dry::Monads::Task
     # @private
     #
     # pkg:gem/dry-monads#lib/dry/monads/lazy.rb:16
-    def new(promise = T.unsafe(nil), &_arg1); end
+    def new(promise = T.unsafe(nil), &); end
 
     private
 
     # pkg:gem/dry-monads#lib/dry/monads/lazy.rb:24
-    def [](executor, &_arg1); end
+    def [](executor, &); end
   end
 end
 
@@ -564,7 +564,7 @@ module Dry::Monads::Lazy::Mixin::Constructors
   # @return [Lazy]
   #
   # pkg:gem/dry-monads#lib/dry/monads/lazy.rb:79
-  def Lazy(&_arg0); end
+  def Lazy(&); end
 end
 
 # @see Dry::Monads::Lazy
@@ -607,7 +607,7 @@ class Dry::Monads::List
   # @return [List]
   #
   # pkg:gem/dry-monads#lib/dry/monads/list.rb:282
-  def apply(list = T.unsafe(nil), &_arg1); end
+  def apply(list = T.unsafe(nil), &); end
 
   # Lifts a block/proc and runs it against each member of the list.
   # The block must return a value coercible to a list.
@@ -675,7 +675,7 @@ class Dry::Monads::List
   # @return [List]
   #
   # pkg:gem/dry-monads#lib/dry/monads/list.rb:203
-  def filter(&_arg0); end
+  def filter(&); end
 
   # Returns the first element.
   #
@@ -703,7 +703,7 @@ class Dry::Monads::List
   # @return [Object]
   #
   # pkg:gem/dry-monads#lib/dry/monads/list.rb:177
-  def fold_left(initial, &_arg1); end
+  def fold_left(initial, &); end
 
   # Folds the list from the right.
   #
@@ -714,7 +714,7 @@ class Dry::Monads::List
   def fold_right(initial); end
 
   # pkg:gem/dry-monads#lib/dry/monads/list.rb:178
-  def foldl(initial, &_arg1); end
+  def foldl(initial, &); end
 
   # pkg:gem/dry-monads#lib/dry/monads/list.rb:188
   def foldr(initial); end
@@ -759,7 +759,7 @@ class Dry::Monads::List
   def monad; end
 
   # pkg:gem/dry-monads#lib/dry/monads/list.rb:179
-  def reduce(initial, &_arg1); end
+  def reduce(initial, &); end
 
   # Reverses the list.
   #
@@ -769,7 +769,7 @@ class Dry::Monads::List
   def reverse; end
 
   # pkg:gem/dry-monads#lib/dry/monads/list.rb:204
-  def select(&_arg0); end
+  def select(&); end
 
   # List size.
   #
@@ -1176,7 +1176,7 @@ class Dry::Monads::Maybe::None < ::Dry::Monads::Maybe
   # @return [Maybe::None]
   #
   # pkg:gem/dry-monads#lib/dry/monads/maybe.rb:267
-  def filter(_ = T.unsafe(nil), &_arg1); end
+  def filter(_ = T.unsafe(nil), &); end
 
   # @private
   #
@@ -1190,7 +1190,7 @@ class Dry::Monads::Maybe::None < ::Dry::Monads::Maybe
   #   Alias of fmap, returns self back
   #
   # pkg:gem/dry-monads#lib/dry/monads/maybe.rb:205
-  def maybe(*_arg0, **_arg1, &_arg2); end
+  def maybe(*, **, &); end
 
   # If a block is given passes internal value to it and returns the result,
   # otherwise simply returns the parameter val.
@@ -1218,7 +1218,7 @@ class Dry::Monads::Maybe::None < ::Dry::Monads::Maybe
   #                                    other values will be wrapped with Some
   #
   # pkg:gem/dry-monads#lib/dry/monads/maybe.rb:235
-  def or_fmap(*_arg0, **_arg1, &_arg2); end
+  def or_fmap(*, **, &); end
 
   # Converts to Failure(fallback_value)
   #
@@ -1250,7 +1250,7 @@ class Dry::Monads::Maybe::None < ::Dry::Monads::Maybe
     # @api private
     #
     # pkg:gem/dry-monads#lib/dry/monads/maybe.rb:184
-    def method_missing(m, *_arg1); end
+    def method_missing(m, *); end
   end
 end
 
@@ -1291,7 +1291,7 @@ class Dry::Monads::Maybe::Some < ::Dry::Monads::Maybe
   #                                    other values will be wrapped with Some
   #
   # pkg:gem/dry-monads#lib/dry/monads/maybe.rb:109
-  def fmap(*_arg0, **_arg1, &_arg2); end
+  def fmap(*, **, &); end
 
   # pkg:gem/dry-monads#lib/dry/monads/maybe.rb:171
   def inspect; end
@@ -1309,7 +1309,7 @@ class Dry::Monads::Maybe::Some < ::Dry::Monads::Maybe
   #                                    other values will be wrapped with Some
   #
   # pkg:gem/dry-monads#lib/dry/monads/maybe.rb:142
-  def maybe(*_arg0, **_arg1, &_arg2); end
+  def maybe(*, **, &); end
 
   # Converts to Sucess(value!)
   #
@@ -1318,7 +1318,7 @@ class Dry::Monads::Maybe::Some < ::Dry::Monads::Maybe
   # @return [Success<Any>]
   #
   # pkg:gem/dry-monads#lib/dry/monads/result.rb:374
-  def to_result(_fail = T.unsafe(nil), &_arg1); end
+  def to_result(_fail = T.unsafe(nil), &); end
 
   # @return [String]
   #
@@ -1501,7 +1501,7 @@ class Dry::Monads::Result::Failure < ::Dry::Monads::Result
   # @return [Result::Success] Wrapped value
   #
   # pkg:gem/dry-monads#lib/dry/monads/result.rb:218
-  def or_fmap(*_arg0, **_arg1, &_arg2); end
+  def or_fmap(*, **, &); end
 
   # Apply the first function to value.
   #
@@ -1578,7 +1578,7 @@ end
 # pkg:gem/dry-monads#lib/dry/monads/result/fixed.rb:10
 class Dry::Monads::Result::Fixed < ::Module
   # pkg:gem/dry-monads#lib/dry/monads/result/fixed.rb:13
-  def initialize(error, **_arg1); end
+  def initialize(error, **); end
 
   private
 
@@ -1661,7 +1661,7 @@ class Dry::Monads::Result::Success < ::Dry::Monads::Result
   # @return [Result::Success]
   #
   # pkg:gem/dry-monads#lib/dry/monads/result.rb:129
-  def alt_map(_ = T.unsafe(nil), &_arg1); end
+  def alt_map(_ = T.unsafe(nil), &); end
 
   # Returns result of applying first function to the internal value.
   #
@@ -1698,7 +1698,7 @@ class Dry::Monads::Result::Success < ::Dry::Monads::Result
   # @return [Result::Success]
   #
   # pkg:gem/dry-monads#lib/dry/monads/result.rb:97
-  def fmap(*_arg0, **_arg1, &_arg2); end
+  def fmap(*, **, &); end
 
   # pkg:gem/dry-monads#lib/dry/monads/result.rb:117
   def inspect; end
@@ -1775,7 +1775,7 @@ module Dry::Monads::RightBiased::Left
   # @return [RightBiased::Left]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:322
-  def and(_, &_arg1); end
+  def and(_, &); end
 
   # Ignores the input parameter and returns self. It exists to keep the interface
   # identical to that of {RightBiased::Right}.
@@ -1783,7 +1783,7 @@ module Dry::Monads::RightBiased::Left
   # @return [RightBiased::Left]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:304
-  def apply(*_arg0, **_arg1, &_arg2); end
+  def apply(*, **, &); end
 
   # Ignores the input parameter and returns self. It exists to keep the interface
   # identical to that of {RightBiased::Right}.
@@ -1791,7 +1791,7 @@ module Dry::Monads::RightBiased::Left
   # @return [RightBiased::Left]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:249
-  def bind(*_arg0, **_arg1, &_arg2); end
+  def bind(*, **, &); end
 
   # Pattern matching
   #
@@ -1847,7 +1847,7 @@ module Dry::Monads::RightBiased::Left
   # @return [RightBiased::Left]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:261
-  def fmap(*_arg0, **_arg1, &_arg2); end
+  def fmap(*, **, &); end
 
   # Left-biased #bind version.
   #
@@ -1859,7 +1859,7 @@ module Dry::Monads::RightBiased::Left
   # @return [Object]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:271
-  def or(*_arg0, **_arg1, &_arg2); end
+  def or(*, **, &); end
 
   # A lifted version of `#or`. This is basically `#or` + `#fmap`.
   #
@@ -1870,7 +1870,7 @@ module Dry::Monads::RightBiased::Left
   # @return [RightBiased::Left, RightBiased::Right]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:287
-  def or_fmap(*_arg0, **_arg1, &_arg2); end
+  def or_fmap(*, **, &); end
 
   # Ignores the input parameter and returns self. It exists to keep the interface
   # identical to that of {RightBiased::Right}.
@@ -1878,7 +1878,7 @@ module Dry::Monads::RightBiased::Left
   # @return [RightBiased::Left]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:255
-  def tee(*_arg0, **_arg1, &_arg2); end
+  def tee(*, **, &); end
 
   # Raises an error on accessing internal value
   #
@@ -2040,7 +2040,7 @@ module Dry::Monads::RightBiased::Right
   # @return [RightBiased::Right]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:72
-  def fmap(*_arg0, **_arg1, &_arg2); end
+  def fmap(*, **, &); end
 
   # Ignores arguments and returns self. It exists to keep the interface
   # identical to that of {RightBiased::Left}.
@@ -2048,7 +2048,7 @@ module Dry::Monads::RightBiased::Right
   # @return [RightBiased::Right]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:78
-  def or(*_arg0, **_arg1, &_arg2); end
+  def or(*, **, &); end
 
   # A lifted version of `#or`. For {RightBiased::Right} acts in the same way as `#or`,
   # that is returns itselt.
@@ -2056,7 +2056,7 @@ module Dry::Monads::RightBiased::Right
   # @return [RightBiased::Right]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:92
-  def or_fmap(*_arg0, **_arg1, &_arg2); end
+  def or_fmap(*, **, &); end
 
   # Does the same thing as #bind except it returns the original monad
   # when the result is a Right.
@@ -2069,7 +2069,7 @@ module Dry::Monads::RightBiased::Right
   # @return [RightBiased::Right]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:66
-  def tee(*_arg0, **_arg1, &_arg2); end
+  def tee(*, **, &); end
 
   # Unwraps the underlying value
   #
@@ -2083,7 +2083,7 @@ module Dry::Monads::RightBiased::Right
   # @return [Object]
   #
   # pkg:gem/dry-monads#lib/dry/monads/right_biased.rb:97
-  def value_or(_val = T.unsafe(nil), &_arg1); end
+  def value_or(_val = T.unsafe(nil), &); end
 
   # Ignores arguments and returns self. It exists to keep the interface
   # identical to that of {RightBiased::Left}.
@@ -2161,7 +2161,7 @@ class Dry::Monads::Task
   # @return [Task]
   #
   # pkg:gem/dry-monads#lib/dry/monads/task.rb:222
-  def apply(val = T.unsafe(nil), &_arg1); end
+  def apply(val = T.unsafe(nil), &); end
 
   # Composes two tasks to run one after another.
   # A more common name is `then` exists as an alias.
@@ -2194,7 +2194,7 @@ class Dry::Monads::Task
   # @api public
   #
   # pkg:gem/dry-monads#lib/dry/monads/task.rb:111
-  def fmap(&_arg0); end
+  def fmap(&); end
 
   # pkg:gem/dry-monads#lib/dry/monads/task.rb:141
   def inspect; end
@@ -2218,7 +2218,7 @@ class Dry::Monads::Task
   # @return [Task]
   #
   # pkg:gem/dry-monads#lib/dry/monads/task.rb:147
-  def or_fmap(&_arg0); end
+  def or_fmap(&); end
 
   # pkg:gem/dry-monads#lib/dry/monads/task.rb:122
   def then(*args, &block); end
@@ -2267,7 +2267,7 @@ class Dry::Monads::Task
   # @return [Object]
   #
   # pkg:gem/dry-monads#lib/dry/monads/task.rb:177
-  def value_or(&_arg0); end
+  def value_or(&); end
 
   # Blocks the current thread until the task is complete.
   #
@@ -2313,7 +2313,7 @@ class Dry::Monads::Task
     # @return [Task]
     #
     # pkg:gem/dry-monads#lib/dry/monads/task.rb:53
-    def [](executor, &_arg1); end
+    def [](executor, &); end
 
     # Returns a failed task from the given exception
     #
@@ -2334,7 +2334,7 @@ class Dry::Monads::Task
     #   @return [Task]
     #
     # pkg:gem/dry-monads#lib/dry/monads/task.rb:30
-    def new(promise = T.unsafe(nil), &_arg1); end
+    def new(promise = T.unsafe(nil), &); end
 
     # Returns a completed task from the given value
     #
@@ -2380,7 +2380,7 @@ module Dry::Monads::Task::Mixin::Constructors
   # @return Task
   #
   # pkg:gem/dry-monads#lib/dry/monads/task.rb:289
-  def Task(&_arg0); end
+  def Task(&); end
 end
 
 # @private
@@ -2700,7 +2700,7 @@ class Dry::Monads::Try::Value < ::Dry::Monads::Try
   # @return [Object, Try::Error]
   #
   # pkg:gem/dry-monads#lib/dry/monads/try.rb:126
-  def bind(*_arg0, **_arg1, &_arg2); end
+  def bind(*, **, &); end
 
   # @return [Array<Exception>] List of exceptions to rescue
   #
@@ -2721,7 +2721,7 @@ class Dry::Monads::Try::Value < ::Dry::Monads::Try
   # @return [Try::Value, Try::Error]
   #
   # pkg:gem/dry-monads#lib/dry/monads/try.rb:144
-  def fmap(*_arg0, **_arg1, &_arg2); end
+  def fmap(*, **, &); end
 
   # pkg:gem/dry-monads#lib/dry/monads/try.rb:158
   def inspect; end
@@ -2733,7 +2733,7 @@ class Dry::Monads::Try::Value < ::Dry::Monads::Try
   # @return [Try::Value]
   #
   # pkg:gem/dry-monads#lib/dry/monads/try.rb:165
-  def recover(*_errors, &_arg1); end
+  def recover(*_errors, &); end
 
   # @return [Maybe]
   #
@@ -2819,7 +2819,7 @@ class Dry::Monads::Validated
   # Bind/flat_map is not implemented
   #
   # pkg:gem/dry-monads#lib/dry/monads/validated.rb:46
-  def bind(*_arg0, **_arg1, &_arg2); end
+  def bind(*, **, &); end
 
   # Returns self.
   #
@@ -2897,7 +2897,7 @@ class Dry::Monads::Validated::Invalid < ::Dry::Monads::Validated
   # @return [Validated::Invalid]
   #
   # pkg:gem/dry-monads#lib/dry/monads/validated.rb:188
-  def fmap(_ = T.unsafe(nil), &_arg1); end
+  def fmap(_ = T.unsafe(nil), &); end
 
   # @return [String]
   #
@@ -3013,7 +3013,7 @@ class Dry::Monads::Validated::Valid < ::Dry::Monads::Validated
   # @return [Validated::Valid]
   #
   # pkg:gem/dry-monads#lib/dry/monads/validated.rb:106
-  def alt_map(_ = T.unsafe(nil), &_arg1); end
+  def alt_map(_ = T.unsafe(nil), &); end
 
   # Applies another Valid to the stored function
   #
@@ -3032,7 +3032,7 @@ class Dry::Monads::Validated::Valid < ::Dry::Monads::Validated
   #   @return [Validated::Valid,Validated::Invalid]
   #
   # pkg:gem/dry-monads#lib/dry/monads/validated.rb:84
-  def apply(val = T.unsafe(nil), &_arg1); end
+  def apply(val = T.unsafe(nil), &); end
 
   # Lifts a block/proc over Valid
   #
@@ -3057,7 +3057,7 @@ class Dry::Monads::Validated::Valid < ::Dry::Monads::Validated
   # @return [Validated::Valid]
   #
   # pkg:gem/dry-monads#lib/dry/monads/validated.rb:111
-  def or(_ = T.unsafe(nil), &_arg1); end
+  def or(_ = T.unsafe(nil), &); end
 
   # Converts to Maybe::Some
   #

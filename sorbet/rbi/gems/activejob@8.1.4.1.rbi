@@ -2051,7 +2051,6 @@ module ActiveJob::Logging
   include GeneratedInstanceMethods
 
   mixes_in_class_methods GeneratedClassMethods
-  mixes_in_class_methods ::SemanticLogger::Loggable::ClassMethods
 
   # pkg:gem/activejob#lib/active_job/logging.rb:31
   def perform_now; end

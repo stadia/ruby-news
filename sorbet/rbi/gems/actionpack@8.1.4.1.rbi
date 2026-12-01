@@ -1254,7 +1254,6 @@ class ActionController::API < ::ActionController::Metal
   extend ::AbstractController::Helpers::ClassMethods
   extend ::ActionController::Helpers::ClassMethods
   extend ::ActionController::RespondWith::ClassMethods
-  extend ::SemanticLogger::Loggable::ClassMethods
   extend ::ActionController::Railties::Helpers
   extend ::ActiveRecord::Railties::ControllerRuntime::ClassMethods
   extend ::NewRelic::Agent::Instrumentation::ControllerInstrumentation::ClassMethodsShim
