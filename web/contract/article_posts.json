@@ -1,0 +1,50 @@
+{
+  "posts": [
+    {
+      "id": 1,
+      "slug": "ep8wdprnmdd0i1ww_98jiw",
+      "body": "<p>루트 댓글</p>",
+      "post_type": "comment",
+      "status": "published",
+      "created_at": "2026-12-01T23:33:36.641+09:00",
+      "updated_at": "2026-12-01T23:33:36.741+09:00",
+      "likes_count": 0,
+      "boosts_count": 0,
+      "liked": false,
+      "boosted": false,
+      "author_name": "존 도",
+      "author_host": null,
+      "author_avatar_url": null,
+      "article_slug": "ruby-3-4-features",
+      "parent_slug": null,
+      "boosted_by": null,
+      "media_attachments": [],
+      "body_html": "<p>루트 댓글</p>",
+      "depth": 0,
+      "reply_url": "/posts/ep8wdprnmdd0i1ww_98jiw"
+    },
+    {
+      "id": 2,
+      "slug": "ayytmaofqjgpbs2r-ykygg",
+      "body": "<p>답글</p>",
+      "post_type": "comment",
+      "status": "published",
+      "created_at": "2026-12-01T23:33:36.723+09:00",
+      "updated_at": "2026-12-01T23:33:36.741+09:00",
+      "likes_count": 0,
+      "boosts_count": 0,
+      "liked": false,
+      "boosted": false,
+      "author_name": "제인 스미스",
+      "author_host": null,
+      "author_avatar_url": null,
+      "article_slug": "ruby-3-4-features",
+      "parent_slug": "ep8wdprnmdd0i1ww_98jiw",
+      "boosted_by": null,
+      "media_attachments": [],
+      "body_html": "<p>답글</p>",
+      "depth": 1,
+      "reply_url": null
+    }
+  ]
+}
