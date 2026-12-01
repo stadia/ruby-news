@@ -84,7 +84,7 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 
 ### meta 생성
 
-- `Api::V1::MetaController`와 `SpaController`는 같은 컨트롤러 concern(`app/controllers/concerns/spa_meta.rb`)을 쓴다(1단계-A 계획의 "스펙과 다르게 정한 점" 1). 이 모듈은 경로를 받아 `Data.define` 값 객체를 돌려준다. SpaController는 HTTP로 자기 자신을 호출하지 않고 이 함수를 직접 부른다.
+- `Api::V1::MetaController`와 `SpaController`는 같은 컨트롤러 concern(`app/controllers/concerns/spa_meta.rb`)을 쓴다(1단계-A 계획의 "스펙과 다르게 정한 점" 1). 이 concern은 경로를 받아 `Data.define` 값 객체를 돌려준다. SpaController는 HTTP로 자기 자신을 호출하지 않고 이 concern을 include해 직접 부른다.
 - 기사 상세의 meta 값은 지금 `prepare_article_metadata`와 `Layout::MetaTags`·`Layout::StructuredData`가 만드는 값과 같아야 한다. 해당 로직을 이 concern으로 옮기고, 기존 Phlex 레이아웃도 이 concern을 쓰게 바꿔 중복을 없앤다.
 - 번역이 없는 locale에서 noindex를 붙이는 규칙, discarded·없는 기사를 404로 처리하는 규칙은 그대로 유지한다.
 
@@ -195,8 +195,8 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 ## CI·배포
 
 - **CI**
-  - `web` job: `working-directory: web`에서 `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `trunk build --release`를 실행한다.
-  - `bin/rake quality`, packwerk, sorbet은 그대로 돌린다. `SpaController`·`MetaController`는 presentation 층, `SpaMeta`는 application 층이다.
+  - `web` job: `working-directory: web`에서 `cargo fmt --check`, `cargo clippy -- -D warnings`(호스트·wasm32), `cargo test`, `wasm-pack test --headless --chrome`, `trunk build --release`를 실행한다.
+  - `bin/rake quality`, packwerk, sorbet은 그대로 돌린다. `SpaController`·`MetaController`와 컨트롤러 concern인 `SpaMeta`는 presentation 층이다.
 - **Docker**: `rust` builder stage를 추가한다.
   - `web/`만 복사해 `trunk build --release`를 실행한다.
   - 결과 `web/dist`와 `config/spa/*`를 최종 이미지의 `public/spa-assets`로 복사한다.
