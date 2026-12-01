@@ -165,3 +165,13 @@ module Articles
     end
   end
 end
+
+module CommentThread
+  class Entry
+    sig { returns(T.untyped) }
+    def comment; end
+
+    sig { returns(Integer) }
+    def depth; end
+  end
+end
