@@ -40,6 +40,7 @@ Rails.application.routes.draw do
       resource :account, only: %i[show], controller: :account
 
       get "feed", to: "feed#show", as: :feed
+      get "meta", to: "meta#show", as: :meta
 
       resources :articles, only: %i[index show] do
         collection do
