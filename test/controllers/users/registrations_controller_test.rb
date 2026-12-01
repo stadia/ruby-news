@@ -105,6 +105,49 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name='user[password]']"
   end
 
+  test "세션 없이 비밀번호 설정 화면을 요청하면 로그인으로 리다이렉트한다" do
+    get account_password_path
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "로그아웃한 뒤 비밀번호 설정 화면을 요청하면 로그인으로 리다이렉트한다" do
+    sign_in_as(@user)
+    get account_password_path
+
+    assert_response :success
+
+    get destroy_user_session_path
+
+    assert_redirected_to root_path
+
+    get account_password_path
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "세션 없이 계정 편집 화면을 요청하면 로그인으로 리다이렉트한다" do
+    get edit_user_registration_path
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "세션 없이 계정 수정을 요청하면 로그인으로 리다이렉트한다" do
+    assert_no_changes -> { @user.reload.name } do
+      patch user_registration_path, params: { user: { name: "변경된 이름" } }
+    end
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "세션 없이 계정 삭제를 요청하면 계정을 유지하고 로그인으로 리다이렉트한다" do
+    assert_no_difference "User.count" do
+      delete user_registration_path
+    end
+
+    assert_redirected_to new_user_session_path
+  end
+
   test "PATCH update with invalid profile params rerenders edit page" do
     sign_in_as(@user)
 
