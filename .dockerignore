@@ -51,3 +51,6 @@
 /Dockerfile*
 
 /db/schema.rb
+
+/web/target
+/web/dist
