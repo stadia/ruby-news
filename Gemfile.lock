@@ -324,7 +324,7 @@ GEM
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
     jmespath (1.6.2)
-    json (3.1.0)
+    json (3.2.0)
     json-canonicalization (1.0.0)
     json-jwt (1.17.2)
       activesupport (>= 4.2)
@@ -871,7 +871,7 @@ GEM
     sin_lru_redux (2.5.3)
     sitemap_generator (7.1.1)
       builder (~> 3.0)
-    slack-ruby-client (3.3.0)
+    slack-ruby-client (3.4.0)
       faraday (>= 2.0.1)
       faraday-mashify
       faraday-multipart
@@ -1106,7 +1106,7 @@ DEPENDENCIES
   selenium-webdriver
   simplecov
   sitemap_generator
-  slack-ruby-client (~> 3.3.0)
+  slack-ruby-client (~> 3.4.0)
   solid_cable
   solid_cache
   solid_queue
