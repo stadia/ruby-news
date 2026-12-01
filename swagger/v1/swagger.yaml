@@ -7,17 +7,21 @@ info:
     RubyNews API provides access to curated tech news articles.
 
     ## Authentication
-    This API uses JWT Bearer token authentication. After signing in via OAuth or email,
-    include the access token in the `Authorization` header:
-    ```
-    Authorization: Bearer <access_token>
-    ```
+    - **cookie_auth**: 같은 출처 SPA는 HttpOnly 세션 쿠키로 인증한다. 토큰을 다루지 않는다.
+      `GET /api/v1/account`가 401이면 로그인 화면으로 보낸다.
+    - **bearer_auth**: 그 밖의 클라이언트는 OAuth·이메일 로그인 후 받은 JWT를
+      `Authorization: Bearer <access_token>` 헤더로 보낸다.
 components:
   securitySchemes:
     bearer_auth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    cookie_auth:
+      type: apiKey
+      in: cookie
+      name: _ruby_news_session
+      description: 같은 출처 SPA용 HttpOnly 세션 쿠키(Devise). SPA는 토큰을 다루지 않는다.
 security:
 - bearer_auth: []
 paths:
@@ -150,6 +154,7 @@ paths:
                           format: date-time
                         summary_key:
                           type: array
+                          nullable: true
                           items:
                             type: string
                         tags:
@@ -250,6 +255,7 @@ paths:
                           format: date-time
                         summary_key:
                           type: array
+                          nullable: true
                           items:
                             type: string
                         tags:
@@ -356,6 +362,7 @@ paths:
                           format: date-time
                         summary_key:
                           type: array
+                          nullable: true
                           items:
                             type: string
                         tags:
@@ -400,6 +407,283 @@ paths:
                 required:
                 - articles
                 - pagination
+  "/api/v1/articles/{slug}":
+    get:
+      summary: 기사 상세 조회
+      tags:
+      - Articles
+      description: AI 요약(핵심 항목·서론·본문 HTML·결론)을 포함한 기사 상세를 반환합니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 기사 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 본문 HTML은 sanitize된다
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  article:
+                    type: object
+                    properties:
+                      slug:
+                        type: string
+                      title:
+                        type: string
+                      title_ko:
+                        type: string
+                        nullable: true
+                      url:
+                        type: string
+                      host:
+                        type: string
+                      is_related:
+                        type: boolean
+                      likers_count:
+                        type: integer
+                      posts_count:
+                        type: integer
+                      published_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      created_at:
+                        type: string
+                        format: date-time
+                      updated_at:
+                        type: string
+                        format: date-time
+                      summary_key:
+                        type: array
+                        nullable: true
+                        items:
+                          type: string
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                      liked:
+                        type: boolean
+                      boosted:
+                        type: boolean
+                      boosts_count:
+                        type: integer
+                      display_title:
+                        type: string
+                      introduction:
+                        type: string
+                        nullable: true
+                      body_html:
+                        type: string
+                        nullable: true
+                        description: 서버에서 sanitize한 본문 HTML
+                      conclusion:
+                        type: string
+                        nullable: true
+                      thumbnail_url:
+                        type: string
+                        nullable: true
+                        description: 같은 출처 상대 경로(rails_blob_path)
+                    required:
+                    - slug
+                    - title
+                    - url
+                    - host
+                    - is_related
+                    - likers_count
+                    - posts_count
+                    - created_at
+                    - updated_at
+                    - tags
+                    - liked
+                    - boosted
+                    - boosts_count
+                    - display_title
+                required:
+                - article
+        '404':
+          description: 없거나 삭제된 기사
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/articles/{slug}/similar":
+    get:
+      summary: 유사 기사 조회
+      tags:
+      - Articles
+      description: 임베딩 코사인 거리로 가까운 기사를 최대 4건 반환합니다. 임베딩이 없으면 빈 배열입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 기사 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 유사 기사 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  articles:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        title_ko:
+                          type: string
+                          nullable: true
+                        url:
+                          type: string
+                        host:
+                          type: string
+                        is_related:
+                          type: boolean
+                        likers_count:
+                          type: integer
+                        posts_count:
+                          type: integer
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        summary_key:
+                          type: array
+                          nullable: true
+                          items:
+                            type: string
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        liked:
+                          type: boolean
+                        boosted:
+                          type: boolean
+                        boosts_count:
+                          type: integer
+                      required:
+                      - slug
+                      - title
+                      - url
+                      - host
+                      - is_related
+                      - likers_count
+                      - posts_count
+                      - created_at
+                      - updated_at
+                      - tags
+                      - liked
+                      - boosted
+                      - boosts_count
+                required:
+                - articles
+        '404':
+          description: 없는 기사
+  "/api/v1/articles/{slug}/posts":
+    get:
+      summary: 기사 댓글 조회
+      tags:
+      - Articles
+      description: |
+        기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
+        depth는 들여쓰기 단계, reply_url은 답글 작성 화면(같은 출처 상대 경로)입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 기사 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 쿼리 수 고정
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  posts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                          nullable: true
+                        body:
+                          type: string
+                        body_html:
+                          type: string
+                          description: HTML 화면과 같은 규칙으로 sanitize한 본문. SPA는 body 대신
+                            이 값을 렌더링한다.
+                        created_at:
+                          type: string
+                          format: date-time
+                        likes_count:
+                          type: integer
+                        liked:
+                          type: boolean
+                        author_name:
+                          type: string
+                          nullable: true
+                        author_avatar_url:
+                          type: string
+                          nullable: true
+                        depth:
+                          type: integer
+                        reply_url:
+                          type: string
+                          nullable: true
+                      required:
+                      - id
+                      - body
+                      - body_html
+                      - created_at
+                      - depth
+                      - liked
+                      - likes_count
+                required:
+                - posts
+        '404':
+          description: 없는 기사
   "/api/v1/auth/login":
     post:
       summary: 로그인
@@ -1064,6 +1348,96 @@ paths:
                 - likes_count
         '401':
           description: 인증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/meta":
+    get:
+      summary: SPA 경로 메타데이터
+      tags:
+      - Meta
+      description: |
+        SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
+        셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
+        지원하는 경로: /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: path
+        in: query
+        required: true
+        description: 'SPA 경로 (예: /articles/ruby-3-4-features)'
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 목록 경로
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  lang:
+                    type: string
+                    description: "<html lang> 값"
+                  title:
+                    type: string
+                  description:
+                    type: string
+                    nullable: true
+                  keywords:
+                    type: string
+                    nullable: true
+                  robots:
+                    type: string
+                    enum:
+                    - index, follow
+                    - noindex, follow
+                  canonical:
+                    type: string
+                  og:
+                    type: object
+                    properties:
+                      type:
+                        type: string
+                      image:
+                        type: string
+                        nullable: true
+                      published_time:
+                        type: string
+                        nullable: true
+                      modified_time:
+                        type: string
+                        nullable: true
+                      tag:
+                        type: array
+                        items:
+                          type: string
+                        nullable: true
+                    required:
+                    - type
+                  json_ld:
+                    type: array
+                    items:
+                      type: object
+                required:
+                - lang
+                - title
+                - robots
+                - canonical
+                - og
+                - json_ld
+        '404':
+          description: SPA 경로가 아니거나 없는 기사
           content:
             application/json:
               schema:
