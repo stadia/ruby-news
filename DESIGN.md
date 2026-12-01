@@ -228,6 +228,7 @@ bg-surface-elevated border-l-4 border-brand rounded-lg p-4
 
 - **원문 보기**가 상세 화면의 유일한 Primary 버튼이다(`bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground rounded-full`).
 - 좋아요 · 부스트는 Secondary다(`bg-surface-muted text-content-secondary rounded-full`).
+- 이 화면의 액션 버튼만 pill(`rounded-full`)이다. 그 밖의 버튼은 Radius Mapping의 `rounded-md`를 따른다.
 
 ### Inputs (RubyUI::Input)
 ```ruby
@@ -271,6 +272,7 @@ class: "h-24 w-24 ring-4 ring-app bg-app shadow-xl"
 | Component | Radius | Value |
 |-----------|--------|-------|
 | Button | `rounded-md` | 8px |
+| Button (기사 상세 액션: 원문 보기·좋아요·부스트) | `rounded-full` | pill, §4 Article Actions 예외 |
 | Input | `rounded-md` | 8px |
 | Card | `rounded-xl` | 14px |
 | Dialog/Modal | `sm:rounded-lg` | sm 이상에서 10px |
