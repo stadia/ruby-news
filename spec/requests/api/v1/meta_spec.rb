@@ -1,0 +1,155 @@
+# frozen_string_literal: true
+
+require 'swagger_helper'
+
+RSpec.describe 'API V1 Meta', type: :request do
+  fixtures :articles, :users, :sites, :fedipub_actors
+
+  path '/api/v1/meta' do
+    get 'SPA 경로 메타데이터' do
+      tags 'Meta'
+      description <<~DESC
+        SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
+        셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
+        지원하는 경로: /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
+      DESC
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
+      parameter name: :path, in: :query, type: :string, required: true, description: 'SPA 경로 (예: /articles/ruby-3-4-features)'
+
+      response '200', '메타데이터 반환 성공' do
+        schema type: :object,
+               properties: {
+                 lang: { type: :string, description: '<html lang> 값' },
+                 title: { type: :string },
+                 description: { type: :string, nullable: true },
+                 keywords: { type: :string, nullable: true },
+                 robots: { type: :string, enum: [ 'index, follow', 'noindex, follow' ] },
+                 canonical: { type: :string },
+                 og: {
+                   type: :object,
+                   properties: {
+                     type: { type: :string },
+                     image: { type: :string, nullable: true },
+                     published_time: { type: :string, nullable: true },
+                     modified_time: { type: :string, nullable: true },
+                     tag: { type: :array, items: { type: :string }, nullable: true }
+                   },
+                   required: %w[type]
+                 },
+                 json_ld: { type: :array, items: { type: :object } }
+               },
+               required: %w[lang title robots canonical og json_ld]
+
+        let(:path) { '/articles/ruby-3-4-features' }
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body['title']).to eq(articles(:ruby_article).display_title)
+          expect(body['og']['type']).to eq('article')
+          expect(body['canonical']).to end_with('/articles/ruby-3-4-features')
+          expect(body['json_ld'].map { |j| j['@type'] }).to include('NewsArticle', 'BreadcrumbList')
+          expect(body['json_ld']).to all(include('@context' => 'https://schema.org'))
+        end
+      end
+
+      response '200', '메타데이터 반환 성공' do
+        let(:path) { '/articles' }
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body['og']['type']).to eq('website')
+          expect(body['json_ld']).to eq([])
+        end
+      end
+
+      response '400', 'path 누락' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        let(:path) { nil }
+        run_test!
+      end
+
+      response '404', 'SPA 경로가 아니거나 없는 기사' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        let(:path) { '/articles/no-such-article' }
+        run_test!
+      end
+    end
+  end
+
+  describe 'GET /api/v1/meta 추가 케이스' do
+    it '/tag/ruby 는 태그명이 title에 들어간다' do
+      get '/api/v1/meta', params: { path: '/tag/ruby' }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['title']).to include('ruby')
+    end
+
+    it '/others 는 200' do
+      get '/api/v1/meta', params: { path: '/others' }
+      expect(response).to have_http_status(:ok)
+    end
+
+    it 'SPA 경로가 아닌 /login, 알 수 없는 경로는 404' do
+      %w[/login /totally/unknown/path].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:not_found), p
+      end
+    end
+
+    it 'path 누락은 400' do
+      get '/api/v1/meta'
+      expect(response).to have_http_status(:bad_request)
+    end
+
+    it '절대 URL이나 // 포함 path는 404' do
+      [ 'https://evil.example/articles', '//evil.example/articles', '/articles//x' ].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:not_found), p
+      end
+    end
+
+    it 'path의 쿼리스트링과 프래그먼트는 canonical에서 제거된다' do
+      get '/api/v1/meta', params: { path: '/articles?x=1#top' }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['canonical']).to end_with('/articles')
+    end
+
+    it '.jp 호스트에서 일본어 번역 없는 기사는 noindex' do
+      articles(:ruby_article).update!(title_ja: nil, summary_key_ja: nil)
+      host! 'ruby-news.jp'
+      get '/api/v1/meta', params: { path: '/articles/ruby-3-4-features' }
+      expect(response.parsed_body['robots']).to eq('noindex, follow')
+    end
+
+    it '잘못된 인코딩·제어문자 path는 500이 아니라 404' do
+      %w[/articles/%FF /tag/%E3%81 /tag/%00x].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:not_found), p
+      end
+    end
+
+    it 'format이 붙은 path는 404' do
+      %w[/articles.json /articles/ruby-3-4-features.md].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:not_found), p
+      end
+    end
+
+    it '끝 슬래시는 여러 개여도 제거되어 canonical에 남지 않는다' do
+      %w[/articles/ /articles//].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:ok), p
+        expect(response.parsed_body['canonical']).to end_with('/articles'), p
+      end
+    end
+
+    it '삭제된 기사 path는 404' do
+      get '/api/v1/meta', params: { path: "/articles/#{articles(:deleted_article).slug}" }
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'MAX_PATH_LENGTH를 넘는 path는 404' do
+      get '/api/v1/meta', params: { path: "/tag/#{'a' * Api::V1::MetaController::MAX_PATH_LENGTH}" }
+      expect(response).to have_http_status(:not_found)
+    end
+  end
+end

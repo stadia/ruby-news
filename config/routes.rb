@@ -40,11 +40,16 @@ Rails.application.routes.draw do
       resource :account, only: %i[show], controller: :account
 
       get "feed", to: "feed#show", as: :feed
+      get "meta", to: "meta#show", as: :meta
 
-      resources :articles, only: %i[index] do
+      resources :articles, only: %i[index show] do
         collection do
           get :others
           get "tag/:keyword", action: :tag, as: :tag, format: false, constraints: { keyword: /[^\/]+/ }
+        end
+        member do
+          get :similar
+          get :posts, action: :comments
         end
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }

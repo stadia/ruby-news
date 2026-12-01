@@ -43,8 +43,8 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 3. **인증 계약.** SPA는 같은 출처의 HttpOnly 세션 쿠키로 인증한다. JWT 액세스·리프레시 토큰은 다루지 않는다.
    - `GET /api/v1/account`: 로그인 상태면 200과 사용자 정보, 아니면 401.
    - 401을 받으면 SPA는 현재 경로·쿼리·프래그먼트를 합친 값을 하나의 `return_to` 쿼리 값으로 URL 인코딩해 `login_url`로 전체 페이지를 이동한다.
-   - 1단계의 인증 필수 작업(`/account`, like/boost 생성·삭제)은 `spec/swagger_helper.rb`에 쿠키 세션 security scheme(`cookie_auth`, `in: cookie`)을 추가한 뒤 `security: [{ cookie_auth: [] }, { bearer_auth: [] }]`처럼 서로 다른 객체로 선언한다. 둘 중 하나면 된다. 기사 목록·상세·유사 기사·댓글 읽기와 meta는 공개이며 `security: []`로 선언한다.
-   - like/boost 쓰기를 세션 쿠키로 인증할 때 SPA는 셸의 `meta[name="csrf-token"]`에서 읽은 값을 `X-CSRF-Token` 헤더로 보낸다. 서버는 세션에 연결된 토큰을 검증하고 값이 없거나 유효하지 않으면 변경 없이 `403`과 `{ "error": "invalid_csrf_token" }`을 반환한다. 쿠키 인증이면 JSON 여부에 관계없이 검증하며, 유효한 Bearer 토큰만으로 인증한 기존 클라이언트에는 세션용 CSRF 토큰을 요구하지 않는다. 헤더와 실패 응답은 rswag에 기록한다.
+   - 1단계의 인증 필수 작업(`/account`, like/boost 생성·삭제)은 `spec/swagger_helper.rb`에 쿠키 세션 security scheme(`cookie_auth`, `in: cookie`)을 추가한 뒤 `security: [{ cookie_auth: [] }, { bearer_auth: [] }]`처럼 서로 다른 객체로 선언한다. 둘 중 하나면 된다. 기사 목록·상세·유사 기사·댓글 읽기와 meta는 공개이며, 로그인 상태면 liked/boosted를 사용자 기준으로 채우므로 `security: [{ cookie_auth: [] }, { bearer_auth: [] }, {}]`(인증 선택)로 선언한다.
+   - like/boost 쓰기를 세션 쿠키로 인증할 때 SPA는 본문이 없어도 `Content-Type: application/json` 헤더를 보낸다. 기존 `Api::V1::BaseController`는 JSON 요청과 Bearer 요청을 CSRF 검사에서 면제하고, 그 밖의 쿠키 요청(외부 사이트 HTML 폼이 보낼 수 있는 `application/x-www-form-urlencoded`·`text/plain` 등)은 Rails 기본 CSRF 검사로 `422`가 된다. 교차 출처 JSON 요청은 CORS preflight를 통과해야 하므로 폼 기반 CSRF로 만들 수 없다. 규칙은 `spec/swagger_helper.rb`와 `spec/requests/api/v1/cookie_session_spec.rb`에 기록한다. (1단계-A 구현에서 `X-CSRF-Token`·`403` 안 대신 기존 동작을 계약으로 채택했다.)
    - 로그인·로그아웃 API 계약(`POST /auth/login` 등 쿠키를 설정하는 방식)은 로그인 화면을 전환하는 후속 스펙에서 정한다. 기존 `api/v1/auth`의 JWT 엔드포인트는 그대로 두며 SPA는 쓰지 않는다.
 
 ### meta 계약 (SEO)
@@ -53,7 +53,6 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 
 ```json
 {
-  "status": 200,
   "lang": "ko",
   "title": "…",
   "description": "…",
@@ -64,7 +63,8 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 }
 ```
 
-- 없는 기사는 `status: 404`로 표시한다. 셸 서빙 쪽은 이 값을 HTTP 상태 코드로 그대로 쓴다.
+- SPA 경로가 아니거나 없는(삭제된) 기사는 HTTP `404`와 `{ "error": "not_found" }`로 응답한다. 셸 서빙 쪽은 HTTP 상태 코드를 그대로 쓴다.
+- `lang`·`robots`·JSON-LD `inLanguage`는 요청의 로케일(사용자·쿠키·호스트 순)을, publisher와 canonical은 요청 호스트를 따른다. 셸 서빙 쪽은 공개 호스트(`Host`/`X-Forwarded-Host`)를 그대로 전달하고 사용자 쿠키 없이 호출한다.
 - 셸 서빙 쪽(이 Rails 앱, 또는 다른 서비스의 백엔드나 엣지 프록시)은 이 데이터를 `index.html`의 `<!--HEAD-->` 자리에 렌더링해 넣는다. 렌더링 규칙(어떤 태그가 어떤 필드에서 나오는지)도 계약 문서에 적는다.
 - SPA도 클라이언트 라우팅으로 경로가 바뀔 때 이 API를 불러 `document.title` 등을 갱신한다.
 

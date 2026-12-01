@@ -1,0 +1,23 @@
+# typed: true
+# frozen_string_literal: true
+# rbs_inline: enabled
+
+# 기사 댓글 API. PostSerializer 속성에 표시용 depth와 답글 진입 경로를 더한다.
+# depth는 params[:depths](post.id → Integer)로 받는다.
+class CommentSerializer < PostSerializer
+  # body는 저장 시(HtmlSanitizable) 정제되지만, HTML 화면(Comments::Comment)과 같이 렌더 시점에 한 번 더 정제한다.
+  attribute :body_html do |post|
+    ActionController::Base.helpers.sanitize(post.body.to_s, tags: HtmlSanitizable::ALLOWED_TAGS)
+  end
+
+  attribute :depth do |post|
+    params.fetch(:depths).fetch(post.id)
+  end
+
+  # 답글 폼이 있는 댓글 스레드 화면. HTML처럼 답글을 달 수 있는 댓글에만 준다.
+  attribute :reply_url do |post|
+    next unless post.slug.present? && CommentThread.can_reply?(params.fetch(:depths).fetch(post.id))
+
+    Rails.application.routes.url_helpers.post_path(post)
+  end
+end

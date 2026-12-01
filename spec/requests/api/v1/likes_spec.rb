@@ -17,7 +17,7 @@ RSpec.describe 'Likes', type: :request do
       description '지정된 기사에 좋아요를 추가합니다. 인증이 필요합니다.'
       consumes 'application/json'
       produces 'application/json'
-      security [ bearer_auth: [] ]
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
       parameter name: :article_id,
                 in: :path,
                 type: :string,
@@ -58,7 +58,7 @@ RSpec.describe 'Likes', type: :request do
       tags 'Likes'
       description '지정된 기사의 좋아요를 취소합니다. 인증이 필요합니다.'
       produces 'application/json'
-      security [ bearer_auth: [] ]
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
       parameter name: :article_id,
                 in: :path,
                 type: :string,
@@ -102,7 +102,7 @@ RSpec.describe 'Likes', type: :request do
       description '지정된 포스트에 좋아요를 추가합니다. 인증이 필요합니다.'
       consumes 'application/json'
       produces 'application/json'
-      security [ bearer_auth: [] ]
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
       parameter name: :post_id,
                 in: :path,
                 type: :string,
@@ -151,7 +151,7 @@ RSpec.describe 'Likes', type: :request do
       tags 'Likes'
       description '지정된 포스트의 좋아요를 취소합니다. 인증이 필요합니다.'
       produces 'application/json'
-      security [ bearer_auth: [] ]
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
       parameter name: :post_id,
                 in: :path,
                 type: :string,

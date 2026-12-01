@@ -1,0 +1,120 @@
+# typed: true
+# frozen_string_literal: true
+# rbs_inline: enabled
+
+require "schema_dot_org/news_article"
+require "schema_dot_org/breadcrumb_list"
+require "schema_dot_org/creative_work"
+
+# SPA가 대체하는 경로의 <head> 메타데이터를 값 객체로 만든다.
+# - 기사 상세 HTML(ArticlesController#show)은 ivar로 옮겨 기존 Layout::MetaTags /
+#   Layout::StructuredData가 렌더링한다.
+# - meta 계약 API(Api::V1::MetaController)는 JSON으로 직렬화한다.
+# request·url helper·I18n이 필요해 함수 모듈이 아닌 컨트롤러 concern이다.
+module SpaMeta
+  Page = Data.define(
+    :title, :description, :keywords, :robots_noindex,
+    :og_type, :og_image, :og_article, :news_article, :breadcrumbs
+  )
+
+  private
+
+  # SPA 경로 하나에 대한 Page. 해당 없는 경로면 nil.
+  # 기사 상세에서 기사가 없으면 ActiveRecord::RecordNotFound를 그대로 올린다.
+  #: (String path) -> SpaMeta::Page?
+  def spa_meta_for(path)
+    route = begin
+      Rails.application.routes.recognize_path(path, method: :get)
+    rescue ActionController::RoutingError
+      return
+    end
+    # .md·.json 같은 포맷 경로는 SPA가 대체하지 않는 별도 응답이다.
+    return unless route[:controller] == "articles" && !route.key?(:format)
+
+    # recognize_path는 퍼센트 디코딩한 값을 바이너리로 돌려준다. 잘못된 UTF-8·제어문자는 DB/I18n에서 터지므로 거른다.
+    id, keyword = route.values_at(:id, :keyword).map { |v| v&.dup&.force_encoding(Encoding::UTF_8) }
+    return if [ id, keyword ].compact.any? { |v| !v.valid_encoding? || v.match?(/[[:cntrl:]]/) }
+
+    case route[:action]
+    when "show" then spa_article_meta(Article.kept.friendly.find(id))
+    when "index" then spa_listing_meta(t("articles.index.title"))
+    when "others" then spa_listing_meta(t("articles.others.title"))
+    when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
+    end
+  end
+
+  #: (SpaMeta::Page page) -> void
+  def assign_spa_meta(page)
+    @robots_noindex = page.robots_noindex
+    @page_title = page.title
+    @page_description = page.description
+    @page_keywords = page.keywords
+    @og_type = page.og_type
+    @og_image = page.og_image
+    @og_article = page.og_article
+    @news_article = page.news_article
+    @breadcrumbs = page.breadcrumbs
+  end
+
+  #: (String title) -> SpaMeta::Page
+  def spa_listing_meta(title)
+    Page.new(
+      title:, description: t("layout.default_description"), keywords: nil, robots_noindex: false,
+      og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil
+    )
+  end
+
+  #: (Article article) -> SpaMeta::Page
+  def spa_article_meta(article)
+    title = article.display_title
+    description = article.summary_key_preview
+    tags = article.tags.map(&:name)
+    og_image = rails_blob_url(article.thumbnail, disposition: "inline") if article.thumbnail.attached?
+    og_article = {
+      published_time: article.published_at&.iso8601,
+      modified_time: article.updated_at.iso8601,
+      tag: tags.presence
+    }.compact
+
+    Page.new(
+      title:,
+      description:,
+      keywords: (tags.join(",") if tags.any?),
+      # 현재 로케일(.jp=ja) 번역이 없으면 한국어 원문으로 폴백된 상태이므로,
+      # 검색/AI에 "한국어를 일본어로" 노출하지 않도록 noindex 처리한다.
+      robots_noindex: !article.available_in?(I18n.locale),
+      og_type: "article",
+      og_image:,
+      og_article:,
+      news_article: (spa_news_article_schema(article, title:, description:, og_image:, og_article:) if title.present?),
+      breadcrumbs: SchemaDotOrg.make_breadcrumbs([
+        { name: t("layout.nav.home"), url: root_url },
+        { name: t("articles.index.heading"), url: articles_url },
+        { name: title }
+      ])
+    )
+  end
+
+  #: (Article article, title: String, description: String?, og_image: String?, og_article: Hash[Symbol, untyped]) -> SchemaDotOrg::NewsArticle
+  def spa_news_article_schema(article, title:, description:, og_image:, og_article:)
+    # publisher(발행 주체)는 쿠키·사용자 로케일이 아니라 실제 요청 호스트로
+    # 결정한다. in_language는 실제 렌더 콘텐츠 언어이므로 I18n.locale을 쓴다.
+    publisher = HomeController.publisher_schema(Hosts.locale_for_host(request.host))
+    attrs = {
+      headline: title,
+      description:,
+      url: article_url(article),
+      date_published: og_article[:published_time],
+      date_modified: og_article[:modified_time],
+      in_language: I18n.locale == :ja ? "ja-JP" : "ko-KR",
+      is_based_on: article.url,
+      translation_of_work: SchemaDotOrg::CreativeWork.new(url: article.url),
+      # 음성 비서가 읽을 핵심 영역: 헤드라인(h1)과 본문 요약 블록(#article-detail-body, app/components/articles/show/summary.rb)
+      speakable: SchemaDotOrg::SpeakableSpecification.new(css_selector: [ "h1", "#article-detail-body" ]),
+      author: publisher,
+      publisher: publisher
+    }
+    attrs[:image] = og_image if og_image
+    SchemaDotOrg::NewsArticle.new(**attrs)
+  end
+end

@@ -88,7 +88,7 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
   - 마지막 체크 시간, 오류 상태 등 관리용 메타데이터
 - **Comment**
   - awesome_nested_set 기반 **중첩 댓글** 구조
-  - 깊이 제한(`Comment::MAX_DEPTH`)으로 트리 폭 관리
+  - 깊이 제한(`CommentThread::MAX_DEPTH`)으로 트리 폭 관리
 - **User**
   - Devise 기반 인증(세션, JWT, OmniAuth)
   - 현재 사용자 관리, 관리자 여부(`admin?`) 등
