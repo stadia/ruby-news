@@ -63,5 +63,8 @@ graphify-out/
 # Isolated feature worktrees
 .worktrees/
 
+# rubypowers 브레인스토밍 시각 자료 (로컬 전용)
+.rubypowers/
+
 # Codex 로컬 설정 (머신별 PATH 등이 들어가므로 공유하지 않는다)
 .codex/config.toml
