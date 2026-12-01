@@ -378,21 +378,44 @@ RSpec.describe 'API V1 Articles', type: :request do
           count = 0
           counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
           ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get "/api/v1/articles/#{slug}/posts" }
+          expect(response).to have_http_status(:ok)
           count
         end
 
-        # 작성자를 번갈아 써서 사용자·아바타 preload가 빠지면 쿼리 수가 늘어나게 한다.
-        def add_comment(i, parent: nil)
-          Post.create!(body: "댓글 #{i}", user: users(i.even? ? :john : :jane), article: articles(:ruby_article),
-                       post_type: :comment, parent: parent)
+        def attach_avatar(user)
+          File.open(Rails.root.join('public/apple-touch-icon.png')) do |image|
+            user.avatar.attach(io: image, filename: 'avatar.png', content_type: 'image/png')
+          end
         end
 
-        it '댓글이 2개일 때와 8개일 때 쿼리 수가 같다' do
-          root = add_comment(0)
-          add_comment(1, parent: root) # parent preload 쿼리 1건은 답글이 있으면 항상 발생
-          get "/api/v1/articles/#{slug}/posts" # 첫 요청의 스키마·라우트 로딩 쿼리를 측정에서 뺀다
+        def remote_actor(username)
+          url = "https://remote.example/users/#{username}"
+          Fedipub::Actor.create!(username:, federated_url: url, server: 'remote.example', local: false,
+                                 actor_type: 'Person', inbox_url: "#{url}/inbox", outbox_url: "#{url}/outbox")
+        end
+
+        def add_comment(user: nil, actor: nil, parent: nil)
+          Post.create!(body: '댓글', user:, fedipub_actor: actor, article: articles(:ruby_article),
+                       post_type: :comment, parent:)
+        end
+
+        it '아바타가 있는 로컬 작성자와 원격 작성자가 늘어도 쿼리 수가 같다' do
+          # 원본 avatar attachment/blob은 실제로 조회하고, 파생 이미지 처리에 드는 쿼리만 제외한다.
+          variant = instance_double(ActiveStorage::VariantWithRecord, url: 'https://example.com/avatar.png')
+          allow_any_instance_of(ActiveStorage::VariantWithRecord).to receive(:processed).and_return(variant)
+
+          john = users(:john)
+          jane = users(:jane)
+          [ john, jane ].each { |user| attach_avatar(user) }
+
+          # 기준 요청에도 아바타·원격 작성자·부모가 있어 각 preload의 고정 비용을 포함한다.
+          root = add_comment(user: john)
+          add_comment(actor: remote_actor('first'), parent: root)
+          count_queries # 첫 요청의 스키마·라우트 로딩 쿼리를 측정에서 뺀다
           baseline = count_queries
-          2.upto(7) { |i| add_comment(i, parent: (root if i.even?)) }
+
+          add_comment(user: jane)
+          add_comment(actor: remote_actor('second'), parent: root)
           expect(count_queries).to eq(baseline)
         end
       end
@@ -419,6 +442,9 @@ RSpec.describe 'API V1 Articles', type: :request do
     it '쿠키 세션으로 로그인하면 상세의 liked가 사용자 기준이다' do
       sign_in users(:john)
       slug = articles(:ruby_article).slug
+      get "/api/v1/articles/#{slug}"
+      expect(response.parsed_body['article']['liked']).to be(false)
+
       post "/api/v1/articles/#{slug}/like", params: '{}', headers: { 'Content-Type' => 'application/json' }
       get "/api/v1/articles/#{slug}"
       expect(response.parsed_body['article']['liked']).to be(true)
