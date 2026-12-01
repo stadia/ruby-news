@@ -8,13 +8,14 @@ class Api::V1::MetaController < Api::V1::BaseController
 
   skip_before_action :authenticate_user!
 
+  # 라우트 인식·DB 조회 전에 입력 크기를 제한한다. 브라우저 URL 길이의 실용 상한.
   MAX_PATH_LENGTH = 2000
   JSON_LD_CONTEXT = { "@context" => "https://schema.org" }.freeze
 
   def show
-    path = params.require(:path).to_s.split(/[?#]/, 2).first.to_s.chomp("/")
+    path = params.require(:path).to_s.split(/[?#]/, 2).first.to_s.sub(%r{/+\z}, "")
     path = "/" if path.empty?
-    # canonical에 절대 URL이 섞이지 않도록 "/"로 시작하고 "//"가 없는 경로만 받는다.
+    # canonical에 절대 URL이 섞이지 않도록 "/"로 시작하고 "//"가 없는 경로만 받는다. 길이는 MAX_PATH_LENGTH까지.
     page = spa_meta_for(path) if path.length <= MAX_PATH_LENGTH && path.start_with?("/") && !path.include?("//")
     return render(json: { error: "not_found" }, status: :not_found) unless page
 

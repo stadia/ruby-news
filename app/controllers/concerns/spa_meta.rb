@@ -12,8 +12,6 @@ require "schema_dot_org/creative_work"
 # - meta 계약 API(Api::V1::MetaController)는 JSON으로 직렬화한다.
 # request·url helper·I18n이 필요해 함수 모듈이 아닌 컨트롤러 concern이다.
 module SpaMeta
-  extend ActiveSupport::Concern
-
   Page = Data.define(
     :title, :description, :keywords, :robots_noindex,
     :og_type, :og_image, :og_article, :news_article, :breadcrumbs
@@ -25,7 +23,12 @@ module SpaMeta
   # 기사 상세에서 기사가 없으면 ActiveRecord::RecordNotFound를 그대로 올린다.
   #: (String path) -> SpaMeta::Page?
   def spa_meta_for(path)
-    route = Rails.application.routes.recognize_path(path, method: :get)
+    route = begin
+      Rails.application.routes.recognize_path(path, method: :get)
+    rescue ActionController::RoutingError
+      return
+    end
+    # .md·.json 같은 포맷 경로는 SPA가 대체하지 않는 별도 응답이다.
     return unless route[:controller] == "articles" && !route.key?(:format)
 
     # recognize_path는 퍼센트 디코딩한 값을 바이너리로 돌려준다. 잘못된 UTF-8·제어문자는 DB/I18n에서 터지므로 거른다.
@@ -38,8 +41,6 @@ module SpaMeta
     when "others" then spa_listing_meta(t("articles.others.title"))
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
     end
-  rescue ActionController::RoutingError
-    nil
   end
 
   #: (SpaMeta::Page page) -> void
@@ -108,7 +109,7 @@ module SpaMeta
       in_language: I18n.locale == :ja ? "ja-JP" : "ko-KR",
       is_based_on: article.url,
       translation_of_work: SchemaDotOrg::CreativeWork.new(url: article.url),
-      # 음성 비서가 읽을 핵심 영역: 헤드라인(h1)과 본문 요약 블록(#article-detail-body, app/views/articles/show.rb)
+      # 음성 비서가 읽을 핵심 영역: 헤드라인(h1)과 본문 요약 블록(#article-detail-body, app/components/articles/show/summary.rb)
       speakable: SchemaDotOrg::SpeakableSpecification.new(css_selector: [ "h1", "#article-detail-body" ]),
       author: publisher,
       publisher: publisher

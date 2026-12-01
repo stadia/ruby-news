@@ -134,14 +134,21 @@ RSpec.describe 'API V1 Meta', type: :request do
       end
     end
 
-    it '끝 슬래시는 제거되어 canonical에 남지 않는다' do
-      get '/api/v1/meta', params: { path: '/articles/' }
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['canonical']).to end_with('/articles')
+    it '끝 슬래시는 여러 개여도 제거되어 canonical에 남지 않는다' do
+      %w[/articles/ /articles//].each do |p|
+        get '/api/v1/meta', params: { path: p }
+        expect(response).to have_http_status(:ok), p
+        expect(response.parsed_body['canonical']).to end_with('/articles'), p
+      end
     end
 
-    it '2000자를 넘는 path는 404' do
-      get '/api/v1/meta', params: { path: "/tag/#{'a' * 2000}" }
+    it '삭제된 기사 path는 404' do
+      get '/api/v1/meta', params: { path: "/articles/#{articles(:deleted_article).slug}" }
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it 'MAX_PATH_LENGTH를 넘는 path는 404' do
+      get '/api/v1/meta', params: { path: "/tag/#{'a' * Api::V1::MetaController::MAX_PATH_LENGTH}" }
       expect(response).to have_http_status(:not_found)
     end
   end

@@ -4,7 +4,6 @@
 # 기사 상세 본문: 핵심 요약 박스 + 서론/본문/결론.
 class Components::Articles::Show::Summary < Components::Base
   include PhlexIcons
-  include Phlex::Rails::Helpers::Sanitize
 
   def initialize(presenter:)
     @presenter = presenter
@@ -76,7 +75,7 @@ class Components::Articles::Show::Summary < Components::Base
 
     div(class: "mb-8 article-content", id: "article-detail-body") do
       div(class: "prose dark:prose-invert max-w-none prose-headings:text-prose-heading-accent prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-h4:text-base prose-strong:text-prose-strong-accent text-content-secondary leading-loose") do
-        raw sanitize(Inkmark.to_html(body_markdown, options: { preset: :trusted }))
+        raw Articles::BodyHtml.render(body_markdown)
       end
     end
   end

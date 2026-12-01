@@ -33,7 +33,7 @@ class Components::Comments::Comment < Components::Base
   end
 
   def can_reply?
-    @depth.zero?
+    CommentThread.can_reply?(@depth)
   end
 
   def comment_content
