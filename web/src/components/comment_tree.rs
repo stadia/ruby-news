@@ -1,0 +1,88 @@
+//! 기사 댓글. API가 표시 순서대로 평탄화한 목록과 depth를 주므로 들여쓰기만 정한다.
+
+use std::sync::Arc;
+
+use leptos::prelude::*;
+
+use crate::components::icon::{HEART, Icon};
+use crate::i18n::I18n;
+use crate::types::Comment;
+
+/// depth 0은 루트, 1 이상은 답글이다(서버가 깊이 상한을 정한다).
+pub fn indent_class(depth: u8) -> &'static str {
+    if depth == 0 {
+        ""
+    } else {
+        "ml-6 md:ml-10 border-l-2 border-border-strong pl-4"
+    }
+}
+
+#[component]
+pub fn CommentList(comments: Vec<Comment>) -> impl IntoView {
+    let i18n = expect_context::<Arc<I18n>>();
+    if comments.is_empty() {
+        return view! { <p class="text-sm text-content-muted">{i18n.t("show.no_comments")}</p> }
+            .into_any();
+    }
+    view! {
+        <ol class="space-y-3">
+            {comments
+                .into_iter()
+                .map(|comment| view! { <CommentItem comment /> })
+                .collect_view()}
+        </ol>
+    }
+    .into_any()
+}
+
+#[component]
+fn CommentItem(comment: Comment) -> impl IntoView {
+    let i18n = expect_context::<Arc<I18n>>();
+    let author = match (&comment.author_name, &comment.author_host) {
+        (Some(name), Some(host)) => format!("{name} @{host}"),
+        (Some(name), None) => name.clone(),
+        (None, _) => String::new(),
+    };
+    view! {
+        <li class=indent_class(comment.depth) data-depth=comment.depth>
+            <article class="bg-surface rounded-lg p-4">
+                <header class="flex items-center justify-between gap-2 text-sm">
+                    <span class="font-medium text-content">{author}</span>
+                    <time class="text-xs text-content-muted" datetime=comment.created_at.clone()>
+                        {i18n.format_date(&comment.created_at)}
+                    </time>
+                </header>
+                // body_html은 서버가 sanitize한 HTML이다(계약).
+                <div class="mt-2 text-sm leading-relaxed text-content-secondary wrap-break-word" inner_html=comment.body_html></div>
+                <footer class="mt-2 flex items-center gap-4 text-xs text-content-muted">
+                    <span class="flex items-center gap-1">
+                        <Icon path=HEART />
+                        <span class="sr-only">{i18n.t("show.like")}</span>
+                        {comment.likes_count}
+                    </span>
+                    {comment
+                        .reply_url
+                        .map(|url| {
+                            view! {
+                                // 답글 작성은 아직 기존 서버 화면이 맡으므로 전체 페이지로 이동한다.
+                                <a href=url rel="external" class="text-link hover:text-link-hover">
+                                    {i18n.t("show.reply")}
+                                </a>
+                            }
+                        })}
+                </footer>
+            </article>
+        </li>
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn indents_only_replies() {
+        assert_eq!(indent_class(0), "");
+        assert!(indent_class(1).contains("ml-6"));
+    }
+}
