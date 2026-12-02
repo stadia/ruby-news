@@ -15,12 +15,16 @@ pub fn meta_path(pathname: &str) -> String {
 }
 
 pub fn apply(meta: &Meta) {
+    set_document_meta(&meta.title, meta.description.as_deref().unwrap_or_default());
+}
+
+fn set_document_meta(title: &str, description: &str) {
     let Some(document) = web_sys::window().and_then(|w| w.document()) else {
         return;
     };
-    document.set_title(&meta.title);
+    document.set_title(title);
     if let Ok(Some(tag)) = document.query_selector(r#"meta[name="description"]"#) {
-        let _ = tag.set_attribute("content", meta.description.as_deref().unwrap_or_default());
+        let _ = tag.set_attribute("content", description);
     }
 }
 
@@ -29,15 +33,17 @@ pub fn MetaSync() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let location = use_location();
     // LocalResource는 경로가 바뀌면 진행 중인 이전 로드를 폐기한다.
+    let service_name = config.service_name.clone();
     let meta = LocalResource::new(move || {
         let path = meta_path(&location.pathname.get());
         let api_base = config.api_base.clone();
         async move { api::get::<Meta>(&api_base, &path).await }
     });
-    Effect::new(move |_| {
-        if let Some(Ok(meta)) = meta.get() {
-            apply(&meta);
-        }
+    Effect::new(move |_| match meta.get() {
+        Some(Ok(meta)) => apply(&meta),
+        // 실패하면 이전 경로의 제목·설명이 남지 않게 중립 값으로 되돌린다.
+        Some(Err(_)) => set_document_meta(&service_name, ""),
+        None => {}
     });
 }
 

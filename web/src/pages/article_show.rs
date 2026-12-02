@@ -123,12 +123,22 @@ fn SimilarSection(slug: String) -> impl IntoView {
         async move { api::get::<SimilarArticles>(&api_base, &path).await }
     });
     let heading = i18n.t("show.related_heading");
+    let failed = i18n.t("error.generic");
+    let retry = i18n.t("retry");
     view! {
         <Transition fallback=|| ()>
             {move || {
-                similar
-                    .get()
-                    .and_then(Result::ok)
+                // 성공한 빈 목록은 숨기고, 실패는 빈 결과와 구분해 재시도를 제공한다.
+                let found = match similar.get()? {
+                    Ok(found) => found,
+                    Err(_) => {
+                        return Some(view! {
+                            <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
+                            <button type="button" class="min-h-11 text-link" on:click=move |_| similar.refetch()>{retry.clone()}</button>
+                        }.into_any());
+                    }
+                };
+                Some(found)
                     .filter(|found| !found.articles.is_empty())
                     .map(|found| view! {
                         <section class=CARD aria-labelledby="similar-heading">
@@ -142,7 +152,7 @@ fn SimilarSection(slug: String) -> impl IntoView {
                                 </ul>
                             </div>
                         </section>
-                    })
+                    }.into_any())
             }}
         </Transition>
     }

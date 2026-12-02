@@ -119,6 +119,10 @@ async fn fetch_json<T: DeserializeOwned>(builder: RequestBuilder) -> Result<T, A
         .map_err(|e| ApiError::Network(e.to_string()))?;
     if !response.ok() {
         let status = response.status();
+        // 401·404는 본문과 무관하게 분류한다(본문 읽기 실패로 로그인 이동이 빠지지 않게).
+        if matches!(status, 401 | 404) {
+            return Err(ApiError::from_response(status, ""));
+        }
         return Err(match response.text().await {
             Ok(body) => ApiError::from_response(status, &body),
             Err(error) => ApiError::Network(format!("HTTP {status}: {error}")),

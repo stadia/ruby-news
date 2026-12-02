@@ -85,8 +85,10 @@ fn MarkdownCopyButton(url: String) -> impl IntoView {
     });
     // 다시 누르면(진행 중엔 value가 아직 이전 값이므로 pending으로) 알림을 지운다.
     let failed = move || !copy.pending().get() && matches!(copy.value().get(), Some(Err(_)));
+    let succeeded = move || !copy.pending().get() && matches!(copy.value().get(), Some(Ok(())));
     let label = i18n.t("show.copy_markdown");
     let done = i18n.t("show.copy_markdown_done");
+    let done_message = done.clone();
     let failed_message = i18n.t("error.generic");
     view! {
         <button
@@ -99,11 +101,17 @@ fn MarkdownCopyButton(url: String) -> impl IntoView {
             }
         >
             <Icon path=MARKDOWN />
-            <span>{move || if matches!(copy.value().get(), Some(Ok(()))) { done.clone() } else { label.clone() }}</span>
+            <span>{move || if succeeded() { done.clone() } else { label.clone() }}</span>
         </button>
-        // 상태 영역은 항상 DOM에 두어(비었을 때 sr-only) 알림이 읽히게 한다.
+        // 상태 영역은 항상 DOM에 두어(비었을 때 sr-only) 성공·실패 알림이 모두 읽히게 한다.
         <p role="status" class=move || if failed() { "basis-full text-sm text-danger-text" } else { "sr-only" }>
-            {move || failed().then(|| failed_message.clone())}
+            {move || {
+                if failed() {
+                    Some(failed_message.clone())
+                } else {
+                    succeeded().then(|| done_message.clone())
+                }
+            }}
         </p>
     }
 }

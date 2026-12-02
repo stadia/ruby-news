@@ -294,3 +294,33 @@ fn reactions_show_solid_icon_when_active_and_hide_zero_count() {
     let status = container.query_selector("[role=status]").unwrap().unwrap();
     assert_eq!(status.text_content().as_deref(), Some(""));
 }
+
+// 더 보기·반응 토글·복사는 dispatch가 돌려준 ActionAbortHandle을 버린다. reactive_graph는 Sender drop을
+// 취소로 보지 않으므로(oneshot Receiver가 FusedFuture로 종료 처리) 응답이 반영돼야 한다. Leptos를 올려
+// 이 동작이 바뀌면 이 테스트가 잡는다.
+#[wasm_bindgen_test]
+async fn action_applies_result_even_when_abort_handle_is_dropped() {
+    let owner = Owner::new();
+    owner.set();
+    let dropped = Action::new_local(|n: &i32| {
+        let n = *n;
+        async move {
+            leptos::task::tick().await;
+            n + 1
+        }
+    });
+    dropped.dispatch(1);
+    let kept = Action::new_local(|n: &i32| {
+        let n = *n;
+        async move {
+            leptos::task::tick().await;
+            n + 1
+        }
+    });
+    let _handle = kept.dispatch(1);
+    for _ in 0..5 {
+        leptos::task::tick().await;
+    }
+    assert_eq!(kept.value().get_untracked(), Some(2), "핸들을 보관한 경우");
+    assert_eq!(dropped.value().get_untracked(), Some(2), "핸들을 버린 경우");
+}
