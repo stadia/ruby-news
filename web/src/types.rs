@@ -107,6 +107,28 @@ pub struct ReactionState {
     pub count: u32,
 }
 
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct AccountLinks {
+    pub feed: String,
+    pub new_article: String,
+    pub profile: String,
+    pub settings: String,
+    pub logout: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct AccountUser {
+    pub username: String,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Account {
+    pub user: AccountUser,
+    pub links: AccountLinks,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -136,26 +158,4 @@ mod tests {
             }
         );
     }
-}
-
-#[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct AccountLinks {
-    pub feed: String,
-    pub new_article: String,
-    pub profile: String,
-    pub settings: String,
-    pub logout: String,
-}
-
-#[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct AccountUser {
-    pub username: String,
-    #[serde(default)]
-    pub name: Option<String>,
-}
-
-#[derive(Clone, Debug, Deserialize, PartialEq)]
-pub struct Account {
-    pub user: AccountUser,
-    pub links: AccountLinks,
 }

@@ -40,6 +40,5 @@
   "nav.profile": "マイプロフィール",
   "nav.settings": "設定",
   "nav.logout": "ログアウト",
-  "nav.login": "ログイン",
-  "nav.user_menu": "ユーザーメニュー"
+  "nav.login": "ログイン"
 }

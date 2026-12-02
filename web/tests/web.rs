@@ -404,6 +404,9 @@ fn account_menu_shows_server_links_for_logged_in_user() {
     assert!(!has(&container, r#"a[href^="/login"]"#));
     // 사용자 메뉴는 키보드로 열리는 details/summary다.
     assert_eq!(text(&container, "summary"), "john");
+    // WCAG 2.5.3: 접근 가능한 이름은 보이는 텍스트여야 하므로 aria-label로 덮지 않는다.
+    let summary = container.query_selector("summary").unwrap().unwrap();
+    assert!(!summary.has_attribute("aria-label"));
 }
 
 #[wasm_bindgen_test]

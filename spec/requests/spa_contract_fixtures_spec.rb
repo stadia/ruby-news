@@ -63,6 +63,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
     capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
+    # id와 시각이 재생성마다 바뀌지 않게 고정한다.
+    users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end

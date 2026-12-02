@@ -40,6 +40,5 @@
   "nav.profile": "내 프로필",
   "nav.settings": "설정",
   "nav.logout": "로그아웃",
-  "nav.login": "로그인",
-  "nav.user_menu": "사용자 메뉴"
+  "nav.login": "로그인"
 }

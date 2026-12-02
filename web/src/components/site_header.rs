@@ -150,19 +150,16 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .into_any()
         }
         AccountState::User(account) => {
-            let label = account.user.name.clone().filter(|n| !n.is_empty());
-            // Rails NavBar는 username || name을 보여 준다.
-            let label = if account.user.username.is_empty() {
-                label.unwrap_or_default()
-            } else {
-                account.user.username.clone()
-            };
+            // Rails NavBar와 같은 우선순위: username, 비어 있으면 name.
+            let label = Some(account.user.username.clone())
+                .filter(|u| !u.is_empty())
+                .or(account.user.name.clone())
+                .unwrap_or_default();
             let item = "flex min-h-11 items-center rounded-sm px-4 text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
             view! {
                 <li class="relative">
                     <details class="group">
                         <summary
-                            aria-label=i18n.t("nav.user_menu")
                             class="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-4 text-content hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:px-0 [&::-webkit-details-marker]:hidden"
                         >
                             {label}
