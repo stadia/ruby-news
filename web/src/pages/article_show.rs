@@ -36,16 +36,20 @@ pub fn ArticleShow() -> impl IntoView {
     });
     let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
+    let retry = i18n.t("retry");
 
     view! {
-        <Transition fallback=move || view! { <p class="text-sm text-content-muted">{loading.clone()}</p> }>
+        <Transition fallback=move || view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }>
             {move || {
                 detail
                     .get()
                     .map(|result| match result {
                         Ok(envelope) => view! { <ArticleView article=envelope.article /> }.into_any(),
                         Err(ApiError::NotFound) => view! { <NotFound /> }.into_any(),
-                        Err(_) => view! { <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p> }.into_any(),
+                        Err(_) => view! {
+                            <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
+                            <button type="button" class="min-h-11 text-link" on:click=move |_| detail.refetch()>{retry.clone()}</button>
+                        }.into_any(),
                     })
             }}
         </Transition>

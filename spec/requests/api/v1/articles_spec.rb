@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require 'swagger_helper'
 
@@ -470,6 +471,19 @@ RSpec.describe 'API V1 Articles', type: :request do
   end
 
   describe '기사 목록 API 추가 케이스' do
+    it '문자열로 저장된 핵심 요약도 단일 항목 배열로 반환한다' do
+      source = articles(:ruby_article)
+      source.update_columns(summary_key: '문자열 핵심 요약')
+      get '/api/v1/articles'
+      item = response.parsed_body['articles'].find { |article| article['slug'] == source.slug }
+      expect(item.fetch('summary_key')).to eq([ '문자열 핵심 요약' ])
+    end
+
+    it '검색 결과의 count는 검색 필터를 따른다' do
+      get '/api/v1/articles', params: { search: '검색에일치하는기사가없음' }
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('pagination').fetch('count')).to eq(0)
+    end
     it '.jp 호스트에서는 목록의 핵심 항목과 표시 제목도 일본어 번역을 쓴다' do
       articles(:ruby_article).update_columns(summary_key_ja: [ '日本語の要点' ], title_ja: '日本語タイトル')
       host! 'ruby-news.jp'
@@ -477,6 +491,26 @@ RSpec.describe 'API V1 Articles', type: :request do
       item = response.parsed_body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
       expect(item['summary_key']).to eq([ '日本語の要点' ])
       expect(item['display_title']).to eq('日本語タイトル')
+    end
+
+    it '검색 후보가 있으면 count에 해당 기사만 포함한다' do
+      article = articles(:ruby_article)
+      allow(Articles::HybridSearch).to receive(:run).and_return([ article.id ])
+
+      get '/api/v1/articles', params: { search: 'ruby' }
+
+      expect(response.parsed_body.fetch('pagination').fetch('count')).to eq(1)
+      expect(response.parsed_body.fetch('articles').pluck('slug')).to eq([ article.slug ])
+    end
+
+    it '사이트가 없으면 작성자 이름은 기사 호스트로 폴백한다' do
+      article = articles(:ruby_article)
+      article.update_columns(site_id: nil)
+
+      get '/api/v1/articles'
+
+      item = response.parsed_body.fetch('articles').find { |entry| entry['slug'] == article.slug }
+      expect(item.values_at('author_name', 'author_url')).to eq([ article.host, nil ])
     end
 
     it '태그 목록의 count는 태그 필터를 따른다' do
@@ -506,6 +540,18 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(article['thumbnail_url']).not_to eq(article['thumbnail_card_url'])
     end
 
+    it '변형할 수 없는 섬네일은 원본 경로로 폴백한다' do
+      article = articles(:ruby_article)
+      article.thumbnail.attach(io: StringIO.new('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+                               filename: 'thumb.svg', content_type: 'image/svg+xml', identify: false)
+
+      get "/api/v1/articles/#{article.slug}"
+
+      expect(response).to have_http_status(:ok)
+      urls = response.parsed_body.fetch('article').values_at('thumbnail_url', 'thumbnail_card_url')
+      expect(urls).to eq([ rails_blob_path(article.thumbnail, only_path: true) ] * 2)
+    end
+
     it '섬네일이 없으면 변형 URL은 null이다' do
       get "/api/v1/articles/#{articles(:ruby_article).slug}"
       expect(response.parsed_body['article'].values_at('thumbnail_url', 'thumbnail_card_url')).to eq([ nil, nil ])
@@ -516,6 +562,17 @@ RSpec.describe 'API V1 Articles', type: :request do
       host! 'ruby-news.jp'
       get "/api/v1/articles/#{articles(:ruby_article).slug}"
       expect(response.parsed_body['article']['summary_key']).to eq([ '日本語の要点' ])
+    end
+
+    it '.jp 호스트에서는 마크다운 제목과 핵심 항목도 현지화한다' do
+      article = articles(:ruby_article)
+      article.update_columns(title_ja: '日本語タイトル', summary_key_ja: [ '日本語の要点' ])
+      host! 'ruby-news.jp'
+      get "/api/v1/articles/#{article.slug}/markdown"
+
+      expect(response.media_type).to eq('text/markdown')
+      expect(response.body).to start_with("# 日本語タイトル\n")
+      expect(response.body).to include('日本語の要点')
     end
 
     it '쿠키 세션으로 로그인하면 상세의 liked가 사용자 기준이다' do

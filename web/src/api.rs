@@ -76,10 +76,10 @@ pub fn redirect_to_login(login_url: &str) {
 }
 
 pub async fn get<T: DeserializeOwned>(api_base: &str, path: &str) -> Result<T, ApiError> {
-    send_request(Request::get(&api_url(api_base, path))).await
+    send_request(Request::get(&api_url(api_base, path)), path).await
 }
 
-/// 쿠키 인증 쓰기 요청은 본문이 없어도 JSON Content-Type을 보낸다(없으면 서버가 CSRF로 422).
+/// 쿠키 쓰기는 기존 API가 지원하는 JSON 요청으로 보낸다.
 pub async fn send<T: DeserializeOwned>(
     method: Method,
     api_base: &str,
@@ -90,18 +90,39 @@ pub async fn send<T: DeserializeOwned>(
         Method::Post => Request::post(&url),
         Method::Delete => Request::delete(&url),
     };
-    send_request(builder.header("Content-Type", "application/json")).await
+    send_request(builder.header("Content-Type", "application/json"), path).await
 }
 
-async fn send_request<T: DeserializeOwned>(builder: RequestBuilder) -> Result<T, ApiError> {
-    let response = builder
+pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
+    builder.abort_signal(Some(&web_sys::AbortSignal::timeout_with_u32(15_000)))
+}
+
+async fn send_request<T: DeserializeOwned>(
+    builder: RequestBuilder,
+    path: &str,
+) -> Result<T, ApiError> {
+    let result = fetch_json(builder).await;
+    if let Err(error) = &result
+        && !matches!(error, ApiError::NotFound | ApiError::Unauthorized)
+    {
+        let endpoint = path.split('?').next().unwrap_or(path);
+        leptos::logging::error!("API {endpoint}: {error:?}");
+    }
+    result
+}
+
+async fn fetch_json<T: DeserializeOwned>(builder: RequestBuilder) -> Result<T, ApiError> {
+    let response = with_timeout(builder)
         .header("Accept", "application/json")
         .send()
         .await
         .map_err(|e| ApiError::Network(e.to_string()))?;
     if !response.ok() {
-        let body = response.text().await.unwrap_or_default();
-        return Err(ApiError::from_response(response.status(), &body));
+        let status = response.status();
+        return Err(match response.text().await {
+            Ok(body) => ApiError::from_response(status, &body),
+            Err(error) => ApiError::Network(format!("HTTP {status}: {error}")),
+        });
     }
     response
         .json::<T>()

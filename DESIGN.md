@@ -210,7 +210,7 @@ class: "bg-app/40 border border-border-subtle rounded-2xl overflow-hidden shadow
 
 | 요소 | 스타일 |
 |------|--------|
-| 카드 | `RubyUI::Card` + `relative bg-surface border-border-muted hover:border-border-strong p-3 md:p-6 flex flex-col` (`rounded-xl`) |
+| 카드 | `RubyUI::Card` + `relative bg-surface border-border-muted hover:border-border-strong p-3 md:p-6 flex flex-col` (`rounded-xl`, SPA는 `overflow-hidden shadow hover:shadow-md`) |
 | 표시 제목 | `text-xl font-semibold text-content hover:text-link-hover`, 링크가 카드 전체를 덮는다(`after:absolute after:inset-0`) |
 | 원제 | `text-content-secondary wrap-break-word` |
 | 출처 배지 | `RubyUI::Badge(variant: :blue, size: :sm)`, `mb-4 self-start` |
@@ -236,13 +236,13 @@ class: "bg-app/40 border border-border-subtle rounded-2xl overflow-hidden shadow
 - 항목이 없으면 핵심 요약 박스를 생략한다. 도입 · 결론도 값이 없으면 생략한다.
 - 대비: 흰 글자 on `bg-brand-solid` 5.02, on `bg-brand-solid-hover` 7.13 (§9).
 
-### Article Actions (상세)
+### Article Metadata and Actions (상세)
 
 `Components::Articles::Show::Header`의 메타 행(`flex flex-wrap items-center gap-4 md:gap-6 text-sm text-content-secondary`)에 놓는다.
 
 - 순서: 작성자(원형 `bg-brand-solid` User 아이콘 + 라벨 "작성자" + 이름) → 발행일(Calendar 아이콘 + 라벨 "발행일" + 날짜, 없으면 "N/A") → 좋아요 → 부스트 → 마크다운 복사.
 - 좋아요 · 부스트는 목록 카드와 같은 버튼이다(Article Card 참고).
-- 마크다운 복사는 `text-sm text-content-muted hover:text-brand` 텍스트 버튼이다. `/articles/:slug.md`를 받아 클립보드에 쓰고, 성공하면 라벨이 "복사 완료"로 바뀐다.
+- 마크다운 복사는 `text-sm text-content-muted hover:text-brand` 텍스트 버튼이다. SPA는 `/api/v1/articles/:slug/markdown`에서 마크다운을 받아 클립보드에 쓰고, 성공하면 라벨이 "복사 완료"로 바뀐다.
 - 원문 링크는 버튼이 아니라 메타 행 아래 박스다: `mt-6 p-4 bg-surface-muted rounded-lg` 안에 `bg-info-solid` 정사각 아이콘(ArrowTopRightOnSquare) + 원문 URL 텍스트 링크(`text-sm font-medium text-info-text hover:text-info-text-hover wrap-break-word`, 새 창).
 - 텍스트 버튼이라도 누르는 영역은 44px(§8 Touch Targets)을 지킨다(SPA는 `min-h-11`).
 
@@ -412,7 +412,7 @@ Dark interfaces need visible separation. Priority order:
 - `text-content-muted` on `bg-surface-muted` (다크 4.04:1, 미달 — 이 조합을 만들지 않는다)
 - `text-{success,warning,danger,info}-text` on `bg-*/10` 틴트
 - `border-input` on `bg-app`, `bg-surface` (3:1)
-- Lexxy 글자색 `--highlight-1..9` on `bg-app`, `bg-surface`, 모든 `--highlight-bg-*` (다크는 `--semantic-highlight-*`로 바꿔 4.5:1 이상, `test/assets/highlight_palette_test.rb`. 라이트는 Lexxy 원래 값이며 1·2·4·7번이 4.10~4.30:1로 미달 — 별도 이슈 후보)
+- Lexxy 글자색 `--highlight-1..9` on `bg-app`, `bg-surface`, 모든 `--highlight-bg-*` (두 테마 모두 `--semantic-highlight-*`를 사용해 4.5:1 이상, `test/assets/highlight_palette_test.rb`)
 - `text-content`, `text-content-secondary`, `text-content-muted` on `bg-surface`: 13.95 / 18.40, 11.86 / 13.32, 5.70 / 6.90 (≥4.5, 다크 / 라이트)
 - 브랜드 쌍(서비스 테마 계약, `test/assets/brand_contrast_test.rb`) — 다크 / 라이트
   - 흰 글자 on `bg-brand-solid`: 5.02 / 5.02 (≥4.5)
@@ -496,7 +496,7 @@ SPA 프런트엔드를 다른 뉴스 서비스가 쓸 때 서비스가 바꿀 �
 - `2026-09-22` — Contrast review (`docs/design-system-review-2026-09-22.md`). RubyUI `--primary`/`--destructive` now alias the solid tokens (`--semantic-brand-solid`, `--semantic-danger-solid`) with white foreground; they are background-only. Text uses `text-link` / `text-danger-text`, never `text-primary` / `text-destructive`. `--color-brand` is theme-aware via `--semantic-brand` (green-700 in light) so `ring-brand` meets 3:1.
 - `2026-09-22` — RubyUI surface tokens now alias app tokens (single source in `tokens.css`): `--background` → `bg-app`, `--card`/`--popover` → `bg-surface-elevated`, `--muted`/`--secondary` → `bg-surface-muted`, `--accent` → `bg-surface-hover`, `--border` → `--semantic-border`. Floating UI uses `bg-popover`, cards `bg-card`. Reference borders via `--semantic-border`, not `--color-border` (collides with Tailwind's theme namespace).
 - `2026-09-27` — #994 follow-up. Added `--semantic-success-text` / `--semantic-warning-text` (`text-success-text`, `text-warning-text`); status colors are background-only. `--input` → `--semantic-input-border` (neutral-500) for 3:1 input boundaries; 로그인·비밀번호·인증 메일·기사 URL·헤더 검색·원격 계정 조회·블로그 편집은 `bg-app border-input`이다. Post 답글 폼은 `bg-surface`, 회원 폼은 `bg-surface/50` 배경을 유지하며 테두리만 `border-input`으로 바꿨다. 에러는 `border-danger-text`다. `text-content-disabled` is for disabled state only. Removed Tailwind-namespace redefinitions from `tokens.css`; status info is `--status-info`. `color-scheme` per theme, `theme-color` meta per theme. RubyUI primary hover uses `bg-brand-solid-hover`; destructive hover의 `bg-danger-solid-hover`는 `[a&]` 조건으로 링크에만 적용된다(일반 button에는 적용되지 않음), Switch thumb is white. Devise `flash[:alert]` (e.g. already signed in) stays destructive: the key, not the message, decides the tone, and Devise uses `:alert` for refused actions.
-- `2026-12-01` — 디자인 시스템 개정(`docs/rubypowers/specs/2026-12-01-design-system-revision-design.md`). 방향 A "다듬은 다크"(라이트 동등 지원)를 채택하고 Spotify 참조 서술을 제거했다. 기사 카드 위계, AI 요약 박스, 원문 보기 Primary, 상세 단일 칼럼(`max-w-2xl`) 규칙을 추가했다. 구현은 SPA에서 하고 Phlex 기사 화면은 다시 만들지 않는다. 서비스 테마 계약: 브랜드 primitive 5단계, `--app-font-sans`, 로고만 override할 수 있다. 기본 테마의 브랜드 대비(hover 포함)는 `test/assets/brand_contrast_test.rb`로 고정한다.
+- `2026-12-01` — 디자인 시스템 개정(`docs/rubypowers/specs/2026-12-01-design-system-revision-design.md`). 방향 A "다듬은 다크"(라이트 동등 지원)를 채택하고 Spotify 참조 서술을 제거했다. 기사 카드 위계, AI 요약 박스, 원문 보기 Primary, 상세 단일 칼럼(`max-w-2xl`) 규칙을 추가했다(기사 화면 규칙은 12-02에 기존 화면 구조를 따르도록 정정). 구현은 SPA에서 하고 Phlex 기사 화면은 다시 만들지 않는다. 서비스 테마 계약: 브랜드 primitive 5단계, `--app-font-sans`, 로고만 override할 수 있다. 기본 테마의 브랜드 대비(hover 포함)는 `test/assets/brand_contrast_test.rb`로 고정한다.
 - `2026-12-02` — §4 Article Card · AI Summary Box · Article Actions와 §5 Article Detail Layout을 기존 Phlex 기사 화면 구조 기준으로 고쳤다. 12-01 개정에서 새로 적은 카드 위계, "AI 요약" 박스, 원문 보기 Primary pill, `max-w-2xl` 단일 칼럼은 쓰지 않는다. SPA 화면은 Phlex 화면의 구성 요소와 순서를 따른다.
 
 ---

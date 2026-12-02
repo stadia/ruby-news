@@ -11,7 +11,27 @@ on:
   workflow_dispatch:
 
 jobs:
+  web_changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      web: ${{ steps.paths.outputs.web }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: paths
+        with:
+          filters: |
+            web:
+              - 'web/**'
+              - 'swagger/**'
+              - 'spec/requests/spa_contract_fixtures_spec.rb'
+              - '.github/workflows/ci.yml'
+
   web:
+    needs: web_changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
     runs-on: ubuntu-latest
     defaults:
       run:

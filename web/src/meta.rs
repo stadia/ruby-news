@@ -4,7 +4,6 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use leptos::task::spawn_local;
 use leptos_router::hooks::use_location;
 
 use crate::api;
@@ -29,18 +28,16 @@ pub fn apply(meta: &Meta) {
 pub fn MetaSync() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let location = use_location();
-    Effect::new(move |_| {
-        let pathname = location.pathname.get();
-        let path = meta_path(&pathname);
+    // LocalResource는 경로가 바뀌면 진행 중인 이전 로드를 폐기한다.
+    let meta = LocalResource::new(move || {
+        let path = meta_path(&location.pathname.get());
         let api_base = config.api_base.clone();
-        spawn_local(async move {
-            // 응답 전에 다른 경로로 이동했으면 늦게 온 meta를 버린다.
-            if let Ok(meta) = api::get::<Meta>(&api_base, &path).await
-                && location.pathname.get_untracked() == pathname
-            {
-                apply(&meta);
-            }
-        });
+        async move { api::get::<Meta>(&api_base, &path).await }
+    });
+    Effect::new(move |_| {
+        if let Some(Ok(meta)) = meta.get() {
+            apply(&meta);
+        }
     });
 }
 

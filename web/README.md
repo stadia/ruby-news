@@ -16,7 +16,8 @@ trunk serve --port 8080 --public-url /
 ```
 
 - `/api/v1/*`은 `http://localhost:3000`(Rails)으로 프록시한다(`Trunk.toml`).
-- 이 디렉터리의 `config.json`은 개발 서버 전용이다. 배포 시에는 1단계-C의 `config/spa/config.json`이 이를 대신한다.
+- 이 디렉터리의 `config.json`은 개발 서버 전용이다. 배포용 `config/spa/config.json`은 1단계-C에서 추가한다.
+- `Trunk.toml`의 `/spa-assets/` 개발 프록시는 포트 8080을 바라본다. 포트를 바꾸면 이 프록시 주소도 함께 바꿔야 한다.
 - 개발 서버는 루트(`/`)에서 띄운다. release 빌드의 자산 경로는 `/spa-assets/`다.
 - 로그인이 필요한 동작(좋아요·부스트)은 Rails(`http://localhost:3000/login`)에서 로그인하면 같은 `localhost` 쿠키로 동작한다.
 
@@ -33,7 +34,7 @@ trunk build --release                           # dist/
 
 ## 계약 fixture
 
-`contract/*.json`은 백엔드의 실제 응답이다. API 응답 모양이 바뀌면 백엔드 저장소에서 다시 만든다.
+`contract/*.json`은 백엔드의 실제 응답이다. CI는 응답 상태, OpenAPI 스키마, fixture의 키와 JSON 타입을 비교한다. API 응답 모양이 바뀌면 저장소 루트에서 다시 만든다.
 
 ```bash
 SPA_CONTRACT_WRITE=1 bundle exec rspec spec/requests/spa_contract_fixtures_spec.rb

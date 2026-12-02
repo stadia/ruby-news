@@ -68,7 +68,7 @@ fn CommentItem(comment: Comment) -> impl IntoView {
                         .map(|url| {
                             view! {
                                 // 답글 작성은 아직 기존 서버 화면이 맡으므로 전체 페이지로 이동한다.
-                                <a href=url rel="external" class="text-link hover:text-link-hover">
+                                <a href=url rel="external" class="inline-flex min-h-11 min-w-11 items-center text-link hover:text-link-hover">
                                     {i18n.t("show.reply")}
                                 </a>
                             }

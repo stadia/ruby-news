@@ -185,10 +185,10 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 - **계약 검사**
   - 백엔드: rswag request spec이 실제 응답을 계약 스키마로 검증한다.
   - SPA: `contract/` fixture가 SPA 타입과 호환되는지만 역직렬화 테스트로 확인한다.
-  - 둘 사이의 드리프트(계약은 바뀌었는데 fixture가 그대로인 경우)를 자동으로 잡지는 않는다. shortcut: API를 바꾸는 PR에서 fixture도 함께 고친다. 저장소를 분리할 때 계약 버전 정책과 함께 자동 검사를 도입한다.
+  - Rails CI는 실제 응답과 커밋된 fixture의 상태·키·JSON 타입 및 OpenAPI 스키마 일치를 확인한다. API 응답 모양을 바꾸는 PR은 fixture도 다시 기록한다. 저장소 분리 뒤의 계약 버전 정책은 후속 범위다.
 - **Leptos**
   - `cargo test`: `api.rs`(오류 매핑, 401 → `login_url`), `config.rs`, i18n 조회와 날짜 포맷, 댓글 depth 배치를 검사한다.
-  - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다. 실제 서버 응답과 fixture 사이의 드리프트는 감지하지 않는다.
+  - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다. 실제 응답과 fixture의 비교는 Rails 쪽 계약 검사에서 수행한다.
   - 핵심 컴포넌트 두세 개는 `wasm-bindgen-test`로 확인한다.
 - **수동 점검**: 목록 → 태그 → 상세 → 좋아요/부스트 → 댓글·답글 링크 흐름, 그리고 OG 미리보기(셸 소스)를 확인한다.
 - E2E 자동화는 이번 범위에 넣지 않는다.

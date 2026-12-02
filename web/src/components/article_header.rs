@@ -4,7 +4,10 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use wasm_bindgen_futures::JsFuture;
+use wasm_bindgen::{JsCast, JsValue};
+use wasm_bindgen_futures::{JsFuture, future_to_promise};
+use web_sys::js_sys::{Array, Object, Promise, Reflect};
+use web_sys::{Blob, BlobPropertyBag, ClipboardItem};
 
 use crate::components::article_card::ArticleUser;
 use crate::components::icon::{ARROW_TOP_RIGHT_ON_SQUARE, CALENDAR, Icon, MARKDOWN, USER};
@@ -19,38 +22,62 @@ pub fn thumbnail_srcset(card: Option<&str>, hero: &str) -> Option<String> {
 
 /// 응답이 마크다운일 때만 복사한다. 프록시·SPA 셸이 돌려준 HTML(200 text/html)을 걸러낸다.
 pub fn is_markdown(status_ok: bool, content_type: Option<&str>) -> bool {
-    status_ok && content_type.is_some_and(|ct| ct.trim_start().starts_with("text/markdown"))
+    status_ok
+        && content_type.is_some_and(|ct| {
+            ct.split(';')
+                .next()
+                .is_some_and(|mime| mime.trim().eq_ignore_ascii_case("text/markdown"))
+        })
 }
 
-/// `GET /api/v1/articles/:slug/markdown`을 받아 클립보드에 쓴다.
-async fn copy_markdown(url: String) -> Result<(), String> {
-    let response = gloo_net::http::Request::get(&url)
+async fn fetch_markdown_blob(url: String) -> Result<JsValue, JsValue> {
+    let response = crate::api::with_timeout(gloo_net::http::Request::get(&url))
         .header("Accept", "text/markdown")
         .send()
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
     let content_type = response.headers().get("content-type");
     if !is_markdown(response.ok(), content_type.as_deref()) {
-        return Err(format!(
+        return Err(JsValue::from_str(&format!(
             "status {} content-type {content_type:?}",
             response.status()
-        ));
+        )));
     }
-    let text = response.text().await.map_err(|e| e.to_string())?;
-    let clipboard = web_sys::window()
-        .ok_or("no window")?
-        .navigator()
-        .clipboard();
-    JsFuture::from(clipboard.write_text(&text))
+    let text = response
+        .text()
         .await
-        .map_err(|e| format!("{e:?}"))?;
-    Ok(())
+        .map_err(|error| JsValue::from_str(&error.to_string()))?;
+    let parts = Array::of1(&JsValue::from_str(&text));
+    let options = BlobPropertyBag::new();
+    options.set_type("text/plain");
+    Blob::new_with_str_sequence_and_options(&parts, &options).map(Into::into)
+}
+
+fn start_markdown_copy(url: String) -> Result<Promise, JsValue> {
+    let window = window();
+    if !Reflect::has(&window, &JsValue::from_str("ClipboardItem"))? {
+        return Err(JsValue::from_str("ClipboardItem unavailable"));
+    }
+    let data = Object::new();
+    let blob = future_to_promise(fetch_markdown_blob(url));
+    Reflect::set(&data, &JsValue::from_str("text/plain"), &blob)?;
+    let item = ClipboardItem::new_with_record_from_str_to_blob_promise(data.unchecked_ref())?;
+    // Safari는 HTTP 요청을 기다리기 전에 클릭 이벤트에서 write를 시작해야 한다.
+    Ok(window.navigator().clipboard().write(&Array::of1(&item)))
 }
 
 #[component]
 fn MarkdownCopyButton(url: String) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
-    let copy = Action::new_local(move |_: &()| copy_markdown(url.clone()));
+    let copy = Action::new_local(|started: &Result<Promise, JsValue>| {
+        let started = started.clone();
+        async move {
+            JsFuture::from(started.map_err(|error| format!("{error:?}"))?)
+                .await
+                .map(|_| ())
+                .map_err(|error| format!("{error:?}"))
+        }
+    });
     Effect::new(move |_| {
         if let Some(Err(error)) = copy.value().get() {
             leptos::logging::warn!("Failed to copy markdown: {error}");
@@ -66,7 +93,9 @@ fn MarkdownCopyButton(url: String) -> impl IntoView {
             type="button"
             class="inline-flex min-h-11 items-center gap-1 text-sm text-content-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
             on:click=move |_| {
-                copy.dispatch(());
+                if !copy.pending().get_untracked() {
+                    copy.dispatch(start_markdown_copy(url.clone()));
+                }
             }
         >
             <Icon path=MARKDOWN />
@@ -184,6 +213,7 @@ mod tests {
     fn accepts_only_ok_markdown_responses() {
         assert!(is_markdown(true, Some("text/markdown; charset=utf-8")));
         assert!(!is_markdown(true, Some("text/html; charset=utf-8")));
+        assert!(!is_markdown(true, Some("text/markdown-extra")));
         assert!(!is_markdown(true, None));
         assert!(!is_markdown(false, Some("text/markdown")));
     }

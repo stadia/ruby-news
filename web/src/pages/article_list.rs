@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
+use wasm_bindgen::JsCast;
 
 use crate::api::{self, encode_component};
 use crate::components::article_card::ArticleCard;
@@ -11,7 +12,7 @@ use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{Article, ArticlesPage};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ListSource {
     Index { search: Option<String> },
     Others,
@@ -56,24 +57,32 @@ pub fn count_text(i18n: &I18n, count: u32, search: Option<&str>) -> String {
     }
 }
 
-/// "더 보기" 응답은 보낸 시점의 소스가 지금 소스와 같을 때만 목록에 붙인다.
-pub fn accepts_more(dispatched: &ListSource, current: &ListSource) -> bool {
-    dispatched == current
-}
-
 #[component]
 pub fn ArticleList(
     #[prop(into)] source: Signal<ListSource>,
     #[prop(into)] heading: Signal<String>,
 ) -> impl IntoView {
+    view! {
+        <section aria-labelledby="list-heading">
+            <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1>
+            // 키가 바뀌면 첫 페이지, 커서, pending을 함께 폐기한다. A → B → A도 새 목록이다.
+            <For each=move || [source.get()] key=ListSource::clone let:list_source>
+                <ListResults source=list_source />
+            </For>
+        </section>
+    }
+}
+
+#[component]
+fn ListResults(source: ListSource) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let api_base = config.api_base.clone();
-
+    let first_path = source.path(None);
     let first = LocalResource::new({
         let api_base = api_base.clone();
         move || {
-            let path = source.get().path(None);
+            let path = first_path.clone();
             let api_base = api_base.clone();
             async move { api::get::<ArticlesPage>(&api_base, &path).await }
         }
@@ -81,13 +90,6 @@ pub fn ArticleList(
     let extra = RwSignal::new(Vec::<Article>::new());
     let next_page = RwSignal::new(None::<String>);
     let more_failed = RwSignal::new(false);
-    // 소스가 바뀌면 이전 소스의 추가 기사와 커서를 바로 버린다(새 첫 페이지가 올 때까지 더 보기 숨김).
-    Effect::new(move |_| {
-        source.track();
-        extra.set(Vec::new());
-        next_page.set(None);
-        more_failed.set(false);
-    });
     Effect::new(move |_| match first.get() {
         Some(Ok(page)) => {
             extra.set(Vec::new());
@@ -97,22 +99,30 @@ pub fn ArticleList(
         None => {}
     });
 
-    let more = Action::new_local(move |(dispatched, cursor): &(ListSource, String)| {
-        let path = dispatched.path(Some(cursor));
-        let dispatched = dispatched.clone();
-        let api_base = api_base.clone();
-        async move { (dispatched, api::get::<ArticlesPage>(&api_base, &path).await) }
+    let more = Action::new_local({
+        let source = source.clone();
+        move |cursor: &String| {
+            let path = source.path(Some(cursor));
+            let api_base = api_base.clone();
+            async move { api::get::<ArticlesPage>(&api_base, &path).await }
+        }
     });
     Effect::new(move |_| {
-        let Some((dispatched, result)) = more.value().get() else {
+        let Some(result) = more.value().get() else {
             return;
         };
-        if !accepts_more(&dispatched, &source.get_untracked()) {
-            return;
-        }
         match result {
             Ok(page) => {
                 extra.update(|articles| articles.extend(page.articles));
+                if page.pagination.next_page.is_none()
+                    && document()
+                        .active_element()
+                        .is_some_and(|element| element.id() == "load-more")
+                    && let Some(heading) = document().get_element_by_id("list-heading")
+                    && let Ok(heading) = heading.dyn_into::<web_sys::HtmlElement>()
+                {
+                    let _ = heading.focus();
+                }
                 next_page.set(page.pagination.next_page);
             }
             Err(_) => more_failed.set(true),
@@ -122,24 +132,26 @@ pub fn ArticleList(
     let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let more_error = failed.clone();
+    let retry = i18n.t("retry");
 
     view! {
-        <section aria-labelledby="list-heading">
-            <h1 id="list-heading" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1>
-            <Transition fallback=move || view! { <p class="text-sm text-content-muted">{loading.clone()}</p> }>
+        <Transition fallback=move || view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }>
                 {move || {
                     first
                         .get()
                         .map(|result| match result {
-                            Err(_) => view! { <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p> }.into_any(),
+                            Err(_) => view! {
+                                <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
+                                <button type="button" class="min-h-11 text-link" on:click=move |_| first.refetch()>{retry.clone()}</button>
+                            }.into_any(),
                             Ok(page) => {
-                                let search = match source.get_untracked() {
-                                    ListSource::Index { search } => search,
+                                let search = match &source {
+                                    ListSource::Index { search } => search.as_deref(),
                                     _ => None,
                                 };
                                 view! {
                                     <p class="mb-8 text-lg text-content-secondary">
-                                        {count_text(&i18n, page.pagination.count, search.as_deref())}
+                                        {count_text(&i18n, page.pagination.count, search)}
                                     </p>
                                     <ul class="space-y-6 lg:space-y-8">
                                         {page.articles.into_iter().map(|article| view! { <li><ArticleCard article /></li> }).collect_view()}
@@ -158,13 +170,12 @@ pub fn ArticleList(
                 pending=more.pending()
                 on_load=Callback::new(move |cursor| {
                     more_failed.set(false);
-                    more.dispatch((source.get_untracked(), cursor));
+                    more.dispatch(cursor);
                 })
             />
             <p role="status" class="mt-2 text-center text-sm text-danger-text">
                 {move || more_failed.get().then(|| more_error.clone())}
             </p>
-        </section>
     }
 }
 
@@ -181,14 +192,6 @@ mod tests {
             count_text(&ko, 12, Some("rails")),
             "12개의 글이 있습니다 rails"
         );
-    }
-
-    #[test]
-    fn accepts_more_results_only_for_the_current_source() {
-        let tag_a = ListSource::Tag("a".into());
-        assert!(accepts_more(&tag_a, &ListSource::Tag("a".into())));
-        assert!(!accepts_more(&tag_a, &ListSource::Tag("b".into())));
-        assert!(!accepts_more(&ListSource::Others, &tag_a));
     }
 
     #[test]

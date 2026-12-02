@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require "test_helper"
 
@@ -67,6 +68,24 @@ class Users::SessionsControllerTest < ActionDispatch::IntegrationTest
     }
 
     assert_redirected_to root_url
+  end
+
+  test "로그인 후 같은 출처의 원래 경로와 쿼리 및 앵커로 복귀한다" do
+    target = "/articles/ruby-3-4-features?search=ruby#comments"
+    get new_user_session_path, params: { return_to: target }
+    post user_session_path, params: { user: { email: users(:john).email, password: "password" } }
+
+    assert_redirected_to target
+  end
+
+  test "로그인 복귀 대상이 외부 주소이면 기본 경로로 이동한다" do
+    [ "https://example.net/articles", "//example.net/articles", "/\\example.net/articles" ].each do |target|
+      reset!
+      get new_user_session_path, params: { return_to: target }
+      post user_session_path, params: { user: { email: users(:john).email, password: "password" } }
+
+      assert_redirected_to root_url
+    end
   end
 
   test "POST create fails with invalid credentials" do

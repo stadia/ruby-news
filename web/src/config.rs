@@ -32,14 +32,9 @@ impl Config {
     }
 
     pub async fn load() -> Result<Self, String> {
-        let response = gloo_net::http::Request::get(CONFIG_PATH)
-            .send()
+        crate::api::get("", CONFIG_PATH)
             .await
-            .map_err(|e| e.to_string())?;
-        if !response.ok() {
-            return Err(format!("config.json: HTTP {}", response.status()));
-        }
-        Self::parse(&response.text().await.map_err(|e| e.to_string())?)
+            .map_err(|error| format!("{error:?}"))
     }
 }
 

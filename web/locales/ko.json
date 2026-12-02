@@ -7,6 +7,7 @@
   "nav.other_news": "그 밖의 뉴스",
   "theme.to_dark": "다크 모드로 전환",
   "theme.to_light": "라이트 모드로 전환",
+  "retry": "다시 시도",
   "loading": "로딩 중...",
   "load_more": "더 보기",
   "error.generic": "내용을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",

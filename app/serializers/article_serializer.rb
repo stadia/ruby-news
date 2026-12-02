@@ -17,7 +17,8 @@ class ArticleSerializer
     uri if uri.to_s.match?(%r{\Ahttps?://}i)
   end
   attribute :summary_key do |article|
-    ArticleShowPresenter.new(article).summary_key_items.presence
+    summary = article.display_summary_key.presence
+    summary.is_a?(String) ? [ summary ] : summary
   end
   attribute :tags do |article|
     article.tags.map(&:name)

@@ -21,7 +21,7 @@ pub fn Badge(
     };
     view! {
         <span class=format!(
-            "inline-flex items-center rounded-md font-medium ring-1 ring-inset text-info-text bg-info-solid/10 ring-info-solid/20 {size} {class}",
+            "inline-flex items-center rounded-md font-medium ring-1 ring-inset text-info-text bg-surface-elevated ring-info-solid/20 {size} {class}",
         )>{children()}</span>
     }
 }

@@ -40,11 +40,9 @@ module Articles
       PAGE_FACTOR = 5
 
       # API(JSON) 검색: 하이브리드로 관련 기사 후보 id 집합만 구한다.
-      # 정렬은 호출부(api/v1/articles#index)의 reorder(published_at desc)가 담당하므로
-      # in_order_of로 관련도 순위를 매기지 않는다 — keyset 페이지네이션 호환을 유지한다.
+      # keyset 페이지네이션을 위해 빈 결과도 같은 정렬을 유지한다.
       def json_candidate_scope(search)
         ids = Articles::HybridSearch.run(query: search, limit: JSON_SEARCH_LIMIT)
-        return base_scope.none if ids.empty?
 
         base_scope.where(id: ids).includes(*DEFAULT_INCLUDES).without_toast
                 .order(published_at: :desc, id: :desc)

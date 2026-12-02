@@ -243,6 +243,26 @@
         --semantic-success-text: oklch(0.453 0.124 130.933); /* lime-800 */
         --semantic-warning-text: oklch(0.473 0.137 46.201); /* amber-800 */
 
+        /* Lexxy 본문의 라이트 팔레트. 강조 배경은 색조를 유지하고, 글자는 대비를 높인다. */
+        --semantic-highlight-1: oklch(0.42 0.065 96.2);
+        --semantic-highlight-2: oklch(0.42 0.065 72.9);
+        --semantic-highlight-3: oklch(0.42 0.065 22.1);
+        --semantic-highlight-4: oklch(0.42 0.065 339);
+        --semantic-highlight-5: oklch(0.42 0.065 296.1);
+        --semantic-highlight-6: oklch(0.42 0.065 246.4);
+        --semantic-highlight-7: oklch(0.42 0.065 142);
+        --semantic-highlight-8: oklch(0.42 0.065 63.7);
+        --semantic-highlight-9: oklch(0.42 0 0);
+        --semantic-highlight-bg-1: oklch(0.87 0.05 96.2 / 0.3);
+        --semantic-highlight-bg-2: oklch(0.87 0.05 72.9 / 0.3);
+        --semantic-highlight-bg-3: oklch(0.87 0.05 22.1 / 0.3);
+        --semantic-highlight-bg-4: oklch(0.87 0.05 339 / 0.3);
+        --semantic-highlight-bg-5: oklch(0.87 0.05 296.1 / 0.3);
+        --semantic-highlight-bg-6: oklch(0.87 0.05 246.4 / 0.3);
+        --semantic-highlight-bg-7: oklch(0.87 0.05 142 / 0.3);
+        --semantic-highlight-bg-8: oklch(0.87 0.05 63.7 / 0.3);
+        --semantic-highlight-bg-9: oklch(0.87 0 0 / 0.3);
+
         /* Prose */
         --color-prose-heading: var(--brand-primary-dark);
         --color-prose-strong: oklch(0.449 0.104 240); /* sky-800 */
@@ -274,16 +294,12 @@
 }
 
 /* ========================================
-   Lexxy Highlight Palette (Dark Theme)
-   lexxy-variables.css는 밝은 배경 기준 --highlight-*를 레이어 없는 :root에 두고
-   앱 CSS(tailwind) 다음에 로드된다.
-   @layer base 안의 값은 로드 순서와 무관하게 레이어 없는 규칙에 지므로 레이어 밖에 둔다.
-   같은 :root 명시도로는 나중에 로드된 lexxy가 이기므로, 원본 :root(0-1-0)보다
-   높은 명시도(0-2-0)로 다시 정의한다. 기본값이 어두운 테마인
-   tokens.css와 맞추려고 theme-light가 아닌 루트 전부에 적용한다.
-   저장된 본문은 var(--highlight-N)만 참조하므로 글 화면과 편집기가 함께 바뀐다.
+   Lexxy Highlight Palette
+   저장된 본문의 --highlight-*를 두 테마의 시맨틱 토큰에 연결한다.
+   Rails에서 나중에 로드하는 레이어 밖 Lexxy :root보다 우선하도록
+   레이어 밖 html:root를 사용한다. SPA에서는 Lexxy를 따로 불러오지 않는다.
    ======================================== */
-:root:not(.theme-light, .light) {
+html:root {
     --highlight-1: var(--semantic-highlight-1);
     --highlight-2: var(--semantic-highlight-2);
     --highlight-3: var(--semantic-highlight-3);

@@ -42,6 +42,7 @@
     --color-brand-strong: var(--brand-primary-dark);
     --color-brand-solid: var(--semantic-brand-solid);
     --color-brand-solid-hover: var(--semantic-brand-solid-hover);
+    --color-input: var(--semantic-input-border);
     --color-brand-foreground: oklch(1 0 0);
     --color-link: var(--semantic-link);
     --color-link-hover: var(--semantic-link-hover);

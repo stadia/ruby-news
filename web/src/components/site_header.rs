@@ -92,7 +92,7 @@ fn SearchForm() -> impl IntoView {
                 prop:value=current
                 placeholder=placeholder
                 aria-label=label
-                class="w-40 rounded-lg border border-input bg-app px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
+                class="min-h-11 w-40 rounded-lg border border-input bg-app px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
             />
             <button
                 type="submit"
@@ -148,7 +148,7 @@ pub fn SiteHeader() -> impl IntoView {
         <nav aria-label=nav_label class="bg-surface border-b border-border-strong border-t-4 border-t-brand">
             <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between p-4 md:flex-nowrap">
                 // 홈은 아직 SPA가 대체하지 않은 서버 화면이다.
-                <a href="/" rel="external" class="group flex min-w-0 items-center md:min-w-fit">{brand}</a>
+                <a href="/" rel="external" class="group flex min-h-11 min-w-11 items-center md:min-w-fit">{brand}</a>
                 <div class="flex items-center gap-1 md:order-2">
                     <ThemeToggle />
                     <button

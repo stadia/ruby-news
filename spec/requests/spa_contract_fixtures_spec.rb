@@ -1,22 +1,46 @@
 # frozen_string_literal: true
 
-require 'rails_helper'
+# rbs_inline: enabled
 
-# SPA 계약 fixture(web/contract/*.json)를 실제 API 응답으로 다시 만든다.
-# 평소에는 건너뛴다. API 응답 모양을 바꾼 PR에서 실행해 fixture를 함께 커밋한다:
-#   SPA_CONTRACT_WRITE=1 bundle exec rspec spec/requests/spa_contract_fixtures_spec.rb
-# id·생성 시각은 실행마다 달라진다. 카드 날짜는 web/tests 단언에 맞춰 published_at을 고정한다.
-RSpec.describe 'SPA 계약 fixture 생성', type: :request do
+require 'swagger_helper'
+
+# API → Swagger → 커밋된 fixture → SPA 타입을 이어 검증한다.
+# id, 시간, 정렬은 계약이 아니므로 키와 JSON 타입만 비교한다.
+RSpec.describe 'SPA 계약 fixture 검증', type: :request do
   fixtures :articles, :users, :sites, :fedipub_actors
 
-  before { skip 'SPA_CONTRACT_WRITE=1일 때만 실행한다' unless ENV['SPA_CONTRACT_WRITE'] }
+  let(:swagger) { YAML.safe_load_file(Rails.root.join('swagger/v1/swagger.yaml')) }
 
-  def capture(name, path)
-    get path, headers: { 'Accept' => 'application/json' }
-    Rails.root.join('web/contract', "#{name}.json").write("#{JSON.pretty_generate(response.parsed_body)}\n")
+  def shape(value)
+    case value
+    when Hash then value.transform_values { |child| shape(child) }
+    when Array then value.map { |child| shape(child) }.to_set
+    else value.class.name
+    end
   end
 
-  it 'web/contract에 응답을 쓴다' do
+  def capture(name, path, operation: path, status: 200)
+    get path, headers: { 'Accept' => 'application/json' }
+    expect(response).to have_http_status(status)
+    expect(response.media_type).to eq('application/json')
+
+    schema = swagger.fetch('paths').fetch(operation).fetch('get').fetch('responses')
+      .fetch(status.to_s).fetch('content').fetch('application/json').fetch('schema')
+    schema = schema.merge('$schema' => 'http://tempuri.org/rswag/specs/extended_schema')
+    body = response.parsed_body
+    fixture_path = Rails.root.join('web/contract', "#{name}.json")
+
+    expect(JSON::Validator.fully_validate(schema, body)).to be_empty
+    if ENV['SPA_CONTRACT_WRITE'] == '1'
+      fixture_path.write("#{JSON.pretty_generate(body)}\n")
+    else
+      fixture = JSON.parse(fixture_path.read)
+      expect(JSON::Validator.fully_validate(schema, fixture)).to be_empty
+      expect(shape(body)).to eq(shape(fixture)), "#{name}: 실제 응답과 fixture의 키 또는 타입이 다릅니다"
+    end
+  end
+
+  it 'web/contract 응답과 Swagger 스키마를 확인한다' do
     article = articles(:ruby_article)
     # web/tests/web.rs가 카드 날짜(2026년 11월 29일)를 단언하므로 고정한다.
     article.update_columns(summary_body: "## 성능 향상\n\nYJIT 개선", published_at: Time.zone.parse('2026-11-29 12:00'))
@@ -30,10 +54,10 @@ RSpec.describe 'SPA 계약 fixture 생성', type: :request do
     Post.create!(body: '<p>답글</p>', user: users(:jane), article:, post_type: :comment, parent: root)
 
     capture 'articles_index', '/api/v1/articles'
-    capture 'article_show', "/api/v1/articles/#{article.slug}"
-    capture 'article_similar', "/api/v1/articles/#{article.slug}/similar"
-    capture 'article_posts', "/api/v1/articles/#{article.slug}/posts"
-    capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}"
-    capture 'error_not_found', '/api/v1/articles/no-such-article'
+    capture 'article_show', "/api/v1/articles/#{article.slug}", operation: '/api/v1/articles/{slug}'
+    capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
+    capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'
+    capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
+    capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end

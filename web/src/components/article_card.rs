@@ -18,7 +18,7 @@ pub fn ArticleUser(name: Option<String>, url: Option<String>) -> impl IntoView {
     let name = name.unwrap_or_default();
     match url.filter(|url| is_http_url(url)) {
         Some(url) => view! {
-            <a href=url target="_blank" rel="noopener noreferrer" class="hover:text-link-hover">{name}</a>
+            <a href=url target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 min-w-11 items-center hover:text-link-hover">{name}</a>
         }
         .into_any(),
         None => name.into_any(),
@@ -38,7 +38,7 @@ pub fn ArticleCard(article: Article) -> impl IntoView {
                 <h2 class="text-xl font-semibold text-content transition-colors duration-200 hover:text-link-hover">
                     <a
                         href=href
-                        class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-app"
+                        class="after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:inset-ring-2 focus-visible:after:inset-ring-brand"
                     >
                         {article.display_title.clone()}
                     </a>

@@ -1,5 +1,5 @@
 //! `contract/` fixture(백엔드 rswag 응답과 같은 모양)가 SPA 타입으로 읽히는지 확인한다.
-//! shortcut: 실제 서버 응답과 fixture 사이의 드리프트는 감지하지 않는다. API를 바꾸는 PR에서 fixture도 함께 고친다.
+//! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
 use news_spa::types::{ArticleEnvelope, ArticlesPage, Comments, ErrorBody, Meta, SimilarArticles};
 
@@ -48,6 +48,11 @@ fn article_posts_fixture() {
 fn meta_fixture() {
     let meta: Meta = fixture(include_str!("../contract/meta_article.json"));
     assert_eq!(meta.lang, "ko");
+    assert!(!meta.title.is_empty());
+    assert!(
+        meta.description
+            .is_some_and(|description| !description.is_empty())
+    );
     assert_eq!(meta.robots, "index, follow");
 }
 

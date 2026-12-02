@@ -26,11 +26,14 @@ module Thumbnails
     end
 
     # 요청 컨텍스트(url_options) 없이 쓸 수 있는 URL. CDN 직접 URL이 없으면 같은 출처의
-    # 변형 리다이렉트 경로로 폴백한다(API serializer용).
+    # 변형 리다이렉트 경로로 폴백한다. 변형 불가능한 첨부는 원본을 쓴다.
     #: (untyped attachment, Symbol variant_name) -> String
     def variant_url(attachment, variant_name)
+      helpers = Rails.application.routes.url_helpers
+      return helpers.rails_blob_path(attachment, only_path: true) unless attachment.blob.variable?
+
       direct_variant_url(attachment, variant_name) ||
-        Rails.application.routes.url_helpers.rails_representation_path(attachment.variant(variant_name), only_path: true)
+        helpers.rails_representation_path(attachment.variant(variant_name), only_path: true)
     end
   end
 end

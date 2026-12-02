@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 use leptos_router::components::{Route, Router, Routes};
+use leptos_router::hooks::use_url;
 use leptos_router::path;
+use wasm_bindgen::JsCast;
 
 use crate::components::site_header::SiteHeader;
 use crate::config::Config;
@@ -41,16 +43,23 @@ fn current_pathname() -> String {
 
 #[component]
 pub fn App() -> impl IntoView {
-    provide_context(Arc::new(I18n::new(Locale::from_document())));
+    let i18n = Arc::new(I18n::new(Locale::from_document()));
+    let loading = i18n.t("loading");
+    let failed = i18n.t("error.generic");
+    let retry = i18n.t("retry");
+    provide_context(i18n);
     let config = LocalResource::new(Config::load);
     view! {
-        <Suspense fallback=|| ()>
+        <Suspense fallback=move || view! { <p role="status" class="p-4 text-sm text-content-muted">{loading.clone()}</p> }>
             {move || {
                 config
                     .get()
                     .map(|result| match result {
                         Ok(config) => view! { <Shell config=Arc::new(config) /> }.into_any(),
-                        Err(message) => view! { <p role="alert" class="p-4 text-sm text-danger-text">{message}</p> }.into_any(),
+                        Err(_) => view! {
+                            <p role="alert" class="p-4 text-sm text-danger-text">{failed.clone()}</p>
+                            <button type="button" class="mx-4 min-h-11 text-link" on:click=move |_| config.refetch()>{retry.clone()}</button>
+                        }.into_any(),
                     })
             }}
         </Suspense>
@@ -65,16 +74,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
     provide_context(config);
     let i18n = expect_context::<Arc<I18n>>();
     let initial_path = current_pathname();
-    // 본문·댓글 HTML 안의 같은 출처 링크(/posts/x, /@user 등)는 SPA가 모르는 서버 화면이다.
-    // 클라이언트 이동으로 왔으면 서버에 맡기고, 첫 로드면 재로드 루프를 피해 404를 그린다.
-    let fallback = move || {
-        if current_pathname() != initial_path
-            && let Some(window) = web_sys::window()
-        {
-            let _ = window.location().reload();
-        }
-        view! { <NotFound /> }
-    };
+    let fallback = move || view! { <ServerFallback initial_path /> };
     view! {
         <Router>
             <a
@@ -86,7 +86,8 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             </a>
             <SiteHeader />
             <MetaSync />
-            <main id="main" tabindex="-1" class="mx-auto max-w-5xl px-4 py-6 md:py-8">
+            <FocusOnNavigation />
+            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto max-w-5xl px-4 py-6 md:py-8">
                 <Routes fallback>
                     <Route path=path!("/articles") view=ArticlesIndex />
                     <Route path=path!("/others") view=ArticlesOthers />
@@ -95,5 +96,83 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
                 </Routes>
             </main>
         </Router>
+    }
+}
+
+fn is_spa_path(path: &str) -> bool {
+    let path = path.trim_end_matches('/');
+    match path.split('/').collect::<Vec<_>>().as_slice() {
+        ["", "articles" | "others"] => true,
+        ["", "tag", keyword] => !keyword.is_empty(),
+        ["", "articles", slug] => !slug.is_empty() && *slug != "new" && !slug.contains('.'),
+        _ => false,
+    }
+}
+
+fn mark_server_link(event: web_sys::MouseEvent) {
+    let Some(anchor) = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+        .and_then(|element| element.closest("a[href]").ok().flatten())
+        .and_then(|element| element.dyn_into::<web_sys::HtmlAnchorElement>().ok())
+    else {
+        return;
+    };
+    if !is_spa_path(&anchor.pathname()) {
+        // Leptos는 rel=external 링크의 기본 동작을 가로채지 않는다.
+        let _ = anchor.rel_list().add_1("external");
+    }
+}
+
+#[component]
+fn ServerFallback(initial_path: String) -> impl IntoView {
+    let location = use_url();
+    let destination = location.read_untracked();
+    // 주소 표시줄은 아직 이전 경로일 수 있으므로 라우터의 목표 URL을 쓴다.
+    // 첫 로드부터 미일치면 다시 요청하지 않는다.
+    if destination.path() != initial_path
+        && let Some(window) = web_sys::window()
+    {
+        let search = destination.search();
+        let query = if search.is_empty() { "" } else { "?" };
+        let target = format!(
+            "{}{}{query}{search}{}",
+            destination.origin(),
+            destination.path(),
+            destination.hash()
+        );
+        let _ = window.location().replace(&target);
+    }
+    view! { <NotFound /> }
+}
+
+#[component]
+fn FocusOnNavigation() -> impl IntoView {
+    let location = use_url();
+    Effect::new(move |previous: Option<(String, String)>| {
+        let url = location.read();
+        let current = (url.path().to_owned(), url.search().to_owned());
+        if previous.is_some_and(|previous| previous != current)
+            && let Some(main) = document().get_element_by_id("main")
+            && let Ok(main) = main.dyn_into::<web_sys::HtmlElement>()
+        {
+            let _ = main.focus();
+        }
+        current
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_spa_path;
+
+    #[test]
+    fn keeps_server_paths_out_of_client_navigation() {
+        for path in ["/articles", "/others", "/tag/ruby", "/articles/ruby-3"] {
+            assert!(is_spa_path(path), "{path}");
+        }
+        for path in ["/posts/x", "/@ruby", "/articles/new", "/articles/ruby.md"] {
+            assert!(!is_spa_path(path), "{path}");
+        }
     }
 }

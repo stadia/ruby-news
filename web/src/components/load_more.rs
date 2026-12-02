@@ -18,6 +18,7 @@ pub fn LoadMore(
         <Show when=move || next_page.with(Option::is_some)>
             <div class="mt-6 flex justify-center">
                 <button
+                    id="load-more"
                     type="button"
                     class="min-h-11 rounded-md bg-surface-muted px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
                     // disabled는 키보드 포커스를 잃게 하므로 aria-disabled로 알리고 클릭만 무시한다.

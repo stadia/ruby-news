@@ -8,6 +8,7 @@ use news_spa::components::article_card::ArticleCard;
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
+use news_spa::components::load_more::LoadMore;
 use news_spa::components::site_header::SiteHeader;
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
@@ -45,10 +46,13 @@ fn has_class(element: &web_sys::Element, name: &str) -> bool {
     element.class_name().split_whitespace().any(|c| c == name)
 }
 
-fn first_article() -> news_spa::types::Article {
+fn ruby_article() -> news_spa::types::Article {
     let page: ArticlesPage =
         serde_json::from_str(include_str!("../contract/articles_index.json")).unwrap();
-    page.articles[0].clone()
+    page.articles
+        .into_iter()
+        .find(|article| article.slug == "ruby-3-4-features")
+        .expect("Ruby article fixture")
 }
 
 fn text(container: &web_sys::HtmlElement, selector: &str) -> String {
@@ -106,7 +110,7 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
 
 #[wasm_bindgen_test]
 fn article_card_follows_the_rails_card_structure() {
-    let article = first_article();
+    let article = ruby_article();
     let container = render(move || view! { <ArticleCard article /> });
 
     let link = container.query_selector("h2 a").unwrap().unwrap();
@@ -118,6 +122,7 @@ fn article_card_follows_the_rails_card_structure() {
         link.text_content().as_deref(),
         Some("Ruby 3.4의 놀라운 새 기능들")
     );
+    assert!(has_class(&link, "focus-visible:after:inset-ring-2"));
     assert_eq!(text(&container, "h2 + p"), "Ruby 3.4 새로운 기능들");
     assert_eq!(text(&container, "span.ring-1"), "rubyweekly.com");
     assert_eq!(text(&container, "ul.list-disc"), "Ruby 3.4의 주요 개선사항");
@@ -126,6 +131,7 @@ fn article_card_follows_the_rails_card_structure() {
         .unwrap()
         .unwrap();
     assert_eq!(author.text_content().as_deref(), Some("Ruby Weekly"));
+    assert!(has_class(&author, "min-h-11") && has_class(&author, "min-w-11"));
     assert_eq!(
         author.get_attribute("href").as_deref(),
         Some("https://rubyweekly.com")
@@ -174,6 +180,49 @@ fn article_header_renders_thumbnail_titles_and_meta() {
         .unwrap()
         .unwrap();
     assert_eq!(source.get_attribute("target").as_deref(), Some("_blank"));
+}
+
+#[wasm_bindgen_test]
+fn article_header_omits_non_http_source_links() {
+    let mut envelope: ArticleEnvelope =
+        serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
+    envelope.article.base.url = Some("javascript:void(0)".to_string());
+    let container = render(move || {
+        view! { <ArticleHeader article=envelope.article markdown_url="/unused".to_string() /> }
+    });
+    assert!(
+        container
+            .query_selector("a[href^='javascript:']")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
+fn load_more_only_dispatches_when_not_pending() {
+    let pending = ArcRwSignal::new(true);
+    let calls = ArcRwSignal::new(Vec::<String>::new());
+    let container = render({
+        let pending = pending.clone();
+        let calls = calls.clone();
+        move || {
+            let pending = Signal::derive(move || pending.get());
+            let next_page = Signal::derive(|| Some("cursor-2".to_string()));
+            view! {
+                <LoadMore next_page pending on_load=Callback::new(move |cursor| calls.update(|calls| calls.push(cursor))) />
+            }
+        }
+    });
+    let button: web_sys::HtmlElement = container
+        .query_selector("button")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    button.click();
+    assert!(calls.get_untracked().is_empty());
+    pending.set(false);
+    button.click();
+    assert_eq!(calls.get_untracked(), ["cursor-2"]);
 }
 
 #[wasm_bindgen_test]
