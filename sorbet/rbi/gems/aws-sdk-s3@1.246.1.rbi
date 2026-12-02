@@ -620,8 +620,8 @@ class Aws::S3::Bucket
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/bucket.rb:1304
   def lifecycle_configuration; end
 
-  # @raise [NotImplementedError]
   # @api private
+  # @raise [NotImplementedError]
   # @api private
   #
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/bucket.rb:78
@@ -36153,34 +36153,35 @@ Aws::S3::ExpressCredentials::SYNC_EXPIRATION_LENGTH = T.let(T.unsafe(nil), Integ
 class Aws::S3::ExpressCredentialsProvider
   # @param [Hash] options
   # @option options [Client] :client The S3 client used to create the
-  #  session when one is not given to {#express_credentials_for}.
+  #  session outside of a request when one is not given to
+  #  {#express_credentials_for}.
   # @option options [String] :session_mode (see: {Client#create_session})
   # @option options [Boolean] :caching (true) When true, credentials will
   #  be cached.
   # @option options [Callable] :before_refresh Proc called before
   #   credentials are refreshed.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:26
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:27
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:44
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:46
   def client; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:44
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:46
   def client=(_arg0); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:35
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:36
   def express_credentials_for(bucket, client = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:52
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:54
   def cache_key(bucket, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:48
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:50
   def cached_credentials_for(bucket, client, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:57
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/express_credentials_provider.rb:59
   def new_credentials_for(bucket, client, credentials); end
 end
 
@@ -36827,24 +36828,6 @@ class Aws::S3::MultipartUpload
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/multipart_upload.rb:136
   def client; end
 
-  # Completes the upload, requires a list of completed parts. You can
-  # provide the list of parts with `:part_number` and `:etag` values.
-  #
-  #     upload.complete(multipart_upload: { parts: [
-  #       { part_number: 1, etag:'etag1' },
-  #       { part_number: 2, etag:'etag2' },
-  #       ...
-  #     ]})
-  #
-  # Alternatively, you can pass **`compute_parts: true`** and the part
-  # list will be computed by calling {Client#list_parts}.
-  #
-  #     upload.complete(compute_parts: true)
-  #
-  # @option options [Boolean] :compute_parts (false) When `true`,
-  #   the {Client#list_parts} method will be called to determine
-  #   the list of required part numbers and their ETags.
-  #
   # @example Request syntax with placeholder values
   #
   #   object = multipart_upload.complete({
@@ -37105,6 +37088,23 @@ class Aws::S3::MultipartUpload
   #
   #   [1]: https://docs.aws.amazon.com/AmazonS3/latest/dev/ServerSideEncryptionCustomerKeys.html
   # @return [Object]
+  # Completes the upload, requires a list of completed parts. You can
+  # provide the list of parts with `:part_number` and `:etag` values.
+  #
+  #     upload.complete(multipart_upload: { parts: [
+  #       { part_number: 1, etag:'etag1' },
+  #       { part_number: 2, etag:'etag2' },
+  #       ...
+  #     ]})
+  #
+  # Alternatively, you can pass **`compute_parts: true`** and the part
+  # list will be computed by calling {Client#list_parts}.
+  #
+  #     upload.complete(compute_parts: true)
+  #
+  # @option options [Boolean] :compute_parts (false) When `true`,
+  #   the {Client#list_parts} method will be called to determine
+  #   the list of required part numbers and their ETags.
   #
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/multipart_upload.rb:576
   def complete(options = T.unsafe(nil)); end
@@ -47125,13 +47125,13 @@ end
 class Aws::S3::Plugins::ExpressSessionAuth < ::Seahorse::Client::Plugin
   # Optimization - sets this client as the client to create sessions.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:70
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:75
   def after_initialize(client); end
 
   class << self
     private
 
-    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:78
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:83
     def resolve_disable_s3_express_session_auth(cfg); end
   end
 end
@@ -47145,13 +47145,20 @@ class Aws::S3::Plugins::ExpressSessionAuth::Handler < ::Seahorse::Client::Handle
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:47
+  # V3 compatibility for one-argument overrides; don't port to V4.
+  # Providers are called with only the bucket; the default provider
+  # reads the requesting client from this thread-local. Thread#[] is
+  # fiber-local, so concurrent fibers each see their own client.
+  # Calling super from another thread or fiber is unsupported: it
+  # falls back to the provider's :client.
+  #
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:53
   def express_credentials_for(context, bucket); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:62
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:67
   def s3_express_endpoint?(context); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:56
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/express_session_auth.rb:61
   def with_metric(credentials, &block); end
 end
 

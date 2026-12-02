@@ -19,12 +19,12 @@ end
 
 # MetaTags gem namespace.
 #
-# pkg:gem/meta-tags#lib/meta_tags.rb:8
+# pkg:gem/meta-tags#lib/meta_tags.rb:7
 module MetaTags
   class << self
     # Returns MetaTags gem configuration.
     #
-    # pkg:gem/meta-tags#lib/meta_tags.rb:10
+    # pkg:gem/meta-tags#lib/meta_tags.rb:9
     def config; end
 
     # Configures MetaTags gem.
@@ -35,12 +35,12 @@ module MetaTags
     #     # config.title_limit = 100
     #   end
     #
-    # pkg:gem/meta-tags#lib/meta_tags.rb:26
+    # pkg:gem/meta-tags#lib/meta_tags.rb:25
     def configure; end
 
     # Returns the deprecator used for MetaTags API warnings.
     #
-    # pkg:gem/meta-tags#lib/meta_tags.rb:15
+    # pkg:gem/meta-tags#lib/meta_tags.rb:14
     def deprecator; end
   end
 end
@@ -263,11 +263,21 @@ module MetaTags::ControllerHelper
   # pkg:gem/meta-tags#lib/meta_tags/controller_helper.rb:19
   def render(*args, &block); end
 
+  # Processes controller instance-variable metadata before rendering to a string.
+  #
+  # @param args [Array<Object>] positional arguments forwarded to +render_to_string+.
+  # @param block [Proc, nil] optional block forwarded to +render_to_string+.
+  # @yield optional block forwarded to +render_to_string+.
+  # @yieldreturn [Object] result of the render block.
+  #
+  # pkg:gem/meta-tags#lib/meta_tags/controller_helper.rb:31
+  def render_to_string(*args, &block); end
+
   protected
 
   # Get meta tags for the page.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/controller_helper.rb:37
+  # pkg:gem/meta-tags#lib/meta_tags/controller_helper.rb:47
   def meta_tags; end
 
   # Set meta tags for the page.
@@ -275,8 +285,15 @@ module MetaTags::ControllerHelper
   # @param meta_tags [Hash] list of meta tags to merge into the page state.
   # See <tt>MetaTags::ViewHelper#set_meta_tags</tt> for details.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/controller_helper.rb:31
+  # pkg:gem/meta-tags#lib/meta_tags/controller_helper.rb:41
   def set_meta_tags(meta_tags); end
+
+  private
+
+  # Copies controller instance-variable metadata into the collection.
+  #
+  # pkg:gem/meta-tags#lib/meta_tags/controller_helper.rb:55
+  def set_meta_tags_from_instance_variables; end
 end
 
 # This class represents a collection of meta tags. Basically a wrapper around
@@ -332,21 +349,21 @@ class MetaTags::MetaTagsCollection
   #
   # @return [Hash{String => String}] robots attributes.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:147
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:137
   def extract_robots; end
 
   # Extracts title separator as a string.
   #
   # @return [String] page title separator.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:130
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:120
   def extract_separator; end
 
   # Extracts page title as an array of segments without site title and separators.
   #
   # @return [Array<String>] segments of page title.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:109
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:110
   def extract_title; end
 
   # Constructs the full title as if it would be rendered in title meta tag.
@@ -364,7 +381,7 @@ class MetaTags::MetaTagsCollection
   #
   # @return [Boolean] true when a noindex directive will be rendered.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:160
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:150
   def noindex?; end
 
   # Constructs the title without site title (for normalized parameters). When title is empty,
@@ -395,15 +412,17 @@ class MetaTags::MetaTagsCollection
 
   protected
 
-  # Records a robots directive unless it has already been set for the same key.
+  # Records a robots directive unless it has already been set for the same
+  # crawler. Crawler names are compared case-insensitively, while the
+  # directive is recorded under the first spelling supplied.
   #
   # @param result [Hash{String => Array<String>}] robots directives grouped by tag name.
   # @param name [String] robots tag name.
   # @param value [String] robots directive value.
-  # @param processed [Set<String>] names already recorded in this pass.
+  # @param processed [Set<String>] downcased names already recorded in this pass.
   # @return [void]
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:292
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:289
   def apply_robots_value(result, name, value, processed); end
 
   # Appends resolved robots directives while preserving first-write priority.
@@ -412,7 +431,7 @@ class MetaTags::MetaTagsCollection
   # @param attributes [Symbol, Array<Symbol>] robots attributes to resolve.
   # @return [void]
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:271
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:266
   def calculate_robots_attributes(result, attributes); end
 
   # Extracts a robots attribute name/value pair (noindex, nofollow, etc.).
@@ -420,7 +439,7 @@ class MetaTags::MetaTagsCollection
   # @param name [String, Symbol] noindex attribute name.
   # @return [Array<Object>] normalized robots tag name(s) and directive value.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:241
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:236
   def extract_robots_attribute(name); end
 
   # Extracts separator segment without deleting it from meta tags list.
@@ -430,7 +449,7 @@ class MetaTags::MetaTagsCollection
   # @param default [String] default value.
   # @return [String] separator segment value.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:233
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:228
   def extract_separator_section(name, default); end
 
   # Converts input hash to HashWithIndifferentAccess and renames :open_graph to :og.
@@ -439,14 +458,14 @@ class MetaTags::MetaTagsCollection
   # @param meta_tags [Hash] list of meta tags.
   # @return [ActiveSupport::HashWithIndifferentAccess] normalized meta tags list.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:214
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:209
   def normalize_open_graph(meta_tags); end
 
   # Returns robots settings without modifying the collection.
   #
   # @return [Hash{String => String}] robots attributes.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:180
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:175
   def robots; end
 
   # Returns whether a robots attribute resolves to at least one target.
@@ -454,7 +473,7 @@ class MetaTags::MetaTagsCollection
   # @param value [Object] robots attribute value.
   # @return [Boolean] true when the attribute produces a directive.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:262
+  # pkg:gem/meta-tags#lib/meta_tags/meta_tags_collection.rb:257
   def robots_attribute_present?(value); end
 end
 
@@ -684,12 +703,25 @@ class MetaTags::Tag
 
   protected
 
+  # Removes attributes whose names are blank once converted to a String,
+  # including names nested under +data+ and +aria+. Rails 6.1 through 7.2,
+  # 8.0 before 8.0.5.2, and 8.1 before 8.1.4.1 render such a name as a
+  # nameless attribute, which lets its value be parsed as further
+  # attributes (CVE-2026-33168, GHSA-68p9-83h6-5wpj). Patched Rails drops
+  # these names too.
+  #
+  # @param attributes [Hash] HTML tag attributes.
+  # @return [Hash] HTML tag attributes without blank names.
+  #
+  # pkg:gem/meta-tags#lib/meta_tags/tag.rb:36
+  def drop_blank_attribute_names(attributes); end
+
   # Serializes attribute values that support ISO 8601 formatting.
   #
   # @param attributes [Hash] HTML tag attributes.
   # @return [Hash] normalized HTML tag attributes.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/tag.rb:31
+  # pkg:gem/meta-tags#lib/meta_tags/tag.rb:55
   def serialize_iso8601_attributes(attributes); end
 end
 
@@ -701,29 +733,35 @@ module MetaTags::TextNormalizer
 
   # Removes HTML tags and squashes down all the spaces.
   #
+  # With a positive +limit+, markup beyond what a value truncated to +limit+
+  # can use is not parsed. See #truncate_markup.
+  #
   # @param string [String, nil] input string.
   # @param strip [Boolean] whether to trim leading and trailing whitespace.
+  # @param limit [Integer, nil] number of characters the result will be
+  #   truncated to, or +nil+ or 0 to parse the whole input.
   # @return [String] input string with no HTML tags and consecutive
   #   whitespace characters squashed into a single space.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:103
-  def cleanup_string(string, strip: T.unsafe(nil)); end
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:135
+  def cleanup_string(string, strip: T.unsafe(nil), limit: T.unsafe(nil)); end
 
   # Cleans up multiple strings.
   #
   # @param strings [String, Array<String>] input string(s).
   # @param strip [Boolean] whether to trim leading and trailing whitespace.
+  # @param limit [Integer, nil] number of characters each result will be truncated to.
   # @return [Array<String>] clean strings.
   # @see cleanup_string
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:121
-  def cleanup_strings(strings, strip: T.unsafe(nil)); end
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:154
+  def cleanup_strings(strings, strip: T.unsafe(nil), limit: T.unsafe(nil)); end
 
   # Easy way to get access to Rails helpers.
   #
   # @return [ActionView::Base] proxy object to access Rails helpers.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:68
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:80
   def helpers; end
 
   # Normalize description value.
@@ -732,7 +770,7 @@ module MetaTags::TextNormalizer
   # @return [String] text with tags removed, squashed spaces, and truncated
   #   to the configured description limit.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:40
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:43
   def normalize_description(description); end
 
   # Normalize keywords value.
@@ -740,7 +778,7 @@ module MetaTags::TextNormalizer
   # @param keywords [String, Array<String>] list of keywords as a string or Array.
   # @return [String] list of keywords joined with comma, with tags removed.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:54
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:58
   def normalize_keywords(keywords); end
 
   # Normalize title value.
@@ -749,10 +787,11 @@ module MetaTags::TextNormalizer
   # @param title [Array<String>] title segments.
   # @param separator [String] a string to join title parts with.
   # @param reverse [Boolean] whether title should be reversed.
+  # @param lowercase [Boolean] whether title segments should be lowercased.
   # @return [String] title with HTML tags removed.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:15
-  def normalize_title(site_title, title, separator, reverse = T.unsafe(nil)); end
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:16
+  def normalize_title(site_title, title, separator, reverse: T.unsafe(nil), lowercase: T.unsafe(nil)); end
 
   # This method returns an HTML-safe string similar to what <tt>Array#join</tt>
   # would return. All items in the array, including the supplied separator, are
@@ -763,7 +802,7 @@ module MetaTags::TextNormalizer
   # @param sep [String] separator to join strings with.
   # @return [String] input strings joined together using a given separator.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:93
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:120
   def safe_join(array, sep = T.unsafe(nil)); end
 
   # Strips all HTML tags from +string+, including comments.
@@ -771,7 +810,7 @@ module MetaTags::TextNormalizer
   # @param string [String] HTML string.
   # @return [String] HTML-safe string with no HTML tags.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:76
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:88
   def strip_tags(string); end
 
   # Truncates a string to a specific limit. Returns the string without
@@ -781,17 +820,17 @@ module MetaTags::TextNormalizer
   # @param limit [Integer, nil] number of characters to truncate to.
   # @return [String] truncated string.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:133
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:166
   def truncate(string, limit = T.unsafe(nil)); end
 
   # Truncates an array of strings to a specific limit.
   #
-  # @param string_array [Array<String>] input strings.
+  # @param string_array [Enumerable<String>] input strings.
   # @param limit [Integer, nil] number of characters to truncate to.
   # @param separator [String] separator that will be used to join the array later.
-  # @return [Array<String>] truncated array of strings.
+  # @return [Enumerable<String>] truncated array, or the original input if unlimited.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:151
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:184
   def truncate_array(string_array, limit = T.unsafe(nil), separator = T.unsafe(nil)); end
 
   private
@@ -804,7 +843,7 @@ module MetaTags::TextNormalizer
   # @param separator [String] separator inserted between segments.
   # @return [Integer] remaining number of characters.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:185
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:241
   def calculate_limit_left(limit, length, result, separator); end
 
   # Calculates the title length limits for the site title and page title.
@@ -815,8 +854,24 @@ module MetaTags::TextNormalizer
   # @param global_limit [Integer] total allowed title length.
   # @return [Array<Integer>] site title limit and page title limit.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:216
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:272
   def calculate_title_limits(site_title, title, separator, global_limit); end
+
+  # Cuts +string+ before its <tt>([limit * 4, 2048].max + 1)</tt>th "<", so the
+  # number of tags, comments, and other markup the HTML parser handles, which
+  # drives its cost, does not grow with the size of a value that will be
+  # truncated to +limit+ characters. Text before a "<" is complete, so the cut
+  # never splits a character or a character reference, and long attribute
+  # values, scripts, and runs of text or whitespace are kept whole. Every "<"
+  # counts, including those inside scripts, comments, and attribute values,
+  # because telling them apart takes the parser itself.
+  #
+  # @param string [String] input string.
+  # @param limit [Integer, nil] number of characters the result will be truncated to.
+  # @return [String] the input, or a prefix of it when it has too much markup.
+  #
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:223
+  def truncate_markup(string, limit); end
 
   # Truncates the site title and page title segments to the configured limit.
   #
@@ -825,7 +880,7 @@ module MetaTags::TextNormalizer
   # @param separator [String] separator used between segments.
   # @return [Array] truncated site title and title segments.
   #
-  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:195
+  # pkg:gem/meta-tags#lib/meta_tags/text_normalizer.rb:251
   def truncate_title(site_title, title, separator); end
 end
 
