@@ -1,0 +1,178 @@
+//! 앱 진입점: config.json → i18n → 라우터.
+
+use std::sync::Arc;
+
+use leptos::prelude::*;
+use leptos_router::components::{Route, Router, Routes};
+use leptos_router::hooks::use_url;
+use leptos_router::path;
+use wasm_bindgen::JsCast;
+
+use crate::components::site_header::SiteHeader;
+use crate::config::Config;
+use crate::i18n::{I18n, Locale};
+use crate::meta::MetaSync;
+use crate::pages::article_show::ArticleShow;
+use crate::pages::articles_index::ArticlesIndex;
+use crate::pages::articles_others::ArticlesOthers;
+use crate::pages::articles_tag::ArticlesTag;
+use crate::pages::not_found::NotFound;
+
+pub fn start() {
+    leptos::mount::mount_to_body(App);
+}
+
+/// 서비스 브랜드 토큰 override(`config.tokens_css`)를 기본 토큰 뒤에 붙인다.
+fn install_tokens_css(href: &str) {
+    let Some(document) = web_sys::window().and_then(|w| w.document()) else {
+        return;
+    };
+    let (Ok(link), Some(head)) = (document.create_element("link"), document.head()) else {
+        return;
+    };
+    let _ = link.set_attribute("rel", "stylesheet");
+    let _ = link.set_attribute("href", href);
+    let _ = head.append_child(&link);
+}
+
+fn current_pathname() -> String {
+    web_sys::window()
+        .and_then(|w| w.location().pathname().ok())
+        .unwrap_or_default()
+}
+
+#[component]
+pub fn App() -> impl IntoView {
+    let i18n = Arc::new(I18n::new(Locale::from_document()));
+    let loading = i18n.t("loading");
+    let failed = i18n.t("error.generic");
+    let retry = i18n.t("retry");
+    provide_context(i18n);
+    let config = LocalResource::new(Config::load);
+    view! {
+        <Suspense fallback=move || view! { <p role="status" class="p-4 text-sm text-content-muted">{loading.clone()}</p> }>
+            {move || {
+                config
+                    .get()
+                    .map(|result| match result {
+                        Ok(config) => view! { <Shell config=Arc::new(config) /> }.into_any(),
+                        Err(_) => view! {
+                            <p role="alert" class="p-4 text-sm text-danger-text">{failed.clone()}</p>
+                            <button type="button" class="mx-4 min-h-11 text-link" on:click=move |_| config.refetch()>{retry.clone()}</button>
+                        }.into_any(),
+                    })
+            }}
+        </Suspense>
+    }
+}
+
+#[component]
+fn Shell(config: Arc<Config>) -> impl IntoView {
+    if let Some(href) = &config.tokens_css {
+        install_tokens_css(href);
+    }
+    provide_context(config);
+    let i18n = expect_context::<Arc<I18n>>();
+    let initial_path = current_pathname();
+    let fallback = move || view! { <ServerFallback initial_path /> };
+    view! {
+        <Router>
+            <a
+                href="#main"
+                rel="external"
+                class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-content"
+            >
+                {i18n.t("skip_to_content")}
+            </a>
+            <SiteHeader />
+            <MetaSync />
+            <FocusOnNavigation />
+            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto max-w-5xl px-4 py-6 md:py-8">
+                <Routes fallback>
+                    <Route path=path!("/articles") view=ArticlesIndex />
+                    <Route path=path!("/others") view=ArticlesOthers />
+                    <Route path=path!("/tag/:keyword") view=ArticlesTag />
+                    <Route path=path!("/articles/:slug") view=ArticleShow />
+                </Routes>
+            </main>
+        </Router>
+    }
+}
+
+fn is_spa_path(path: &str) -> bool {
+    let path = path.trim_end_matches('/');
+    match path.split('/').collect::<Vec<_>>().as_slice() {
+        ["", "articles" | "others"] => true,
+        ["", "tag", keyword] => !keyword.is_empty(),
+        ["", "articles", slug] => !slug.is_empty() && *slug != "new" && !slug.contains('.'),
+        _ => false,
+    }
+}
+
+fn mark_server_link(event: web_sys::MouseEvent) {
+    let Some(anchor) = event
+        .target()
+        .and_then(|target| target.dyn_into::<web_sys::Element>().ok())
+        .and_then(|element| element.closest("a[href]").ok().flatten())
+        .and_then(|element| element.dyn_into::<web_sys::HtmlAnchorElement>().ok())
+    else {
+        return;
+    };
+    if !is_spa_path(&anchor.pathname()) {
+        // Leptos는 rel=external 링크의 기본 동작을 가로채지 않는다.
+        let _ = anchor.rel_list().add_1("external");
+    }
+}
+
+#[component]
+fn ServerFallback(initial_path: String) -> impl IntoView {
+    let location = use_url();
+    let destination = location.read_untracked();
+    // 주소 표시줄은 아직 이전 경로일 수 있으므로 라우터의 목표 URL을 쓴다.
+    // 첫 로드부터 미일치면 다시 요청하지 않는다.
+    if destination.path() != initial_path
+        && let Some(window) = web_sys::window()
+    {
+        let search = destination.search();
+        let query = if search.is_empty() { "" } else { "?" };
+        let target = format!(
+            "{}{}{query}{search}{}",
+            destination.origin(),
+            destination.path(),
+            destination.hash()
+        );
+        let _ = window.location().replace(&target);
+    }
+    view! { <NotFound /> }
+}
+
+#[component]
+fn FocusOnNavigation() -> impl IntoView {
+    let location = use_url();
+    Effect::new(move |previous: Option<(String, String)>| {
+        let url = location.read();
+        let current = (url.path().to_owned(), url.search().to_owned());
+        if previous.is_some_and(|previous| previous != current)
+            && let Some(main) = document().get_element_by_id("main")
+            && let Ok(main) = main.dyn_into::<web_sys::HtmlElement>()
+        {
+            let _ = main.focus();
+        }
+        current
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_spa_path;
+
+    #[test]
+    fn keeps_server_paths_out_of_client_navigation() {
+        for path in ["/articles", "/others", "/tag/ruby", "/articles/ruby-3"] {
+            assert!(is_spa_path(path), "{path}");
+        }
+        for path in ["/posts/x", "/@ruby", "/articles/new", "/articles/ruby.md"] {
+            assert!(!is_spa_path(path), "{path}");
+        }
+    }
+}

@@ -1,0 +1,25 @@
+{
+  "articles": [
+    {
+      "slug": "dQw4w9WgXcQ",
+      "title": "RubyConf 2024 키노트 발표",
+      "title_ko": "유사 기사",
+      "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "host": "www.youtube.com",
+      "is_related": true,
+      "likers_count": 0,
+      "posts_count": 0,
+      "published_at": "2026-11-25T07:21:21.000+09:00",
+      "created_at": "2026-12-02T07:21:22.096+09:00",
+      "updated_at": "2026-12-02T07:21:22.096+09:00",
+      "display_title": "유사 기사",
+      "author_name": "RubyConf",
+      "author_url": "https://youtube.com",
+      "summary_key": null,
+      "tags": [],
+      "liked": false,
+      "boosted": false,
+      "boosts_count": 0
+    }
+  ]
+}

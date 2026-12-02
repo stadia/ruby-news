@@ -1,0 +1,18 @@
+[build]
+target = "index.html"
+dist = "dist"
+public_url = "/spa-assets/"
+
+[tools]
+# Rails 쪽 tailwindcss-ruby와 같은 메이저·마이너를 쓴다.
+tailwindcss = "4.3.4"
+
+# 개발 서버: API는 로컬 Rails로 보낸다. 쿠키는 포트와 무관하게 localhost에 붙으므로 Rails에서 로그인한 세션이 그대로 쓰인다.
+[[proxy]]
+rewrite = "/api/v1/"
+backend = "http://localhost:3000/api/v1/"
+
+# 개발 서버는 `trunk serve --public-url /`로 루트에서 띄운다(SPA 경로 fallback). 앱이 읽는 /spa-assets/config.json은 같은 서버의 /config.json으로 넘긴다.
+[[proxy]]
+rewrite = "/spa-assets/"
+backend = "http://localhost:8080/"

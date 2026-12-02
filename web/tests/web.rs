@@ -1,0 +1,326 @@
+//! 핵심 컴포넌트를 실제 DOM에 그려 확인한다. 실행: `wasm-pack test --headless --chrome`.
+#![cfg(target_arch = "wasm32")]
+
+use std::sync::Arc;
+
+use leptos::prelude::*;
+use news_spa::components::article_card::ArticleCard;
+use news_spa::components::article_header::ArticleHeader;
+use news_spa::components::comment_tree::CommentList;
+use news_spa::components::like_boost_buttons::Reactions;
+use news_spa::components::load_more::LoadMore;
+use news_spa::components::site_header::SiteHeader;
+use news_spa::config::Config;
+use news_spa::i18n::{I18n, Locale};
+use news_spa::pages::article_show::SimilarCard;
+use news_spa::types::{ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
+use wasm_bindgen::JsCast;
+use wasm_bindgen_test::*;
+
+wasm_bindgen_test_configure!(run_in_browser);
+
+/// 컴포넌트를 새 컨테이너에 마운트하고 그 컨테이너를 돌려준다.
+fn render<F, V>(view: F) -> web_sys::HtmlElement
+where
+    F: FnOnce() -> V + 'static,
+    V: IntoView + 'static,
+{
+    let document = document();
+    let container: web_sys::HtmlElement =
+        document.create_element("section").unwrap().unchecked_into();
+    document.body().unwrap().append_child(&container).unwrap();
+    let config = Config::parse(
+        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
+    )
+    .unwrap();
+    leptos::mount::mount_to(container.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(Arc::new(config));
+        view()
+    })
+    .forget();
+    container
+}
+
+fn has_class(element: &web_sys::Element, name: &str) -> bool {
+    element.class_name().split_whitespace().any(|c| c == name)
+}
+
+fn ruby_article() -> news_spa::types::Article {
+    let page: ArticlesPage =
+        serde_json::from_str(include_str!("../contract/articles_index.json")).unwrap();
+    page.articles
+        .into_iter()
+        .find(|article| article.slug == "ruby-3-4-features")
+        .expect("Ruby article fixture")
+}
+
+fn text(container: &web_sys::HtmlElement, selector: &str) -> String {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("{selector} not found"))
+        .text_content()
+        .unwrap_or_default()
+}
+
+// 클릭 후 속성 갱신은 렌더 이펙트가 다음 틱에 반영하므로 매번 기다린다.
+#[wasm_bindgen_test]
+async fn site_header_collapses_menu_behind_toggle_on_mobile() {
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+
+    let toggle: web_sys::HtmlElement = container
+        .query_selector("button[aria-controls=site-menu]")
+        .unwrap()
+        .expect("menu toggle")
+        .unchecked_into();
+    let menu = container
+        .query_selector("#site-menu")
+        .unwrap()
+        .expect("menu");
+    assert!(has_class(&toggle, "md:hidden"));
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("false")
+    );
+    assert!(has_class(&menu, "hidden") && has_class(&menu, "md:flex"));
+
+    toggle.click();
+    leptos::task::tick().await;
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("true")
+    );
+    assert!(!has_class(&menu, "hidden"));
+
+    toggle.click();
+    leptos::task::tick().await;
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("false")
+    );
+    assert!(has_class(&menu, "hidden"));
+}
+
+#[wasm_bindgen_test]
+fn article_card_follows_the_rails_card_structure() {
+    let article = ruby_article();
+    let container = render(move || view! { <ArticleCard article /> });
+
+    let link = container.query_selector("h2 a").unwrap().unwrap();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some("/articles/ruby-3-4-features")
+    );
+    assert_eq!(
+        link.text_content().as_deref(),
+        Some("Ruby 3.4의 놀라운 새 기능들")
+    );
+    assert!(has_class(&link, "focus-visible:after:inset-ring-2"));
+    assert_eq!(text(&container, "h2 + p"), "Ruby 3.4 새로운 기능들");
+    assert_eq!(text(&container, "span.ring-1"), "rubyweekly.com");
+    assert_eq!(text(&container, "ul.list-disc"), "Ruby 3.4의 주요 개선사항");
+    let author = container
+        .query_selector("a[target=_blank]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(author.text_content().as_deref(), Some("Ruby Weekly"));
+    assert!(has_class(&author, "min-h-11") && has_class(&author, "min-w-11"));
+    assert_eq!(
+        author.get_attribute("href").as_deref(),
+        Some("https://rubyweekly.com")
+    );
+    assert_eq!(
+        container
+            .query_selector_all("button[aria-pressed]")
+            .unwrap()
+            .length(),
+        2
+    );
+}
+
+#[wasm_bindgen_test]
+fn article_header_renders_thumbnail_titles_and_meta() {
+    let envelope: ArticleEnvelope =
+        serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
+    let article = envelope.article;
+    let (hero, card) = (
+        article.thumbnail_url.clone().unwrap(),
+        article.thumbnail_card_url.clone().unwrap(),
+    );
+    let container = render(move || {
+        view! { <ArticleHeader article markdown_url="/api/v1/articles/ruby-3-4-features/markdown".to_string() /> }
+    });
+
+    let img = container.query_selector("img").unwrap().unwrap();
+    assert_eq!(img.get_attribute("src").as_deref(), Some(hero.as_str()));
+    let srcset = img.get_attribute("srcset").unwrap();
+    assert!(srcset.contains(&format!("{card} 600w")));
+    assert!(srcset.contains(&format!("{hero} 1200w")));
+    assert_eq!(
+        img.get_attribute("alt").as_deref(),
+        Some("Ruby 3.4의 놀라운 새 기능들")
+    );
+    assert_eq!(text(&container, "h1"), "Ruby 3.4의 놀라운 새 기능들");
+    assert_eq!(text(&container, "h1 + p"), "Ruby 3.4 새로운 기능들");
+    let header = container.text_content().unwrap();
+    assert!(header.contains("작성자"));
+    assert!(header.contains("Ruby Weekly"));
+    assert!(header.contains("발행일"));
+    assert!(header.contains("마크다운 복사"));
+    assert_eq!(text(&container, "time"), "2026년 11월 29일");
+    let source = container
+        .query_selector("a[href='https://rubyweekly.com/ruby-3-4-features']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(source.get_attribute("target").as_deref(), Some("_blank"));
+}
+
+#[wasm_bindgen_test]
+fn article_header_omits_non_http_source_links() {
+    let mut envelope: ArticleEnvelope =
+        serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
+    envelope.article.base.url = Some("javascript:void(0)".to_string());
+    let container = render(move || {
+        view! { <ArticleHeader article=envelope.article markdown_url="/unused".to_string() /> }
+    });
+    assert!(
+        container
+            .query_selector("a[href^='javascript:']")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
+fn load_more_only_dispatches_when_not_pending() {
+    let pending = ArcRwSignal::new(true);
+    let calls = ArcRwSignal::new(Vec::<String>::new());
+    let container = render({
+        let pending = pending.clone();
+        let calls = calls.clone();
+        move || {
+            let pending = Signal::derive(move || pending.get());
+            let next_page = Signal::derive(|| Some("cursor-2".to_string()));
+            view! {
+                <LoadMore next_page pending on_load=Callback::new(move |cursor| calls.update(|calls| calls.push(cursor))) />
+            }
+        }
+    });
+    let button: web_sys::HtmlElement = container
+        .query_selector("button")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    button.click();
+    assert!(calls.get_untracked().is_empty());
+    pending.set(false);
+    button.click();
+    assert_eq!(calls.get_untracked(), ["cursor-2"]);
+}
+
+#[wasm_bindgen_test]
+fn similar_card_links_and_shows_read_more() {
+    let similar: SimilarArticles =
+        serde_json::from_str(include_str!("../contract/article_similar.json")).unwrap();
+    let article = similar.articles[0].clone();
+    let slug = article.slug.clone();
+    let container = render(move || view! { <SimilarCard article /> });
+
+    let link = container.query_selector("a").unwrap().unwrap();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some(format!("/articles/{slug}").as_str())
+    );
+    assert!(link.text_content().unwrap().ends_with("읽어보기 →"));
+}
+
+#[wasm_bindgen_test]
+fn comment_list_indents_replies_and_links_only_root_replies() {
+    let comments: Comments =
+        serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
+    let container = render(move || view! { <CommentList comments=comments.posts /> });
+
+    let items = container.query_selector_all("li[data-depth]").unwrap();
+    assert_eq!(items.length(), 2);
+    let reply: web_sys::Element = items.item(1).unwrap().unchecked_into();
+    assert!(reply.class_name().contains("ml-6"));
+    let reply_links = container.query_selector_all("a[rel=external]").unwrap();
+    assert_eq!(reply_links.length(), 1);
+}
+
+#[wasm_bindgen_test]
+fn reactions_show_solid_icon_when_active_and_hide_zero_count() {
+    let container = render(|| {
+        view! {
+            <Reactions
+                slug="ruby-3-4-features".to_string()
+                liked=true
+                likes_count=3
+                boosted=false
+                boosts_count=0
+            />
+        }
+    });
+
+    let buttons = container
+        .query_selector_all("button[aria-pressed]")
+        .unwrap();
+    assert_eq!(buttons.length(), 2);
+    let like: web_sys::Element = buttons.item(0).unwrap().unchecked_into();
+    assert_eq!(like.get_attribute("aria-pressed").as_deref(), Some("true"));
+    assert_eq!(like.text_content().as_deref(), Some("좋아요3"));
+    assert!(has_class(&like, "text-danger-text"));
+    assert!(like.inner_html().contains(r#"fill="currentColor""#));
+    assert_eq!(
+        like.get_attribute("aria-disabled").as_deref(),
+        Some("false")
+    );
+    let boost: web_sys::Element = buttons.item(1).unwrap().unchecked_into();
+    assert_eq!(
+        boost.get_attribute("aria-pressed").as_deref(),
+        Some("false")
+    );
+    // 0이면 숫자 없이 sr-only 라벨만 남는다.
+    assert_eq!(boost.text_content().as_deref(), Some("부스트"));
+    assert!(!boost.inner_html().contains(r#"fill="currentColor""#));
+    assert!(boost.inner_html().contains(r#"stroke="currentColor""#));
+    let status = container.query_selector("[role=status]").unwrap().unwrap();
+    assert_eq!(status.text_content().as_deref(), Some(""));
+}
+
+// 더 보기·반응 토글·복사는 dispatch가 돌려준 ActionAbortHandle을 버린다. reactive_graph는 Sender drop을
+// 취소로 보지 않으므로(oneshot Receiver가 FusedFuture로 종료 처리) 응답이 반영돼야 한다. Leptos를 올려
+// 이 동작이 바뀌면 이 테스트가 잡는다.
+#[wasm_bindgen_test]
+async fn action_applies_result_even_when_abort_handle_is_dropped() {
+    let owner = Owner::new();
+    owner.set();
+    let dropped = Action::new_local(|n: &i32| {
+        let n = *n;
+        async move {
+            leptos::task::tick().await;
+            n + 1
+        }
+    });
+    dropped.dispatch(1);
+    let kept = Action::new_local(|n: &i32| {
+        let n = *n;
+        async move {
+            leptos::task::tick().await;
+            n + 1
+        }
+    });
+    let _handle = kept.dispatch(1);
+    for _ in 0..5 {
+        leptos::task::tick().await;
+    }
+    assert_eq!(kept.value().get_untracked(), Some(2), "핸들을 보관한 경우");
+    assert_eq!(dropped.value().get_untracked(), Some(2), "핸들을 버린 경우");
+}

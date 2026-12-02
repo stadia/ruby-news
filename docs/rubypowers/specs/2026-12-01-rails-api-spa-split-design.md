@@ -84,8 +84,8 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 
 ### meta 생성
 
-- `Api::V1::MetaController`와 `SpaController`는 같은 함수 모듈(`app/functions/spa_meta.rb`)을 쓴다. 이 모듈은 경로를 받아 `Data.define` 값 객체를 돌려준다. SpaController는 HTTP로 자기 자신을 호출하지 않고 이 함수를 직접 부른다.
-- 기사 상세의 meta 값은 지금 `prepare_article_metadata`와 `Layout::MetaTags`·`Layout::StructuredData`가 만드는 값과 같아야 한다. 해당 로직을 이 함수 모듈로 옮기고, 기존 Phlex 레이아웃도 이 모듈을 쓰게 바꿔 중복을 없앤다.
+- `Api::V1::MetaController`와 `SpaController`는 같은 컨트롤러 concern(`app/controllers/concerns/spa_meta.rb`)을 쓴다(1단계-A 계획의 "스펙과 다르게 정한 점" 1). 이 concern은 경로를 받아 `Data.define` 값 객체를 돌려준다. SpaController는 HTTP로 자기 자신을 호출하지 않고 이 concern을 include해 직접 부른다.
+- 기사 상세의 meta 값은 지금 `prepare_article_metadata`와 `Layout::MetaTags`·`Layout::StructuredData`가 만드는 값과 같아야 한다. 해당 로직을 이 concern으로 옮기고, 기존 Phlex 레이아웃도 이 concern을 쓰게 바꿔 중복을 없앤다.
 - 번역이 없는 locale에서 noindex를 붙이는 규칙, discarded·없는 기사를 404로 처리하는 규칙은 그대로 유지한다.
 
 ### 셸 서빙 (`SpaController`)
@@ -109,7 +109,8 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 | `GET /articles`, `/articles/others`, `/articles/tag/:keyword` | 기존 | 그대로 사용 |
 | `GET /articles/:slug` | 신규 | 기사 상세. `ArticleSerializer`에 상세 속성을 추가한다(요약 본문, 썸네일 URL, display title 등). liked/boosted 포함 |
 | `GET /articles/:slug/similar` | 신규 | 유사 기사 최대 4건. `ArticlesController#similar_articles`를 `app/functions`로 옮겨 HTML과 API가 함께 쓴다 |
-| `GET /articles/:slug/posts` | 신규 | 댓글 목록. nested set 순서와 depth를 포함하고 `PostSerializer`를 재사용한다. kept만 포함 |
+| `GET /articles/:slug/markdown` | 신규 | 기사 마크다운(text/markdown). SPA의 마크다운 복사가 쓴다 |
+| `GET /articles/:slug/posts` | 신규 | 댓글 목록. 화면 표시 순서(루트 최신순, 답글 오래된순, 같은 시각은 id순)와 depth를 포함하고 `PostSerializer`를 재사용한다. kept만 포함하고 HTML과 같이 `CommentThread::MAX_DEPTH`(1)까지만 내보낸다 |
 | `GET /meta?path=` | 신규 | 위의 meta 계약 |
 | `GET /account` | 기존 | 인증 계약. 401 동작을 계약에 명시 |
 | like/boost 생성·삭제 | 기존 | 그대로 사용 |
@@ -125,7 +126,7 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 - 대댓글 "답글" 링크는 `/posts/:slug`로 보낸다. 기존 `Views::Posts::Show`에 있는 `Posts::ReplyForm`이 처리한다.
 - 최상위 "댓글 쓰기" 링크는 새 Phlex 화면 `GET /articles/:slug/posts/new`로 보낸다. 이 화면은 기존 `Components::Comments::CommentForm`만 렌더링하고, 로그인이 필요하다.
 - `PostsController#create`(기사 댓글)는 HTML 요청이면 작성에 성공한 뒤 `/articles/:slug#comments`로 redirect한다. 기존 turbo_stream 응답은 유지한다.
-- `Post`의 `awesome_nested_set` 트리 구조와 답글 동작은 그대로 유지한다. 이 단계에서 새로운 댓글 깊이 상한을 도입하지 않는다.
+- `Post`의 `awesome_nested_set` 트리 구조와 답글 동작은 그대로 유지한다. 표시 깊이는 기존 HTML 규칙(루트에만 답글)을 `CommentThread::MAX_DEPTH`로 옮겨 API도 따른다. 서버 쪽 저장 깊이 제한은 도입하지 않는다.
 - 이 링크 경로들은 이 백엔드에만 해당하므로 SPA 코드에 하드코딩하지 않는다. API 응답의 링크 필드(`reply_url`, `comment_url`)로 받는다. 값이 없으면 SPA는 작성 링크를 숨긴다.
 
 ## Leptos 앱 (`web/`)
@@ -175,19 +176,19 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 
 - **Rails**
   - rswag request spec: `articles#show`, `similar`, `posts`, `meta`, `account`의 401. 404, discarded, 비로그인 상태의 liked=false를 확인한다.
-  - `SpaMeta` 함수 모듈: 기사 상세의 title, description, OG, JSON-LD, noindex 값이 기존 `ArticlesController#show` HTML의 head와 같은지 확인한다.
+  - `SpaMeta` concern: 기사 상세의 title, description, OG, JSON-LD, noindex 값이 기존 `ArticlesController#show` HTML의 head와 같은지 확인한다.
   - `SpaController`: `<!--HEAD-->` 렌더링, `<html lang>`, 없는 slug의 404. 셸은 fixture를 쓴다. 확장자 없는 기사만 셸로 가고 `.md`는 기존 응답을 유지하는지 확인한다.
-  - 세션 쿠키 쓰기는 유효한 CSRF 헤더로만 성공하고, 토큰 누락·불일치 시 403으로 거부되며, Bearer 전용 쓰기는 세션 토큰 없이 성공하는지 확인한다.
+  - 세션 쿠키 쓰기는 JSON Content-Type이면 성공하고, 폼이 보낼 수 있는 Content-Type(form-urlencoded, text/plain)이나 Content-Type 없는 요청은 422로 거부되는지 확인한다(`spec/requests/api/v1/cookie_session_spec.rb`).
   - Rails 로그인 후 같은 출처의 `return_to`는 쿼리·앵커까지 복원되고 외부 목적지는 무시되는지 확인한다.
   - `GET /articles/:slug/posts/new`와 기사 댓글 HTML 작성 후 redirect.
   - 대체된 경로의 기존 Phlex HTML 테스트는 SPA 셸 테스트로 옮긴다.
 - **계약 검사**
   - 백엔드: rswag request spec이 실제 응답을 계약 스키마로 검증한다.
   - SPA: `contract/` fixture가 SPA 타입과 호환되는지만 역직렬화 테스트로 확인한다.
-  - 둘 사이의 드리프트(계약은 바뀌었는데 fixture가 그대로인 경우)를 자동으로 잡지는 않는다. shortcut: API를 바꾸는 PR에서 fixture도 함께 고친다. 저장소를 분리할 때 계약 버전 정책과 함께 자동 검사를 도입한다.
+  - Rails CI는 실제 응답과 커밋된 fixture의 상태·키·JSON 타입 및 OpenAPI 스키마 일치를 확인한다. API 응답 모양을 바꾸는 PR은 fixture도 다시 기록한다. 저장소 분리 뒤의 계약 버전 정책은 후속 범위다.
 - **Leptos**
   - `cargo test`: `api.rs`(오류 매핑, 401 → `login_url`), `config.rs`, i18n 조회와 날짜 포맷, 댓글 depth 배치를 검사한다.
-  - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다. 실제 서버 응답과 fixture 사이의 드리프트는 감지하지 않는다.
+  - `contract/` fixture JSON이 `types.rs`로 역직렬화되는지 검사한다. 실제 응답과 fixture의 비교는 Rails 쪽 계약 검사에서 수행한다.
   - 핵심 컴포넌트 두세 개는 `wasm-bindgen-test`로 확인한다.
 - **수동 점검**: 목록 → 태그 → 상세 → 좋아요/부스트 → 댓글·답글 링크 흐름, 그리고 OG 미리보기(셸 소스)를 확인한다.
 - E2E 자동화는 이번 범위에 넣지 않는다.
@@ -195,8 +196,8 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 ## CI·배포
 
 - **CI**
-  - `web` job: `working-directory: web`에서 `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `trunk build --release`를 실행한다.
-  - `bin/rake quality`, packwerk, sorbet은 그대로 돌린다. `SpaController`·`MetaController`는 presentation 층, `SpaMeta`는 application 층이다.
+  - `web` job: `working-directory: web`에서 `cargo fmt --check`, `cargo clippy -- -D warnings`(호스트·wasm32), `cargo test`, `wasm-pack test --headless --chrome`, `trunk build --release`를 실행한다.
+  - `bin/rake quality`, packwerk, sorbet은 그대로 돌린다. `SpaController`·`MetaController`와 컨트롤러 concern인 `SpaMeta`는 presentation 층이다.
 - **Docker**: `rust` builder stage를 추가한다.
   - `web/`만 복사해 `trunk build --release`를 실행한다.
   - 결과 `web/dist`와 `config/spa/*`를 최종 이미지의 `public/spa-assets`로 복사한다.

@@ -139,6 +139,17 @@ paths:
                         title_ko:
                           type: string
                           nullable: true
+                        display_title:
+                          type: string
+                          description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                        author_name:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 이름(사이트가 없으면 호스트)
+                        author_url:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 주소. http(s)일 때만 값이 있다
                         url:
                           type: string
                         host:
@@ -164,6 +175,7 @@ paths:
                           nullable: true
                           items:
                             type: string
+                          description: 현재 로케일의 핵심 항목(번역이 없으면 한국어)
                         tags:
                           type: array
                           items:
@@ -177,6 +189,7 @@ paths:
                       required:
                       - slug
                       - title
+                      - display_title
                       - url
                       - host
                       - is_related
@@ -201,8 +214,12 @@ paths:
                         description: 다음 페이지 keyset 커서
                       limit:
                         type: integer
+                      count:
+                        type: integer
+                        description: 페이지네이션 전 전체 기사 수
                     required:
                     - limit
+                    - count
                 required:
                 - articles
                 - pagination
@@ -244,6 +261,17 @@ paths:
                         title_ko:
                           type: string
                           nullable: true
+                        display_title:
+                          type: string
+                          description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                        author_name:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 이름(사이트가 없으면 호스트)
+                        author_url:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 주소. http(s)일 때만 값이 있다
                         url:
                           type: string
                         host:
@@ -269,6 +297,7 @@ paths:
                           nullable: true
                           items:
                             type: string
+                          description: 현재 로케일의 핵심 항목(번역이 없으면 한국어)
                         tags:
                           type: array
                           items:
@@ -282,6 +311,7 @@ paths:
                       required:
                       - slug
                       - title
+                      - display_title
                       - url
                       - host
                       - is_related
@@ -306,8 +336,12 @@ paths:
                         description: 다음 페이지 keyset 커서
                       limit:
                         type: integer
+                      count:
+                        type: integer
+                        description: 페이지네이션 전 전체 기사 수
                     required:
                     - limit
+                    - count
                 required:
                 - articles
                 - pagination
@@ -355,6 +389,17 @@ paths:
                         title_ko:
                           type: string
                           nullable: true
+                        display_title:
+                          type: string
+                          description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                        author_name:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 이름(사이트가 없으면 호스트)
+                        author_url:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 주소. http(s)일 때만 값이 있다
                         url:
                           type: string
                         host:
@@ -380,6 +425,7 @@ paths:
                           nullable: true
                           items:
                             type: string
+                          description: 현재 로케일의 핵심 항목(번역이 없으면 한국어)
                         tags:
                           type: array
                           items:
@@ -393,6 +439,7 @@ paths:
                       required:
                       - slug
                       - title
+                      - display_title
                       - url
                       - host
                       - is_related
@@ -417,8 +464,12 @@ paths:
                         description: 다음 페이지 keyset 커서
                       limit:
                         type: integer
+                      count:
+                        type: integer
+                        description: 페이지네이션 전 전체 기사 수
                     required:
                     - limit
+                    - count
                 required:
                 - articles
                 - pagination
@@ -459,6 +510,17 @@ paths:
                       title_ko:
                         type: string
                         nullable: true
+                      display_title:
+                        type: string
+                        description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                      author_name:
+                        type: string
+                        nullable: true
+                        description: 출처 사이트 이름(사이트가 없으면 호스트)
+                      author_url:
+                        type: string
+                        nullable: true
+                        description: 출처 사이트 주소. http(s)일 때만 값이 있다
                       url:
                         type: string
                         nullable: true
@@ -497,8 +559,6 @@ paths:
                         type: boolean
                       boosts_count:
                         type: integer
-                      display_title:
-                        type: string
                       introduction:
                         type: string
                         nullable: true
@@ -512,10 +572,16 @@ paths:
                       thumbnail_url:
                         type: string
                         nullable: true
-                        description: 같은 출처 상대 경로(rails_blob_path)
+                        description: hero 변형(1200x675) URL. CDN 직접 URL을 만들 수 없으면 같은
+                          출처 상대 경로
+                      thumbnail_card_url:
+                        type: string
+                        nullable: true
+                        description: card 변형(600x338) URL. srcset용
                     required:
                     - slug
                     - title
+                    - display_title
                     - url
                     - host
                     - is_related
@@ -527,7 +593,6 @@ paths:
                     - liked
                     - boosted
                     - boosts_count
-                    - display_title
                 required:
                 - article
         '404':
@@ -578,6 +643,17 @@ paths:
                         title_ko:
                           type: string
                           nullable: true
+                        display_title:
+                          type: string
+                          description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                        author_name:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 이름(사이트가 없으면 호스트)
+                        author_url:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 주소. http(s)일 때만 값이 있다
                         url:
                           type: string
                         host:
@@ -603,6 +679,7 @@ paths:
                           nullable: true
                           items:
                             type: string
+                          description: 현재 로케일의 핵심 항목(번역이 없으면 한국어)
                         tags:
                           type: array
                           items:
@@ -616,6 +693,7 @@ paths:
                       required:
                       - slug
                       - title
+                      - display_title
                       - url
                       - host
                       - is_related
@@ -640,6 +718,33 @@ paths:
                     type: string
                 required:
                 - error
+  "/api/v1/articles/{slug}/markdown":
+    get:
+      summary: 기사 마크다운 조회
+      tags:
+      - Articles
+      description: 기사를 마크다운(text/markdown)으로 반환합니다. 요청 locale의 표시 제목·요약을 씁니다. SPA의
+        마크다운 복사가 씁니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 기사 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 기사 마크다운 반환 성공
+          content:
+            text/markdown:
+              schema:
+                type: string
+        '404':
+          description: '없거나 삭제된 기사(JSON `{"error": "not_found"}`)'
   "/api/v1/articles/{slug}/posts":
     get:
       summary: 기사 댓글 조회

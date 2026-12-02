@@ -1,0 +1,175 @@
+//! 같은 출처 `/api/v1` 호출. 인증은 브라우저가 보내는 HttpOnly 세션 쿠키가 맡는다.
+
+use gloo_net::http::{Request, RequestBuilder};
+use serde::de::DeserializeOwned;
+
+use crate::types::ErrorBody;
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum ApiError {
+    Unauthorized,
+    NotFound,
+    Status(u16, Option<String>),
+    Network(String),
+    Decode(String),
+}
+
+impl ApiError {
+    /// 실패 응답을 계약의 `{ "error": "<code>" }` 형식으로 해석한다.
+    pub fn from_response(status: u16, body: &str) -> Self {
+        match status {
+            401 => Self::Unauthorized,
+            404 => Self::NotFound,
+            _ => Self::Status(
+                status,
+                serde_json::from_str::<ErrorBody>(body)
+                    .ok()
+                    .map(|b| b.error),
+            ),
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Method {
+    Post,
+    Delete,
+}
+
+pub fn api_url(api_base: &str, path: &str) -> String {
+    format!("{}{}", api_base.trim_end_matches('/'), path)
+}
+
+/// URL 쿼리 값으로 쓰도록 비예약 문자(RFC 3986) 외를 퍼센트 인코딩한다.
+pub fn encode_component(value: &str) -> String {
+    value
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+/// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
+pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
+    let separator = if login_url.contains('?') { '&' } else { '?' };
+    format!(
+        "{login_url}{separator}return_to={}",
+        encode_component(return_to)
+    )
+}
+
+/// 401을 받은 뒤 로그인 화면으로 전체 페이지를 이동한다.
+pub fn redirect_to_login(login_url: &str) {
+    let window = web_sys::window().expect("window");
+    let location = window.location();
+    let return_to = format!(
+        "{}{}{}",
+        location.pathname().unwrap_or_default(),
+        location.search().unwrap_or_default(),
+        location.hash().unwrap_or_default()
+    );
+    let _ = location.assign(&login_redirect_url(login_url, &return_to));
+}
+
+pub async fn get<T: DeserializeOwned>(api_base: &str, path: &str) -> Result<T, ApiError> {
+    send_request(Request::get(&api_url(api_base, path)), path).await
+}
+
+/// 쿠키 쓰기는 기존 API가 지원하는 JSON 요청으로 보낸다.
+pub async fn send<T: DeserializeOwned>(
+    method: Method,
+    api_base: &str,
+    path: &str,
+) -> Result<T, ApiError> {
+    let url = api_url(api_base, path);
+    let builder = match method {
+        Method::Post => Request::post(&url),
+        Method::Delete => Request::delete(&url),
+    };
+    send_request(builder.header("Content-Type", "application/json"), path).await
+}
+
+pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
+    builder.abort_signal(Some(&web_sys::AbortSignal::timeout_with_u32(15_000)))
+}
+
+async fn send_request<T: DeserializeOwned>(
+    builder: RequestBuilder,
+    path: &str,
+) -> Result<T, ApiError> {
+    let result = fetch_json(builder).await;
+    if let Err(error) = &result
+        && !matches!(error, ApiError::NotFound | ApiError::Unauthorized)
+    {
+        let endpoint = path.split('?').next().unwrap_or(path);
+        leptos::logging::error!("API {endpoint}: {error:?}");
+    }
+    result
+}
+
+async fn fetch_json<T: DeserializeOwned>(builder: RequestBuilder) -> Result<T, ApiError> {
+    let response = with_timeout(builder)
+        .header("Accept", "application/json")
+        .send()
+        .await
+        .map_err(|e| ApiError::Network(e.to_string()))?;
+    if !response.ok() {
+        let status = response.status();
+        // 401·404는 본문과 무관하게 분류한다(본문 읽기 실패로 로그인 이동이 빠지지 않게).
+        if matches!(status, 401 | 404) {
+            return Err(ApiError::from_response(status, ""));
+        }
+        return Err(match response.text().await {
+            Ok(body) => ApiError::from_response(status, &body),
+            Err(error) => ApiError::Network(format!("HTTP {status}: {error}")),
+        });
+    }
+    response
+        .json::<T>()
+        .await
+        .map_err(|e| ApiError::Decode(e.to_string()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn maps_status_codes_to_errors() {
+        assert_eq!(ApiError::from_response(401, ""), ApiError::Unauthorized);
+        assert_eq!(
+            ApiError::from_response(404, r#"{"error":"not_found"}"#),
+            ApiError::NotFound
+        );
+        assert_eq!(
+            ApiError::from_response(422, r#"{"error":"invalid"}"#),
+            ApiError::Status(422, Some("invalid".into()))
+        );
+        assert_eq!(
+            ApiError::from_response(500, "<html>"),
+            ApiError::Status(500, None)
+        );
+    }
+
+    #[test]
+    fn joins_api_base_and_path() {
+        assert_eq!(api_url("/api/v1/", "/articles"), "/api/v1/articles");
+        assert_eq!(api_url("/api/v1", "/articles"), "/api/v1/articles");
+    }
+
+    #[test]
+    fn builds_login_url_with_encoded_return_to() {
+        assert_eq!(
+            login_redirect_url("/login", "/articles/a-b?x=1#c"),
+            "/login?return_to=%2Farticles%2Fa-b%3Fx%3D1%23c"
+        );
+        assert_eq!(
+            login_redirect_url("/login?locale=ja", "/tag/루비"),
+            "/login?locale=ja&return_to=%2Ftag%2F%EB%A3%A8%EB%B9%84"
+        );
+    }
+}

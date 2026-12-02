@@ -1,0 +1,77 @@
+{
+  "articles": [
+    {
+      "slug": "ruby-3-4-features",
+      "title": "Ruby 3.4 새로운 기능들",
+      "title_ko": "Ruby 3.4의 놀라운 새 기능들",
+      "url": "https://rubyweekly.com/ruby-3-4-features",
+      "host": "rubyweekly.com",
+      "is_related": true,
+      "likers_count": 0,
+      "posts_count": 2,
+      "published_at": "2026-11-29T12:00:00.000+09:00",
+      "created_at": "2026-12-02T07:21:22.096+09:00",
+      "updated_at": "2026-12-02T07:21:22.517+09:00",
+      "display_title": "Ruby 3.4의 놀라운 새 기능들",
+      "author_name": "Ruby Weekly",
+      "author_url": "https://rubyweekly.com",
+      "summary_key": [
+        "Ruby 3.4의 주요 개선사항"
+      ],
+      "tags": [],
+      "liked": false,
+      "boosted": false,
+      "boosts_count": 0
+    },
+    {
+      "slug": "rails-8-0-release",
+      "title": "레일스 8.0 출시 소식",
+      "title_ko": "레일스 8.0의 새로운 변화들",
+      "url": "https://weblog.rubyonrails.org/2024/rails-8-0-release",
+      "host": "weblog.rubyonrails.org",
+      "is_related": true,
+      "likers_count": 0,
+      "posts_count": 0,
+      "published_at": "2026-11-29T07:21:21.000+09:00",
+      "created_at": "2026-12-02T07:21:22.096+09:00",
+      "updated_at": "2026-12-02T07:21:22.096+09:00",
+      "display_title": "레일스 8.0의 새로운 변화들",
+      "author_name": "Rails Blog",
+      "author_url": "https://weblog.rubyonrails.org",
+      "summary_key": [
+        "레일스 8.0 주요 변경사항"
+      ],
+      "tags": [],
+      "liked": false,
+      "boosted": false,
+      "boosts_count": 0
+    },
+    {
+      "slug": "dQw4w9WgXcQ",
+      "title": "RubyConf 2024 키노트 발표",
+      "title_ko": "유사 기사",
+      "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      "host": "www.youtube.com",
+      "is_related": true,
+      "likers_count": 0,
+      "posts_count": 0,
+      "published_at": "2026-11-25T07:21:21.000+09:00",
+      "created_at": "2026-12-02T07:21:22.096+09:00",
+      "updated_at": "2026-12-02T07:21:22.096+09:00",
+      "display_title": "유사 기사",
+      "author_name": "RubyConf",
+      "author_url": "https://youtube.com",
+      "summary_key": null,
+      "tags": [],
+      "liked": false,
+      "boosted": false,
+      "boosts_count": 0
+    }
+  ],
+  "pagination": {
+    "page": null,
+    "next_page": null,
+    "limit": 15,
+    "count": 3
+  }
+}

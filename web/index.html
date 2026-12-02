@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="" />
+    <!--HEAD-->
+    <script>
+      // 셸 서빙 쪽(Rails 레이아웃)과 같은 규칙: localStorage.theme > prefers-color-scheme. 페인트 전에 루트 클래스를 정한다.
+      (function () {
+        var d = document.documentElement;
+        var stored;
+        try { stored = localStorage.theme; } catch (e) { stored = null; }
+        var dark = stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        d.classList.toggle("dark", dark);
+        d.classList.toggle("light", !dark);
+        d.classList.toggle("theme-dark", dark);
+        d.classList.toggle("theme-light", !dark);
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" />
+    <link data-trunk rel="tailwind-css" href="style/app.css" />
+    <link data-trunk rel="copy-file" href="config.json" />
+    <link data-trunk rel="rust" data-bin="news-spa" data-wasm-opt="z" />
+  </head>
+  <body></body>
+</html>

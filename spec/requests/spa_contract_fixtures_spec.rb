@@ -1,0 +1,63 @@
+# frozen_string_literal: true
+
+# rbs_inline: enabled
+
+require 'swagger_helper'
+
+# API → Swagger → 커밋된 fixture → SPA 타입을 이어 검증한다.
+# id, 시간, 정렬은 계약이 아니므로 키와 JSON 타입만 비교한다.
+RSpec.describe 'SPA 계약 fixture 검증', type: :request do
+  fixtures :articles, :users, :sites, :fedipub_actors
+
+  let(:swagger) { YAML.safe_load_file(Rails.root.join('swagger/v1/swagger.yaml')) }
+
+  def shape(value)
+    case value
+    when Hash then value.transform_values { |child| shape(child) }
+    when Array then value.map { |child| shape(child) }.to_set
+    else value.class.name
+    end
+  end
+
+  def capture(name, path, operation: path, status: 200)
+    get path, headers: { 'Accept' => 'application/json' }
+    expect(response).to have_http_status(status)
+    expect(response.media_type).to eq('application/json')
+
+    schema = swagger.fetch('paths').fetch(operation).fetch('get').fetch('responses')
+      .fetch(status.to_s).fetch('content').fetch('application/json').fetch('schema')
+    schema = schema.merge('$schema' => 'http://tempuri.org/rswag/specs/extended_schema')
+    body = response.parsed_body
+    fixture_path = Rails.root.join('web/contract', "#{name}.json")
+
+    expect(JSON::Validator.fully_validate(schema, body)).to be_empty
+    if ENV['SPA_CONTRACT_WRITE'] == '1'
+      fixture_path.write("#{JSON.pretty_generate(body)}\n")
+    else
+      fixture = JSON.parse(fixture_path.read)
+      expect(JSON::Validator.fully_validate(schema, fixture)).to be_empty
+      expect(shape(body)).to eq(shape(fixture)), "#{name}: 실제 응답과 fixture의 키 또는 타입이 다릅니다"
+    end
+  end
+
+  it 'web/contract 응답과 Swagger 스키마를 확인한다' do
+    article = articles(:ruby_article)
+    # web/tests/web.rs가 카드 날짜(2026년 11월 29일)를 단언하므로 고정한다.
+    article.update_columns(summary_body: "## 성능 향상\n\nYJIT 개선", published_at: Time.zone.parse('2026-11-29 12:00'))
+    vector = Array.new(3072, 0.0).tap { |v| v[0] = 1.0 }
+    article.update_column(:embedding, vector)
+    articles(:youtube_ruby_talk).update_columns(embedding: vector, title_ko: '유사 기사')
+    # 상세 fixture에 thumbnail_url·thumbnail_card_url이 나오게 1x1 PNG를 붙인다.
+    png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+    article.thumbnail.attach(io: StringIO.new(png), filename: 'thumb.png', content_type: 'image/png')
+    root = Post.create!(body: '<p>루트 댓글</p>', user: users(:john), article:, post_type: :comment)
+    Post.create!(body: '<p>답글</p>', user: users(:jane), article:, post_type: :comment, parent: root)
+
+    capture 'articles_index', '/api/v1/articles'
+    capture 'article_show', "/api/v1/articles/#{article.slug}", operation: '/api/v1/articles/{slug}'
+    capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
+    capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'
+    capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
+    capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
+  end
+end
