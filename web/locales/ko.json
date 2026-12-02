@@ -28,10 +28,17 @@
   "show.copy_markdown": "마크다운 복사",
   "show.copy_markdown_done": "복사 완료",
   "comments.title": "댓글",
+  "comments.write": "댓글 쓰기",
   "show.no_comments": "아직 댓글이 없습니다.",
   "show.reply": "답글",
   "nav.menu_toggle": "메뉴 열기/닫기",
   "search.aria_label": "기사 검색",
   "search.placeholder": "검색...",
-  "search.submit": "검색"
+  "search.submit": "검색",
+  "nav.feed": "피드",
+  "nav.new_article": "글 등록",
+  "nav.profile": "내 프로필",
+  "nav.settings": "설정",
+  "nav.logout": "로그아웃",
+  "nav.login": "로그인"
 }

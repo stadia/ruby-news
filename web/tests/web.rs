@@ -9,11 +9,13 @@ use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::load_more::LoadMore;
-use news_spa::components::site_header::SiteHeader;
+use news_spa::components::site_header::{
+    AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
+};
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
-use news_spa::pages::article_show::SimilarCard;
-use news_spa::types::{ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
+use news_spa::pages::article_show::{CommentWriteLink, SimilarCard};
+use news_spa::types::{Account, ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
@@ -74,6 +76,20 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
             </leptos_router::components::Router>
         }
     });
+
+    let search = container
+        .query_selector("form[role=search]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(search.get_attribute("action").as_deref(), Some("/articles"));
+    let options = web_sys::SubmitEventInit::new();
+    options.set_bubbles(true);
+    options.set_cancelable(true);
+    let submit = web_sys::SubmitEvent::new_with_event_init_dict("submit", &options).unwrap();
+    assert!(
+        search.dispatch_event(&submit).unwrap(),
+        "검색은 브라우저의 기본 GET 제출을 사용한다"
+    );
 
     let toggle: web_sys::HtmlElement = container
         .query_selector("button[aria-controls=site-menu]")
@@ -323,4 +339,206 @@ async fn action_applies_result_even_when_abort_handle_is_dropped() {
     }
     assert_eq!(kept.value().get_untracked(), Some(2), "핸들을 보관한 경우");
     assert_eq!(dropped.value().get_untracked(), Some(2), "핸들을 버린 경우");
+}
+
+#[wasm_bindgen_test]
+fn meta_apply_creates_description_when_missing() {
+    let document = document();
+    if let Ok(Some(existing)) = document.query_selector(r#"meta[name="description"]"#) {
+        existing.remove();
+    }
+    news_spa::meta::apply(
+        &serde_json::from_str::<news_spa::types::Meta>(
+            r#"{"lang":"ko","title":"T","description":"설명","robots":"index, follow","canonical":"/"}"#,
+        )
+        .unwrap(),
+    );
+    let tag = document
+        .query_selector(r#"meta[name="description"]"#)
+        .unwrap()
+        .expect("description meta");
+    assert_eq!(tag.get_attribute("content").as_deref(), Some("설명"));
+}
+
+#[wasm_bindgen_test]
+fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
+    use news_spa::{meta, types::Meta};
+
+    let document = document();
+    let article: Meta =
+        serde_json::from_str(include_str!("../contract/meta_article.json")).unwrap();
+    meta::apply(&article);
+    assert_eq!(
+        document
+            .query_selector("link[rel=canonical]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("href")
+            .as_deref(),
+        Some(article.canonical.as_str())
+    );
+    assert!(
+        document
+            .query_selector("script[type='application/ld+json']")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='article:published_time']")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='og:image']")
+            .unwrap()
+            .is_some()
+    );
+
+    // 첫 페이지의 로봇 지시와 JSON-LD도 다음 페이지에 남아서는 안 된다.
+    let listing: Meta = serde_json::from_str(
+        r#"{
+        "lang":"ja","title":"記事一覧","robots":"noindex, follow","canonical":"/articles",
+        "og":{"type":"website"},"json_ld":[]
+    }"#,
+    )
+    .unwrap();
+    meta::apply(&listing);
+    assert_eq!(
+        document
+            .document_element()
+            .unwrap()
+            .get_attribute("lang")
+            .as_deref(),
+        Some("ja")
+    );
+    assert_eq!(
+        document
+            .query_selector("link[rel=canonical]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("href")
+            .as_deref(),
+        Some("/articles")
+    );
+    assert!(
+        document
+            .query_selector("meta[name=robots][content='noindex, follow']")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='og:type'][content=website]")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("script[type='application/ld+json']")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        document
+            .query_selector("meta[property^='article:']")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='og:image']")
+            .unwrap()
+            .is_none()
+    );
+
+    meta::apply(&article);
+    assert!(
+        document
+            .query_selector("meta[name=robots][content='noindex, follow']")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
+fn comment_write_link_follows_comment_url() {
+    let article: ArticleEnvelope =
+        serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
+    let url = article.article.comment_url;
+    assert_eq!(
+        url.as_deref(),
+        Some("/articles/ruby-3-4-features/posts/new")
+    );
+    let container = render(move || view! { <CommentWriteLink url /> });
+    let link = container.query_selector("a").unwrap().unwrap();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some("/articles/ruby-3-4-features/posts/new")
+    );
+    assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
+    assert_eq!(link.text_content().as_deref(), Some("댓글 쓰기"));
+    assert!(has_class(&link, "focus-visible:ring-brand"));
+
+    let hidden = render(|| view! { <CommentWriteLink url=None /> });
+    assert!(hidden.query_selector("a").unwrap().is_none());
+}
+
+fn account_container(state: AccountState) -> web_sys::HtmlElement {
+    render(move || {
+        let menu_state = state.clone();
+        view! {
+            <ul>
+                <AccountPrimaryLinks state=state />
+                <AccountMenu state=menu_state login_href="/login?return_to=%2Farticles".to_string() />
+            </ul>
+        }
+    })
+}
+
+fn has(container: &web_sys::HtmlElement, selector: &str) -> bool {
+    container.query_selector(selector).unwrap().is_some()
+}
+
+#[wasm_bindgen_test]
+fn account_menu_shows_server_links_for_logged_in_user() {
+    let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    let container = account_container(AccountState::User(account));
+    for href in [
+        "/feed",
+        "/articles/new",
+        "/@john",
+        "/account/edit",
+        "/logout",
+    ] {
+        let link = container
+            .query_selector(&format!(r#"a[href="{href}"]"#))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{href} link"));
+        assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
+    }
+    assert!(!has(&container, r#"a[href^="/login"]"#));
+    // 사용자 메뉴는 키보드로 열리는 details/summary다.
+    assert_eq!(text(&container, "summary"), "john");
+    // WCAG 2.5.3: 접근 가능한 이름은 보이는 텍스트여야 하므로 aria-label로 덮지 않는다.
+    let summary = container.query_selector("summary").unwrap().unwrap();
+    assert!(!summary.has_attribute("aria-label"));
+}
+
+#[wasm_bindgen_test]
+fn account_menu_shows_only_login_link_for_anonymous() {
+    let container = account_container(AccountState::Anonymous);
+    let login = container
+        .query_selector(r#"a[href="/login?return_to=%2Farticles"]"#)
+        .unwrap()
+        .expect("login link");
+    assert_eq!(login.text_content().as_deref(), Some("로그인"));
+    assert!(!has(&container, r#"a[href="/feed"]"#) && !has(&container, "summary"));
+}
+
+#[wasm_bindgen_test]
+fn account_menu_renders_nothing_while_unknown() {
+    let container = account_container(AccountState::Hidden);
+    assert!(!has(&container, "a") && !has(&container, "summary"));
 }

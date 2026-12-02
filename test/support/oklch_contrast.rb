@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 # tokens.css의 OKLCH 토큰을 읽어 WCAG 대비를 계산하는 테스트 공용 헬퍼.
 # ActiveSupport::TestCase에 include해서 쓴다(토큰·색역 검사에 assert와 assert_operator가 필요하다).
@@ -18,6 +19,15 @@ module OklchContrast
     order = theme == :light ? [ :base, :dark, :light ] : [ :base, theme ]
     order.map { |block| css[BLOCKS.fetch(block), 1] or raise "tokens.css에서 #{block} 블록을 찾지 못했다" }
       .join("\n").scan(/(--[\w-]+):\s*([^;]+);/).to_h
+  end
+
+  BRAND_PRIMITIVE = /\A--brand-primary(?:-(?:hover|light|dark|deep))?\z/
+
+  # 서비스 override CSS에서 브랜드 primitive 5종만 읽는다(DESIGN.md §11 계약: 그 밖의 토큰은 고정).
+  # semantic 토큰은 var(--brand-primary-*)를 참조하므로 primitive만 바꿔도 oklch_token이 새 값을 따라간다.
+  def brand_overrides(css)
+    css.gsub(%r{/\*.*?\*/}m, "").scan(/(--[\w-]+):\s*([^;{}]+)[;}]/)
+      .filter_map { |name, value| [ name, value.strip ] if name.match?(BRAND_PRIMITIVE) }.to_h
   end
 
   # var() 참조를 따라가 OKLCH 값을 [L, C, H] 또는 [L, C, H, alpha]로 돌려준다.

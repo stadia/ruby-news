@@ -71,6 +71,7 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
         article.body_html.clone(),
         article.conclusion.clone(),
     );
+    let comment_url = article.comment_url.clone();
 
     view! {
         <div class="mx-auto max-w-6xl space-y-6 lg:space-y-8">
@@ -80,7 +81,7 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
                 <ArticleSummary summary_key introduction body_html conclusion />
             </article>
             <SimilarSection slug=slug.clone() />
-            <CommentsSection slug />
+            <CommentsSection slug comment_url />
         </div>
     }
 }
@@ -158,8 +159,19 @@ fn SimilarSection(slug: String) -> impl IntoView {
     }
 }
 
+/// "댓글 쓰기" 링크. `comment_url`이 없으면 그리지 않는다. 서버 화면이라 `rel="external"`로 라우터를 거치지 않는다.
 #[component]
-fn CommentsSection(slug: String) -> impl IntoView {
+pub fn CommentWriteLink(url: Option<String>) -> impl IntoView {
+    let label = expect_context::<Arc<I18n>>().t("comments.write");
+    url.map(|url| {
+        view! {
+            <a href=url rel="external" class="inline-flex min-h-11 items-center rounded-sm text-link hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">{label}</a>
+        }
+    })
+}
+
+#[component]
+fn CommentsSection(slug: String, comment_url: Option<String>) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let path = article_path(&slug, "/posts");
@@ -169,8 +181,17 @@ fn CommentsSection(slug: String) -> impl IntoView {
         async move { api::get::<Comments>(&api_base, &path).await }
     });
     let failed = i18n.t("error.generic");
+    let section = NodeRef::<leptos::html::Section>::new();
+    section.on_load(move |element| {
+        // HTML 제출 후 #comments로 돌아올 때 브라우저의 최초 앵커 탐색은 셸만 본다.
+        let _ = leptos::prelude::request_animation_frame(move || {
+            if element.is_connected() && window().location().hash().as_deref() == Ok("#comments") {
+                element.scroll_into_view();
+            }
+        });
+    });
     view! {
-        <section id="comments" class=CARD aria-labelledby="comments-heading">
+        <section node_ref=section id="comments" class=CARD aria-labelledby="comments-heading">
             <div class="p-4 md:p-6 lg:p-8">
                 <h2 id="comments-heading" class=SECTION_HEADING>
                     <Icon path=CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS class="mr-2 size-6 text-info-text" />
@@ -183,7 +204,8 @@ fn CommentsSection(slug: String) -> impl IntoView {
                     }}
                 </h2>
                 <Separator class="mb-4" />
-                // 작성 폼은 아직 기존 서버 화면이 맡는다(1단계-C).
+                // 작성 폼은 서버 화면이 맡는다. 링크는 응답의 comment_url을 따른다.
+                <CommentWriteLink url=comment_url />
                 <div class="pt-2">
                     <Transition fallback=|| ()>
                         {move || {

@@ -36,6 +36,9 @@ pub struct ArticleDetail {
     pub thumbnail_url: Option<String>,
     /// 카드(600w) 변형. srcset에 함께 쓴다.
     pub thumbnail_card_url: Option<String>,
+    /// 최상위 댓글 작성 화면(서버 화면, 같은 출처 상대 경로).
+    #[serde(default)]
+    pub comment_url: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -88,6 +91,21 @@ pub struct Meta {
     pub description: Option<String>,
     pub robots: String,
     pub canonical: String,
+    pub keywords: Option<String>,
+    pub og: Option<OpenGraph>,
+    #[serde(default)]
+    pub json_ld: Vec<serde_json::Value>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct OpenGraph {
+    #[serde(rename = "type")]
+    pub page_type: String,
+    pub image: Option<String>,
+    pub published_time: Option<String>,
+    pub modified_time: Option<String>,
+    #[serde(default)]
+    pub tag: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -102,6 +120,28 @@ pub struct ReactionState {
     pub active: bool,
     #[serde(alias = "likes_count", alias = "boosts_count")]
     pub count: u32,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct AccountLinks {
+    pub feed: String,
+    pub new_article: String,
+    pub profile: String,
+    pub settings: String,
+    pub logout: String,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct AccountUser {
+    pub username: String,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Account {
+    pub user: AccountUser,
+    pub links: AccountLinks,
 }
 
 #[cfg(test)]

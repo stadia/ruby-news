@@ -19,8 +19,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     end
   end
 
-  def capture(name, path, operation: path, status: 200)
-    get path, headers: { 'Accept' => 'application/json' }
+  def capture(name, path, operation: path, status: 200, headers: {})
+    get path, headers: { 'Accept' => 'application/json' }.merge(headers)
     expect(response).to have_http_status(status)
     expect(response.media_type).to eq('application/json')
 
@@ -38,6 +38,11 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
       expect(JSON::Validator.fully_validate(schema, fixture)).to be_empty
       expect(shape(body)).to eq(shape(fixture)), "#{name}: 실제 응답과 fixture의 키 또는 타입이 다릅니다"
     end
+  end
+
+  def login_token(user)
+    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
+    response.headers['Authorization']
   end
 
   it 'web/contract 응답과 Swagger 스키마를 확인한다' do
@@ -58,6 +63,9 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
     capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
+    # id와 시각이 재생성마다 바뀌지 않게 고정한다.
+    users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
+    capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end

@@ -7,9 +7,11 @@ class Components::Comments::CommentForm < Components::Base
   include Phlex::Rails::Helpers::TurboFrameTag
   include PhlexIcons
 
-  def initialize(article:, comment:)
+  # turbo: false면 Turbo Drive가 가로채지 않고 HTML로 제출한다(갱신할 turbo_stream 영역이 없는 화면용).
+  def initialize(article:, comment:, turbo: true)
     @article = article
     @comment = comment
+    @turbo = turbo
   end
 
   def view_template
@@ -39,12 +41,16 @@ class Components::Comments::CommentForm < Components::Base
   def comment_form_fields
     return login_prompt unless view_context.user_signed_in?
 
-    form_with(model: [ @article, @comment ], url: article_posts_path(@article), local: false, class: "space-y-4",
-              data: { controller: "character-counter", character_counter_max_length_value: ::Post::MAX_BODY_LENGTH.to_s }) do |f|
+    form_with(model: [ @article, @comment ], url: article_posts_path(@article), local: false, class: "space-y-4", data: form_data) do |f|
       error_messages if @comment.errors.any?
       body_field(f)
       submit_section(f)
     end
+  end
+
+  def form_data
+    data = { controller: "character-counter", character_counter_max_length_value: ::Post::MAX_BODY_LENGTH.to_s }
+    @turbo ? data : data.merge(turbo: false)
   end
 
   def error_messages

@@ -1,5 +1,6 @@
 # typed: true
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 class Components::Layout < Components::Base
   include Phlex::Rails::Layout
@@ -11,7 +12,7 @@ class Components::Layout < Components::Base
         render Components::Layout::AssetPreloads.new(section: :preconnect)
         render Components::Layout::AssetPreloads.new(section: :theme_color)
         render_theme_init_script
-        render_analytics_scripts
+        render Components::Layout::Analytics.new
         render Components::Layout::MetaTags.new
         csrf_meta_tags
         csp_meta_tag
@@ -83,20 +84,6 @@ class Components::Layout < Components::Base
               : '(prefers-color-scheme: '+theme+')';
           });
         })();
-      JS
-    end
-  end
-
-  def render_analytics_scripts
-    ga_id = Hosts::GA_ID_FOR_HOST.fetch(view_context.request.host, Hosts::DEFAULT_GA_ID)
-
-    script(async: true, src: "https://www.googletagmanager.com/gtag/js?id=#{ga_id}")
-    script do
-      raw(<<~JS.html_safe)
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', '#{ga_id}');
       JS
     end
   end

@@ -73,3 +73,4 @@ graphify-out/
 # SPA(web/) 빌드 산출물
 /web/target
 /web/dist
+/public/spa-assets

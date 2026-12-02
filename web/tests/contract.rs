@@ -1,7 +1,9 @@
 //! `contract/` fixture(백엔드 rswag 응답과 같은 모양)가 SPA 타입으로 읽히는지 확인한다.
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
-use news_spa::types::{ArticleEnvelope, ArticlesPage, Comments, ErrorBody, Meta, SimilarArticles};
+use news_spa::types::{
+    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, Meta, SimilarArticles,
+};
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
     serde_json::from_str(json).expect("fixture must match SPA types")
@@ -60,4 +62,14 @@ fn meta_fixture() {
 fn error_fixture() {
     let error: ErrorBody = fixture(include_str!("../contract/error_not_found.json"));
     assert_eq!(error.error, "not_found");
+}
+
+#[test]
+fn account_fixture() {
+    let account: Account = fixture(include_str!("../contract/account.json"));
+    assert_eq!(account.links.logout, "/logout");
+    assert_eq!(
+        account.links.profile,
+        format!("/@{}", account.user.username)
+    );
 }

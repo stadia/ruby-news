@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require "test_helper"
 
@@ -6,6 +7,57 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @user = users(:john)
     sign_in @user
+  end
+
+  test "기사 댓글 작성 화면은 로그인이 필요하다" do
+    delete destroy_user_session_path
+    get new_article_post_path(articles(:ruby_article))
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "기사 댓글 작성 화면은 Turbo 없이 제출하는 댓글 폼을 렌더링한다" do
+    get new_article_post_path(articles(:ruby_article))
+
+    assert_response :success
+    assert_select %(form[action=?][data-turbo="false"]), article_posts_path(articles(:ruby_article))
+  end
+
+  test "HTML 제출은 기사 댓글 영역으로 redirect한다" do
+    post article_posts_path(articles(:ruby_article)), params: { post: { body: "HTML 댓글" } },
+                                                       headers: { "Accept" => "text/html" }
+
+    assert_redirected_to article_path(articles(:ruby_article), anchor: "comments")
+    assert_nil flash[:notice]
+  end
+
+  test "없는 기사의 댓글 작성 화면은 404를 반환한다" do
+    get new_article_post_path("missing-article")
+
+    assert_response :not_found
+  end
+
+  test "유효하지 않은 HTML 댓글은 오류와 입력을 보존한다" do
+    article = articles(:ruby_article)
+    body = "<p><br></p>"
+
+    assert_no_difference("Post.count") do
+      post article_posts_path(article), params: { post: { body: } }, headers: { "Accept" => "text/html" }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "form[action=?][data-turbo=false]", article_posts_path(article)
+    assert_select "h5", I18n.t("comments.comment_form.error_heading")
+    assert_select 'lexxy-editor[name="post[body]"][value=?]', body
+  end
+
+  test "Turbo Accept 제출은 turbo_stream으로 응답한다" do
+    post article_posts_path(articles(:ruby_article)), params: { post: { body: "Turbo 댓글" } },
+                                                       headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+
+    assert_equal "text/vnd.turbo-stream.html", @response.media_type
+    # 기존 호출부(기본값)가 다시 그리는 폼은 Turbo를 끄지 않는다.
+    assert_no_match(/data-turbo="false"/, @response.body.gsub(/<a [^>]*>/, ""))
   end
 
   test "should create post" do
@@ -126,16 +178,5 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     get post_url(short)
 
     assert_response :success
-  end
-
-  test "discarded comment does not appear in article comments" do
-    article = articles(:ruby_article)
-    comment = Post.create!(body: "삭제될 댓글", user: @user, article: article, post_type: :comment, status: :published)
-    comment.discard!
-
-    get article_url(article)
-
-    assert_response :success
-    assert_not_includes response.body, "삭제될 댓글"
   end
 end

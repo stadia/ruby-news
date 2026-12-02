@@ -52,4 +52,7 @@ Rails.application.configure do
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
   config.log_level = :info
+
+  # SPA 셸(SpaController): CI Rails job에는 web 빌드 산출물이 없어 fixture 셸을 쓴다.
+  config.x.spa_shell_path = Rails.root.join("test/fixtures/files/spa_index.html")
 end

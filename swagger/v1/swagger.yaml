@@ -82,8 +82,29 @@ paths:
                     - likees_count
                     - created_at
                     - updated_at
+                  links:
+                    type: object
+                    description: 헤더에 보여 줄 계정 링크(같은 출처 상대 경로). SPA는 이 경로를 하드코딩하지 않는다.
+                    properties:
+                      feed:
+                        type: string
+                      new_article:
+                        type: string
+                      profile:
+                        type: string
+                      settings:
+                        type: string
+                      logout:
+                        type: string
+                    required:
+                    - feed
+                    - new_article
+                    - profile
+                    - settings
+                    - logout
                 required:
                 - user
+                - links
         '401':
           description: 인증 실패
           content:
@@ -569,6 +590,10 @@ paths:
                       conclusion:
                         type: string
                         nullable: true
+                      comment_url:
+                        type: string
+                        nullable: true
+                        description: 최상위 댓글 작성 화면(같은 출처 상대 경로)
                       thumbnail_url:
                         type: string
                         nullable: true

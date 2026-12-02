@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require "test_helper"
 
@@ -48,5 +49,41 @@ class BrandContrastTest < ActiveSupport::TestCase
         assert_operator ratio, :>=, minimum, "#{theme} #{label}: #{ratio.round(2)}"
       end
     end
+  end
+
+  OVERRIDE_PATH = Rails.root.join("config/spa/tokens.css")
+
+  # 서비스가 config/spa/tokens.css로 브랜드 primitive를 덮어쓰면 같은 쌍을 다시 검증한다.
+  %i[dark light].each do |theme|
+    PAIRS.each do |label, foreground, background, minimum|
+      test "#{theme}: override 적용 후 #{label} 대비 #{minimum}:1 이상" do
+        skip "config/spa/tokens.css 없음(기본 토큰이 브랜드)" unless OVERRIDE_PATH.exist?
+
+        values = theme_tokens(theme).merge(brand_overrides(OVERRIDE_PATH.read))
+        fg = foreground == :white ? srgb(WHITE) : srgb(oklch_token(values, foreground))
+        ratio = contrast(fg, srgb(oklch_token(values, background)))
+
+        assert_operator ratio, :>=, minimum, "override #{theme} #{label}: #{ratio.round(2)}"
+      end
+    end
+  end
+
+  test "대비가 낮은 브랜드 override는 검증에서 걸린다" do
+    values = theme_tokens(:light).merge(brand_overrides(":root { --brand-primary-dark: oklch(0.800 0.137 150); }"))
+
+    assert_operator contrast(srgb(WHITE), srgb(oklch_token(values, "--semantic-brand-solid"))), :<, 4.5
+  end
+
+  test "마지막 브랜드 선언에 세미콜론을 생략할 수 있다" do
+    expected = { "--brand-primary" => "oklch(0.5 0.1 20)" }
+
+    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20); }")
+    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20) }")
+  end
+
+  test "브랜드 primitive 외 토큰은 override로 바꿀 수 없다" do
+    overrides = brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20); --neutral-900: oklch(0.9 0 0); }")
+
+    assert_equal [ "--brand-primary" ], overrides.keys
   end
 end

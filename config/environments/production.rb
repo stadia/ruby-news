@@ -19,9 +19,9 @@ Rails.application.configure do
   # Short cache for others: robots.txt, sitemap.xml, 404.html, etc.
   config.public_file_server.headers = {
     "cache-control" => lambda do |path, _|
-      if path.start_with?("/assets/")
-        # Files in /assets/ are expected to be fully immutable.
-        # If the content change the URL too.
+      # SPA(trunk)는 파일 이름에 해시가 붙은 js·wasm·css만 immutable이다(index.html·config.json은 짧게).
+      if path.start_with?("/assets/") || path.match?(%r{\A/spa-assets/[\w-]+-[0-9a-f]{16}(?:_bg)?\.(?:js|wasm|css)\z})
+        # Rails assets와 고정 버전 Trunk의 해시 자산은 내용이 바뀌면 URL도 바뀐다.
         "public, immutable, max-age=#{1.year.to_i}"
       else
         # For anything else we cache for 1 minute.

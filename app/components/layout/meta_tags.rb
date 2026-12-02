@@ -1,5 +1,6 @@
 # typed: true
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 class Components::Layout::MetaTags < Components::Base
   include Phlex::Rails::Helpers::ContentFor
@@ -11,6 +12,12 @@ class Components::Layout::MetaTags < Components::Base
     en: "en_US"
   }.freeze
 
+  # 셸 서빙(SpaController)은 SPA index.html의 viewport를 쓰므로 끈다.
+  #: (?viewport: bool) -> void
+  def initialize(viewport: true)
+    @viewport = viewport
+  end
+
   def view_template
     render_meta_tags
     render_rss_link
@@ -21,7 +28,7 @@ class Components::Layout::MetaTags < Components::Base
   def render_meta_tags
     # user-scalable=no / maximum-scale는 저시력 사용자의 확대를 막아 접근성(WCAG 1.4.4)을
     # 위반하므로 두지 않는다. 사용자가 핀치 줌으로 확대할 수 있어야 한다.
-    meta(name: "viewport", content: "width=device-width,initial-scale=1,viewport-fit=cover")
+    meta(name: "viewport", content: "width=device-width,initial-scale=1,viewport-fit=cover") if @viewport
     meta(name: "apple-mobile-web-app-capable", content: "yes")
     meta(name: "mobile-web-app-capable", content: "yes")
     meta(name: "apple-mobile-web-app-status-bar-style", content: "black-translucent")

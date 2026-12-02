@@ -30,6 +30,18 @@ ENV RAILS_ENV="production" \
     BUNDLE_WITHOUT="development" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
+# SPA(web/) 빌드. 결과 dist는 최종 이미지의 public/spa-assets로 들어간다.
+# 도구 버전은 CI web job과 같다(toolchain 1.100.1, trunk 0.22.2). tailwind는 web/Trunk.toml의 [tools]대로 trunk가 받는다.
+FROM docker.io/library/rust:1.100.1-slim AS web
+RUN apt-get update -qq && apt-get install --no-install-recommends -y curl ca-certificates && \
+    rustup target add wasm32-unknown-unknown && \
+    curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-$(uname -m)-unknown-linux-gnu.tar.gz" | tar -xz -C /usr/local/bin && \
+    rm -rf /var/lib/apt/lists /var/cache/apt/archives
+WORKDIR /web
+COPY web/ ./
+# trunk가 남기는 빈 잠금 파일은 공개 정적 경로에 내보내지 않는다.
+RUN trunk build --release && rm -f dist/.trunk-lock
+
 # Throw-away build stage to reduce size of final image
 FROM base AS build
 
@@ -59,6 +71,10 @@ RUN bundle exec bootsnap precompile -j 1 app/ lib/
 # Precompiling assets for production without requiring secret RAILS_MASTER_KEY
 RUN SECRET_KEY_BASE_DUMMY=1 ./bin/rails assets:precompile
 
+# SPA 셸·자산, config/spa가 dev용 config.json을 덮어쓴다.
+COPY --from=web /web/dist /rails/public/spa-assets
+COPY config/spa/ /rails/public/spa-assets/
+
 
 RUN rm -rf node_modules
 
@@ -74,6 +90,7 @@ USER 1000:1000
 # Copy built artifacts: gems, application
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
+RUN test -s /rails/public/spa-assets/index.html && grep -qF '<!--HEAD-->' /rails/public/spa-assets/index.html || (echo 'SPA 셸(public/spa-assets/index.html)이 없거나 <!--HEAD--> 마커가 없다: web stage 빌드를 확인한다' >&2 && false)
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]

@@ -1,3 +1,5 @@
+# rbs_inline: enabled
+
 Rails.application.routes.draw do
   unless Rails.env.production?
     mount Rswag::Ui::Engine => "/api-docs"
@@ -78,8 +80,22 @@ Rails.application.routes.draw do
   # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
+  # SPA 셸(1단계-C). 이 블록만 지우면 기존 Phlex 화면과 마크다운 응답으로 돌아간다.
+  # - 검색어가 있는 목록은 기존 Rails 화면이 맡는다(스펙 Decisions).
+  # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시하고, .md는 slug에서 점을 빼 기존 show로 보낸다.
+  # - spa_page는 SpaMeta가 경로를 기존 articles 액션처럼 해석하도록 넘기는 값이다.
+  get "articles/new", to: "articles#new", as: nil
+  constraints(->(request) { request.query_parameters["search"].blank? }) do
+    get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
+  end
+  # 기존 기사 상세는 확장자뿐 아니라 Accept에 따른 Markdown 협상도 지원한다.
+  constraints(->(request) { request.format != Mime[:md] }) do
+    get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
+  end
+  get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: nil
+  get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: nil
   resources :articles, only: %i[index show new create] do
-    resources :posts, only: %i[create destroy]
+    resources :posts, only: %i[new create destroy]
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
   end
