@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use leptos_router::hooks::use_query_map;
 use wasm_bindgen::JsCast;
 
 use crate::api::{self, encode_component};
@@ -49,11 +48,6 @@ impl ListSource {
     }
 }
 
-/// URL의 `?page=N`(예전 Rails 목록 링크)을 첫 요청에 쓸 값으로 거른다. 양의 정수가 아니면 무시한다.
-fn initial_page(raw: Option<String>) -> Option<String> {
-    raw.filter(|page| page.parse::<u32>().is_ok_and(|n| n > 0))
-}
-
 /// 목록 개수 문구(`articles.*.count`). 검색어가 있으면 뒤에 붙인다.
 pub fn count_text(i18n: &I18n, count: u32, search: Option<&str>) -> String {
     let text = i18n.t_with("articles.count", &[("count", &count.to_string())]);
@@ -84,9 +78,7 @@ fn ListResults(source: ListSource) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let api_base = config.api_base.clone();
-    // 목록이 만들어지는 시점의 URL만 본다. 이후 "더 보기"는 next_page 커서를 따른다.
-    let first_path =
-        source.path(initial_page(use_query_map().read_untracked().get("page")).as_deref());
+    let first_path = source.path(None);
     let first = LocalResource::new({
         let api_base = api_base.clone();
         move || {
@@ -199,20 +191,6 @@ mod tests {
         assert_eq!(
             count_text(&ko, 12, Some("rails")),
             "12개의 글이 있습니다 rails"
-        );
-    }
-
-    #[test]
-    fn initial_page_accepts_only_positive_integers() {
-        let page = |s: &str| initial_page(Some(s.to_string()));
-        assert_eq!(page("3").as_deref(), Some("3"));
-        for bad in ["0", "-1", "abc", "", "2x", "1.5"] {
-            assert_eq!(page(bad), None, "{bad}");
-        }
-        assert_eq!(initial_page(None), None);
-        assert_eq!(
-            ListSource::Tag("ruby".into()).path(page("2").as_deref()),
-            "/articles/tag/ruby?page=2"
         );
     }
 
