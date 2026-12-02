@@ -42,6 +42,7 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
 2. **API 계약.** rswag spec이 단일 원천이다. `swagger/v1/swagger.yaml`은 `rswag:specs:swaggerize`로 생성해 커밋한다. 이 파일이 SPA와 다른 백엔드가 읽는 계약 문서다. 기사·댓글·like/boost·account·meta 엔드포인트가 여기에 들어간다.
 3. **인증 계약.** SPA는 같은 출처의 HttpOnly 세션 쿠키로 인증한다. JWT 액세스·리프레시 토큰은 다루지 않는다.
    - `GET /api/v1/account`: 로그인 상태면 200과 사용자 정보, 아니면 401.
+   - 같은 응답의 `links`(`feed`·`new_article`·`profile`·`settings`·`logout`, 같은 출처 상대 경로)가 SPA 헤더의 계정 링크다. SPA는 이 경로를 하드코딩하지 않는다(1단계-C).
    - 401을 받으면 SPA는 현재 경로·쿼리·프래그먼트를 합친 값을 하나의 `return_to` 쿼리 값으로 URL 인코딩해 `login_url`로 전체 페이지를 이동한다.
    - 1단계의 인증 필수 작업(`/account`, like/boost 생성·삭제)은 `spec/swagger_helper.rb`에 쿠키 세션 security scheme(`cookie_auth`, `in: cookie`)을 추가한 뒤 `security: [{ cookie_auth: [] }, { bearer_auth: [] }]`처럼 서로 다른 객체로 선언한다. 둘 중 하나면 된다. 기사 목록·상세·유사 기사·댓글 읽기와 meta는 공개이며, 로그인 상태면 liked/boosted를 사용자 기준으로 채우므로 `security: [{ cookie_auth: [] }, { bearer_auth: [] }, {}]`(인증 선택)로 선언한다.
    - like/boost 쓰기를 세션 쿠키로 인증할 때 SPA는 본문이 없어도 `Content-Type: application/json` 헤더를 보낸다. 기존 `Api::V1::BaseController`는 JSON 요청과 Bearer 요청을 CSRF 검사에서 면제하고, 그 밖의 쿠키 요청(외부 사이트 HTML 폼이 보낼 수 있는 `application/x-www-form-urlencoded`·`text/plain` 등)은 Rails 기본 CSRF 검사로 `422`가 된다. 교차 출처 JSON 요청은 CORS preflight를 통과해야 하므로 폼 기반 CSRF로 만들 수 없다. 규칙은 `spec/swagger_helper.rb`와 `spec/requests/api/v1/cookie_session_spec.rb`에 기록한다. (1단계-A 구현에서 `X-CSRF-Token`·`403` 안 대신 기존 동작을 계약으로 채택했다.)
@@ -92,7 +93,9 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 
 - `public/spa-assets/index.html`을 읽는다. production에서는 프로세스당 한 번만 읽어 캐시한다.
 - `<!--HEAD-->`에 meta 계약을 렌더링한 결과를 넣고, `<html lang>`을 설정한다.
-- Rails는 캐시한 템플릿에 요청별 CSRF 메타 태그(`csrf_meta_tags`)를 주입한다. 토큰을 포함하는 최종 셸 응답은 `Cache-Control: private, no-store`로 공유 캐시와 브라우저에 저장하지 않는다. 공개 `/api/v1/meta`와 정적 빌드에는 토큰을 담지 않는다.
+- 셸에는 CSRF 메타 태그를 넣지 않는다. SPA의 쓰기 요청은 위 인증 계약의 JSON Content-Type 규칙으로 CSRF 검사를 면제받고, 로그아웃은 Devise `sign_out_via = :get`이라 토큰을 읽는 곳이 없다. 그래서 셸 응답에 요청별 비밀값이 없고 캐시 제약도 두지 않는다. (1단계-C 구현에서 "요청별 `csrf_meta_tags` + `private, no-store`" 안 대신 채택했다.)
+- 셸의 `<head>`는 기존 레이아웃의 `Components::Layout::MetaTags`(viewport 제외 — 셸 `index.html`의 것을 쓴다)와 `StructuredData`를 `Views::Spa::Head`로 렌더링해 넣는다. 셸 `index.html`에는 description을 두지 않는다(중복 방지). SPA는 클라이언트 라우팅 시 description 태그가 없으면 만든다.
+- 테스트 환경은 `config.x.spa_shell_path`로 fixture 셸을 쓴다. 미설정 키는 빈 `OrderedOptions`라 `presence`로 걸러 `public/spa-assets/index.html`로 떨어진다.
 - i18n과 서비스 설정은 주입하지 않는다. SPA가 스스로 소유한다.
 
 ### 서비스 설정
