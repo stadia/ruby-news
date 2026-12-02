@@ -20,6 +20,14 @@ module OklchContrast
       .join("\n").scan(/(--[\w-]+):\s*([^;]+);/).to_h
   end
 
+  BRAND_PRIMITIVE = /\A--brand-primary(?:-(?:hover|light|dark|deep))?\z/
+
+  # 서비스 override CSS에서 브랜드 primitive 5종만 읽는다(DESIGN.md §11 계약: 그 밖의 토큰은 고정).
+  # semantic 토큰은 var(--brand-primary-*)를 참조하므로 primitive만 바꿔도 oklch_token이 새 값을 따라간다.
+  def brand_overrides(css)
+    css.scan(/(--[\w-]+):\s*([^;]+);/).to_h.select { |name, _| name.match?(BRAND_PRIMITIVE) }
+  end
+
   # var() 참조를 따라가 OKLCH 값을 [L, C, H] 또는 [L, C, H, alpha]로 돌려준다.
   def oklch_token(values, name)
     value = values.fetch(name)
