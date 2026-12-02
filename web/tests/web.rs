@@ -324,3 +324,22 @@ async fn action_applies_result_even_when_abort_handle_is_dropped() {
     assert_eq!(kept.value().get_untracked(), Some(2), "핸들을 보관한 경우");
     assert_eq!(dropped.value().get_untracked(), Some(2), "핸들을 버린 경우");
 }
+
+#[wasm_bindgen_test]
+fn meta_apply_creates_description_when_missing() {
+    let document = document();
+    if let Ok(Some(existing)) = document.query_selector(r#"meta[name="description"]"#) {
+        existing.remove();
+    }
+    news_spa::meta::apply(
+        &serde_json::from_str::<news_spa::types::Meta>(
+            r#"{"lang":"ko","title":"T","description":"설명","robots":"index, follow","canonical":"/"}"#,
+        )
+        .unwrap(),
+    );
+    let tag = document
+        .query_selector(r#"meta[name="description"]"#)
+        .unwrap()
+        .expect("description meta");
+    assert_eq!(tag.get_attribute("content").as_deref(), Some("설명"));
+}

@@ -23,7 +23,17 @@ fn set_document_meta(title: &str, description: &str) {
         return;
     };
     document.set_title(title);
-    if let Ok(Some(tag)) = document.query_selector(r#"meta[name="description"]"#) {
+    // 셸 서빙(Rails)은 head에 태그를 넣는다. `trunk serve` 개발 서버에는 없어 만든다.
+    let tag = match document.query_selector(r#"meta[name="description"]"#) {
+        Ok(Some(tag)) => Some(tag),
+        _ => document.create_element("meta").ok().inspect(|tag| {
+            let _ = tag.set_attribute("name", "description");
+            if let Some(head) = document.head() {
+                let _ = head.append_child(tag);
+            }
+        }),
+    };
+    if let Some(tag) = tag {
         let _ = tag.set_attribute("content", description);
     }
 }
