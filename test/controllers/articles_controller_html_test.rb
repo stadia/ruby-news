@@ -2,9 +2,7 @@
 
 require "test_helper"
 
-# SPA 셸(1단계-C)이 /articles·/others·/tag/:keyword·/articles/:slug HTML 요청을 가져갔다.
-# ArticlesController#index/others/tag/show와 Phlex 화면은 롤백 대비로 남아 있으므로,
-# 라우팅을 거치지 않는 functional 테스트로 화면 렌더링을 계속 검증한다.
+# 라우팅을 거치지 않고 롤백용 ArticlesController Phlex 화면을 검증한다. 라우트 우선순위는 spa_controller_test가 맡는다.
 class ArticlesControllerHtmlTest < ActionController::TestCase
   include Devise::Test::ControllerHelpers
 

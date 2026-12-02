@@ -3,11 +3,6 @@
 require "test_helper"
 
 class SpaControllerTest < ActionDispatch::IntegrationTest
-  FIXTURE_SHELL = Rails.root.join("test/fixtures/files/spa_index.html")
-
-  setup { SpaController.shell_path = FIXTURE_SHELL }
-  teardown { SpaController.shell_path = nil }
-
   test "기사 상세는 SPA 셸에 기사 meta와 JSON-LD를 주입한다" do
     get "/articles/#{articles(:ruby_article).slug}"
 
@@ -17,6 +12,18 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_select %(meta[property="og:type"][content="article"])
     assert_match(/"@type":\s*"NewsArticle"/, response.body)
     refute_includes response.body, "<!--HEAD-->"
+  end
+
+  test "제목의 백슬래시 시퀀스를 치환 패턴으로 해석하지 않는다" do
+    title = %q(C:\path \' \0 \\ end)
+    article = articles(:ruby_article)
+    article.update_columns(title_ko: title)
+
+    get "/articles/#{article.slug}"
+
+    assert_response :success
+    assert_select "title", title
+    assert_select %(meta[property="og:title"][content=?]), title
   end
 
   test "셸의 viewport는 하나만 남는다" do
@@ -59,6 +66,14 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "text/markdown", response.media_type
+  end
+
+  test "셸 파일이 없으면 빌드 안내와 함께 실패한다" do
+    SpaController.stub(:shell_path, Rails.root.join("tmp/no-such-spa-index.html")) do
+      error = assert_raises(RuntimeError) { SpaController.shell }
+
+      assert_match(/trunk build/, error.message)
+    end
   end
 
   test "없는 기사는 404" do

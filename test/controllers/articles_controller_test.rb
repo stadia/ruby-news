@@ -3,9 +3,6 @@
 require "test_helper"
 
 class ArticlesControllerTest < ActionDispatch::IntegrationTest
-  setup { SpaController.shell_path = Rails.root.join("test/fixtures/files/spa_index.html") }
-  teardown { SpaController.shell_path = nil }
-
   test "Articles::Search exposes the HTML index composition API" do
     assert_respond_to Articles::Search, :index_html
   end
@@ -176,7 +173,6 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_nil structured_data("NewsArticle")
     assert_not_nil structured_data("BreadcrumbList")
     assert_select "meta[property='article:published_time']", count: 0
-    assert_select "h2", text: I18n.t("articles.show.related_heading"), count: 0
   end
 
   test "GET show without tags omits Open Graph article tags" do

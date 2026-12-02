@@ -11,20 +11,27 @@ class SpaController < ApplicationController
   skip_before_action :authenticate_user!
 
   class << self
-    # 테스트는 fixture 셸을 지정한다(CI Rails job에는 web 빌드 산출물이 없다).
-    attr_writer :shell_path
-
+    # 테스트는 config.x.spa_shell_path로 fixture 셸을 쓴다(CI Rails job에는 web 빌드 산출물이 없다).
     #: () -> Pathname
     def shell_path
-      @shell_path || Rails.public_path.join("spa-assets/index.html")
+      Rails.configuration.x.spa_shell_path || Rails.public_path.join("spa-assets/index.html")
     end
 
     #: () -> String
     def shell
-      return shell_path.read unless Rails.env.production?
+      return read_shell unless Rails.env.production?
 
       # 배포 중에는 셸이 바뀌지 않으므로 프로세스당 한 번만 읽는다.
-      @shell ||= shell_path.read
+      @shell ||= read_shell
+    end
+
+    private
+
+    #: () -> String
+    def read_shell
+      shell_path.read
+    rescue Errno::ENOENT
+      raise "SPA 셸이 없다(#{shell_path}): web/에서 trunk build 후 dist를 public/spa-assets로 복사한다"
     end
   end
 
@@ -35,8 +42,9 @@ class SpaController < ApplicationController
     assign_spa_meta(page)
     head_html = render_to_string(Views::Spa::Head.new(title: page.title), layout: false)
     html = self.class.shell
-      .sub("<!--HEAD-->", head_html)
-      .sub(/<html lang="[^"]*"/, %(<html lang="#{I18n.locale}"))
+      # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.
+      .sub("<!--HEAD-->") { head_html }
+      .sub(/<html lang="[^"]*"/) { %(<html lang="#{I18n.locale}") }
     render html: html.html_safe, layout: false # rubocop:disable Rails/OutputSafety -- 빌드 산출물 + 서버 렌더링 조각
   end
 end

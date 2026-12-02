@@ -13,11 +13,7 @@ class WebOnlyFormatsTest < ActionDispatch::IntegrationTest
     @user = users(:john)
     @article = articles(:ruby_article)
     @post = Post.create!(body: "web only formats post", user: @user)
-    # articles#index/show/others 경로는 SPA 셸(SpaController)이 응답한다.
-    SpaController.shell_path = Rails.root.join("test/fixtures/files/spa_index.html")
   end
-
-  teardown { SpaController.shell_path = nil }
 
   def html_only_paths
     {
