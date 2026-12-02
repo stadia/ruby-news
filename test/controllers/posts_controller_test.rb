@@ -19,13 +19,23 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     get new_article_post_path(articles(:ruby_article))
 
     assert_response :success
-    assert_select "form[action=?]:not([data-remote])", article_posts_path(articles(:ruby_article))
+    assert_select %(form[action=?][data-turbo="false"]), article_posts_path(articles(:ruby_article))
   end
 
-  test "기사 댓글 HTML 작성에 성공하면 기사 댓글 영역으로 돌아간다" do
-    post article_posts_path(articles(:ruby_article)), params: { post: { body: "SPA에서 온 댓글" } }
+  test "HTML 제출은 기사 댓글 영역으로 redirect한다" do
+    post article_posts_path(articles(:ruby_article)), params: { post: { body: "HTML 댓글" } },
+                                                       headers: { "Accept" => "text/html" }
 
     assert_redirected_to article_path(articles(:ruby_article), anchor: "comments")
+  end
+
+  test "Turbo Accept 제출은 turbo_stream으로 응답한다" do
+    post article_posts_path(articles(:ruby_article)), params: { post: { body: "Turbo 댓글" } },
+                                                       headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+
+    assert_equal "text/vnd.turbo-stream.html", @response.media_type
+    # 기존 호출부(기본값)가 다시 그리는 폼은 Turbo를 끄지 않는다.
+    assert_no_match(/data-turbo="false"/, @response.body.gsub(/<a [^>]*>/, ""))
   end
 
   test "should create post" do

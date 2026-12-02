@@ -15,7 +15,7 @@ class Views::Posts::NewComment < Views::Base
 
     section(class: "max-w-2xl mx-auto py-12 px-4 sm:px-6") do
       render RubyUI::Heading.new(level: 1, class: "mb-6 text-2xl font-bold text-content") { @article.display_title }
-      render Components::Comments::CommentForm.new(article: @article, comment: @comment, local: true)
+      render Components::Comments::CommentForm.new(article: @article, comment: @comment, turbo: false)
       p(class: "mt-4 text-sm") do
         a(href: article_path(@article, anchor: "comments"), class: "text-link hover:text-link-hover") { t("posts.new_comment.back") }
       end
