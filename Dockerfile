@@ -39,7 +39,8 @@ RUN apt-get update -qq && apt-get install --no-install-recommends -y curl ca-cer
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 WORKDIR /web
 COPY web/ ./
-RUN trunk build --release
+# trunk가 남기는 빈 잠금 파일은 공개 정적 경로에 내보내지 않는다.
+RUN trunk build --release && rm -f dist/.trunk-lock
 
 # Throw-away build stage to reduce size of final image
 FROM base AS build
