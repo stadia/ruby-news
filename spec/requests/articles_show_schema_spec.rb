@@ -8,6 +8,10 @@ require "rails_helper"
 RSpec.describe "Articles show NewsArticle JSON-LD", type: :request do
   fixtures :articles, :users, :sites, :fedipub_actors
 
+  # 기사 상세는 SPA 셸이 응답한다. CI Rails job에는 web 빌드 산출물이 없어 fixture 셸을 쓴다.
+  before { SpaController.shell_path = Rails.root.join("test/fixtures/files/spa_index.html") }
+  after { SpaController.shell_path = nil }
+
   let(:article) { articles(:ruby_article) }
 
   def news_article_ld(body)

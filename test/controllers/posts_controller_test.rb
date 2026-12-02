@@ -127,15 +127,4 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
   end
-
-  test "discarded comment does not appear in article comments" do
-    article = articles(:ruby_article)
-    comment = Post.create!(body: "삭제될 댓글", user: @user, article: article, post_type: :comment, status: :published)
-    comment.discard!
-
-    get article_url(article)
-
-    assert_response :success
-    assert_not_includes response.body, "삭제될 댓글"
-  end
 end

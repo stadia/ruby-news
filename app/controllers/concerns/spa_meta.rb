@@ -28,18 +28,28 @@ module SpaMeta
     rescue ActionController::RoutingError
       return
     end
+    action = spa_page_action(route)
     # .md·.json 같은 포맷 경로는 SPA가 대체하지 않는 별도 응답이다.
-    return unless route[:controller] == "articles" && !route.key?(:format)
+    return if action.nil? || route.key?(:format)
 
     # recognize_path는 퍼센트 디코딩한 값을 바이너리로 돌려준다. 잘못된 UTF-8·제어문자는 DB/I18n에서 터지므로 거른다.
     id, keyword = route.values_at(:id, :keyword).map { |v| v&.dup&.force_encoding(Encoding::UTF_8) }
     return if [ id, keyword ].compact.any? { |v| !v.valid_encoding? || v.match?(/[[:cntrl:]]/) }
 
-    case route[:action]
+    case action
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_listing_meta(t("articles.index.title"))
     when "others" then spa_listing_meta(t("articles.others.title"))
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
+    end
+  end
+
+  # 기사 경로의 articles 액션 이름. SPA 셸 라우트(spa#show)는 spa_page로 같은 이름을 넘긴다.
+  #: (Hash[Symbol, untyped] route) -> String?
+  def spa_page_action(route)
+    case route[:controller]
+    when "spa" then route[:spa_page]
+    when "articles" then route[:action]
     end
   end
 
