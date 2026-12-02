@@ -8,61 +8,90 @@
 # Addressable is a library for processing links and URIs.
 #
 # pkg:gem/addressable#lib/addressable/version.rb:22
-module Addressable; end
+module Addressable
+  class << self
+    # Warns that Ruby 3.2 and earlier are no longer supported. Addressable
+    # still loads on them, but a future version of Addressable will require
+    # Ruby 3.3 or later. Like Ruby's own deprecation warnings, it's only
+    # shown when deprecation warnings are turned on: with <code>-w</code>,
+    # <code>-W:deprecated</code> or <code>Warning[:deprecated] = true</code>
+    # (only <code>-w</code> on Ruby 2.6 and earlier).
+    #
+    # @param [String] ruby_version
+    #   The Ruby version to check, as the runtime reports it.
+    # @param [String] engine The runtime, such as <code>"jruby"</code>.
+    # @param [String] engine_version The runtime's own version.
+    #
+    # @api private
+    #
+    # pkg:gem/addressable#lib/addressable/version.rb:45
+    def warn_if_unsupported_ruby(ruby_version = T.unsafe(nil), engine = T.unsafe(nil), engine_version = T.unsafe(nil)); end
+  end
+end
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:21
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:23
 module Addressable::IDNA
   class << self
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:170
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:307
     def _deprecated_unicode_normalize_kc(value); end
 
     # Converts from a Unicode internationalized domain name to an ASCII
-    # domain name as described in RFC 3490.
+    # domain name as described in IDNA2003 (RFC 3490, since obsoleted by
+    # RFC 5890 and RFC 5891).
     #
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:101
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:210
     def to_ascii(input); end
 
     # Converts from an ASCII domain name to a Unicode internationalized
-    # domain name as described in RFC 3490.
+    # domain name as described in IDNA2003 (RFC 3490, since obsoleted by
+    # RFC 5890 and RFC 5891).
     #
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:127
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:260
     def to_unicode(input); end
 
     # @deprecated Use {String#unicode_normalize(:nfkc)} instead
     #
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:165
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:302
     def unicode_normalize_kc(*args, **, &block); end
 
     private
 
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:188
+    # A label with a right-to-left character must not have a left-to-right
+    # one, and must start and end with a right-to-left one (Section 6 of
+    # RFC 3454). Otherwise it can display in a different order than it's
+    # written.
+    #
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:314
+    def bidi_rule_broken?(label); end
+
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:335
     def lookup_unicode_lowercase(codepoint); end
 
     # Bias adaptation method
     #
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4742
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4894
     def punycode_adapt(delta, numpoints, firsttime); end
 
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4710
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4862
     def punycode_basic?(codepoint); end
 
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4588
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4740
     def punycode_decode(punycode); end
 
     # Returns the numeric value of a basic codepoint
     # (for use in representing integers) in the range 0 to
     # base - 1, or PUNYCODE_BASE if codepoint does not represent a value.
     #
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4728
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4880
     def punycode_decode_digit(codepoint); end
 
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4715
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4867
     def punycode_delimiter?(codepoint); end
 
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4471
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4623
     def punycode_encode(unicode); end
 
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4720
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:4872
     def punycode_encode_digit(d); end
 
     # Unicode aware downcase method.
@@ -72,12 +101,12 @@ module Addressable::IDNA
     #   The input string.
     # @return [String] The downcased result.
     #
-    # pkg:gem/addressable#lib/addressable/idna/pure.rb:180
+    # pkg:gem/addressable#lib/addressable/idna/pure.rb:327
     def unicode_downcase(input); end
   end
 end
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4441
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4588
 Addressable::IDNA::ACE_MAX_LENGTH = T.let(T.unsafe(nil), Integer)
 
 # This module is loosely based on idn_actionmailer by Mick Staugaard,
@@ -93,8 +122,13 @@ Addressable::IDNA::ACE_MAX_LENGTH = T.let(T.unsafe(nil), Integer)
 # http://www.yoshidam.net/Ruby.html#unicode
 # http://rubyforge.org/frs/?group_id=2550
 #
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:35
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:37
 Addressable::IDNA::ACE_PREFIX = T.let(T.unsafe(nil), String)
+
+# The errors .to_ascii raises for a domain name it can't convert.
+#
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4619
+Addressable::IDNA::CONVERSION_ERRORS = T.let(T.unsafe(nil), Array)
 
 # Characters that change how a label displays without being visible
 # themselves: controls, format characters such as bidi overrides and
@@ -110,102 +144,144 @@ Addressable::IDNA::ACE_PREFIX = T.let(T.unsafe(nil), String)
 # are also default ignorable are left out of the second set, since Ruby
 # warns about a duplicated range in a character class.
 #
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:95
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:98
 Addressable::IDNA::DISPLAY_CHANGING = T.let(T.unsafe(nil), Regexp)
 
-# Characters that nameprep doesn't allow in a label (Section 5 of
-# RFC 3491), or that it maps to nothing, so they can't be in a label that
-# toASCII produces. Some code points are in more than one table; they're
+# A label is empty after nameprep or breaks the bidi rule, as libidn
+# reports with IDN::Idna::IdnaError.
+#
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:203
+class Addressable::IDNA::InvalidLabel < ::StandardError; end
+
+# The label separators of IDNA2003 (Section 3.1 of RFC 3490, since
+# obsoleted by RFC 5890 and RFC 5891). A label that decodes to one of
+# them would display as two labels.
+#
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:103
+Addressable::IDNA::LABEL_SEPARATORS = T.let(T.unsafe(nil), Regexp)
+
+# Characters with the bidirectional category L (Table D.2 of RFC 3454,
+# leaving out the surrogates, which can't be in a UTF-8 string).
+#
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:118
+Addressable::IDNA::L_CAT = T.let(T.unsafe(nil), Regexp)
+
+# Characters that nameprep maps to nothing (table B.1 of RFC 3454), such
+# as SOFT HYPHEN and ZERO WIDTH JOINER.
+#
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:198
+Addressable::IDNA::MAPPED_TO_NOTHING = T.let(T.unsafe(nil), Regexp)
+
+# Characters that nameprep, the IDNA2003 profile of stringprep, doesn't
+# allow in a label (Section 5 of RFC 3491, since obsoleted by RFC 5891),
+# or that it maps to nothing, so they can't be in a label that toASCII
+# produces. Some code points are in more than one table; they're
 # listed only under the first, since Ruby warns about a duplicated range
 # in a character class.
 #
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:63
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:66
 Addressable::IDNA::NAMEPREP_PROHIBITED = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4443
+# A host name has only ASCII letters, digits and hyphens, and doesn't
+# start or end with a hyphen. RFC 3987 says to check an IRI's host names
+# with these rules (STD3, section 4.1 of RFC 3490), so a label that
+# decodes to anything else isn't displayed.
+#
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:194
+Addressable::IDNA::NOT_STD3 = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4590
 Addressable::IDNA::PUNYCODE_BASE = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4447
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4594
 Addressable::IDNA::PUNYCODE_DAMP = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4450
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4597
 Addressable::IDNA::PUNYCODE_DELIMITER = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4448
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4595
 Addressable::IDNA::PUNYCODE_INITIAL_BIAS = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4449
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4596
 Addressable::IDNA::PUNYCODE_INITIAL_N = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4452
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4599
 Addressable::IDNA::PUNYCODE_MAXINT = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4454
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4601
 Addressable::IDNA::PUNYCODE_PRINT_ASCII = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4446
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4593
 Addressable::IDNA::PUNYCODE_SKEW = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4445
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4592
 Addressable::IDNA::PUNYCODE_TMAX = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4444
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4591
 Addressable::IDNA::PUNYCODE_TMIN = T.let(T.unsafe(nil), Integer)
 
 # Input is invalid.
 #
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4465
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4612
 class Addressable::IDNA::PunycodeBadInput < ::StandardError; end
 
 # Output would exceed the space provided.
 #
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4467
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4614
 class Addressable::IDNA::PunycodeBigOutput < ::StandardError; end
 
 # Input needs wider integers to process.
 #
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4469
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4616
 class Addressable::IDNA::PunycodeOverflow < ::StandardError; end
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:204
+# Characters with the bidirectional category R or AL (Table D.1 of
+# RFC 3454, since obsoleted by PRECIS, RFC 8264).
+#
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:107
+Addressable::IDNA::RAND_AL_CAT = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:351
 Addressable::IDNA::UNICODE_DATA = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:198
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:345
 Addressable::IDNA::UNICODE_DATA_CANONICAL = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:196
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:343
 Addressable::IDNA::UNICODE_DATA_COMBINING_CLASS = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:199
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:346
 Addressable::IDNA::UNICODE_DATA_COMPATIBILITY = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:197
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:344
 Addressable::IDNA::UNICODE_DATA_EXCLUSION = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:201
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:348
 Addressable::IDNA::UNICODE_DATA_LOWERCASE = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:202
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:349
 Addressable::IDNA::UNICODE_DATA_TITLECASE = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:200
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:347
 Addressable::IDNA::UNICODE_DATA_UPPERCASE = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:4440
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:4587
 Addressable::IDNA::UNICODE_MAX_LENGTH = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:37
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:39
 Addressable::IDNA::UTF8_REGEX = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/idna/pure.rb:48
+# pkg:gem/addressable#lib/addressable/idna/pure.rb:50
 Addressable::IDNA::UTF8_REGEX_MULTIBYTE = T.let(T.unsafe(nil), Regexp)
 
 # This is an implementation of a URI parser based on
 # <a href="http://www.ietf.org/rfc/rfc3986.txt">RFC 3986</a>,
 # <a href="http://www.ietf.org/rfc/rfc3987.txt">RFC 3987</a>.
 #
-# pkg:gem/addressable#lib/addressable/uri.rb:31
+# pkg:gem/addressable#lib/addressable/uri.rb:32
 class Addressable::URI
+  include ::Addressable::URI::RestoreOnFailure
+
   # Creates a new uri object from component parts.
   #
   # @option [String, #to_str] scheme The scheme component.
@@ -225,10 +301,10 @@ class Addressable::URI
   #
   # @return [Addressable::URI] The constructed URI object.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:830
+  # pkg:gem/addressable#lib/addressable/uri.rb:934
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/addressable#lib/addressable/uri.rb:1991
+  # pkg:gem/addressable#lib/addressable/uri.rb:2153
   def +(uri); end
 
   # Returns <code>true</code> if the URI objects are equal. This method
@@ -240,7 +316,7 @@ class Addressable::URI
   #   <code>true</code> if the URIs are equivalent, <code>false</code>
   #   otherwise.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2253
+  # pkg:gem/addressable#lib/addressable/uri.rb:2414
   def ==(uri); end
 
   # Returns <code>true</code> if the URI objects are equal. This method
@@ -253,7 +329,7 @@ class Addressable::URI
   #   <code>true</code> if the URIs are equivalent, <code>false</code>
   #   otherwise.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2231
+  # pkg:gem/addressable#lib/addressable/uri.rb:2392
   def ===(uri); end
 
   # Determines if the URI is absolute.
@@ -262,7 +338,7 @@ class Addressable::URI
   #   <code>true</code> if the URI is absolute. <code>false</code>
   #   otherwise.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1888
+  # pkg:gem/addressable#lib/addressable/uri.rb:2050
   def absolute?; end
 
   # The authority component for this URI.
@@ -270,21 +346,21 @@ class Addressable::URI
   #
   # @return [String] The authority component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1241
+  # pkg:gem/addressable#lib/addressable/uri.rb:1360
   def authority; end
 
   # Sets the authority component for this URI.
   #
   # @param [String, #to_str] new_authority The new authority component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1281
-  def authority=(new_authority); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1400
+  def authority=(value); end
 
   # The basename, if any, of the file in the path component.
   #
   # @return [String] The path's basename.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1599
+  # pkg:gem/addressable#lib/addressable/uri.rb:1736
   def basename; end
 
   # The default port for this URI's scheme.
@@ -293,7 +369,7 @@ class Addressable::URI
   #
   # @return [Integer] The default port.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1465
+  # pkg:gem/addressable#lib/addressable/uri.rb:1603
   def default_port; end
 
   # This method allows you to make several changes to a URI simultaneously,
@@ -304,7 +380,7 @@ class Addressable::URI
   # @param [Proc] block
   #   A set of operations to perform on a given URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2410
+  # pkg:gem/addressable#lib/addressable/uri.rb:2578
   def defer_validation; end
 
   # Creates a URI suitable for display to users. If semantic attacks are
@@ -314,7 +390,7 @@ class Addressable::URI
   #
   # @return [Addressable::URI] A URI suitable for display purposes.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2215
+  # pkg:gem/addressable#lib/addressable/uri.rb:2376
   def display_uri; end
 
   # Returns the public suffix domain for this host.
@@ -322,14 +398,14 @@ class Addressable::URI
   # @example
   #   Addressable::URI.parse("http://www.example.co.uk").domain # => "example.co.uk"
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1232
+  # pkg:gem/addressable#lib/addressable/uri.rb:1351
   def domain; end
 
   # Clones the URI object.
   #
   # @return [Addressable::URI] The cloned URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2285
+  # pkg:gem/addressable#lib/addressable/uri.rb:2449
   def dup; end
 
   # Determines if the URI is an empty string.
@@ -337,10 +413,10 @@ class Addressable::URI
   # @return [TrueClass, FalseClass]
   #   Returns <code>true</code> if empty, <code>false</code> otherwise.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2347
+  # pkg:gem/addressable#lib/addressable/uri.rb:2511
   def empty?; end
 
-  # pkg:gem/addressable#lib/addressable/uri.rb:2422
+  # pkg:gem/addressable#lib/addressable/uri.rb:2594
   def encode_with(coder); end
 
   # Returns <code>true</code> if the URI objects are equal. This method
@@ -352,7 +428,7 @@ class Addressable::URI
   #   <code>true</code> if the URIs are equivalent, <code>false</code>
   #   otherwise.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2267
+  # pkg:gem/addressable#lib/addressable/uri.rb:2428
   def eql?(uri); end
 
   # The extname, if any, of the file in the path component.
@@ -360,51 +436,54 @@ class Addressable::URI
   #
   # @return [String] The path's extname.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1609
+  # pkg:gem/addressable#lib/addressable/uri.rb:1746
   def extname; end
 
   # The fragment component for this URI.
   #
   # @return [String] The fragment component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1819
+  # pkg:gem/addressable#lib/addressable/uri.rb:1980
   def fragment; end
 
   # Sets the fragment component for this URI.
   #
   # @param [String, #to_str] new_fragment The new fragment component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1844
-  def fragment=(new_fragment); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:2006
+  def fragment=(value); end
 
   # Freeze URI, initializing instance variables.
   #
   # @return [Addressable::URI] The frozen URI object.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:870
+  # pkg:gem/addressable#lib/addressable/uri.rb:976
   def freeze; end
 
-  # A hash value that will make a URI equivalent to its normalized
-  # form.
+  # A hash value consistent with <code>eql?</code>: URIs with the same
+  # string have the same hash. Like <code>eql?</code>, it doesn't
+  # normalize, so URIs that are only equal by <code>==</code>, such as
+  # <code>HTTP://EXAMPLE.COM</code> and <code>http://example.com/</code>,
+  # can have different hashes.
   #
   # @return [Integer] A hash of the URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2277
+  # pkg:gem/addressable#lib/addressable/uri.rb:2441
   def hash; end
 
   # The host component for this URI.
   #
   # @return [String] The host component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1127
+  # pkg:gem/addressable#lib/addressable/uri.rb:1223
   def host; end
 
   # Sets the host component for this URI.
   #
   # @param [String, #to_str] new_host The new host component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1163
-  def host=(new_host); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1282
+  def host=(value); end
 
   # This method is same as URI::Generic#host except
   # brackets for IPv6 (and 'IPvFuture') addresses are removed.
@@ -413,7 +492,7 @@ class Addressable::URI
   #
   # @return [String] The hostname for this URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1185
+  # pkg:gem/addressable#lib/addressable/uri.rb:1304
   def hostname; end
 
   # This method is same as URI::Generic#host= except
@@ -423,8 +502,8 @@ class Addressable::URI
   #
   # @param [String, #to_str] new_hostname The new hostname for this URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1197
-  def hostname=(new_hostname); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1316
+  def hostname=(value); end
 
   # The inferred port component for this URI.
   # This method will normalize to the default port for the URI's scheme if
@@ -432,17 +511,17 @@ class Addressable::URI
   #
   # @return [Integer] The inferred port component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1451
+  # pkg:gem/addressable#lib/addressable/uri.rb:1589
   def inferred_port; end
 
-  # pkg:gem/addressable#lib/addressable/uri.rb:2433
+  # pkg:gem/addressable#lib/addressable/uri.rb:2605
   def init_with(coder); end
 
   # Returns a <code>String</code> representation of the URI object's state.
   #
   # @return [String] The URI object's state, as a <code>String</code>.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2398
+  # pkg:gem/addressable#lib/addressable/uri.rb:2566
   def inspect; end
 
   # Determines if the scheme indicates an IP-based protocol.
@@ -451,7 +530,7 @@ class Addressable::URI
   #   <code>true</code> if the scheme indicates an IP-based protocol.
   #   <code>false</code> otherwise.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1864
+  # pkg:gem/addressable#lib/addressable/uri.rb:2026
   def ip_based?; end
 
   # Joins two URIs together.
@@ -460,7 +539,7 @@ class Addressable::URI
   #
   # @return [Addressable::URI] The joined URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1898
+  # pkg:gem/addressable#lib/addressable/uri.rb:2060
   def join(uri); end
 
   # Destructive form of <code>join</code>.
@@ -471,7 +550,7 @@ class Addressable::URI
   #
   # @see Addressable::URI#join
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2001
+  # pkg:gem/addressable#lib/addressable/uri.rb:2163
   def join!(uri); end
 
   # Merges a URI with a <code>Hash</code> of components.
@@ -485,7 +564,7 @@ class Addressable::URI
   #
   # @see Hash#merge
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2016
+  # pkg:gem/addressable#lib/addressable/uri.rb:2178
   def merge(hash); end
 
   # Destructive form of <code>merge</code>.
@@ -496,7 +575,7 @@ class Addressable::URI
   #
   # @see Addressable::URI#merge
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2081
+  # pkg:gem/addressable#lib/addressable/uri.rb:2243
   def merge!(uri); end
 
   # Returns a normalized URI object.
@@ -509,7 +588,7 @@ class Addressable::URI
   #
   # @return [Addressable::URI] The normalized URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2178
+  # pkg:gem/addressable#lib/addressable/uri.rb:2339
   def normalize; end
 
   # Destructively normalizes this URI object.
@@ -518,63 +597,63 @@ class Addressable::URI
   #
   # @see Addressable::URI#normalize
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2204
+  # pkg:gem/addressable#lib/addressable/uri.rb:2365
   def normalize!; end
 
   # The authority component for this URI, normalized.
   #
   # @return [String] The authority component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1259
+  # pkg:gem/addressable#lib/addressable/uri.rb:1378
   def normalized_authority; end
 
   # The fragment component for this URI, normalized.
   #
   # @return [String] The fragment component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1825
+  # pkg:gem/addressable#lib/addressable/uri.rb:1986
   def normalized_fragment; end
 
   # The host component for this URI, normalized.
   #
   # @return [String] The host component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1133
+  # pkg:gem/addressable#lib/addressable/uri.rb:1229
   def normalized_host; end
 
   # The password component for this URI, normalized.
   #
   # @return [String] The password component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1008
+  # pkg:gem/addressable#lib/addressable/uri.rb:1103
   def normalized_password; end
 
   # The path component for this URI, normalized.
   #
   # @return [String] The path component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1546
+  # pkg:gem/addressable#lib/addressable/uri.rb:1684
   def normalized_path; end
 
   # The port component for this URI, normalized.
   #
   # @return [Integer] The port component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1403
+  # pkg:gem/addressable#lib/addressable/uri.rb:1529
   def normalized_port; end
 
   # The query component for this URI, normalized.
   #
   # @return [String] The query component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1624
+  # pkg:gem/addressable#lib/addressable/uri.rb:1761
   def normalized_query(*flags); end
 
   # The scheme component for this URI, normalized.
   #
   # @return [String] The scheme component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:896
+  # pkg:gem/addressable#lib/addressable/uri.rb:991
   def normalized_scheme; end
 
   # The normalized combination of components that represent a site.
@@ -586,21 +665,21 @@ class Addressable::URI
   #
   # @return [String] The normalized components that identify a site.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1496
+  # pkg:gem/addressable#lib/addressable/uri.rb:1634
   def normalized_site; end
 
   # The user component for this URI, normalized.
   #
   # @return [String] The user component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:952
+  # pkg:gem/addressable#lib/addressable/uri.rb:1047
   def normalized_user; end
 
   # The userinfo component for this URI, normalized.
   #
   # @return [String] The userinfo component, normalized.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1075
+  # pkg:gem/addressable#lib/addressable/uri.rb:1171
   def normalized_userinfo; end
 
   # Omits components from a URI.
@@ -615,7 +694,7 @@ class Addressable::URI
   #   uri.omit(:scheme, :authority)
   #   #=> #<Addressable::URI:0xcc4d86 URI:/path?query>
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2311
+  # pkg:gem/addressable#lib/addressable/uri.rb:2475
   def omit(*components); end
 
   # Destructive form of omit.
@@ -626,7 +705,7 @@ class Addressable::URI
   #
   # @see Addressable::URI#omit
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2338
+  # pkg:gem/addressable#lib/addressable/uri.rb:2502
   def omit!(*components); end
 
   # The origin for this URI, serialized to ASCII, as per
@@ -634,7 +713,7 @@ class Addressable::URI
   #
   # @return [String] The serialized origin.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1321
+  # pkg:gem/addressable#lib/addressable/uri.rb:1440
   def origin; end
 
   # Sets the origin for this URI, serialized to ASCII, as per
@@ -643,36 +722,36 @@ class Addressable::URI
   #
   # @param [String, #to_str] new_origin The new origin component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1340
-  def origin=(new_origin); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1459
+  def origin=(value); end
 
   # The password component for this URI.
   #
   # @return [String] The password component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1002
+  # pkg:gem/addressable#lib/addressable/uri.rb:1097
   def password; end
 
   # Sets the password component for this URI.
   #
   # @param [String, #to_str] new_password The new password component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1031
-  def password=(new_password); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1126
+  def password=(value); end
 
   # The path component for this URI.
   #
   # @return [String] The path component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1539
+  # pkg:gem/addressable#lib/addressable/uri.rb:1677
   def path; end
 
   # Sets the path component for this URI.
   #
   # @param [String, #to_str] new_path The new path component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1578
-  def path=(new_path); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1715
+  def path=(value); end
 
   # The port component for this URI.
   # This is the port number actually given in the URI. This does not
@@ -680,29 +759,29 @@ class Addressable::URI
   #
   # @return [Integer] The port component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1397
+  # pkg:gem/addressable#lib/addressable/uri.rb:1523
   def port; end
 
   # Sets the port component for this URI.
   #
   # @param [String, Integer, #to_s] new_port The new port component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1419
-  def port=(new_port); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1545
+  def port=(value); end
 
   # The query component for this URI.
   #
   # @return [String] The query component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1618
+  # pkg:gem/addressable#lib/addressable/uri.rb:1755
   def query; end
 
   # Sets the query component for this URI.
   #
   # @param [String, #to_str] new_query The new query component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1650
-  def query=(new_query); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1783
+  def query=(value); end
 
   # Converts the query component to a Hash value.
   #
@@ -724,7 +803,7 @@ class Addressable::URI
   #   Addressable::URI.parse("").query_values
   #   #=> nil
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1681
+  # pkg:gem/addressable#lib/addressable/uri.rb:1814
   def query_values(return_type = T.unsafe(nil)); end
 
   # Sets the query component for this URI from a Hash object.
@@ -746,8 +825,8 @@ class Addressable::URI
   #   uri.query
   #   # => "flag&key=value"
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1732
-  def query_values=(new_query_values); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1870
+  def query_values=(value); end
 
   # Determines if the URI is relative.
   #
@@ -755,23 +834,25 @@ class Addressable::URI
   #   <code>true</code> if the URI is relative. <code>false</code>
   #   otherwise.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1878
+  # pkg:gem/addressable#lib/addressable/uri.rb:2040
   def relative?; end
 
   # The HTTP request URI for this URI.  This is the path and the
-  # query string.
+  # query string, with control characters and spaces percent-encoded so
+  # that it can't end or split the request line. Every other character is
+  # left as written.
   #
   # @return [String] The request URI required for an HTTP request.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1783
+  # pkg:gem/addressable#lib/addressable/uri.rb:1939
   def request_uri; end
 
   # Sets the HTTP request URI for this URI.
   #
   # @param [String, #to_str] new_request_uri The new HTTP request URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1795
-  def request_uri=(new_request_uri); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1956
+  def request_uri=(value); end
 
   # Returns the shortest normalized relative form of this URI that uses the
   # supplied URI as a base for resolution. Returns an absolute URI if
@@ -782,7 +863,7 @@ class Addressable::URI
   # @return [Addressable::URI]
   #   The normalized relative URI that is equivalent to the original URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2094
+  # pkg:gem/addressable#lib/addressable/uri.rb:2256
   def route_from(uri); end
 
   # Returns the shortest normalized relative form of the supplied URI that
@@ -794,22 +875,22 @@ class Addressable::URI
   # @return [Addressable::URI]
   #   The normalized relative URI that is equivalent to the supplied URI.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2164
+  # pkg:gem/addressable#lib/addressable/uri.rb:2325
   def route_to(uri); end
 
   # The scheme component for this URI.
   #
   # @return [String] The scheme component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:890
+  # pkg:gem/addressable#lib/addressable/uri.rb:985
   def scheme; end
 
   # Sets the scheme component for this URI.
   #
   # @param [String, #to_str] new_scheme The new scheme component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:917
-  def scheme=(new_scheme); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1012
+  def scheme=(value); end
 
   # The combination of components that represent a site.
   # Combines the scheme, user, password, host, and port components.
@@ -820,78 +901,81 @@ class Addressable::URI
   #
   # @return [String] The components that identify a site.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1478
+  # pkg:gem/addressable#lib/addressable/uri.rb:1616
   def site; end
 
   # Sets the site value for this URI.
   #
   # @param [String, #to_str] new_site The new site value.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1517
-  def site=(new_site); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1655
+  def site=(value); end
 
   # Returns the top-level domain for this host.
   #
   # @example
   #   Addressable::URI.parse("http://www.example.co.uk").tld # => "co.uk"
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1214
+  # pkg:gem/addressable#lib/addressable/uri.rb:1333
   def tld; end
 
   # Sets the top-level domain for this URI.
   #
   # @param [String, #to_str] new_tld The new top-level domain.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1222
-  def tld=(new_tld); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1341
+  def tld=(value); end
 
   # Returns a Hash of the URI components.
   #
   # @return [Hash] The URI as a <code>Hash</code> of components.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2381
+  # pkg:gem/addressable#lib/addressable/uri.rb:2549
   def to_hash; end
 
   # Converts the URI to a <code>String</code>.
   #
+  # A frozen URI returns a new, mutable copy each time, so that callers
+  # can change the string without changing the URI.
+  #
   # @return [String] The URI's <code>String</code> representation.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2355
+  # pkg:gem/addressable#lib/addressable/uri.rb:2522
   def to_s; end
 
   # URI's are glorified <code>Strings</code>. Allow implicit conversion.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2375
+  # pkg:gem/addressable#lib/addressable/uri.rb:2543
   def to_str; end
 
   # The user component for this URI.
   #
   # @return [String] The user component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:946
+  # pkg:gem/addressable#lib/addressable/uri.rb:1041
   def user; end
 
   # Sets the user component for this URI.
   #
   # @param [String, #to_str] new_user The new user component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:975
-  def user=(new_user); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1070
+  def user=(value); end
 
   # The userinfo component for this URI.
   # Combines the user and password components.
   #
   # @return [String] The userinfo component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1059
+  # pkg:gem/addressable#lib/addressable/uri.rb:1154
   def userinfo; end
 
   # Sets the userinfo component for this URI.
   #
   # @param [String, #to_str] new_userinfo The new userinfo component.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:1098
-  def userinfo=(new_userinfo); end
+  # pkg:gem/addressable#lib/addressable/uri.rb:1194
+  def userinfo=(value); end
 
   protected
 
@@ -899,14 +983,48 @@ class Addressable::URI
   #
   # @api private
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2599
+  # pkg:gem/addressable#lib/addressable/uri.rb:2863
   def force_utf8_encoding_if_needed(str); end
+
+  # Whether a host is an IP-literal from RFC 3986, section 3.2.2: an IPv6
+  # address or an IPvFuture literal, in brackets.
+  #
+  # @param [String] host The host to check.
+  #
+  # @return [TrueClass, FalseClass]
+  #
+  # pkg:gem/addressable#lib/addressable/uri.rb:2748
+  def ip_literal?(host); end
+
+  # Whether a string is an IPv6address from RFC 3986, section 3.2.2: eight
+  # groups of up to four hex digits, where "::" stands for one or more
+  # groups of zeros and an IPv4 address can stand for the last two groups.
+  #
+  # @param [String] address The string to check.
+  #
+  # @return [TrueClass, FalseClass]
+  #
+  # pkg:gem/addressable#lib/addressable/uri.rb:2762
+  def ipv6_address?(address); end
+
+  # Returns a relative path that resolves to path against the base URI,
+  # or nil if no relative path does.
+  #
+  # @param [Addressable::URI] base The normalized base URI.
+  # @param [String] path The normalized path to route to.
+  #
+  # @return [String, nil] The relative path.
+  #
+  # @api private
+  #
+  # pkg:gem/addressable#lib/addressable/uri.rb:2811
+  def relative_path_from(base, path); end
 
   # Resets composite values for the entire URI
   #
   # @api private
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2587
+  # pkg:gem/addressable#lib/addressable/uri.rb:2851
   def remove_composite_values; end
 
   # Replaces the internal state of self with the specified URI's state.
@@ -916,36 +1034,53 @@ class Addressable::URI
   #
   # @return [Addressable::URI] <code>self</code>.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2554
+  # pkg:gem/addressable#lib/addressable/uri.rb:2786
   def replace_self(uri); end
-
-  # Splits path string with "/" (slash).
-  # It is considered that there is empty string after last slash when
-  # path ends with slash.
-  #
-  # @param [String] path The path to split.
-  #
-  # @return [Array<String>] An array of parts of path.
-  #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2577
-  def split_path(path); end
 
   # Ensures that the URI is valid.
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2511
+  # pkg:gem/addressable#lib/addressable/uri.rb:2674
   def validate; end
 
   private
-
-  # pkg:gem/addressable#lib/addressable/uri.rb:2607
-  def initialize_copy(other); end
 
   # Resets instance variables
   #
   # @api private
   #
-  # pkg:gem/addressable#lib/addressable/uri.rb:2619
+  # A setter puts the components back if it raises, so that a failed
+  # assignment doesn't leave the URI half changed. Within defer_validation
+  # the outermost block does that instead, and a frozen URI can't change.
+  #
+  # pkg:gem/addressable#lib/addressable/uri.rb:2919
+  def components_restored_elsewhere?; end
+
+  # Ruby 3.0+ passes freeze: when clone is called with it.
+  #
+  # pkg:gem/addressable#lib/addressable/uri.rb:2880
+  def initialize_clone(other, freeze: T.unsafe(nil)); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2871
+  def initialize_copy(other); end
+
+  # Computes every cached value, so that a frozen URI never needs to set
+  # one, and replaces the strings it holds with frozen copies. A string
+  # passed to a setter is copied rather than frozen, so that freezing the
+  # URI doesn't freeze the caller's string.
+  #
+  # pkg:gem/addressable#lib/addressable/uri.rb:2890
+  def prepare_to_freeze; end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2933
   def reset_ivs; end
+
+  # The other instance variables are derived from these, so clear them.
+  #
+  # pkg:gem/addressable#lib/addressable/uri.rb:2928
+  def restore_components(saved); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2923
+  def save_components; end
 
   class << self
     # Converts a path to a file scheme URI. If the path supplied is
@@ -977,7 +1112,7 @@ class Addressable::URI
     #   Addressable::URI.convert_path("http://example.com/").to_s
     #   #=> "http://example.com/"
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:292
+    # pkg:gem/addressable#lib/addressable/uri.rb:371
     def convert_path(path); end
 
     # Percent encodes any special characters in the URI.
@@ -996,7 +1131,7 @@ class Addressable::URI
     #   The return type is determined by the <code>return_type</code>
     #   parameter.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:616
+    # pkg:gem/addressable#lib/addressable/uri.rb:715
     def encode(uri, return_type = T.unsafe(nil)); end
 
     # Percent encodes a URI component.
@@ -1034,13 +1169,13 @@ class Addressable::URI
     #   )
     #   => "simple%2Fexample"
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:403
+    # pkg:gem/addressable#lib/addressable/uri.rb:482
     def encode_component(component, character_class = T.unsafe(nil), upcase_encoded = T.unsafe(nil)); end
 
-    # pkg:gem/addressable#lib/addressable/uri.rb:651
+    # pkg:gem/addressable#lib/addressable/uri.rb:750
     def escape(uri, return_type = T.unsafe(nil)); end
 
-    # pkg:gem/addressable#lib/addressable/uri.rb:446
+    # pkg:gem/addressable#lib/addressable/uri.rb:525
     def escape_component(component, character_class = T.unsafe(nil), upcase_encoded = T.unsafe(nil)); end
 
     # Encodes a set of key/value pairs according to the rules for the
@@ -1056,7 +1191,7 @@ class Addressable::URI
     # @return [String]
     #   The encoded value.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:740
+    # pkg:gem/addressable#lib/addressable/uri.rb:844
     def form_encode(form_values, sort = T.unsafe(nil)); end
 
     # Decodes a <code>String</code> according to the rules for the
@@ -1070,7 +1205,7 @@ class Addressable::URI
     #   This is not a <code>Hash</code> because of the possibility for
     #   duplicate keys.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:793
+    # pkg:gem/addressable#lib/addressable/uri.rb:897
     def form_unencode(encoded_value); end
 
     # Converts an input to a URI. The input does not have to be a valid
@@ -1087,14 +1222,14 @@ class Addressable::URI
     #
     # @return [Addressable::URI] The parsed URI.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:191
+    # pkg:gem/addressable#lib/addressable/uri.rb:269
     def heuristic_parse(uri, hints = T.unsafe(nil)); end
 
     # Returns an array of known ip-based schemes. These schemes typically
     # use a similar URI form:
     # <code>//<user>:<password>@<host>:<port>/<url-path></code>
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:1380
+    # pkg:gem/addressable#lib/addressable/uri.rb:1506
     def ip_based_schemes; end
 
     # Joins several URIs together.
@@ -1110,7 +1245,7 @@ class Addressable::URI
     #   Addressable::URI.join(base, uri)
     #   #=> #<Addressable::URI:0xcab390 URI:http://example.com/relative/path>
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:343
+    # pkg:gem/addressable#lib/addressable/uri.rb:422
     def join(*uris); end
 
     # Normalizes the encoding of a URI component.
@@ -1158,7 +1293,7 @@ class Addressable::URI
     #   )
     #   => "one two%2Fthree&four"
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:552
+    # pkg:gem/addressable#lib/addressable/uri.rb:637
     def normalize_component(component, character_class = T.unsafe(nil), leave_encoded = T.unsafe(nil)); end
 
     # Resolves paths to their simplest form.
@@ -1167,7 +1302,7 @@ class Addressable::URI
     #
     # @return [String] The normalized path.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:2460
+    # pkg:gem/addressable#lib/addressable/uri.rb:2623
     def normalize_path(path); end
 
     # Normalizes the encoding of a URI. Characters within a hostname are
@@ -1187,7 +1322,7 @@ class Addressable::URI
     #   The return type is determined by the <code>return_type</code>
     #   parameter.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:671
+    # pkg:gem/addressable#lib/addressable/uri.rb:770
     def normalized_encode(uri, return_type = T.unsafe(nil)); end
 
     # Returns a URI object based on the parsed string.
@@ -1199,14 +1334,14 @@ class Addressable::URI
     #
     # @return [Addressable::URI] The parsed URI.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:114
+    # pkg:gem/addressable#lib/addressable/uri.rb:192
     def parse(uri); end
 
     # Returns a hash of common IP-based schemes and their default port
     # numbers. Adding new schemes to this hash, as necessary, will allow
     # for better URI normalization.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:1387
+    # pkg:gem/addressable#lib/addressable/uri.rb:1513
     def port_mapping; end
 
     # Unencodes any percent encoded characters within a URI component.
@@ -1232,16 +1367,16 @@ class Addressable::URI
     #   The return type is determined by the <code>return_type</code>
     #   parameter.
     #
-    # pkg:gem/addressable#lib/addressable/uri.rb:472
+    # pkg:gem/addressable#lib/addressable/uri.rb:551
     def unencode(uri, return_type = T.unsafe(nil), leave_encoded = T.unsafe(nil)); end
 
-    # pkg:gem/addressable#lib/addressable/uri.rb:502
+    # pkg:gem/addressable#lib/addressable/uri.rb:587
     def unencode_component(uri, return_type = T.unsafe(nil), leave_encoded = T.unsafe(nil)); end
 
-    # pkg:gem/addressable#lib/addressable/uri.rb:501
+    # pkg:gem/addressable#lib/addressable/uri.rb:586
     def unescape(uri, return_type = T.unsafe(nil), leave_encoded = T.unsafe(nil)); end
 
-    # pkg:gem/addressable#lib/addressable/uri.rb:503
+    # pkg:gem/addressable#lib/addressable/uri.rb:588
     def unescape_component(uri, return_type = T.unsafe(nil), leave_encoded = T.unsafe(nil)); end
   end
 end
@@ -1255,153 +1390,363 @@ end
 #       Interpolated `String`s *were* frozen this way before Ruby 3.0:
 #       https://bugs.ruby-lang.org/issues/17104
 #
-# pkg:gem/addressable#lib/addressable/uri.rb:46
+# pkg:gem/addressable#lib/addressable/uri.rb:47
 module Addressable::URI::CharacterClasses; end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:47
+# pkg:gem/addressable#lib/addressable/uri.rb:48
 Addressable::URI::CharacterClasses::ALPHA = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:57
+# pkg:gem/addressable#lib/addressable/uri.rb:58
 Addressable::URI::CharacterClasses::AUTHORITY = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:48
+# pkg:gem/addressable#lib/addressable/uri.rb:49
 Addressable::URI::CharacterClasses::DIGIT = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:60
+# pkg:gem/addressable#lib/addressable/uri.rb:61
 Addressable::URI::CharacterClasses::FRAGMENT = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:49
+# pkg:gem/addressable#lib/addressable/uri.rb:50
 Addressable::URI::CharacterClasses::GEN_DELIMS = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:56
+# pkg:gem/addressable#lib/addressable/uri.rb:57
 Addressable::URI::CharacterClasses::HOST = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:58
+# pkg:gem/addressable#lib/addressable/uri.rb:59
 Addressable::URI::CharacterClasses::PATH = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:54
+# pkg:gem/addressable#lib/addressable/uri.rb:55
 Addressable::URI::CharacterClasses::PCHAR = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:59
+# pkg:gem/addressable#lib/addressable/uri.rb:60
 Addressable::URI::CharacterClasses::QUERY = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:51
+# pkg:gem/addressable#lib/addressable/uri.rb:52
 Addressable::URI::CharacterClasses::RESERVED = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:53
+# pkg:gem/addressable#lib/addressable/uri.rb:54
 Addressable::URI::CharacterClasses::RESERVED_AND_UNRESERVED = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:55
+# pkg:gem/addressable#lib/addressable/uri.rb:56
 Addressable::URI::CharacterClasses::SCHEME = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:50
+# pkg:gem/addressable#lib/addressable/uri.rb:51
 Addressable::URI::CharacterClasses::SUB_DELIMS = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:52
+# pkg:gem/addressable#lib/addressable/uri.rb:53
 Addressable::URI::CharacterClasses::UNRESERVED = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:72
+# pkg:gem/addressable#lib/addressable/uri.rb:133
 module Addressable::URI::CharacterClassesRegexps; end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:73
+# pkg:gem/addressable#lib/addressable/uri.rb:134
 Addressable::URI::CharacterClassesRegexps::AUTHORITY = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:74
+# pkg:gem/addressable#lib/addressable/uri.rb:135
 Addressable::URI::CharacterClassesRegexps::FRAGMENT = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:75
+# pkg:gem/addressable#lib/addressable/uri.rb:136
 Addressable::URI::CharacterClassesRegexps::HOST = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:76
+# pkg:gem/addressable#lib/addressable/uri.rb:137
 Addressable::URI::CharacterClassesRegexps::PATH = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:77
+# pkg:gem/addressable#lib/addressable/uri.rb:138
 Addressable::URI::CharacterClassesRegexps::QUERY = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:78
+# pkg:gem/addressable#lib/addressable/uri.rb:139
 Addressable::URI::CharacterClassesRegexps::RESERVED = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:79
+# pkg:gem/addressable#lib/addressable/uri.rb:140
 Addressable::URI::CharacterClassesRegexps::RESERVED_AND_UNRESERVED = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:80
+# pkg:gem/addressable#lib/addressable/uri.rb:141
 Addressable::URI::CharacterClassesRegexps::SCHEME = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:81
+# pkg:gem/addressable#lib/addressable/uri.rb:142
 Addressable::URI::CharacterClassesRegexps::UNRESERVED = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:85
+# pkg:gem/addressable#lib/addressable/uri.rb:2736
+Addressable::URI::DEC_OCTET = T.let(T.unsafe(nil), String)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:148
 Addressable::URI::EMPTY_STR = T.let(T.unsafe(nil), String)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:2737
+Addressable::URI::IPV4_ADDRESS = T.let(T.unsafe(nil), Regexp)
+
+# Parts of an IP-literal, from RFC 3986, section 3.2.2.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:2735
+Addressable::URI::IPV6_PIECE = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:2738
+Addressable::URI::IPV_FUTURE = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:146
+Addressable::URI::IP_LITERAL = T.let(T.unsafe(nil), Regexp)
 
 # Raised if something other than a uri is supplied.
 #
-# pkg:gem/addressable#lib/addressable/uri.rb:34
+# pkg:gem/addressable#lib/addressable/uri.rb:35
 class Addressable::URI::InvalidURIError < ::StandardError; end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:2646
+# The largest port, the largest integer the platform stores without a
+# bignum. A port is an Integer, and on a Ruby built without GMP,
+# converting a long run of digits takes time quadratic in its length, so
+# a longer one is rejected before it's converted. Rubies before 2.5
+# don't have RbConfig::LIMITS, so it's worked out from the word size.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:173
+Addressable::URI::LARGEST_PORT = T.let(T.unsafe(nil), Integer)
+
+# The schemes of PORT_MAPPING run over TCP or UDP, whose ports are 16-bit.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:180
+Addressable::URI::LARGEST_TRANSPORT_PORT = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:2960
 module Addressable::URI::NONE; end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:1541
+# pkg:gem/addressable#lib/addressable/uri.rb:1679
 Addressable::URI::NORMPATH = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:63
-module Addressable::URI::NormalizeCharacterClasses; end
+# Normalization decodes a pct-encoded character unless it's a delimiter
+# where it appears, since decoding it there would change how the URI is
+# read: "/" in a path, "&", ";" and "+" in a query, and "=" in a query
+# name. A delimiter that isn't allowed in the component, such as "?" in
+# a path segment, is encoded again anyway. "%25" also stays encoded, and
+# a bare "%" is encoded first, so every "%" left after decoding starts a
+# triplet and none is decoded twice; so these classes never encode "%".
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:83
+module Addressable::URI::NormalizeByPosition
+  class << self
+    # Encodes the colons in the first segment of a relative path, which
+    # would otherwise be read as ending a scheme.
+    #
+    # pkg:gem/addressable#lib/addressable/uri.rb:126
+    def encode_relative_colons(path, scheme); end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:68
-Addressable::URI::NormalizeCharacterClasses::FRAGMENT = T.let(T.unsafe(nil), Regexp)
+    # Normalizes a query's name=value pair, keeping "=" encoded in the
+    # name. The name and value are normalized apart, so NFC can't compose
+    # the "=" between them with a combining mark.
+    #
+    # pkg:gem/addressable#lib/addressable/uri.rb:112
+    def query_pair(pair, character_class); end
+  end
+end
+
+# pkg:gem/addressable#lib/addressable/uri.rb:100
+Addressable::URI::NormalizeByPosition::BARE_PERCENT = T.let(T.unsafe(nil), Regexp)
+
+# A relative path's first segment can't hold a colon (RFC 3986
+# section 4.2).
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:99
+Addressable::URI::NormalizeByPosition::FIRST_SEGMENT = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:91
+Addressable::URI::NormalizeByPosition::FRAGMENT = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:96
+Addressable::URI::NormalizeByPosition::LEAVE_IN_FRAGMENT = T.let(T.unsafe(nil), String)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:93
+Addressable::URI::NormalizeByPosition::LEAVE_IN_PATH = T.let(T.unsafe(nil), String)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:95
+Addressable::URI::NormalizeByPosition::LEAVE_IN_QUERY_NAME = T.let(T.unsafe(nil), String)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:94
+Addressable::URI::NormalizeByPosition::LEAVE_IN_QUERY_VALUE = T.let(T.unsafe(nil), String)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:92
+Addressable::URI::NormalizeByPosition::LEAVE_IN_SEGMENT = T.let(T.unsafe(nil), String)
+
+# NFC turns U+037E GREEK QUESTION MARK into ";", the only character
+# it turns into a reserved one. A delimiter isn't equivalent to the
+# text it came from, so U+037E is left out of NFC.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:105
+Addressable::URI::NormalizeByPosition::NFC_DELIMITER = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:85
+Addressable::URI::NormalizeByPosition::PATH = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:84
+Addressable::URI::NormalizeByPosition::PCHAR = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:86
+Addressable::URI::NormalizeByPosition::QUERY = T.let(T.unsafe(nil), Regexp)
+
+# "&" and ";" can separate query pairs, so they're encoded in a pair.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:88
+Addressable::URI::NormalizeByPosition::QUERY_PAIR = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:106
+Addressable::URI::NormalizeByPosition::SPLIT_TRIPLETS_AND_DELIMITER = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:101
+Addressable::URI::NormalizeByPosition::TRIPLET = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/addressable#lib/addressable/uri.rb:64
-Addressable::URI::NormalizeCharacterClasses::HOST = T.let(T.unsafe(nil), Regexp)
+module Addressable::URI::NormalizeCharacterClasses; end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:66
-Addressable::URI::NormalizeCharacterClasses::PCHAR = T.let(T.unsafe(nil), Regexp)
-
-# pkg:gem/addressable#lib/addressable/uri.rb:69
-Addressable::URI::NormalizeCharacterClasses::QUERY = T.let(T.unsafe(nil), Regexp)
-
-# pkg:gem/addressable#lib/addressable/uri.rb:67
-Addressable::URI::NormalizeCharacterClasses::SCHEME = T.let(T.unsafe(nil), Regexp)
+# pkg:gem/addressable#lib/addressable/uri.rb:72
+Addressable::URI::NormalizeCharacterClasses::FRAGMENT = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/addressable#lib/addressable/uri.rb:65
+Addressable::URI::NormalizeCharacterClasses::HOST = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:70
+Addressable::URI::NormalizeCharacterClasses::PCHAR = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:73
+Addressable::URI::NormalizeCharacterClasses::QUERY = T.let(T.unsafe(nil), Regexp)
+
+# A registered name has no ":", "[" or "]": those only delimit an IP
+# literal and the port.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:68
+Addressable::URI::NormalizeCharacterClasses::REG_NAME = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:71
+Addressable::URI::NormalizeCharacterClasses::SCHEME = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/addressable#lib/addressable/uri.rb:69
 Addressable::URI::NormalizeCharacterClasses::UNRESERVED = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:2443
+# pkg:gem/addressable#lib/addressable/uri.rb:2615
 Addressable::URI::PARENT = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:89
+# pkg:gem/addressable#lib/addressable/uri.rb:152
 Addressable::URI::PORT_MAPPING = T.let(T.unsafe(nil), Hash)
 
-# Deprecated. No longer used by normalize_path; will be removed in 2.10.0.
+# Characters that can end or split an HTTP request line: control
+# characters and space.
 #
-# pkg:gem/addressable#lib/addressable/uri.rb:2446
-Addressable::URI::RULE_2A = T.let(T.unsafe(nil), Regexp)
+# RFC 3986 leaves other characters out of a URI too, such as
+# non-ASCII text, '"', '{', '|', '^', and the brackets in a query like
+# "ids[]=1". Those are left as written. They can't end the request
+# line, servers commonly accept them, and encoding them would change
+# request targets that work today: a server that maps paths to keys
+# without decoding them, such as S3, would get a different key, and a
+# signature over the path and query as written (an HTTP message
+# signature, for example) would no longer match the request line.
+# For the same reason, the path and query aren't normalized here;
+# callers who want that can use normalize.request_uri.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:1929
+Addressable::URI::REQUEST_TARGET_UNSAFE = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:2447
-Addressable::URI::RULE_2B_2C = T.let(T.unsafe(nil), Regexp)
+# Wraps each setter so that it changes nothing when it raises.
+#
+# pkg:gem/addressable#lib/addressable/uri.rb:2965
+module Addressable::URI::RestoreOnFailure
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def authority=(value); end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:2448
-Addressable::URI::RULE_2D = T.let(T.unsafe(nil), Regexp)
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def fragment=(value); end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:2449
-Addressable::URI::RULE_PREFIXED_PARENT = T.let(T.unsafe(nil), Regexp)
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def host=(value); end
 
-# pkg:gem/addressable#lib/addressable/uri.rb:2442
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def hostname=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def origin=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def password=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def path=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def port=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def query=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def query_values=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def request_uri=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def scheme=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def site=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def tld=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def user=(value); end
+
+  # pkg:gem/addressable#lib/addressable/uri.rb:2972
+  def userinfo=(value); end
+end
+
+# pkg:gem/addressable#lib/addressable/uri.rb:2614
 Addressable::URI::SELF_REF = T.let(T.unsafe(nil), String)
 
 # Tables used to optimize encoding operations in `self.encode_component`
 # and `self.normalize_component`
 #
-# pkg:gem/addressable#lib/addressable/uri.rb:360
+# pkg:gem/addressable#lib/addressable/uri.rb:439
 Addressable::URI::SEQUENCE_ENCODING_TABLE = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:364
+# pkg:gem/addressable#lib/addressable/uri.rb:443
 Addressable::URI::SEQUENCE_UPCASED_PERCENT_ENCODING_TABLE = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:84
+# pkg:gem/addressable#lib/addressable/uri.rb:145
 Addressable::URI::SLASH = T.let(T.unsafe(nil), String)
 
-# pkg:gem/addressable#lib/addressable/uri.rb:87
+# pkg:gem/addressable#lib/addressable/uri.rb:150
 Addressable::URI::URIREGEX = T.let(T.unsafe(nil), Regexp)
+
+# Unicode normalization in time linear in the length of the input.
+#
+# <code>String#unicode_normalize</code> normalizes a character and the
+# combining marks after it as one unit, in time quadratic in the number of
+# marks, so a few thousand marks in a row take seconds.
+#
+# @api private
+#
+# pkg:gem/addressable#lib/addressable/unicode_normalization.rb:29
+module Addressable::UnicodeNormalization
+  class << self
+    # Normalizes a string, leaving runs of more than
+    # <code>MAX_COMBINING_MARKS</code> combining marks as they are.
+    #
+    # @param [String] string The string to normalize.
+    # @param [Symbol] form The normalization form.
+    #
+    # @return [String] The normalized string.
+    #
+    # pkg:gem/addressable#lib/addressable/unicode_normalization.rb:50
+    def normalize(string, form); end
+  end
+end
+
+# U+FF9E and U+FF9F aren't combining marks, but NFKC and NFKD map them
+# to U+3099 and U+309A, which are.
+#
+# pkg:gem/addressable#lib/addressable/unicode_normalization.rb:38
+Addressable::UnicodeNormalization::LONG_COMBINING_RUN = T.let(T.unsafe(nil), Regexp)
+
+# The longest run of combining marks that is normalized. This is the
+# limit of the Stream-Safe Text Format in UAX #15; text in any language
+# stays well below it.
+#
+# pkg:gem/addressable#lib/addressable/unicode_normalization.rb:34
+Addressable::UnicodeNormalization::MAX_COMBINING_MARKS = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/addressable#lib/addressable/version.rb:23
 module Addressable::VERSION; end
