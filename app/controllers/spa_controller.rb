@@ -12,9 +12,10 @@ class SpaController < ApplicationController
 
   class << self
     # 테스트는 config.x.spa_shell_path로 fixture 셸을 쓴다(CI Rails job에는 web 빌드 산출물이 없다).
+    # 미설정 키는 nil이 아니라 빈 OrderedOptions(truthy)라 presence로 걸러야 기본 경로로 떨어진다.
     #: () -> Pathname
     def shell_path
-      Rails.configuration.x.spa_shell_path || Rails.public_path.join("spa-assets/index.html")
+      Rails.configuration.x.spa_shell_path.presence || Rails.public_path.join("spa-assets/index.html")
     end
 
     #: () -> String

@@ -81,4 +81,14 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :not_found
   end
+
+  # config.x(Configuration::Custom)의 미설정 키는 nil이 아니라 빈 OrderedOptions(truthy)를 돌려준다.
+  # 테스트 밖(development·production)에서 기본 public 경로로 떨어지는지 고정한다.
+  test "셸 경로 설정이 없으면 public/spa-assets/index.html을 쓴다" do
+    unset = Rails::Application::Configuration::Custom.new
+
+    Rails.configuration.stub(:x, -> { unset }) do
+      assert_equal Rails.public_path.join("spa-assets/index.html"), SpaController.shell_path
+    end
+  end
 end
