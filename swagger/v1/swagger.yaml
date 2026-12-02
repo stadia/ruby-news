@@ -569,6 +569,10 @@ paths:
                       conclusion:
                         type: string
                         nullable: true
+                      comment_url:
+                        type: string
+                        nullable: true
+                        description: 최상위 댓글 작성 화면(같은 출처 상대 경로)
                       thumbnail_url:
                         type: string
                         nullable: true

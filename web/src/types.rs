@@ -36,6 +36,9 @@ pub struct ArticleDetail {
     pub thumbnail_url: Option<String>,
     /// 카드(600w) 변형. srcset에 함께 쓴다.
     pub thumbnail_card_url: Option<String>,
+    /// 최상위 댓글 작성 화면(서버 화면, 같은 출처 상대 경로).
+    #[serde(default)]
+    pub comment_url: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

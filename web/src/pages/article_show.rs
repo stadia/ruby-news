@@ -71,6 +71,7 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
         article.body_html.clone(),
         article.conclusion.clone(),
     );
+    let comment_url = article.comment_url.clone();
 
     view! {
         <div class="mx-auto max-w-6xl space-y-6 lg:space-y-8">
@@ -80,7 +81,7 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
                 <ArticleSummary summary_key introduction body_html conclusion />
             </article>
             <SimilarSection slug=slug.clone() />
-            <CommentsSection slug />
+            <CommentsSection slug comment_url />
         </div>
     }
 }
@@ -158,8 +159,19 @@ fn SimilarSection(slug: String) -> impl IntoView {
     }
 }
 
+/// "댓글 쓰기" 링크. `comment_url`이 없으면 그리지 않는다. 서버 화면이라 `rel="external"`로 라우터를 거치지 않는다.
 #[component]
-fn CommentsSection(slug: String) -> impl IntoView {
+pub fn CommentWriteLink(url: Option<String>) -> impl IntoView {
+    let label = expect_context::<Arc<I18n>>().t("comments.write");
+    url.map(|url| {
+        view! {
+            <a href=url rel="external" class="inline-flex min-h-11 items-center text-link hover:text-link-hover">{label}</a>
+        }
+    })
+}
+
+#[component]
+fn CommentsSection(slug: String, comment_url: Option<String>) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let path = article_path(&slug, "/posts");
@@ -183,7 +195,8 @@ fn CommentsSection(slug: String) -> impl IntoView {
                     }}
                 </h2>
                 <Separator class="mb-4" />
-                // 작성 폼은 아직 기존 서버 화면이 맡는다(1단계-C).
+                // 작성 폼은 서버 화면이 맡는다. 링크는 응답의 comment_url을 따른다.
+                <CommentWriteLink url=comment_url />
                 <div class="pt-2">
                     <Transition fallback=|| ()>
                         {move || {

@@ -12,7 +12,7 @@ use news_spa::components::load_more::LoadMore;
 use news_spa::components::site_header::SiteHeader;
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
-use news_spa::pages::article_show::SimilarCard;
+use news_spa::pages::article_show::{CommentWriteLink, SimilarCard};
 use news_spa::types::{ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
@@ -342,4 +342,26 @@ fn meta_apply_creates_description_when_missing() {
         .unwrap()
         .expect("description meta");
     assert_eq!(tag.get_attribute("content").as_deref(), Some("설명"));
+}
+
+#[wasm_bindgen_test]
+fn comment_write_link_follows_comment_url() {
+    let article: ArticleEnvelope =
+        serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
+    let url = article.article.comment_url;
+    assert_eq!(
+        url.as_deref(),
+        Some("/articles/ruby-3-4-features/posts/new")
+    );
+    let container = render(move || view! { <CommentWriteLink url /> });
+    let link = container.query_selector("a").unwrap().unwrap();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some("/articles/ruby-3-4-features/posts/new")
+    );
+    assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
+    assert_eq!(link.text_content().as_deref(), Some("댓글 쓰기"));
+
+    let hidden = render(|| view! { <CommentWriteLink url=None /> });
+    assert!(hidden.query_selector("a").unwrap().is_none());
 }

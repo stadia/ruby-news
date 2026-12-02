@@ -8,6 +8,26 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
   end
 
+  test "기사 댓글 작성 화면은 로그인이 필요하다" do
+    delete destroy_user_session_path
+    get new_article_post_path(articles(:ruby_article))
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "기사 댓글 작성 화면은 Turbo 없이 제출하는 댓글 폼을 렌더링한다" do
+    get new_article_post_path(articles(:ruby_article))
+
+    assert_response :success
+    assert_select "form[action=?]:not([data-remote])", article_posts_path(articles(:ruby_article))
+  end
+
+  test "기사 댓글 HTML 작성에 성공하면 기사 댓글 영역으로 돌아간다" do
+    post article_posts_path(articles(:ruby_article)), params: { post: { body: "SPA에서 온 댓글" } }
+
+    assert_redirected_to article_path(articles(:ruby_article), anchor: "comments")
+  end
+
   test "should create post" do
     assert_difference("Post.count") do
       post posts_url, params: { post: { body: "테스트 포스트입니다." } }, as: :turbo_stream

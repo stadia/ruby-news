@@ -19,6 +19,11 @@ class ArticleDetailSerializer < ArticleSerializer
     ArticleShowPresenter.new(article).conclusion
   end
 
+  # SPA는 이 경로로 최상위 댓글 작성 화면을 연다(백엔드 고유 경로를 하드코딩하지 않는다).
+  attribute :comment_url do |article|
+    Rails.application.routes.url_helpers.new_article_post_path(article)
+  end
+
   attribute :thumbnail_url do |article|
     Thumbnails.variant_url(article.thumbnail, :hero) if article.thumbnail.attached?
   end

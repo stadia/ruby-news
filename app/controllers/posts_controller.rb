@@ -6,18 +6,23 @@ class PostsController < ApplicationController
   include RateLimiting
   include PostViewing
 
-  before_action :authenticate_user!, only: [ :create, :destroy ]
+  before_action :authenticate_user!, only: [ :new, :create, :destroy ]
   # 인증 뒤에 포맷을 본다. 위 `before_action`이 전역 `authenticate_user!`를
   # 다시 등록해 체인 끝으로 옮기므로, concern을 먼저 include하면 미인증 JSON
   # 요청이 401 대신 406을 받는다.
   include WebOnlyFormats
-  before_action :set_article, only: [ :create, :destroy ], if: :article_scoped_request?
+  before_action :set_article, only: [ :new, :create, :destroy ], if: :article_scoped_request?
   before_action :set_post, only: [ :destroy ]
   rate_limit to: 20, within: 1.hour, by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
 
   def show
     post = Post.where.not(post_type: :blog).includes(POST_SHOW_INCLUDES).find_by!(slug: params[:id])
     render_post_show(post)
+  end
+
+  # SPA 기사 화면의 "댓글 쓰기"가 오는 화면(comment_url). 작성은 기존 create가 처리한다.
+  def new
+    render Views::Posts::NewComment.new(article: @article, comment: Post.new)
   end
 
   def create
@@ -68,11 +73,11 @@ class PostsController < ApplicationController
     respond_to do |format|
       if @post.save
         load_article_comments
-        format.html { redirect_to @article, notice: "댓글이 성공적으로 작성되었습니다." }
+        format.html { redirect_to article_path(@article, anchor: "comments"), notice: "댓글이 성공적으로 작성되었습니다." }
         format.turbo_stream { render "posts/create_article_comment" }
       else
         load_article_comments
-        format.html { redirect_to @article, alert: "댓글 작성에 실패했습니다." }
+        format.html { redirect_to article_path(@article, anchor: "comments"), alert: "댓글 작성에 실패했습니다." }
         format.turbo_stream { render "posts/create_article_comment", status: :unprocessable_entity }
       end
     end

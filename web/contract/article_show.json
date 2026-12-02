@@ -9,8 +9,8 @@
     "likers_count": 0,
     "posts_count": 2,
     "published_at": "2026-11-29T12:00:00.000+09:00",
-    "created_at": "2026-12-02T07:21:22.096+09:00",
-    "updated_at": "2026-12-02T07:21:22.517+09:00",
+    "created_at": "2026-12-02T15:21:45.972+09:00",
+    "updated_at": "2026-12-02T15:21:46.211+09:00",
     "display_title": "Ruby 3.4의 놀라운 새 기능들",
     "author_name": "Ruby Weekly",
     "author_url": "https://rubyweekly.com",
@@ -24,7 +24,8 @@
     "introduction": "Ruby 3.4가 출시되었습니다.",
     "body_html": "<h2>성능 향상</h2>\n<p>YJIT 개선</p>\n",
     "conclusion": "개발자들에게 많은 도움이 될 것입니다.",
-    "thumbnail_url": "/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjMsInB1ciI6ImJsb2JfaWQifX0=--8a5e9ad2b1a7293b51ed2dd8cd20c76d37d43626/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzEyMDAsNjc1XX0sInB1ciI6InZhcmlhdGlvbiJ9fQ==--67cb7efb281aa1816eb8a2bf1a0966e552c5baab/thumb.png",
-    "thumbnail_card_url": "/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjMsInB1ciI6ImJsb2JfaWQifX0=--8a5e9ad2b1a7293b51ed2dd8cd20c76d37d43626/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzYwMCwzMzhdfSwicHVyIjoidmFyaWF0aW9uIn19--33ec4fc226ad2c085bd1b6e588cb8c85cb077da7/thumb.png"
+    "comment_url": "/articles/ruby-3-4-features/posts/new",
+    "thumbnail_url": "/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjY2LCJwdXIiOiJibG9iX2lkIn19--8051ee2412260c1af0e6179877b36456b09d9daa/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzEyMDAsNjc1XX0sInB1ciI6InZhcmlhdGlvbiJ9fQ==--d6fd9cbdb102b25e6b3578f065ed026b26ca0a68/thumb.png",
+    "thumbnail_card_url": "/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6MjY2LCJwdXIiOiJibG9iX2lkIn19--8051ee2412260c1af0e6179877b36456b09d9daa/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzYwMCwzMzhdfSwicHVyIjoidmFyaWF0aW9uIn19--580b28e800393150558bf3591891864c90febf37/thumb.png"
   }
 }
