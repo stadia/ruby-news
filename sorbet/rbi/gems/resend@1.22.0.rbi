@@ -978,9 +978,17 @@ module Resend::Emails::Receiving
     # pkg:gem/resend#lib/resend/emails/receiving.rb:20
     def get(email_id = T.unsafe(nil), params = T.unsafe(nil)); end
 
-    # List received emails with optional pagination
+    # List received emails with optional filters and pagination
     #
-    # @param params [Hash] Optional parameters for pagination
+    # Filters combine, so an email must match all of them.
+    #
+    # @param params [Hash] Optional filters and pagination parameters
+    # @option params [Array<String>] :to recipients. Returns emails received by any of these addresses.
+    #   Each value is an exact, case-sensitive match on the envelope recipient. Up to 20 values
+    # @option params [String] :start_date matches emails received on or after this date. Accepts a date
+    #   like `2026-09-01` or an ISO 8601 timestamp, in UTC unless the timestamp has an offset
+    # @option params [String] :end_date matches emails received on or before this date. Same formats as
+    #   `start_date`. A date covers that whole day. Must not be before `start_date`
     # @option params [Integer] :limit Maximum number of emails to return (1-100)
     # @option params [String] :after Cursor for pagination (newer emails)
     # @option params [String] :before Cursor for pagination (older emails)
@@ -995,7 +1003,10 @@ module Resend::Emails::Receiving
     # @example List with pagination
     #   Resend::Emails::Receiving.list(limit: 20, after: "email_id_123")
     #
-    # pkg:gem/resend#lib/resend/emails/receiving.rb:44
+    # @example List emails received by an address in a date range
+    #   Resend::Emails::Receiving.list(to: ["support@acme.com"], start_date: "2026-11-01", end_date: "2026-11-15")
+    #
+    # pkg:gem/resend#lib/resend/emails/receiving.rb:55
     def list(params = T.unsafe(nil)); end
   end
 end
@@ -1059,10 +1070,21 @@ end
 # pkg:gem/resend#lib/resend/errors.rb:6
 class Resend::Error < ::StandardError
   # pkg:gem/resend#lib/resend/errors.rb:46
-  def initialize(msg, code = T.unsafe(nil), headers = T.unsafe(nil)); end
+  def initialize(msg, code = T.unsafe(nil), headers = T.unsafe(nil), name: T.unsafe(nil)); end
+
+  # pkg:gem/resend#lib/resend/errors.rb:44
+  def code; end
 
   # pkg:gem/resend#lib/resend/errors.rb:44
   def headers; end
+
+  # pkg:gem/resend#lib/resend/errors.rb:44
+  def name; end
+
+  class << self
+    # pkg:gem/resend#lib/resend/errors.rb:53
+    def for_status(code); end
+  end
 end
 
 # 4xx HTTP status code
@@ -1093,7 +1115,7 @@ class Resend::Error::NotFoundError < ::Resend::Error::ServerError; end
 # pkg:gem/resend#lib/resend/errors.rb:20
 class Resend::Error::RateLimitExceededError < ::Resend::Error::ServerError
   # pkg:gem/resend#lib/resend/errors.rb:23
-  def initialize(msg, code = T.unsafe(nil), headers = T.unsafe(nil)); end
+  def initialize(msg, code = T.unsafe(nil), headers = T.unsafe(nil), name: T.unsafe(nil)); end
 
   # pkg:gem/resend#lib/resend/errors.rb:21
   def rate_limit_limit; end
@@ -2131,30 +2153,30 @@ class Resend::Request
 
   private
 
-  # pkg:gem/resend#lib/resend/request.rb:55
+  # pkg:gem/resend#lib/resend/request.rb:52
   def build_request_options; end
 
-  # pkg:gem/resend#lib/resend/request.rb:101
+  # pkg:gem/resend#lib/resend/request.rb:98
   def check_json!(resp); end
 
-  # pkg:gem/resend#lib/resend/request.rb:80
+  # pkg:gem/resend#lib/resend/request.rb:77
   def error_response?(resp); end
 
   # Extract and normalize headers from the HTTParty response
   #
-  # pkg:gem/resend#lib/resend/request.rb:112
+  # pkg:gem/resend#lib/resend/request.rb:109
   def extract_headers(resp); end
 
-  # pkg:gem/resend#lib/resend/request.rb:67
+  # pkg:gem/resend#lib/resend/request.rb:64
   def get_request_with_query?; end
 
-  # pkg:gem/resend#lib/resend/request.rb:71
+  # pkg:gem/resend#lib/resend/request.rb:68
   def process_response(resp); end
 
-  # pkg:gem/resend#lib/resend/request.rb:93
+  # pkg:gem/resend#lib/resend/request.rb:90
   def set_batch_validation; end
 
-  # pkg:gem/resend#lib/resend/request.rb:84
+  # pkg:gem/resend#lib/resend/request.rb:81
   def set_idempotency_key; end
 end
 
