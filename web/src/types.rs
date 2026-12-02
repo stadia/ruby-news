@@ -91,6 +91,21 @@ pub struct Meta {
     pub description: Option<String>,
     pub robots: String,
     pub canonical: String,
+    pub keywords: Option<String>,
+    pub og: Option<OpenGraph>,
+    #[serde(default)]
+    pub json_ld: Vec<serde_json::Value>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct OpenGraph {
+    #[serde(rename = "type")]
+    pub page_type: String,
+    pub image: Option<String>,
+    pub published_time: Option<String>,
+    pub modified_time: Option<String>,
+    #[serde(default)]
+    pub tag: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

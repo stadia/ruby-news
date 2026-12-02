@@ -16,5 +16,6 @@ class Views::Spa::Head < Views::Base
     content_for :title, @title
     render Components::Layout::MetaTags.new(viewport: false)
     render Components::Layout::StructuredData.new
+    render Components::Layout::Analytics.new
   end
 end

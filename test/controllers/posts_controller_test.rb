@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require "test_helper"
 
@@ -27,6 +28,27 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
                                                        headers: { "Accept" => "text/html" }
 
     assert_redirected_to article_path(articles(:ruby_article), anchor: "comments")
+    assert_nil flash[:notice]
+  end
+
+  test "없는 기사의 댓글 작성 화면은 404를 반환한다" do
+    get new_article_post_path("missing-article")
+
+    assert_response :not_found
+  end
+
+  test "유효하지 않은 HTML 댓글은 오류와 입력을 보존한다" do
+    article = articles(:ruby_article)
+    body = "<p><br></p>"
+
+    assert_no_difference("Post.count") do
+      post article_posts_path(article), params: { post: { body: } }, headers: { "Accept" => "text/html" }
+    end
+
+    assert_response :unprocessable_content
+    assert_select "form[action=?][data-turbo=false]", article_posts_path(article)
+    assert_select "h5", I18n.t("comments.comment_form.error_heading")
+    assert_select 'lexxy-editor[name="post[body]"][value=?]', body
   end
 
   test "Turbo Accept 제출은 turbo_stream으로 응답한다" do

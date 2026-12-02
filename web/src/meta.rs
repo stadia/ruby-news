@@ -1,10 +1,12 @@
-//! 클라이언트 라우팅으로 경로가 바뀌면 meta 계약(`GET /meta?path=`)으로 문서 제목과 설명을 갱신한다.
-//! 첫 화면의 `<head>`는 셸 서빙 쪽이 같은 계약으로 렌더링한다.
+//! Rails가 첫 응답의 `<head>`를 채운다. 이후 경로의 메타데이터는 `/meta` 계약에서 가져온다.
 
 use std::sync::Arc;
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
+use wasm_bindgen::{JsCast, JsValue};
+use web_sys::js_sys::{Function, Object, Reflect};
+use web_sys::{Document, HtmlHeadElement};
 
 use crate::api;
 use crate::config::Config;
@@ -14,46 +16,175 @@ pub fn meta_path(pathname: &str) -> String {
     format!("/meta?path={}", api::encode_component(pathname))
 }
 
-pub fn apply(meta: &Meta) {
-    set_document_meta(&meta.title, meta.description.as_deref().unwrap_or_default());
+// og:site_name, og:locale, twitter:card, twitter:site 등 사이트 공통 태그는 유지한다.
+const PAGE_TAGS: &str = concat!(
+    "link[rel=canonical], meta[name=description], meta[name=keywords], meta[name=robots], ",
+    "meta[property='og:title'], meta[property='og:description'], meta[property='og:type'], ",
+    "meta[property='og:url'], meta[property='og:image'], meta[property^='article:'], ",
+    "meta[name='twitter:title'], meta[name='twitter:description'], meta[name='twitter:image'], ",
+    "script[type='application/ld+json']"
+);
+
+fn clear_page_tags(head: &HtmlHeadElement) {
+    if let Ok(tags) = head.query_selector_all(PAGE_TAGS) {
+        for index in 0..tags.length() {
+            if let Some(tag) = tags.item(index) {
+                let _ = head.remove_child(&tag);
+            }
+        }
+    }
 }
 
-fn set_document_meta(title: &str, description: &str) {
-    let Some(document) = web_sys::window().and_then(|w| w.document()) else {
+fn append_tag(
+    document: &Document,
+    head: &HtmlHeadElement,
+    kind: &str,
+    attributes: &[(&str, &str)],
+    text: Option<&str>,
+) {
+    if let Ok(tag) = document.create_element(kind) {
+        for (name, value) in attributes {
+            let _ = tag.set_attribute(name, value);
+        }
+        tag.set_text_content(text);
+        let _ = head.append_child(&tag);
+    }
+}
+
+pub fn apply(meta: &Meta) {
+    let document = document();
+    let Some(head) = document.head() else { return };
+    clear_page_tags(&head);
+    document.set_title(&meta.title);
+    if let Some(root) = document.document_element() {
+        let _ = root.set_attribute("lang", &meta.lang);
+    }
+    let add = |key: &str, name: &str, content: &str| {
+        append_tag(
+            &document,
+            &head,
+            "meta",
+            &[(key, name), ("content", content)],
+            None,
+        );
+    };
+    append_tag(
+        &document,
+        &head,
+        "link",
+        &[("rel", "canonical"), ("href", &meta.canonical)],
+        None,
+    );
+    add("name", "robots", &meta.robots);
+    add("property", "og:title", &meta.title);
+    add("property", "og:url", &meta.canonical);
+    add("name", "twitter:title", &meta.title);
+    if let Some(description) = &meta.description {
+        add("name", "description", description);
+        add("property", "og:description", description);
+        add("name", "twitter:description", description);
+    }
+    if let Some(keywords) = &meta.keywords {
+        add("name", "keywords", keywords);
+    }
+    if let Some(og) = &meta.og {
+        add("property", "og:type", &og.page_type);
+        if let Some(image) = &og.image {
+            add("property", "og:image", image);
+            add("name", "twitter:image", image);
+        }
+        if let Some(time) = &og.published_time {
+            add("property", "article:published_time", time);
+        }
+        if let Some(time) = &og.modified_time {
+            add("property", "article:modified_time", time);
+        }
+        for tag in &og.tag {
+            add("property", "article:tag", tag);
+        }
+    }
+    for data in &meta.json_ld {
+        append_tag(
+            &document,
+            &head,
+            "script",
+            &[("type", "application/ld+json")],
+            Some(&data.to_string()),
+        );
+    }
+}
+
+fn track_page_view(meta: &Meta, referrer: &str) {
+    // 첫 방문은 서버의 gtag('config')가 기록한다. gtag가 없는 Trunk 개발 셸에서는 생략한다.
+    let Ok(gtag) =
+        Reflect::get(&window(), &JsValue::from_str("gtag")).and_then(JsCast::dyn_into::<Function>)
+    else {
         return;
     };
-    document.set_title(title);
-    // 셸 서빙(Rails)은 head에 태그를 넣는다. `trunk serve` 개발 서버에는 없어 만든다.
-    let tag = match document.query_selector(r#"meta[name="description"]"#) {
-        Ok(Some(tag)) => Some(tag),
-        _ => document.create_element("meta").ok().inspect(|tag| {
-            let _ = tag.set_attribute("name", "description");
-            if let Some(head) = document.head() {
-                let _ = head.append_child(tag);
-            }
-        }),
-    };
-    if let Some(tag) = tag {
-        let _ = tag.set_attribute("content", description);
+    let data = Object::new();
+    for (key, value) in [
+        ("page_location", meta.canonical.as_str()),
+        ("page_title", &meta.title),
+        ("page_referrer", referrer),
+    ] {
+        let _ = Reflect::set(&data, &JsValue::from_str(key), &JsValue::from_str(value));
     }
+    let _ = gtag.call3(
+        &JsValue::UNDEFINED,
+        &"event".into(),
+        &"page_view".into(),
+        &data,
+    );
 }
 
 #[component]
 pub fn MetaSync() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let location = use_location();
-    // LocalResource는 경로가 바뀌면 진행 중인 이전 로드를 폐기한다.
+    let initial_path = location.pathname.get_untracked();
+    let initial_url = window().location().href().unwrap_or_default();
+    let server_meta = document()
+        .query_selector("link[rel=canonical]")
+        .ok()
+        .flatten()
+        .is_some();
+    let requested = RwSignal::new((!server_meta).then(|| initial_path.clone()));
     let service_name = config.service_name.clone();
     let meta = LocalResource::new(move || {
-        let path = meta_path(&location.pathname.get());
+        let pathname = requested.get();
         let api_base = config.api_base.clone();
-        async move { api::get::<Meta>(&api_base, &path).await }
+        async move {
+            let pathname = pathname?;
+            let result = api::get::<Meta>(&api_base, &meta_path(&pathname)).await;
+            Some((pathname, result))
+        }
     });
-    Effect::new(move |_| match meta.get() {
-        Some(Ok(meta)) => apply(&meta),
-        // 실패하면 이전 경로의 제목·설명이 남지 않게 중립 값으로 되돌린다.
-        Some(Err(_)) => set_document_meta(&service_name, ""),
-        None => {}
+    Effect::new(move |previous: Option<String>| {
+        let path = location.pathname.get();
+        if previous.as_ref().is_some_and(|previous| previous != &path) {
+            // 로딩 중에도 이전 기사의 canonical·noindex·JSON-LD를 노출하지 않는다.
+            if let Some(head) = document().head() {
+                clear_page_tags(&head);
+            }
+            document().set_title(&service_name);
+            requested.set(Some(path.clone()));
+        }
+        path
+    });
+    Effect::new(move |previous: Option<(String, String)>| {
+        let (mut last_path, mut referrer) =
+            previous.unwrap_or_else(|| (initial_path.clone(), initial_url.clone()));
+        if let Some(Some((path, Ok(meta)))) = meta.get()
+            && requested.get_untracked().as_ref() == Some(&path)
+        {
+            apply(&meta);
+            if path != last_path {
+                track_page_view(&meta, &referrer);
+                last_path = path;
+                referrer = meta.canonical;
+            }
+        }
+        (last_path, referrer)
     });
 }
 

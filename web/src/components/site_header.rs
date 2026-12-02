@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use leptos_router::components::{A, Form};
+use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_query_map};
 
 use crate::api::{self, ApiError};
@@ -87,8 +87,8 @@ fn SearchForm() -> impl IntoView {
     let placeholder = i18n.t("search.placeholder");
     let submit = i18n.t("search.submit");
     view! {
-        // GET /articles?search= 로 클라이언트 이동한다(목록 화면이 search 쿼리를 API로 넘긴다).
-        <Form action="/articles" method="get" attr:role="search" attr:aria-label=form_label attr:class="flex items-center gap-2">
+        // 검색 탭과 제안을 제공하는 Rails 화면으로 브라우저가 직접 이동한다.
+        <form action="/articles" method="get" role="search" aria-label=form_label class="flex items-center gap-2">
             <input
                 type="search"
                 name="search"
@@ -103,7 +103,7 @@ fn SearchForm() -> impl IntoView {
             >
                 {submit}
             </button>
-        </Form>
+        </form>
     }
 }
 
@@ -205,7 +205,14 @@ pub fn SiteHeader() -> impl IntoView {
         let api_base = config.api_base.clone();
         move || {
             let api_base = api_base.clone();
-            async move { api::get::<Account>(&api_base, "/account").await }
+            async move {
+                let result = api::get::<Account>(&api_base, "/account").await;
+                // 공유 API는 정상 흐름인 404를 로깅하지 않지만, 여기서는 계약 오류다.
+                if matches!(result, Err(ApiError::NotFound)) {
+                    leptos::logging::error!("API /account: unexpected 404");
+                }
+                result
+            }
         }
     });
     let login_url = config.login_url.clone();
@@ -265,6 +272,26 @@ pub fn SiteHeader() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_unauthorized_is_anonymous() {
+        assert_eq!(
+            AccountState::from_result(Some(Err(ApiError::Unauthorized))),
+            AccountState::Anonymous,
+        );
+        for error in [
+            ApiError::NotFound,
+            ApiError::Status(500, None),
+            ApiError::Network("offline".into()),
+            ApiError::Decode("unexpected payload".into()),
+        ] {
+            assert_eq!(
+                AccountState::from_result(Some(Err(error))),
+                AccountState::Hidden
+            );
+        }
+        assert_eq!(AccountState::from_result(None), AccountState::Hidden);
+    }
 
     #[test]
     fn menu_is_a_mobile_panel_only_when_open() {

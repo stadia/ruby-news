@@ -77,6 +77,20 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
         }
     });
 
+    let search = container
+        .query_selector("form[role=search]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(search.get_attribute("action").as_deref(), Some("/articles"));
+    let options = web_sys::SubmitEventInit::new();
+    options.set_bubbles(true);
+    options.set_cancelable(true);
+    let submit = web_sys::SubmitEvent::new_with_event_init_dict("submit", &options).unwrap();
+    assert!(
+        search.dispatch_event(&submit).unwrap(),
+        "검색은 브라우저의 기본 GET 제출을 사용한다"
+    );
+
     let toggle: web_sys::HtmlElement = container
         .query_selector("button[aria-controls=site-menu]")
         .unwrap()
@@ -347,6 +361,108 @@ fn meta_apply_creates_description_when_missing() {
 }
 
 #[wasm_bindgen_test]
+fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
+    use news_spa::{meta, types::Meta};
+
+    let document = document();
+    let article: Meta =
+        serde_json::from_str(include_str!("../contract/meta_article.json")).unwrap();
+    meta::apply(&article);
+    assert_eq!(
+        document
+            .query_selector("link[rel=canonical]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("href")
+            .as_deref(),
+        Some(article.canonical.as_str())
+    );
+    assert!(
+        document
+            .query_selector("script[type='application/ld+json']")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='article:published_time']")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='og:image']")
+            .unwrap()
+            .is_some()
+    );
+
+    // 첫 페이지의 로봇 지시와 JSON-LD도 다음 페이지에 남아서는 안 된다.
+    let listing: Meta = serde_json::from_str(
+        r#"{
+        "lang":"ja","title":"記事一覧","robots":"noindex, follow","canonical":"/articles",
+        "og":{"type":"website"},"json_ld":[]
+    }"#,
+    )
+    .unwrap();
+    meta::apply(&listing);
+    assert_eq!(
+        document
+            .document_element()
+            .unwrap()
+            .get_attribute("lang")
+            .as_deref(),
+        Some("ja")
+    );
+    assert_eq!(
+        document
+            .query_selector("link[rel=canonical]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("href")
+            .as_deref(),
+        Some("/articles")
+    );
+    assert!(
+        document
+            .query_selector("meta[name=robots][content='noindex, follow']")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='og:type'][content=website]")
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        document
+            .query_selector("script[type='application/ld+json']")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        document
+            .query_selector("meta[property^='article:']")
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        document
+            .query_selector("meta[property='og:image']")
+            .unwrap()
+            .is_none()
+    );
+
+    meta::apply(&article);
+    assert!(
+        document
+            .query_selector("meta[name=robots][content='noindex, follow']")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
 fn comment_write_link_follows_comment_url() {
     let article: ArticleEnvelope =
         serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
@@ -363,6 +479,7 @@ fn comment_write_link_follows_comment_url() {
     );
     assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
     assert_eq!(link.text_content().as_deref(), Some("댓글 쓰기"));
+    assert!(has_class(&link, "focus-visible:ring-brand"));
 
     let hidden = render(|| view! { <CommentWriteLink url=None /> });
     assert!(hidden.query_selector("a").unwrap().is_none());

@@ -1,3 +1,5 @@
+# rbs_inline: enabled
+
 Rails.application.routes.draw do
   unless Rails.env.production?
     mount Rswag::Ui::Engine => "/api-docs"
@@ -86,7 +88,10 @@ Rails.application.routes.draw do
   constraints(->(request) { request.query_parameters["search"].blank? }) do
     get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
   end
-  get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
+  # 기존 기사 상세는 확장자뿐 아니라 Accept에 따른 Markdown 협상도 지원한다.
+  constraints(->(request) { request.format != Mime[:md] }) do
+    get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
+  end
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: nil
   get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: nil
   resources :articles, only: %i[index show new create] do

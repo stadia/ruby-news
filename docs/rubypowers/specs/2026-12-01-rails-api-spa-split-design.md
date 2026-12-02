@@ -81,7 +81,7 @@ SPA가 백엔드에 기대하는 것은 아래 세 가지뿐이다. 다른 뉴�
               └─ 그 밖의 경로               기존 Rails 화면(Phlex, fedipub, madmin …)
 ```
 
-SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Markdown 핸들러를 보존한다. `/articles/:slug.md`는 `ArticlesController#show`의 Markdown 응답으로 보내고, 확장자 없는 `/articles/:slug`만 SPA 셸로 보낸다. 고정 경로와 Markdown 라우트를 SPA 상세보다 먼저 평가하고, SPA 상세에는 `format: false`와 점을 제외하는 slug 제약을 두어 기존 범용 `show`보다 먼저 매칭한다.
+SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Markdown 핸들러를 보존한다. `/articles/:slug.md`와 확장자 없이 `Accept: text/markdown`을 보낸 요청은 `ArticlesController#show`의 Markdown 응답으로 보낸다. HTML 상세 요청에는 SPA 셸을 제공한다. 고정 경로와 Markdown 라우트를 SPA 상세보다 먼저 평가하고, SPA 상세에는 `format: false`와 점을 제외하는 slug 제약을 두어 기존 범용 `show`보다 먼저 매칭한다.
 
 ### meta 생성
 

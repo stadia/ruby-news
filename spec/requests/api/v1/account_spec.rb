@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require 'swagger_helper'
 
@@ -56,6 +57,7 @@ RSpec.describe 'Current User', type: :request do
           links = response.parsed_body["links"]
           expect(links["logout"]).to eq("/logout")
           expect(links["profile"]).to eq("/@#{users(:john).username}")
+          expect(links.values_at("feed", "new_article", "settings")).to eq([ "/feed", "/articles/new", "/account/edit" ])
         end
       end
 

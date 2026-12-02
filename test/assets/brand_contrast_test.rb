@@ -1,4 +1,5 @@
 # frozen_string_literal: true
+# rbs_inline: enabled
 
 require "test_helper"
 
@@ -71,6 +72,13 @@ class BrandContrastTest < ActiveSupport::TestCase
     values = theme_tokens(:light).merge(brand_overrides(":root { --brand-primary-dark: oklch(0.800 0.137 150); }"))
 
     assert_operator contrast(srgb(WHITE), srgb(oklch_token(values, "--semantic-brand-solid"))), :<, 4.5
+  end
+
+  test "마지막 브랜드 선언에 세미콜론을 생략할 수 있다" do
+    expected = { "--brand-primary" => "oklch(0.5 0.1 20)" }
+
+    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20); }")
+    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20) }")
   end
 
   test "브랜드 primitive 외 토큰은 override로 바꿀 수 없다" do

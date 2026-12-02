@@ -10,6 +10,9 @@ class SpaController < ApplicationController
 
   skip_before_action :authenticate_user!
 
+  ShellError = Class.new(RuntimeError)
+  HEAD_MARKER = "<!--HEAD-->"
+
   class << self
     # 테스트는 config.x.spa_shell_path로 fixture 셸을 쓴다(CI Rails job에는 web 빌드 산출물이 없다).
     # 미설정 키는 nil이 아니라 빈 OrderedOptions(truthy)라 presence로 걸러야 기본 경로로 떨어진다.
@@ -30,9 +33,13 @@ class SpaController < ApplicationController
 
     #: () -> String
     def read_shell
-      shell_path.read
+      path = shell_path
+      html = path.read
+      raise ShellError, "SPA 셸에 #{HEAD_MARKER} 마커가 없다(#{path})" unless html.include?(HEAD_MARKER)
+
+      html
     rescue Errno::ENOENT
-      raise "SPA 셸이 없다(#{shell_path}): web/에서 trunk build 후 dist를 public/spa-assets로 복사한다"
+      raise ShellError, "SPA 셸이 없다(#{path}): web/에서 trunk build 후 dist를 public/spa-assets로 복사한다"
     end
   end
 
@@ -44,7 +51,7 @@ class SpaController < ApplicationController
     head_html = render_to_string(Views::Spa::Head.new(title: page.title), layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.
-      .sub("<!--HEAD-->") { head_html }
+      .sub(HEAD_MARKER) { head_html }
       .sub(/<html lang="[^"]*"/) { %(<html lang="#{I18n.locale}") }
     render html: html.html_safe, layout: false # rubocop:disable Rails/OutputSafety -- 빌드 산출물 + 서버 렌더링 조각
   end

@@ -287,13 +287,15 @@ end
   # SPA 셸(1단계-C). 이 블록만 지우면 기존 Phlex 화면과 마크다운 응답으로 돌아간다.
   # - 검색어가 있는 목록은 기존 Rails 화면이 맡는다(스펙 Decisions).
   # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시하고, .md는 slug에서 점을 빼 기존 show로 보낸다.
-  get "articles/new", to: "articles#new"
+  get "articles/new", to: "articles#new", as: nil
   constraints(->(request) { request.query_parameters["search"].blank? }) do
-    get "articles", to: "spa#show", format: false
+    get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
   end
-  get "articles/:slug", to: "spa#show", format: false, constraints: { slug: /[^\/.]+/ }
-  get "others", to: "spa#show", format: false
-  get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }
+  constraints(->(request) { request.format != Mime[:md] }) do
+    get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
+  end
+  get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: nil
+  get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: nil
 ```
 
 확인: `bin/rails routes -g "spa|articles#new|articles#show"`에서 SPA 줄이 기존 `articles#index/show`, `others`, `tag`보다 위에 있어야 한다.

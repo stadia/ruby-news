@@ -165,7 +165,7 @@ pub fn CommentWriteLink(url: Option<String>) -> impl IntoView {
     let label = expect_context::<Arc<I18n>>().t("comments.write");
     url.map(|url| {
         view! {
-            <a href=url rel="external" class="inline-flex min-h-11 items-center text-link hover:text-link-hover">{label}</a>
+            <a href=url rel="external" class="inline-flex min-h-11 items-center rounded-sm text-link hover:text-link-hover focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">{label}</a>
         }
     })
 }
@@ -181,8 +181,17 @@ fn CommentsSection(slug: String, comment_url: Option<String>) -> impl IntoView {
         async move { api::get::<Comments>(&api_base, &path).await }
     });
     let failed = i18n.t("error.generic");
+    let section = NodeRef::<leptos::html::Section>::new();
+    section.on_load(move |element| {
+        // HTML 제출 후 #comments로 돌아올 때 브라우저의 최초 앵커 탐색은 셸만 본다.
+        let _ = leptos::prelude::request_animation_frame(move || {
+            if element.is_connected() && window().location().hash().as_deref() == Ok("#comments") {
+                element.scroll_into_view();
+            }
+        });
+    });
     view! {
-        <section id="comments" class=CARD aria-labelledby="comments-heading">
+        <section node_ref=section id="comments" class=CARD aria-labelledby="comments-heading">
             <div class="p-4 md:p-6 lg:p-8">
                 <h2 id="comments-heading" class=SECTION_HEADING>
                     <Icon path=CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS class="mr-2 size-6 text-info-text" />

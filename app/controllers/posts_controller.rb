@@ -70,15 +70,19 @@ class PostsController < ApplicationController
     @post.user = current_user
     @post.published_at ||= Time.zone.now
 
+    saved = @post.save
     respond_to do |format|
-      if @post.save
+      format.html do
+        if saved
+          # SPA 셸은 flash를 렌더링하지 않는다. 새 목록에서 등록된 댓글을 바로 보여 준다.
+          redirect_to article_path(@article, anchor: "comments")
+        else
+          render Views::Posts::NewComment.new(article: @article, comment: @post), status: :unprocessable_content
+        end
+      end
+      format.turbo_stream do
         load_article_comments
-        format.html { redirect_to article_path(@article, anchor: "comments"), notice: "댓글이 성공적으로 작성되었습니다." }
-        format.turbo_stream { render "posts/create_article_comment" }
-      else
-        load_article_comments
-        format.html { redirect_to article_path(@article, anchor: "comments"), alert: "댓글 작성에 실패했습니다." }
-        format.turbo_stream { render "posts/create_article_comment", status: :unprocessable_entity }
+        render "posts/create_article_comment", status: saved ? :ok : :unprocessable_content
       end
     end
   end

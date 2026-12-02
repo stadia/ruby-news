@@ -20,7 +20,8 @@ trunk serve --port 8080 --public-url /
 - 배포는 Dockerfile `web` stage가 `trunk build --release`를 실행하고 결과를 `public/spa-assets`에 넣는다.
 - 알려진 제약: 목록 API는 keyset 페이지네이션이라 예전 Rails 목록의 `?page=N` 링크는 SPA에서 첫 페이지로 열린다(오류 없음, canonical에 쿼리가 없어 색인 영향 없음).
 - `config/spa/*`가 dist의 `config.json`을 덮어쓴다.
-- 다른 서비스는 자기 백엔드에서 같은 경로(`/spa-assets/`)로 dist와 설정을 서빙하고, 셸 `<!--HEAD-->`는 meta 계약(`GET /api/v1/meta`)으로 채운다.
+- Rails는 첫 요청의 셸 `<!--HEAD-->`를 `SpaMeta`로 직접 채운다. 이후 클라이언트 이동은 같은 데이터의 `GET /api/v1/meta` 계약을 이용한다. 다른 서비스도 같은 경로(`/spa-assets/`)로 dist와 설정을 서빙한다.
+- Rails의 Google 태그는 첫 방문을, SPA는 내부 이동을 `page_view`로 기록한다. 두 도메인의 GA4 웹 스트림에서 브라우저 기록 변경 자동 측정을 끄고(초기 페이지뷰는 유지), 배포 후 DebugView에서 내부 이동당 한 건이 기록되는지 확인한다.
 - `Trunk.toml`의 `/spa-assets/` 개발 프록시는 포트 8080을 바라본다. 포트를 바꾸면 이 프록시 주소도 함께 바꿔야 한다.
 - 개발 서버는 루트(`/`)에서 띄운다. release 빌드의 자산 경로는 `/spa-assets/`다.
 - 로그인이 필요한 동작(좋아요·부스트)은 Rails(`http://localhost:3000/login`)에서 로그인하면 같은 `localhost` 쿠키로 동작한다.
