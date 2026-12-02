@@ -127,6 +127,14 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "셸에 html lang 속성이 없으면 locale을 적용할 수 없어 실패한다" do
+    SpaController.stub(:shell_path, StringIO.new("<html><head><!--HEAD--></head><body></body></html>")) do
+      error = assert_raises(SpaController::ShellError) { get "/articles" }
+
+      assert_includes error.message, "<html lang="
+    end
+  end
+
   test "삭제된 기사는 404" do
     get article_path(articles(:deleted_article))
 

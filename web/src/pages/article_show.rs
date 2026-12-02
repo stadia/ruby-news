@@ -165,7 +165,7 @@ pub fn CommentWriteLink(url: Option<String>) -> impl IntoView {
     let label = expect_context::<Arc<I18n>>().t("comments.write");
     url.map(|url| {
         view! {
-            <a href=url rel="external" class="inline-flex min-h-11 items-center rounded-sm text-link hover:text-link-hover focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">{label}</a>
+            <a href=url rel="external" class="inline-flex min-h-11 items-center rounded-sm text-link hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">{label}</a>
         }
     })
 }

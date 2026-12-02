@@ -12,6 +12,7 @@ class SpaController < ApplicationController
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
+  LANG_ATTRIBUTE = /<html lang="[^"]*"/
 
   class << self
     # 테스트는 config.x.spa_shell_path로 fixture 셸을 쓴다(CI Rails job에는 web 빌드 산출물이 없다).
@@ -36,6 +37,7 @@ class SpaController < ApplicationController
       path = shell_path
       html = path.read
       raise ShellError, "SPA 셸에 #{HEAD_MARKER} 마커가 없다(#{path})" unless html.include?(HEAD_MARKER)
+      raise ShellError, "SPA 셸에 <html lang=…> 속성이 없어 locale을 넣을 수 없다(#{path})" unless html.match?(LANG_ATTRIBUTE)
 
       html
     rescue Errno::ENOENT
@@ -52,7 +54,7 @@ class SpaController < ApplicationController
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.
       .sub(HEAD_MARKER) { head_html }
-      .sub(/<html lang="[^"]*"/) { %(<html lang="#{I18n.locale}") }
+      .sub(LANG_ATTRIBUTE) { %(<html lang="#{I18n.locale}") }
     render html: html.html_safe, layout: false # rubocop:disable Rails/OutputSafety -- 빌드 산출물 + 서버 렌더링 조각
   end
 end

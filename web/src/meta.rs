@@ -28,11 +28,35 @@ const PAGE_TAGS: &str = concat!(
 fn clear_page_tags(head: &HtmlHeadElement) {
     if let Ok(tags) = head.query_selector_all(PAGE_TAGS) {
         for index in 0..tags.length() {
-            if let Some(tag) = tags.item(index) {
-                let _ = head.remove_child(&tag);
+            if let Some(tag) = tags.item(index)
+                && let Err(error) = head.remove_child(&tag)
+            {
+                // 남으면 이전 경로의 canonical·noindex가 노출되므로 흔적을 남긴다.
+                leptos::logging::warn!("Failed to remove page meta tag: {error:?}");
             }
         }
     }
+}
+
+/// `/meta` 실패 시 쓸 canonical. 쿼리·프래그먼트는 빼고 현재 경로만 쓴다(셸 서빙 쪽과 같은 규칙).
+pub fn fallback_canonical(origin: &str, pathname: &str) -> String {
+    format!("{origin}{pathname}")
+}
+
+fn apply_fallback(pathname: &str) {
+    let document = document();
+    let Some(head) = document.head() else { return };
+    let origin = window().location().origin().unwrap_or_default();
+    append_tag(
+        &document,
+        &head,
+        "link",
+        &[
+            ("rel", "canonical"),
+            ("href", &fallback_canonical(&origin, pathname)),
+        ],
+        None,
+    );
 }
 
 fn append_tag(
@@ -174,14 +198,25 @@ pub fn MetaSync() -> impl IntoView {
     Effect::new(move |previous: Option<(String, String)>| {
         let (mut last_path, mut referrer) =
             previous.unwrap_or_else(|| (initial_path.clone(), initial_url.clone()));
-        if let Some(Some((path, Ok(meta)))) = meta.get()
+        if let Some(Some((path, result))) = meta.get()
             && requested.get_untracked().as_ref() == Some(&path)
         {
-            apply(&meta);
-            if path != last_path {
-                track_page_view(&meta, &referrer);
-                last_path = path;
-                referrer = meta.canonical;
+            match result {
+                Ok(meta) => {
+                    apply(&meta);
+                    if path != last_path {
+                        track_page_view(&meta, &referrer);
+                        last_path = path;
+                        referrer = meta.canonical;
+                    }
+                }
+                Err(error) => {
+                    // api.rs는 404·401을 기록하지 않으므로 여기서 남긴다. 제목은 이동 시 서비스 이름으로 둔다.
+                    leptos::logging::warn!("Failed to load meta for {path}: {error:?}");
+                    apply_fallback(&path);
+                    // 실패한 경로도 지나간 것으로 기록해, 이전 경로로 돌아올 때 page_view가 빠지지 않게 한다.
+                    last_path = path;
+                }
             }
         }
         (last_path, referrer)
@@ -191,6 +226,14 @@ pub fn MetaSync() -> impl IntoView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fallback_canonical_uses_origin_and_path_only() {
+        assert_eq!(
+            fallback_canonical("https://ruby-news.dev", "/articles/ruby-3-4"),
+            "https://ruby-news.dev/articles/ruby-3-4"
+        );
+    }
 
     #[test]
     fn encodes_the_spa_path_as_query_value() {
