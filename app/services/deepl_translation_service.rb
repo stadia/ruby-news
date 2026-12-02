@@ -98,8 +98,14 @@ class DeeplTranslationService < OperationService
     # DeepL은 빈 문자열을 거부할 수 있어 공백으로 치환해 인덱스 정렬을 유지한다.
     payload = texts.map { |text| text.presence || " " }
     # context는 번역되지 않고 참조용으로만 쓰여(과금 제외) 짧은 키워드의 도메인/중의성을 잡아준다.
-    result = DeepL.translate(payload, SOURCE_LANG, TARGET_LANG, context: context.presence)
+    result = client.translate_text(payload, SOURCE_LANG, TARGET_LANG, context: context.presence)
     Array(result).map(&:text)
+  end
+
+  # deepl-rb 4는 DEEPL_AUTH_KEY를 읽지 않는다. 본문 전체를 보내므로 3.x 모듈 API의 60초 timeout을 유지한다.
+  #: () -> DeepL::Client
+  def client
+    @client ||= DeepL::Client.new(ENV.fetch("DEEPL_AUTH_KEY"), timeout: 60)
   end
 
   # 기사 주제를 맥락으로 전달해 summary_key 등 짧은 텍스트의 용어·어조를 안정화한다.
