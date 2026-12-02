@@ -139,7 +139,7 @@ class Post < ApplicationRecord
   def federation_reply_recipients
     actor = parent&.fedipub_actor
     if actor&.distant?
-      [ actor.federated_url ]
+      [ actor.federated_url ].compact
     else
       []
     end
