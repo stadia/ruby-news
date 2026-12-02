@@ -197,7 +197,9 @@ module BlogBody
       return false if figure.children.any? { |child| child.text? && child.text.strip.present? }
 
       names = figure.element_children.map(&:name)
-      names.first == "img" && (names.drop(1) == [] || names.drop(1) == [ "figcaption" ])
+      return false unless names.first == "img"
+
+      names.drop(1) == [] || names.drop(1) == [ "figcaption" ]
     end
   end
 end

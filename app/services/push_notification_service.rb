@@ -119,6 +119,8 @@ class PushNotificationService < OperationService
     status_code = error.response&.code.to_i
     response_body = error.response&.body.to_s
 
-    status_code == 401 && response_body.include?("VAPID public key mismatch")
+    return false unless status_code == 401
+
+    response_body.include?("VAPID public key mismatch")
   end
 end

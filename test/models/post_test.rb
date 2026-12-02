@@ -738,6 +738,27 @@ class PostTest < ActiveSupport::TestCase
     assert_equal [ "https://remote.example/users/original" ], reply.federation_reply_recipients
   end
 
+  test "federation_reply_recipients는 원격 actor의 URL이 없으면 nil을 수신자로 넣지 않는다" do
+    remote_actor = Fedipub::Actor.create!(
+      federated_url: "https://remote.example/users/nourl",
+      username: "nourl",
+      name: "No URL",
+      server: "remote.example",
+      inbox_url: "https://remote.example/users/nourl/inbox",
+      outbox_url: "https://remote.example/users/nourl/outbox",
+      followers_url: "https://remote.example/users/nourl/followers",
+      followings_url: "https://remote.example/users/nourl/following",
+      profile_url: "https://remote.example/@nourl",
+      actor_type: "Person",
+      local: false
+    )
+    remote_actor.update_column(:federated_url, nil) # 컬럼이 nullable이라 실제로 생길 수 있는 상태
+    remote_root = Post.create!(body: "원격 포스트", fedipub_actor: remote_actor, federated_url: "https://remote.example/notes/789")
+    reply = Post.create!(body: "원격 포스트에 대한 답글", user: @user, parent: remote_root)
+
+    assert_equal [], reply.federation_reply_recipients
+  end
+
   test "federation_reply_recipients는 로컬 parent인 경우 빈 배열을 반환한다" do
     reply = Post.create!(body: "로컬 포스트에 대한 답글", user: @user, parent: @root_post)
 
