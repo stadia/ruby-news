@@ -9,11 +9,13 @@ use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::load_more::LoadMore;
-use news_spa::components::site_header::SiteHeader;
+use news_spa::components::site_header::{
+    AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
+};
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_show::{CommentWriteLink, SimilarCard};
-use news_spa::types::{ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
+use news_spa::types::{Account, ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
@@ -364,4 +366,59 @@ fn comment_write_link_follows_comment_url() {
 
     let hidden = render(|| view! { <CommentWriteLink url=None /> });
     assert!(hidden.query_selector("a").unwrap().is_none());
+}
+
+fn account_container(state: AccountState) -> web_sys::HtmlElement {
+    render(move || {
+        let menu_state = state.clone();
+        view! {
+            <ul>
+                <AccountPrimaryLinks state=state />
+                <AccountMenu state=menu_state login_href="/login?return_to=%2Farticles".to_string() />
+            </ul>
+        }
+    })
+}
+
+fn has(container: &web_sys::HtmlElement, selector: &str) -> bool {
+    container.query_selector(selector).unwrap().is_some()
+}
+
+#[wasm_bindgen_test]
+fn account_menu_shows_server_links_for_logged_in_user() {
+    let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    let container = account_container(AccountState::User(account));
+    for href in [
+        "/feed",
+        "/articles/new",
+        "/@john",
+        "/account/edit",
+        "/logout",
+    ] {
+        let link = container
+            .query_selector(&format!(r#"a[href="{href}"]"#))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{href} link"));
+        assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
+    }
+    assert!(!has(&container, r#"a[href^="/login"]"#));
+    // 사용자 메뉴는 키보드로 열리는 details/summary다.
+    assert_eq!(text(&container, "summary"), "john");
+}
+
+#[wasm_bindgen_test]
+fn account_menu_shows_only_login_link_for_anonymous() {
+    let container = account_container(AccountState::Anonymous);
+    let login = container
+        .query_selector(r#"a[href="/login?return_to=%2Farticles"]"#)
+        .unwrap()
+        .expect("login link");
+    assert_eq!(login.text_content().as_deref(), Some("로그인"));
+    assert!(!has(&container, r#"a[href="/feed"]"#) && !has(&container, "summary"));
+}
+
+#[wasm_bindgen_test]
+fn account_menu_renders_nothing_while_unknown() {
+    let container = account_container(AccountState::Hidden);
+    assert!(!has(&container, "a") && !has(&container, "summary"));
 }

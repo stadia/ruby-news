@@ -1,6 +1,7 @@
 //! 상단 내비게이션(Rails `Components::Layout::NavBar`와 같은 구성, DESIGN.md §4 Navigation):
 //! 브랜드(서비스 이름 || 부제) → 모바일 메뉴 토글 → 메뉴(링크·검색). 테마 전환은 SPA에 푸터가 없어 헤더에 둔다.
-//! 로그인 상태에 따른 항목(피드·글 등록·사용자 메뉴)은 1단계-C에서 `/account`로 붙인다.
+//! 로그인 상태 항목(피드·글 등록·사용자 메뉴·로그인 링크)은 `GET /account`의 `links`로 그린다.
+//! 경로는 백엔드 고유라 하드코딩하지 않고, 모두 서버 화면이므로 `rel="external"`이다.
 
 use std::sync::Arc;
 
@@ -8,9 +9,11 @@ use leptos::prelude::*;
 use leptos_router::components::{A, Form};
 use leptos_router::hooks::{use_location, use_query_map};
 
+use crate::api::{self, ApiError};
 use crate::components::icon::{BARS_3, Icon, MOON, SUN, X_MARK};
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
+use crate::types::Account;
 
 const NAV_LINK: &str = "flex min-h-11 items-center rounded-sm px-4 text-content-secondary transition-colors duration-150 hover:text-content aria-[current=page]:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:px-0";
 const ICON_BUTTON: &str = "inline-flex size-11 items-center justify-center rounded-lg text-content hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
@@ -104,6 +107,79 @@ fn SearchForm() -> impl IntoView {
     }
 }
 
+/// `/account` 조회 결과. 로딩 중이나 401 외 오류에서는 계정 항목을 그리지 않는다(`Hidden`).
+#[derive(Clone, Debug, PartialEq)]
+pub enum AccountState {
+    Hidden,
+    Anonymous,
+    User(Account),
+}
+
+impl AccountState {
+    fn from_result(result: Option<Result<Account, ApiError>>) -> Self {
+        match result {
+            Some(Ok(account)) => Self::User(account),
+            Some(Err(ApiError::Unauthorized)) => Self::Anonymous,
+            _ => Self::Hidden,
+        }
+    }
+}
+
+/// 검색 폼 앞의 로그인 전용 링크(피드·글 등록).
+#[component]
+pub fn AccountPrimaryLinks(state: AccountState) -> impl IntoView {
+    let i18n = expect_context::<Arc<I18n>>();
+    match state {
+        AccountState::User(account) => view! {
+            <li><a href=account.links.feed rel="external" class=NAV_LINK>{i18n.t("nav.feed")}</a></li>
+            <li><a href=account.links.new_article rel="external" class=NAV_LINK>{i18n.t("nav.new_article")}</a></li>
+        }
+        .into_any(),
+        _ => ().into_any(),
+    }
+}
+
+/// 검색 폼 뒤의 사용자 메뉴(`<details>`로 키보드·JS 없이 열림) 또는 로그인 링크.
+#[component]
+pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
+    let i18n = expect_context::<Arc<I18n>>();
+    match state {
+        AccountState::Hidden => ().into_any(),
+        AccountState::Anonymous => {
+            view! { <li><a href=login_href rel="external" class=NAV_LINK>{i18n.t("nav.login")}</a></li> }
+                .into_any()
+        }
+        AccountState::User(account) => {
+            let label = account.user.name.clone().filter(|n| !n.is_empty());
+            // Rails NavBar는 username || name을 보여 준다.
+            let label = if account.user.username.is_empty() {
+                label.unwrap_or_default()
+            } else {
+                account.user.username.clone()
+            };
+            let item = "flex min-h-11 items-center rounded-sm px-4 text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+            view! {
+                <li class="relative">
+                    <details class="group">
+                        <summary
+                            aria-label=i18n.t("nav.user_menu")
+                            class="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-4 text-content hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:px-0 [&::-webkit-details-marker]:hidden"
+                        >
+                            {label}
+                        </summary>
+                        <ul class="mt-1 flex flex-col rounded-lg border border-border-strong bg-surface p-1 md:absolute md:right-0 md:z-10 md:min-w-40">
+                            <li><a href=account.links.profile rel="external" class=item>{i18n.t("nav.profile")}</a></li>
+                            <li><a href=account.links.settings rel="external" class=item>{i18n.t("nav.settings")}</a></li>
+                            <li><a href=account.links.logout rel="external" class=item>{i18n.t("nav.logout")}</a></li>
+                        </ul>
+                    </details>
+                </li>
+            }
+            .into_any()
+        }
+    }
+}
+
 #[component]
 pub fn SiteHeader() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
@@ -127,6 +203,20 @@ pub fn SiteHeader() -> impl IntoView {
             open.set(false);
         }
     });
+
+    let account = LocalResource::new({
+        let api_base = config.api_base.clone();
+        move || {
+            let api_base = api_base.clone();
+            async move { api::get::<Account>(&api_base, "/account").await }
+        }
+    });
+    let login_url = config.login_url.clone();
+    let state = move || AccountState::from_result(account.get());
+    let login_href = move || {
+        let return_to = format!("{}{}", location.pathname.get(), location.search.get());
+        api::login_redirect_url(&login_url, &return_to)
+    };
 
     let brand = match config.logo_url.clone() {
         Some(src) => {
@@ -166,7 +256,9 @@ pub fn SiteHeader() -> impl IntoView {
                     <li><a href="/" rel="external" class=NAV_LINK>{home}</a></li>
                     <li><A href="/articles" attr:class=NAV_LINK>{past}</A></li>
                     <li><A href="/others" attr:class=NAV_LINK>{others}</A></li>
+                    {move || view! { <AccountPrimaryLinks state=state() /> }}
                     <li class="flex items-center px-4 md:px-0"><SearchForm /></li>
+                    {move || view! { <AccountMenu state=state() login_href=login_href() /> }}
                 </ul>
             </div>
         </nav>

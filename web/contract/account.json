@@ -1,0 +1,21 @@
+{
+  "user": {
+    "id": 830138774,
+    "email": "john@example.com",
+    "name": "존 도",
+    "username": "john",
+    "unconfirmed_email": null,
+    "confirmed_at": "2026-12-02T15:29:39.000+09:00",
+    "likees_count": 0,
+    "created_at": "2026-12-02T15:29:39.560+09:00",
+    "updated_at": "2026-12-02T15:29:39.560+09:00",
+    "avatar_url": null
+  },
+  "links": {
+    "feed": "/feed",
+    "new_article": "/articles/new",
+    "profile": "/@john",
+    "settings": "/account/edit",
+    "logout": "/logout"
+  }
+}

@@ -34,5 +34,12 @@
   "nav.menu_toggle": "메뉴 열기/닫기",
   "search.aria_label": "기사 검색",
   "search.placeholder": "검색...",
-  "search.submit": "검색"
+  "search.submit": "검색",
+  "nav.feed": "피드",
+  "nav.new_article": "글 등록",
+  "nav.profile": "내 프로필",
+  "nav.settings": "설정",
+  "nav.logout": "로그아웃",
+  "nav.login": "로그인",
+  "nav.user_menu": "사용자 메뉴"
 }

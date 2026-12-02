@@ -36,14 +36,26 @@ RSpec.describe 'Current User', type: :request do
                      avatar_url: { type: :string, nullable: true }
                    },
                    required: %w[id email username likees_count created_at updated_at]
+                 },
+                 links: {
+                   type: :object,
+                   description: '헤더에 보여 줄 계정 링크(같은 출처 상대 경로). SPA는 이 경로를 하드코딩하지 않는다.',
+                   properties: {
+                     feed: { type: :string }, new_article: { type: :string },
+                     profile: { type: :string }, settings: { type: :string }, logout: { type: :string }
+                   },
+                   required: %w[feed new_article profile settings logout]
                  }
                },
-               required: %w[user]
+               required: %w[user links]
 
         let(:Authorization) { auth_token(users(:john)) }
 
         run_test! do |response|
           expect(response.headers["Cache-Control"]).to eq("no-store")
+          links = response.parsed_body["links"]
+          expect(links["logout"]).to eq("/logout")
+          expect(links["profile"]).to eq("/@#{users(:john).username}")
         end
       end
 
