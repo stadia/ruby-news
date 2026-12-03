@@ -44,7 +44,7 @@ pub struct FooterConfig {
 pub struct FooterLink {
     pub href: String,
     pub label: Localized,
-    /// `components::icon::brand_icon`이 아는 이름(mastodon, x, github, slack, discord, rss). 모르면 글자만 그린다.
+    /// `LinkIcon`이 RSS 또는 브랜드 아이콘(mastodon, x, github, slack, discord)을 고른다.
     #[serde(default)]
     pub icon: Option<String>,
     /// Mastodon 프로필 인증용 `rel="me"`.

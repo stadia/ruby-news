@@ -11,46 +11,65 @@ use crate::i18n::{I18n, Locale};
 
 const LINK_LIST: &str = "flex flex-wrap justify-center items-center text-sm font-medium text-content-secondary gap-x-4 gap-y-2";
 
-fn root_class_list() -> Option<web_sys::DomTokenList> {
+fn root_element() -> Option<web_sys::Element> {
     web_sys::window()
         .and_then(|w| w.document())
         .and_then(|d| d.document_element())
-        .map(|e| e.class_list())
 }
 
-/// 셸의 사전 페인트 스크립트와 같은 규칙으로 루트 클래스를 바꾸고 `localStorage.theme`에 저장한다.
-fn set_theme(dark: bool) {
-    if let Some(classes) = root_class_list() {
-        for (name, on) in [
-            ("theme-dark", dark),
-            ("dark", dark),
-            ("theme-light", !dark),
-            ("light", !dark),
-        ] {
-            let _ = classes.toggle_with_force(name, on);
+/// 셸과 같은 테마 클래스 한 쌍을 한 번에 적용한다. 저장에 실패해도 현재 페이지의 테마는 유지한다.
+fn set_theme(root: &web_sys::Element, dark: bool) -> bool {
+    let theme = if dark { "dark" } else { "light" };
+    let theme_class = if dark { "theme-dark" } else { "theme-light" };
+    let previous = root.class_name();
+    let mut classes: Vec<_> = previous
+        .split_ascii_whitespace()
+        .filter(|name| !matches!(*name, "theme-dark" | "dark" | "theme-light" | "light"))
+        .collect();
+    classes.extend([theme_class, theme]);
+    if let Err(error) = root.set_attribute("class", &classes.join(" ")) {
+        leptos::logging::warn!("테마 클래스 적용 실패: {error:?}");
+        return false;
+    }
+
+    match web_sys::window().map(|window| window.local_storage()) {
+        Some(Ok(Some(storage))) => {
+            if let Err(error) = storage.set_item("theme", theme) {
+                leptos::logging::warn!("테마 저장 실패: {error:?}");
+            }
         }
+        Some(Err(error)) => leptos::logging::warn!("테마 저장소 접근 실패: {error:?}"),
+        _ => leptos::logging::warn!("테마 저장소를 사용할 수 없습니다."),
     }
-    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
-        let _ = storage.set_item("theme", if dark { "dark" } else { "light" });
-    }
+    true
 }
 
 /// Rails와 같이 지금 테마의 아이콘(라이트면 해)을 보이고, 이름은 누르면 바뀔 테마다.
 #[component]
 fn ThemeToggle() -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
-    let dark = RwSignal::new(root_class_list().is_some_and(|c| c.contains("theme-dark")));
+    let root = root_element();
+    if root.is_none() {
+        leptos::logging::warn!("테마를 적용할 루트 요소를 찾을 수 없습니다.");
+    }
+    let disabled = root.is_none();
+    let dark = RwSignal::new(
+        root.as_ref()
+            .is_some_and(|el| el.class_list().contains("theme-dark")),
+    );
     let to_dark = i18n.t("theme.to_dark");
     let to_light = i18n.t("theme.to_light");
     view! {
         <button
             type="button"
             class="inline-flex size-11 items-center justify-center rounded-md text-content-secondary transition-colors hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            disabled=disabled
             aria-label=move || if dark.get() { to_light.clone() } else { to_dark.clone() }
             on:click=move |_| {
                 let next = !dark.get_untracked();
-                set_theme(next);
-                dark.set(next);
+                if root.as_ref().is_some_and(|el| set_theme(el, next)) {
+                    dark.set(next);
+                }
             }
         >
             {move || {
@@ -72,7 +91,10 @@ fn LinkIcon(name: Option<String>) -> impl IntoView {
                 </svg>
             }
             .into_any(),
-            None => ().into_any(),
+            None => {
+                leptos::logging::warn!("알 수 없는 푸터 아이콘: {name}");
+                ().into_any()
+            }
         },
         None => ().into_any(),
     }
@@ -109,7 +131,7 @@ pub fn SiteFooter() -> impl IntoView {
         .map(|link| {
             view! {
                 <li>
-                    <a href=link.href.clone() target="_blank" rel=social_rel(link) class="hover:underline hover:text-content flex items-center gap-1">
+                    <a href=link.href.clone() target="_blank" rel=social_rel(link) class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 hover:underline hover:text-content">
                         <LinkIcon name=link.icon.clone() />
                         {link.label(locale).to_string()}
                     </a>
@@ -122,7 +144,7 @@ pub fn SiteFooter() -> impl IntoView {
         .iter()
         .map(|link| {
             view! {
-                <li><a href=link.href.clone() rel="external" class="hover:underline hover:text-content">{link.label(locale).to_string()}</a></li>
+                <li><a href=link.href.clone() rel="external" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline hover:text-content">{link.label(locale).to_string()}</a></li>
             }
         })
         .collect_view();

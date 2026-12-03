@@ -91,6 +91,10 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
         .unwrap()
         .unwrap();
     assert_eq!(search.get_attribute("action").as_deref(), Some("/articles"));
+    for selector in ["input[type=search]", "button[type=submit]"] {
+        let control = search.query_selector(selector).unwrap().unwrap();
+        assert!(has_class(&control, "min-h-11"), "{selector}");
+    }
     let options = web_sys::SubmitEventInit::new();
     options.set_bubbles(true);
     options.set_cancelable(true);
@@ -571,6 +575,26 @@ fn account_menu_shows_avatar_image_when_present() {
     assert_eq!(img.get_attribute("alt").as_deref(), Some("john"));
 }
 
+#[wasm_bindgen_test]
+async fn account_avatar_falls_back_for_empty_or_failed_image() {
+    let mut account: Account =
+        serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    account.user.avatar_url = Some(String::new());
+    let empty = account_container(AccountState::User(account.clone()));
+    assert_eq!(text(&empty, "summary [aria-hidden=true]"), "J");
+    assert!(!has(&empty, "summary img"));
+
+    account.user.avatar_url = Some("/broken-avatar.png".into());
+    let broken = account_container(AccountState::User(account));
+    let img = broken.query_selector("summary img").unwrap().unwrap();
+    img.dispatch_event(&web_sys::Event::new("error").unwrap())
+        .unwrap();
+    leptos::task::tick().await;
+    assert!(!has(&broken, "summary img"));
+    assert_eq!(text(&broken, "summary [aria-hidden=true]"), "J");
+    assert_eq!(text(&broken, "summary .sr-only"), "john");
+}
+
 const FOOTER_CONFIG: &str = r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1",
     "service_subtitle":{"ko":"루비 AI 뉴스"},
     "footer":{"copyright_year":2025,
@@ -606,6 +630,9 @@ fn site_footer_renders_configured_links_like_rails() {
         .unwrap();
     assert_eq!(terms.get_attribute("rel").as_deref(), Some("external"));
     assert!(terms.get_attribute("target").is_none());
+    for link in [mastodon, rss, terms] {
+        assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
+    }
     let copyright = text(&container, "footer span.text-center");
     assert_eq!(
         copyright,
@@ -614,9 +641,13 @@ fn site_footer_renders_configured_links_like_rails() {
 }
 
 #[wasm_bindgen_test]
-fn site_footer_theme_toggle_switches_root_class() {
+async fn site_footer_theme_toggle_switches_and_persists_both_themes() {
     let root = document().document_element().unwrap();
-    let was_dark = root.class_list().contains("theme-dark");
+    let previous_classes = root.class_name();
+    let storage = window().local_storage().unwrap().unwrap();
+    let previous_theme = storage.get_item("theme").unwrap();
+    root.set_class_name("theme-light light unrelated");
+    storage.remove_item("theme").unwrap();
     let container = render(|| view! { <SiteFooter /> });
     let button: web_sys::HtmlElement = container
         .query_selector("footer button")
@@ -624,20 +655,97 @@ fn site_footer_theme_toggle_switches_root_class() {
         .expect("theme toggle")
         .unchecked_into();
     assert!(has_class(&button, "size-11"));
-    let expected = if was_dark {
-        "라이트 모드로 전환"
-    } else {
-        "다크 모드로 전환"
-    };
     assert_eq!(
         button.get_attribute("aria-label").as_deref(),
-        Some(expected)
+        Some("다크 모드로 전환")
     );
-    button.click();
-    assert_eq!(root.class_list().contains("theme-dark"), !was_dark);
-    // 원래 테마로 되돌려 다른 테스트에 영향을 주지 않는다.
-    button.click();
-    assert_eq!(root.class_list().contains("theme-dark"), was_dark);
+    for (dark, theme, next_label) in [
+        (true, "dark", "라이트 모드로 전환"),
+        (false, "light", "다크 모드로 전환"),
+    ] {
+        button.click();
+        leptos::task::tick().await;
+        for (name, on) in [
+            ("theme-dark", dark),
+            ("dark", dark),
+            ("theme-light", !dark),
+            ("light", !dark),
+        ] {
+            assert_eq!(root.class_list().contains(name), on, "{name}");
+        }
+        assert!(root.class_list().contains("unrelated"));
+        assert_eq!(storage.get_item("theme").unwrap().as_deref(), Some(theme));
+        assert_eq!(
+            button.get_attribute("aria-label").as_deref(),
+            Some(next_label)
+        );
+    }
+    root.set_class_name(&previous_classes);
+    match previous_theme {
+        Some(theme) => storage.set_item("theme", &theme).unwrap(),
+        None => storage.remove_item("theme").unwrap(),
+    }
+}
+
+#[wasm_bindgen::prelude::wasm_bindgen(inline_js = r#"
+export function clickWithFailingMethod(button, root, failStorage) {
+    const target = failStorage ? Storage.prototype : root;
+    const method = failStorage ? "setItem" : "setAttribute";
+    const original = Object.getOwnPropertyDescriptor(target, method);
+    target[method] = () => { throw new DOMException("test failure", "SecurityError"); };
+    try { button.click(); } finally {
+        if (original) Object.defineProperty(target, method, original);
+        else delete target[method];
+    }
+}
+"#)]
+extern "C" {
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = clickWithFailingMethod)]
+    fn click_with_failing_method(
+        button: &web_sys::HtmlElement,
+        root: &web_sys::Element,
+        fail_storage: bool,
+    );
+}
+
+#[wasm_bindgen_test]
+async fn theme_button_only_advances_when_the_document_theme_changes() {
+    let root = document().document_element().unwrap();
+    let previous_classes = root.class_name();
+    let storage = window().local_storage().unwrap().unwrap();
+    let previous_theme = storage.get_item("theme").unwrap();
+    root.set_class_name("theme-light light");
+    let container = render(|| view! { <SiteFooter /> });
+    let button: web_sys::HtmlElement = container
+        .query_selector("footer button")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+
+    click_with_failing_method(&button, &root, false);
+    leptos::task::tick().await;
+    let after_dom_failure = (root.class_name(), button.get_attribute("aria-label"));
+    let saved_after_dom_failure = storage.get_item("theme").unwrap();
+    click_with_failing_method(&button, &root, true);
+    leptos::task::tick().await;
+    let after_storage_failure = (root.class_name(), button.get_attribute("aria-label"));
+    let saved_after_storage_failure = storage.get_item("theme").unwrap();
+    root.set_class_name(&previous_classes);
+    match &previous_theme {
+        Some(theme) => storage.set_item("theme", theme).unwrap(),
+        None => storage.remove_item("theme").unwrap(),
+    }
+
+    assert_eq!(
+        after_dom_failure,
+        ("theme-light light".into(), Some("다크 모드로 전환".into()))
+    );
+    assert_eq!(
+        after_storage_failure,
+        ("theme-dark dark".into(), Some("라이트 모드로 전환".into()))
+    );
+    assert_eq!(saved_after_dom_failure, previous_theme);
+    assert_eq!(saved_after_storage_failure, previous_theme);
 }
 
 #[wasm_bindgen_test]
@@ -684,6 +792,30 @@ fn account_menu_closes_on_outside_click_and_escape() {
     init.set_key("Escape");
     let escape =
         web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    let summary = details
+        .query_selector("summary")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>();
+    let profile = details
+        .query_selector("a")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>();
+    profile.focus().unwrap();
     window().dispatch_event(&escape).unwrap();
     assert!(!details.open(), "Esc로 닫힌다");
+    assert_eq!(document().active_element().as_ref(), Some(summary.as_ref()));
+
+    details.set_open(true);
+    let outside = render(|| view! { <button>"메뉴 바깥"</button> });
+    let outside = outside
+        .query_selector("button")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>();
+    outside.focus().unwrap();
+    window().dispatch_event(&escape).unwrap();
+    assert!(!details.open());
+    assert_eq!(document().active_element().as_ref(), Some(outside.as_ref()));
 }

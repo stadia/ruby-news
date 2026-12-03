@@ -51,11 +51,11 @@ fn SearchForm() -> impl IntoView {
                 prop:value=current
                 placeholder=placeholder
                 aria-label=label
-                class="w-40 rounded-lg border border-input bg-app px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
+                class="min-h-11 w-40 rounded-lg border border-input bg-app px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
             />
             <button
                 type="submit"
-                class="h-10 min-h-11 rounded-lg border border-brand-solid bg-brand-solid px-4 py-2 text-base font-medium text-brand-foreground transition-colors duration-150 hover:bg-brand-solid-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface"
+                class="min-h-11 rounded-lg border border-brand-solid bg-brand-solid px-4 py-2 text-base font-medium text-brand-foreground transition-colors duration-150 hover:bg-brand-solid-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface"
             >
                 {submit}
             </button>
@@ -106,7 +106,7 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .into_any()
         }
         AccountState::User(account) => {
-            // Rails NavBar와 같은 우선순위: username, 비어 있으면 name.
+            // username을 우선하되 SPA에서는 빈 문자열도 name으로 대체한다.
             let label = Some(account.user.username.clone())
                 .filter(|u| !u.is_empty())
                 .or(account.user.name.clone())
@@ -125,8 +125,10 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
             let escape = window_event_listener(leptos::ev::keydown, move |event| {
                 let Some(el) = details.get_untracked() else { return };
                 if event.key() == "Escape" && el.open() {
+                    let focused = el.owner_document().and_then(|doc| doc.active_element());
+                    let restore_focus = focused.as_ref().is_some_and(|node| el.contains(Some(node)));
                     el.set_open(false);
-                    if let Some(summary) = el.query_selector("summary").ok().flatten() {
+                    if restore_focus && let Some(summary) = el.query_selector("summary").ok().flatten() {
                         let _ = summary.unchecked_into::<web_sys::HtmlElement>().focus();
                     }
                 }
@@ -167,9 +169,12 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
 
 #[component]
 fn UserAvatar(name: String, src: Option<String>) -> impl IntoView {
-    match src.filter(|s| !s.is_empty()) {
+    let src = src.filter(|s| !s.is_empty());
+    let failed = RwSignal::new(false);
+    move || match src.as_ref().filter(|_| !failed.get()) {
         Some(src) => view! {
-            <img src=src alt=name class="size-8 shrink-0 rounded-full object-cover" />
+            <img src=src.clone() alt=name.clone() class="size-8 shrink-0 rounded-full object-cover"
+                on:error=move |_| failed.set(true) />
         }
         .into_any(),
         None => {
@@ -181,7 +186,7 @@ fn UserAvatar(name: String, src: Option<String>) -> impl IntoView {
             view! {
                 <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold text-accent-text ring-1 ring-inset ring-border-muted">
                     <span aria-hidden="true">{initial}</span>
-                    <span class="sr-only">{name}</span>
+                    <span class="sr-only">{name.clone()}</span>
                 </span>
             }
             .into_any()
