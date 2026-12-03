@@ -45,7 +45,7 @@ fn ThemeToggle() -> impl IntoView {
     view! {
         <button
             type="button"
-            class="inline-flex size-9 items-center justify-center rounded-md text-content-secondary transition-colors hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            class="inline-flex size-11 items-center justify-center rounded-md text-content-secondary transition-colors hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             aria-label=move || if dark.get() { to_light.clone() } else { to_dark.clone() }
             on:click=move |_| {
                 let next = !dark.get_untracked();

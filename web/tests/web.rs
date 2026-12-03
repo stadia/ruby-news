@@ -536,6 +536,25 @@ fn account_menu_shows_server_links_for_logged_in_user() {
 }
 
 #[wasm_bindgen_test]
+fn account_menu_controls_keep_mobile_touch_targets() {
+    let account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    let container = account_container(AccountState::User(account));
+    let trigger = container.query_selector("summary").unwrap().unwrap();
+    assert!(has_class(&trigger, "min-h-11") && has_class(&trigger, "min-w-11"));
+
+    let entries = container.query_selector_all("details a").unwrap();
+    assert_eq!(entries.length(), 3);
+    for i in 0..entries.length() {
+        let link = entries
+            .item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap();
+        assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
+    }
+}
+
+#[wasm_bindgen_test]
 fn account_menu_shows_avatar_image_when_present() {
     let mut account: Account =
         serde_json::from_str(include_str!("../contract/account.json")).unwrap();
@@ -604,6 +623,7 @@ fn site_footer_theme_toggle_switches_root_class() {
         .unwrap()
         .expect("theme toggle")
         .unchecked_into();
+    assert!(has_class(&button, "size-11"));
     let expected = if was_dark {
         "라이트 모드로 전환"
     } else {

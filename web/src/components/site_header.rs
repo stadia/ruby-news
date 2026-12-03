@@ -111,8 +111,8 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .filter(|u| !u.is_empty())
                 .or(account.user.name.clone())
                 .unwrap_or_default();
-            // RubyUI DropdownMenuItem과 같은 크기·색(accent → surface-hover).
-            let item = "flex items-center rounded-sm px-2 py-1.5 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none";
+            // RubyUI DropdownMenuItem의 색을 따르고 SPA 터치 영역(44px)을 확보한다.
+            let item = "flex min-h-11 min-w-11 items-center rounded-sm px-2 py-1.5 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none";
             // Rails DropdownMenu처럼 바깥 클릭이나 Esc로 닫는다.
             let details = NodeRef::<leptos::html::Details>::new();
             let outside = window_event_listener(leptos::ev::click, move |event| {
@@ -139,7 +139,7 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 <li class="relative flex items-center px-4 md:px-0">
                     <details node_ref=details class="group">
                         // Rails `Components::UserAvatar`와 같은 원형 아바타. 이름은 이미지 alt나 숨긴 글자로 읽힌다.
-                        <summary class="flex cursor-pointer list-none items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden">
+                        <summary class="flex min-h-11 min-w-11 w-fit cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden">
                             <UserAvatar name=label.clone() src=account.user.avatar_url.clone() />
                         </summary>
                         // RubyUI DropdownMenuContent(popover → surface-elevated)와 같은 모양.
