@@ -636,3 +636,34 @@ fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);
     assert!(!has(&container, "a") && !has(&container, "summary"));
 }
+
+#[wasm_bindgen_test]
+fn account_menu_closes_on_outside_click_and_escape() {
+    let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    let container = account_container(AccountState::User(account));
+    let details: web_sys::HtmlDetailsElement = container
+        .query_selector("details")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+
+    details.set_open(true);
+    // 메뉴 안 클릭은 닫지 않는다.
+    container
+        .query_selector("details p")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>()
+        .click();
+    assert!(details.open());
+    document().body().unwrap().click();
+    assert!(!details.open(), "바깥 클릭으로 닫힌다");
+
+    details.set_open(true);
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Escape");
+    let escape =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    window().dispatch_event(&escape).unwrap();
+    assert!(!details.open(), "Esc로 닫힌다");
+}

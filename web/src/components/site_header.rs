@@ -8,6 +8,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_query_map};
+use wasm_bindgen::JsCast;
 
 use crate::api::{self, ApiError};
 use crate::components::icon::{ARROW_RIGHT_ON_RECTANGLE, BARS_3, COG_6_TOOTH, Icon, USER, X_MARK};
@@ -110,26 +111,50 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .filter(|u| !u.is_empty())
                 .or(account.user.name.clone())
                 .unwrap_or_default();
-            let item = "flex min-h-11 items-center gap-2 rounded-sm px-3 text-sm text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+            // RubyUI DropdownMenuItem과 같은 크기·색(accent → surface-hover).
+            let item = "flex items-center rounded-sm px-2 py-1.5 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none";
+            // Rails DropdownMenu처럼 바깥 클릭이나 Esc로 닫는다.
+            let details = NodeRef::<leptos::html::Details>::new();
+            let outside = window_event_listener(leptos::ev::click, move |event| {
+                let Some(el) = details.get_untracked() else { return };
+                let target = event.target().and_then(|t| t.dyn_into::<web_sys::Node>().ok());
+                if el.open() && !el.contains(target.as_ref()) {
+                    el.set_open(false);
+                }
+            });
+            let escape = window_event_listener(leptos::ev::keydown, move |event| {
+                let Some(el) = details.get_untracked() else { return };
+                if event.key() == "Escape" && el.open() {
+                    el.set_open(false);
+                    if let Some(summary) = el.query_selector("summary").ok().flatten() {
+                        let _ = summary.unchecked_into::<web_sys::HtmlElement>().focus();
+                    }
+                }
+            });
+            on_cleanup(move || {
+                outside.remove();
+                escape.remove();
+            });
             view! {
                 <li class="relative flex items-center px-4 md:px-0">
-                    <details class="group">
+                    <details node_ref=details class="group">
                         // Rails `Components::UserAvatar`와 같은 원형 아바타. 이름은 이미지 alt나 숨긴 글자로 읽힌다.
-                        <summary class="flex min-h-11 cursor-pointer list-none items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden">
+                        <summary class="flex cursor-pointer list-none items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden">
                             <UserAvatar name=label.clone() src=account.user.avatar_url.clone() />
                         </summary>
-                        <div class="mt-1 flex min-w-48 flex-col rounded-lg border border-border-strong bg-surface p-1 shadow-md md:absolute md:right-0 md:z-10">
-                            <p class="px-3 py-2 text-sm font-semibold text-content">{label}</p>
-                            <hr class="-mx-1 my-1 border-border-strong" />
+                        // RubyUI DropdownMenuContent(popover → surface-elevated)와 같은 모양.
+                        <div class="mt-1 flex w-56 flex-col rounded-md border border-border-strong bg-surface-elevated p-1 text-content shadow-md md:absolute md:right-0 md:z-50">
+                            <p class="px-2 py-1.5 text-sm font-semibold">{label}</p>
+                            <div role="separator" class="-mx-1 my-1 h-px bg-surface-muted"></div>
                             <a href=account.links.profile rel="external" class=item>
-                                <Icon path=USER class="size-4 shrink-0" />{i18n.t("nav.profile")}
+                                <Icon path=USER class="mr-2 size-4 shrink-0 text-content-secondary" />{i18n.t("nav.profile")}
                             </a>
                             <a href=account.links.settings rel="external" class=item>
-                                <Icon path=COG_6_TOOTH class="size-4 shrink-0" />{i18n.t("nav.settings")}
+                                <Icon path=COG_6_TOOTH class="mr-2 size-4 shrink-0 text-content-secondary" />{i18n.t("nav.settings")}
                             </a>
-                            <hr class="-mx-1 my-1 border-border-strong" />
+                            <div role="separator" class="-mx-1 my-1 h-px bg-surface-muted"></div>
                             <a href=account.links.logout rel="external" class=item>
-                                <Icon path=ARROW_RIGHT_ON_RECTANGLE class="size-4 shrink-0" />{i18n.t("nav.logout")}
+                                <Icon path=ARROW_RIGHT_ON_RECTANGLE class="mr-2 size-4 shrink-0 text-content-secondary" />{i18n.t("nav.logout")}
                             </a>
                         </div>
                     </details>
