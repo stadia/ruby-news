@@ -8,6 +8,7 @@ use leptos_router::hooks::use_url;
 use leptos_router::path;
 use wasm_bindgen::JsCast;
 
+use crate::components::site_footer::SiteFooter;
 use crate::components::site_header::SiteHeader;
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
@@ -87,7 +88,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             <SiteHeader />
             <MetaSync />
             <FocusOnNavigation />
-            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto max-w-5xl px-4 py-6 md:py-8">
+            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-5xl grow px-4 py-6 md:py-8">
                 <Routes fallback>
                     <Route path=path!("/articles") view=ArticlesIndex />
                     <Route path=path!("/others") view=ArticlesOthers />
@@ -95,6 +96,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
                     <Route path=path!("/articles/:slug") view=ArticleShow />
                 </Routes>
             </main>
+            <SiteFooter />
         </Router>
     }
 }

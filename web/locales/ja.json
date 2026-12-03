@@ -40,5 +40,6 @@
   "nav.profile": "マイプロフィール",
   "nav.settings": "設定",
   "nav.logout": "ログアウト",
-  "nav.login": "ログイン"
+  "nav.login": "ログイン",
+  "theme.label": "テーマ"
 }

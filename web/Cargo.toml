@@ -22,10 +22,12 @@ web-sys = { version = "0.3", features = [
   "DomTokenList",
   "Element",
   "HtmlAnchorElement",
+  "HtmlDetailsElement",
   "HtmlElement",
   "HtmlHeadElement",
   "Location",
   "Navigator",
+  "Node",
   "NodeList",
   "Storage",
   "Window",
@@ -33,6 +35,7 @@ web-sys = { version = "0.3", features = [
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3"
+web-sys = { version = "0.3", features = ["KeyboardEventInit"] }
 
 [profile.release]
 opt-level = "z"

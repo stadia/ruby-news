@@ -9,6 +9,7 @@ use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::load_more::LoadMore;
+use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
@@ -27,14 +28,22 @@ where
     F: FnOnce() -> V + 'static,
     V: IntoView + 'static,
 {
+    render_with_config(
+        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
+        view,
+    )
+}
+
+fn render_with_config<F, V>(config_json: &str, view: F) -> web_sys::HtmlElement
+where
+    F: FnOnce() -> V + 'static,
+    V: IntoView + 'static,
+{
     let document = document();
     let container: web_sys::HtmlElement =
         document.create_element("section").unwrap().unchecked_into();
     document.body().unwrap().append_child(&container).unwrap();
-    let config = Config::parse(
-        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
-    )
-    .unwrap();
+    let config = Config::parse(config_json).unwrap();
     leptos::mount::mount_to(container.clone(), move || {
         provide_context(Arc::new(I18n::new(Locale::Ko)));
         provide_context(Arc::new(config));
@@ -82,6 +91,10 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
         .unwrap()
         .unwrap();
     assert_eq!(search.get_attribute("action").as_deref(), Some("/articles"));
+    for selector in ["input[type=search]", "button[type=submit]"] {
+        let control = search.query_selector(selector).unwrap().unwrap();
+        assert!(has_class(&control, "min-h-11"), "{selector}");
+    }
     let options = web_sys::SubmitEventInit::new();
     options.set_bubbles(true);
     options.set_cancelable(true);
@@ -519,11 +532,220 @@ fn account_menu_shows_server_links_for_logged_in_user() {
         assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
     }
     assert!(!has(&container, r#"a[href^="/login"]"#));
-    // 사용자 메뉴는 키보드로 열리는 details/summary다.
-    assert_eq!(text(&container, "summary"), "john");
-    // WCAG 2.5.3: 접근 가능한 이름은 보이는 텍스트여야 하므로 aria-label로 덮지 않는다.
-    let summary = container.query_selector("summary").unwrap().unwrap();
-    assert!(!summary.has_attribute("aria-label"));
+    // 사용자 메뉴는 키보드로 열리는 details/summary이고, Rails처럼 아바타를 보인다.
+    // 사진이 없으면 머리글자를 보이고 이름은 스크린 리더용 글자로 읽힌다.
+    assert_eq!(text(&container, "summary [aria-hidden=true]"), "J");
+    assert_eq!(text(&container, "summary .sr-only"), "john");
+    assert_eq!(text(&container, "details p"), "john");
+}
+
+#[wasm_bindgen_test]
+fn account_menu_controls_keep_mobile_touch_targets() {
+    let account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    let container = account_container(AccountState::User(account));
+    let trigger = container.query_selector("summary").unwrap().unwrap();
+    assert!(has_class(&trigger, "min-h-11") && has_class(&trigger, "min-w-11"));
+
+    let entries = container.query_selector_all("details a").unwrap();
+    assert_eq!(entries.length(), 3);
+    for i in 0..entries.length() {
+        let link = entries
+            .item(i)
+            .unwrap()
+            .dyn_into::<web_sys::Element>()
+            .unwrap();
+        assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
+    }
+}
+
+#[wasm_bindgen_test]
+fn account_menu_shows_avatar_image_when_present() {
+    let mut account: Account =
+        serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    account.user.avatar_url = Some("https://example.com/a.png".into());
+    let container = account_container(AccountState::User(account));
+    let img = container
+        .query_selector("summary img")
+        .unwrap()
+        .expect("avatar");
+    assert_eq!(
+        img.get_attribute("src").as_deref(),
+        Some("https://example.com/a.png")
+    );
+    assert_eq!(img.get_attribute("alt").as_deref(), Some("john"));
+}
+
+#[wasm_bindgen_test]
+async fn account_avatar_falls_back_for_empty_or_failed_image() {
+    let mut account: Account =
+        serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    account.user.avatar_url = Some(String::new());
+    let empty = account_container(AccountState::User(account.clone()));
+    assert_eq!(text(&empty, "summary [aria-hidden=true]"), "J");
+    assert!(!has(&empty, "summary img"));
+
+    account.user.avatar_url = Some("/broken-avatar.png".into());
+    let broken = account_container(AccountState::User(account));
+    let img = broken.query_selector("summary img").unwrap().unwrap();
+    img.dispatch_event(&web_sys::Event::new("error").unwrap())
+        .unwrap();
+    leptos::task::tick().await;
+    assert!(!has(&broken, "summary img"));
+    assert_eq!(text(&broken, "summary [aria-hidden=true]"), "J");
+    assert_eq!(text(&broken, "summary .sr-only"), "john");
+}
+
+const FOOTER_CONFIG: &str = r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1",
+    "service_subtitle":{"ko":"루비 AI 뉴스"},
+    "footer":{"copyright_year":2025,
+      "social_links":[
+        {"href":"https://ruby.social/@news_kr","icon":"mastodon","rel_me":true,"label":{"ko":"Mastodon"}},
+        {"href":"/rss","icon":"rss","label":{"ko":"RSS 피드"}}],
+      "legal_links":[{"href":"/terms","label":{"ko":"이용약관"}}]}}"#;
+
+#[wasm_bindgen_test]
+fn site_footer_renders_configured_links_like_rails() {
+    let container = render_with_config(FOOTER_CONFIG, || view! { <SiteFooter /> });
+    let mastodon = container
+        .query_selector(r#"footer a[href="https://ruby.social/@news_kr"]"#)
+        .unwrap()
+        .expect("mastodon link");
+    assert_eq!(mastodon.get_attribute("target").as_deref(), Some("_blank"));
+    assert_eq!(
+        mastodon.get_attribute("rel").as_deref(),
+        Some("me noopener noreferrer")
+    );
+    assert!(mastodon.query_selector("svg").unwrap().is_some());
+    let rss = container
+        .query_selector(r#"a[href="/rss"]"#)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        rss.get_attribute("rel").as_deref(),
+        Some("noopener noreferrer")
+    );
+    let terms = container
+        .query_selector(r#"a[href="/terms"]"#)
+        .unwrap()
+        .unwrap();
+    assert_eq!(terms.get_attribute("rel").as_deref(), Some("external"));
+    assert!(terms.get_attribute("target").is_none());
+    for link in [mastodon, rss, terms] {
+        assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
+    }
+    let copyright = text(&container, "footer span.text-center");
+    assert_eq!(
+        copyright,
+        "© 2025 Ruby-News | 루비 AI 뉴스. All Rights Reserved."
+    );
+}
+
+#[wasm_bindgen_test]
+async fn site_footer_theme_toggle_switches_and_persists_both_themes() {
+    let root = document().document_element().unwrap();
+    let previous_classes = root.class_name();
+    let storage = window().local_storage().unwrap().unwrap();
+    let previous_theme = storage.get_item("theme").unwrap();
+    root.set_class_name("theme-light light unrelated");
+    storage.remove_item("theme").unwrap();
+    let container = render(|| view! { <SiteFooter /> });
+    let button: web_sys::HtmlElement = container
+        .query_selector("footer button")
+        .unwrap()
+        .expect("theme toggle")
+        .unchecked_into();
+    assert!(has_class(&button, "size-11"));
+    assert_eq!(
+        button.get_attribute("aria-label").as_deref(),
+        Some("다크 모드로 전환")
+    );
+    for (dark, theme, next_label) in [
+        (true, "dark", "라이트 모드로 전환"),
+        (false, "light", "다크 모드로 전환"),
+    ] {
+        button.click();
+        leptos::task::tick().await;
+        for (name, on) in [
+            ("theme-dark", dark),
+            ("dark", dark),
+            ("theme-light", !dark),
+            ("light", !dark),
+        ] {
+            assert_eq!(root.class_list().contains(name), on, "{name}");
+        }
+        assert!(root.class_list().contains("unrelated"));
+        assert_eq!(storage.get_item("theme").unwrap().as_deref(), Some(theme));
+        assert_eq!(
+            button.get_attribute("aria-label").as_deref(),
+            Some(next_label)
+        );
+    }
+    root.set_class_name(&previous_classes);
+    match previous_theme {
+        Some(theme) => storage.set_item("theme", &theme).unwrap(),
+        None => storage.remove_item("theme").unwrap(),
+    }
+}
+
+#[wasm_bindgen::prelude::wasm_bindgen(inline_js = r#"
+export function clickWithFailingMethod(button, root, failStorage) {
+    const target = failStorage ? Storage.prototype : root;
+    const method = failStorage ? "setItem" : "setAttribute";
+    const original = Object.getOwnPropertyDescriptor(target, method);
+    target[method] = () => { throw new DOMException("test failure", "SecurityError"); };
+    try { button.click(); } finally {
+        if (original) Object.defineProperty(target, method, original);
+        else delete target[method];
+    }
+}
+"#)]
+extern "C" {
+    #[wasm_bindgen::prelude::wasm_bindgen(js_name = clickWithFailingMethod)]
+    fn click_with_failing_method(
+        button: &web_sys::HtmlElement,
+        root: &web_sys::Element,
+        fail_storage: bool,
+    );
+}
+
+#[wasm_bindgen_test]
+async fn theme_button_only_advances_when_the_document_theme_changes() {
+    let root = document().document_element().unwrap();
+    let previous_classes = root.class_name();
+    let storage = window().local_storage().unwrap().unwrap();
+    let previous_theme = storage.get_item("theme").unwrap();
+    root.set_class_name("theme-light light");
+    let container = render(|| view! { <SiteFooter /> });
+    let button: web_sys::HtmlElement = container
+        .query_selector("footer button")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+
+    click_with_failing_method(&button, &root, false);
+    leptos::task::tick().await;
+    let after_dom_failure = (root.class_name(), button.get_attribute("aria-label"));
+    let saved_after_dom_failure = storage.get_item("theme").unwrap();
+    click_with_failing_method(&button, &root, true);
+    leptos::task::tick().await;
+    let after_storage_failure = (root.class_name(), button.get_attribute("aria-label"));
+    let saved_after_storage_failure = storage.get_item("theme").unwrap();
+    root.set_class_name(&previous_classes);
+    match &previous_theme {
+        Some(theme) => storage.set_item("theme", theme).unwrap(),
+        None => storage.remove_item("theme").unwrap(),
+    }
+
+    assert_eq!(
+        after_dom_failure,
+        ("theme-light light".into(), Some("다크 모드로 전환".into()))
+    );
+    assert_eq!(
+        after_storage_failure,
+        ("theme-dark dark".into(), Some("라이트 모드로 전환".into()))
+    );
+    assert_eq!(saved_after_dom_failure, previous_theme);
+    assert_eq!(saved_after_storage_failure, previous_theme);
 }
 
 #[wasm_bindgen_test]
@@ -541,4 +763,59 @@ fn account_menu_shows_only_login_link_for_anonymous() {
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);
     assert!(!has(&container, "a") && !has(&container, "summary"));
+}
+
+#[wasm_bindgen_test]
+fn account_menu_closes_on_outside_click_and_escape() {
+    let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    let container = account_container(AccountState::User(account));
+    let details: web_sys::HtmlDetailsElement = container
+        .query_selector("details")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+
+    details.set_open(true);
+    // 메뉴 안 클릭은 닫지 않는다.
+    container
+        .query_selector("details p")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>()
+        .click();
+    assert!(details.open());
+    document().body().unwrap().click();
+    assert!(!details.open(), "바깥 클릭으로 닫힌다");
+
+    details.set_open(true);
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Escape");
+    let escape =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    let summary = details
+        .query_selector("summary")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>();
+    let profile = details
+        .query_selector("a")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>();
+    profile.focus().unwrap();
+    window().dispatch_event(&escape).unwrap();
+    assert!(!details.open(), "Esc로 닫힌다");
+    assert_eq!(document().active_element().as_ref(), Some(summary.as_ref()));
+
+    details.set_open(true);
+    let outside = render(|| view! { <button>"메뉴 바깥"</button> });
+    let outside = outside
+        .query_selector("button")
+        .unwrap()
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>();
+    outside.focus().unwrap();
+    window().dispatch_event(&escape).unwrap();
+    assert!(!details.open());
+    assert_eq!(document().active_element().as_ref(), Some(outside.as_ref()));
 }

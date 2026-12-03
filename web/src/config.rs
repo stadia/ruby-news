@@ -20,6 +20,47 @@ pub struct Config {
     /// 서비스 이름 옆 부제(로케일 코드 → 문구). 서비스마다 달라 UI 문구가 아니라 설정에 둔다.
     #[serde(default)]
     pub service_subtitle: HashMap<String, String>,
+    /// 푸터 링크·저작권 연도. 없으면 저작권 줄과 테마 토글만 그린다.
+    #[serde(default)]
+    pub footer: FooterConfig,
+}
+
+/// 로케일 코드 → 문구.
+pub type Localized = HashMap<String, String>;
+
+#[derive(Clone, Debug, Default, PartialEq, Deserialize)]
+pub struct FooterConfig {
+    /// 새 탭으로 여는 외부·서비스 링크(소셜, RSS 등).
+    #[serde(default)]
+    pub social_links: Vec<FooterLink>,
+    /// 같은 탭으로 여는 약관류 서버 화면.
+    #[serde(default)]
+    pub legal_links: Vec<FooterLink>,
+    #[serde(default)]
+    pub copyright_year: Option<u16>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FooterLink {
+    pub href: String,
+    pub label: Localized,
+    /// `LinkIcon`이 RSS 또는 브랜드 아이콘(mastodon, x, github, slack, discord)을 고른다.
+    #[serde(default)]
+    pub icon: Option<String>,
+    /// Mastodon 프로필 인증용 `rel="me"`.
+    #[serde(default)]
+    pub rel_me: bool,
+}
+
+impl FooterLink {
+    /// 해당 로케일 문구, 없으면 아무 로케일 문구라도 쓴다.
+    pub fn label(&self, locale: Locale) -> &str {
+        self.label
+            .get(locale.code())
+            .or_else(|| self.label.values().next())
+            .map(String::as_str)
+            .unwrap_or_default()
+    }
 }
 
 impl Config {
@@ -63,6 +104,32 @@ mod tests {
         .unwrap();
         assert_eq!(config.subtitle(Locale::Ko), Some("루비 AI 뉴스"));
         assert_eq!(config.subtitle(Locale::Ja), Some("Ruby AIニュース"));
+    }
+
+    #[test]
+    fn parses_footer_links_and_falls_back_to_any_label() {
+        let config = Config::parse(
+            r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1",
+                "footer":{"copyright_year":2025,
+                  "social_links":[{"href":"https://ruby.social/@news_kr","icon":"mastodon","rel_me":true,"label":{"ko":"Mastodon"}}],
+                  "legal_links":[{"href":"/terms","label":{"ko":"이용약관","ja":"利用規約"}}]}}"#,
+        )
+        .unwrap();
+        let footer = &config.footer;
+        assert_eq!(footer.copyright_year, Some(2025));
+        assert!(footer.social_links[0].rel_me);
+        assert_eq!(footer.social_links[0].label(Locale::Ja), "Mastodon");
+        assert_eq!(footer.legal_links[0].label(Locale::Ja), "利用規約");
+        assert_eq!(footer.legal_links[0].icon, None);
+    }
+
+    #[test]
+    fn footer_is_optional() {
+        let config = Config::parse(
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
+        )
+        .unwrap();
+        assert_eq!(config.footer, FooterConfig::default());
     }
 
     #[test]
