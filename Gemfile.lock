@@ -167,7 +167,7 @@ GEM
     debug (1.11.1)
       irb (~> 1.10)
       reline (>= 0.3.8)
-    deepl-rb (3.10.0)
+    deepl-rb (4.0.0)
     devise (5.0.4)
       bcrypt (~> 3.0)
       orm_adapter (~> 0.1)
@@ -994,7 +994,7 @@ DEPENDENCIES
   capybara
   climate_control
   debug
-  deepl-rb
+  deepl-rb (~> 4.0)
   devise (~> 5.0)
   devise-i18n
   devise-jwt (~> 0.12)

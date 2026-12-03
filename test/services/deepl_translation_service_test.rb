@@ -14,9 +14,20 @@ class DeeplTranslationServiceTest < ActiveSupport::TestCase
     ENV["DEEPL_AUTH_KEY"] = @original_auth_key
   end
 
+  # deepl-rb 4는 ENV를 읽지 않으므로 키와 timeout을 클라이언트 생성 시 넘기는지도 함께 확인한다.
   def with_deepl(response)
+    client = Object.new
+    client.define_singleton_method(:translate_text) do |*args, **kwargs|
+      response.respond_to?(:call) ? response.call(*args, **kwargs) : response
+    end
+    build_client = lambda do |auth_key, timeout:|
+      assert_equal "test-deepl-key", auth_key
+      assert_equal 60, timeout
+      client
+    end
+
     Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new) do
-      DeepL.stub(:translate, response) do
+      DeepL::Client.stub(:new, build_client) do
         yield DeeplTranslationService.new
       end
     end

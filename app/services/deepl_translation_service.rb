@@ -9,6 +9,8 @@ class DeeplTranslationService < OperationService
   QUOTA_CACHE_KEY = "deepl:quota_exceeded"
   SOURCE_LANG = "KO"
   TARGET_LANG = "JA"
+  # 기사 본문 전체를 번역하므로 deepl-rb 3.x의 60초 타임아웃을 유지한다.
+  REQUEST_TIMEOUT = 60
 
   #: (Article article) -> Dry::Monads::Result
   def call(article)
@@ -98,7 +100,7 @@ class DeeplTranslationService < OperationService
     # DeepL은 빈 문자열을 거부할 수 있어 공백으로 치환해 인덱스 정렬을 유지한다.
     payload = texts.map { |text| text.presence || " " }
     # context는 번역되지 않고 참조용으로만 쓰여(과금 제외) 짧은 키워드의 도메인/중의성을 잡아준다.
-    result = DeepL.translate(payload, SOURCE_LANG, TARGET_LANG, context: context.presence)
+    result = client.translate_text(payload, SOURCE_LANG, TARGET_LANG, context: context.presence)
     Array(result).map(&:text)
   end
 
@@ -109,6 +111,12 @@ class DeeplTranslationService < OperationService
   end
 
   private
+
+  # deepl-rb 4는 DEEPL_AUTH_KEY를 자동으로 읽지 않는다.
+  #: () -> DeepL::Client
+  def client
+    @client ||= DeepL::Client.new(ENV.fetch("DEEPL_AUTH_KEY"), timeout: REQUEST_TIMEOUT)
+  end
 
   # 한 번 한도를 넘기면 그 달 안에는 계속 456이므로, 월말까지 DeepL 호출을 막는다.
   #: () -> bool
