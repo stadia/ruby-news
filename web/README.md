@@ -17,6 +17,7 @@ trunk serve --port 8080 --public-url /
 
 - `/api/v1/*`은 `http://localhost:3000`(Rails)으로 프록시한다(`Trunk.toml`).
 - 이 디렉터리의 `config.json`은 개발 서버 전용이다. 배포용 설정은 `config/spa/config.json`이다.
+- `config.json`의 `footer`(`social_links`·`legal_links`·`copyright_year`)는 푸터 링크다. 서비스마다 달라 UI 문구가 아니라 설정에 둔다. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss`를 안다. 두 `config.json`의 `footer`가 같은지와 내부 경로가 Rails 라우트인지는 `test/config/spa_config_test.rb`가 검사한다.
 - 배포는 Dockerfile `web` stage가 `trunk build --release`를 실행하고 결과를 `public/spa-assets`에 넣는다.
 - 알려진 제약: 목록 API는 keyset 페이지네이션이라 예전 Rails 목록의 `?page=N` 링크는 SPA에서 첫 페이지로 열린다(오류 없음, canonical에 쿼리가 없어 색인 영향 없음).
 - `config/spa/*`가 dist의 `config.json`을 덮어쓴다.

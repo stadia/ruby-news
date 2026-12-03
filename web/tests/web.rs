@@ -9,6 +9,7 @@ use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::load_more::LoadMore;
+use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
@@ -27,14 +28,22 @@ where
     F: FnOnce() -> V + 'static,
     V: IntoView + 'static,
 {
+    render_with_config(
+        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
+        view,
+    )
+}
+
+fn render_with_config<F, V>(config_json: &str, view: F) -> web_sys::HtmlElement
+where
+    F: FnOnce() -> V + 'static,
+    V: IntoView + 'static,
+{
     let document = document();
     let container: web_sys::HtmlElement =
         document.create_element("section").unwrap().unchecked_into();
     document.body().unwrap().append_child(&container).unwrap();
-    let config = Config::parse(
-        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
-    )
-    .unwrap();
+    let config = Config::parse(config_json).unwrap();
     leptos::mount::mount_to(container.clone(), move || {
         provide_context(Arc::new(I18n::new(Locale::Ko)));
         provide_context(Arc::new(config));
@@ -519,11 +528,96 @@ fn account_menu_shows_server_links_for_logged_in_user() {
         assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
     }
     assert!(!has(&container, r#"a[href^="/login"]"#));
-    // 사용자 메뉴는 키보드로 열리는 details/summary다.
-    assert_eq!(text(&container, "summary"), "john");
-    // WCAG 2.5.3: 접근 가능한 이름은 보이는 텍스트여야 하므로 aria-label로 덮지 않는다.
-    let summary = container.query_selector("summary").unwrap().unwrap();
-    assert!(!summary.has_attribute("aria-label"));
+    // 사용자 메뉴는 키보드로 열리는 details/summary이고, Rails처럼 아바타를 보인다.
+    // 사진이 없으면 머리글자를 보이고 이름은 스크린 리더용 글자로 읽힌다.
+    assert_eq!(text(&container, "summary [aria-hidden=true]"), "J");
+    assert_eq!(text(&container, "summary .sr-only"), "john");
+    assert_eq!(text(&container, "details p"), "john");
+}
+
+#[wasm_bindgen_test]
+fn account_menu_shows_avatar_image_when_present() {
+    let mut account: Account =
+        serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    account.user.avatar_url = Some("https://example.com/a.png".into());
+    let container = account_container(AccountState::User(account));
+    let img = container
+        .query_selector("summary img")
+        .unwrap()
+        .expect("avatar");
+    assert_eq!(
+        img.get_attribute("src").as_deref(),
+        Some("https://example.com/a.png")
+    );
+    assert_eq!(img.get_attribute("alt").as_deref(), Some("john"));
+}
+
+const FOOTER_CONFIG: &str = r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1",
+    "service_subtitle":{"ko":"루비 AI 뉴스"},
+    "footer":{"copyright_year":2025,
+      "social_links":[
+        {"href":"https://ruby.social/@news_kr","icon":"mastodon","rel_me":true,"label":{"ko":"Mastodon"}},
+        {"href":"/rss","icon":"rss","label":{"ko":"RSS 피드"}}],
+      "legal_links":[{"href":"/terms","label":{"ko":"이용약관"}}]}}"#;
+
+#[wasm_bindgen_test]
+fn site_footer_renders_configured_links_like_rails() {
+    let container = render_with_config(FOOTER_CONFIG, || view! { <SiteFooter /> });
+    let mastodon = container
+        .query_selector(r#"footer a[href="https://ruby.social/@news_kr"]"#)
+        .unwrap()
+        .expect("mastodon link");
+    assert_eq!(mastodon.get_attribute("target").as_deref(), Some("_blank"));
+    assert_eq!(
+        mastodon.get_attribute("rel").as_deref(),
+        Some("me noopener noreferrer")
+    );
+    assert!(mastodon.query_selector("svg").unwrap().is_some());
+    let rss = container
+        .query_selector(r#"a[href="/rss"]"#)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        rss.get_attribute("rel").as_deref(),
+        Some("noopener noreferrer")
+    );
+    let terms = container
+        .query_selector(r#"a[href="/terms"]"#)
+        .unwrap()
+        .unwrap();
+    assert_eq!(terms.get_attribute("rel").as_deref(), Some("external"));
+    assert!(terms.get_attribute("target").is_none());
+    let copyright = text(&container, "footer span.text-center");
+    assert_eq!(
+        copyright,
+        "© 2025 Ruby-News | 루비 AI 뉴스. All Rights Reserved."
+    );
+}
+
+#[wasm_bindgen_test]
+fn site_footer_theme_toggle_switches_root_class() {
+    let root = document().document_element().unwrap();
+    let was_dark = root.class_list().contains("theme-dark");
+    let container = render(|| view! { <SiteFooter /> });
+    let button: web_sys::HtmlElement = container
+        .query_selector("footer button")
+        .unwrap()
+        .expect("theme toggle")
+        .unchecked_into();
+    let expected = if was_dark {
+        "라이트 모드로 전환"
+    } else {
+        "다크 모드로 전환"
+    };
+    assert_eq!(
+        button.get_attribute("aria-label").as_deref(),
+        Some(expected)
+    );
+    button.click();
+    assert_eq!(root.class_list().contains("theme-dark"), !was_dark);
+    // 원래 테마로 되돌려 다른 테스트에 영향을 주지 않는다.
+    button.click();
+    assert_eq!(root.class_list().contains("theme-dark"), was_dark);
 }
 
 #[wasm_bindgen_test]

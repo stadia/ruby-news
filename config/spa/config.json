@@ -6,5 +6,75 @@
   "service_subtitle": {
     "ko": "루비 AI 뉴스",
     "ja": "Ruby AIニュース"
+  },
+  "footer": {
+    "copyright_year": 2025,
+    "social_links": [
+      {
+        "href": "https://ruby.social/@news_kr",
+        "icon": "mastodon",
+        "rel_me": true,
+        "label": {
+          "ko": "Mastodon",
+          "ja": "Mastodon"
+        }
+      },
+      {
+        "href": "https://x.com/rubynewskr",
+        "icon": "x",
+        "label": {
+          "ko": "Twitter/X",
+          "ja": "Twitter/X"
+        }
+      },
+      {
+        "href": "https://github.com/stadia/ruby-news",
+        "icon": "github",
+        "label": {
+          "ko": "GitHub",
+          "ja": "GitHub"
+        }
+      },
+      {
+        "href": "/slack/install",
+        "icon": "slack",
+        "label": {
+          "ko": "Slack 추가",
+          "ja": "Slackに追加"
+        }
+      },
+      {
+        "href": "/discord/install",
+        "icon": "discord",
+        "label": {
+          "ko": "Discord 추가",
+          "ja": "Discordに追加"
+        }
+      },
+      {
+        "href": "/rss",
+        "icon": "rss",
+        "label": {
+          "ko": "RSS 피드",
+          "ja": "RSSフィード"
+        }
+      }
+    ],
+    "legal_links": [
+      {
+        "href": "/privacy-policy",
+        "label": {
+          "ko": "개인정보처리방침",
+          "ja": "プライバシーポリシー"
+        }
+      },
+      {
+        "href": "/terms",
+        "label": {
+          "ko": "이용약관",
+          "ja": "利用規約"
+        }
+      }
+    ]
   }
 }

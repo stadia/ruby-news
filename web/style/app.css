@@ -63,7 +63,8 @@
 
 @layer base {
     body {
-        @apply bg-app text-content antialiased;
+        /* Rails 레이아웃과 같이 푸터를 화면 아래에 붙인다(main이 grow). */
+        @apply bg-app text-content antialiased min-h-screen flex flex-col;
         font-family: var(--app-font-sans);
     }
 

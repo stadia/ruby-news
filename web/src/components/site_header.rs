@@ -1,5 +1,5 @@
 //! 상단 내비게이션(Rails `Components::Layout::NavBar`와 같은 구성, DESIGN.md §4 Navigation):
-//! 브랜드(서비스 이름 || 부제) → 모바일 메뉴 토글 → 메뉴(링크·검색). 테마 전환은 SPA에 푸터가 없어 헤더에 둔다.
+//! 브랜드(서비스 이름 || 부제) → 모바일 메뉴 토글 → 메뉴(링크·검색). 테마 전환은 Rails처럼 푸터에 있다.
 //! 로그인 상태 항목(피드·글 등록·사용자 메뉴·로그인 링크)은 `GET /account`의 `links`로 그린다.
 //! 경로는 백엔드 고유라 하드코딩하지 않고, 모두 서버 화면이므로 `rel="external"`이다.
 
@@ -10,37 +10,14 @@ use leptos_router::components::A;
 use leptos_router::hooks::{use_location, use_query_map};
 
 use crate::api::{self, ApiError};
-use crate::components::icon::{BARS_3, Icon, MOON, SUN, X_MARK};
+use crate::components::icon::{ARROW_RIGHT_ON_RECTANGLE, BARS_3, COG_6_TOOTH, Icon, USER, X_MARK};
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
 use crate::types::Account;
 
-const NAV_LINK: &str = "flex min-h-11 items-center rounded-sm px-4 text-content-secondary transition-colors duration-150 hover:text-content aria-[current=page]:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:px-0";
+// Rails `nav_link_to`(RubyUI::Link ghost lg)와 같은 크기·여백.
+const NAV_LINK: &str = "block min-h-11 whitespace-nowrap rounded-sm px-4 py-2 text-base font-medium text-content-secondary transition-colors duration-150 hover:text-content aria-[current=page]:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 const ICON_BUTTON: &str = "inline-flex size-11 items-center justify-center rounded-lg text-content hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
-
-fn root_class_list() -> Option<web_sys::DomTokenList> {
-    web_sys::window()
-        .and_then(|w| w.document())
-        .and_then(|d| d.document_element())
-        .map(|e| e.class_list())
-}
-
-/// 셸의 사전 페인트 스크립트와 같은 규칙으로 루트 클래스를 바꾸고 `localStorage.theme`에 저장한다.
-fn set_theme(dark: bool) {
-    if let Some(classes) = root_class_list() {
-        for (name, on) in [
-            ("theme-dark", dark),
-            ("dark", dark),
-            ("theme-light", !dark),
-            ("light", !dark),
-        ] {
-            let _ = classes.toggle_with_force(name, on);
-        }
-    }
-    if let Some(storage) = web_sys::window().and_then(|w| w.local_storage().ok().flatten()) {
-        let _ = storage.set_item("theme", if dark { "dark" } else { "light" });
-    }
-}
 
 /// 메뉴 목록 클래스. 모바일은 열렸을 때만 보이는 패널, `md` 이상은 항상 가로 목록이다.
 pub fn menu_class(open: bool, locale: Locale) -> String {
@@ -53,28 +30,6 @@ pub fn menu_class(open: bool, locale: Locale) -> String {
     format!(
         "{visibility} mt-4 w-full flex-col gap-y-3 rounded-lg border border-border-strong bg-surface-muted p-4 font-medium md:mt-0 md:flex md:w-auto md:flex-row md:items-center md:gap-y-0 md:border-0 md:bg-surface md:p-0 {spacing}"
     )
-}
-
-#[component]
-fn ThemeToggle() -> impl IntoView {
-    let i18n = expect_context::<Arc<I18n>>();
-    let dark = RwSignal::new(root_class_list().is_some_and(|c| c.contains("theme-dark")));
-    let to_dark = i18n.t("theme.to_dark");
-    let to_light = i18n.t("theme.to_light");
-    view! {
-        <button
-            type="button"
-            class=ICON_BUTTON
-            aria-label=move || if dark.get() { to_light.clone() } else { to_dark.clone() }
-            on:click=move |_| {
-                let next = !dark.get_untracked();
-                set_theme(next);
-                dark.set(next);
-            }
-        >
-            {move || if dark.get() { view! { <Icon path=SUN class="size-5" /> } } else { view! { <Icon path=MOON class="size-5" /> } }}
-        </button>
-    }
 }
 
 #[component]
@@ -95,11 +50,11 @@ fn SearchForm() -> impl IntoView {
                 prop:value=current
                 placeholder=placeholder
                 aria-label=label
-                class="min-h-11 w-40 rounded-lg border border-input bg-app px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
+                class="w-40 rounded-lg border border-input bg-app px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
             />
             <button
                 type="submit"
-                class="min-h-11 rounded-lg border border-brand-solid bg-brand-solid px-4 text-sm font-medium text-brand-foreground transition-colors duration-150 hover:bg-brand-solid-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface"
+                class="h-10 min-h-11 rounded-lg border border-brand-solid bg-brand-solid px-4 py-2 text-base font-medium text-brand-foreground transition-colors duration-150 hover:bg-brand-solid-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface"
             >
                 {submit}
             </button>
@@ -155,22 +110,54 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .filter(|u| !u.is_empty())
                 .or(account.user.name.clone())
                 .unwrap_or_default();
-            let item = "flex min-h-11 items-center rounded-sm px-4 text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
+            let item = "flex min-h-11 items-center gap-2 rounded-sm px-3 text-sm text-content-secondary hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
             view! {
-                <li class="relative">
+                <li class="relative flex items-center px-4 md:px-0">
                     <details class="group">
-                        <summary
-                            class="flex min-h-11 cursor-pointer list-none items-center gap-1 rounded-sm px-4 text-content hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand md:px-0 [&::-webkit-details-marker]:hidden"
-                        >
-                            {label}
+                        // Rails `Components::UserAvatar`와 같은 원형 아바타. 이름은 이미지 alt나 숨긴 글자로 읽힌다.
+                        <summary class="flex min-h-11 cursor-pointer list-none items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden">
+                            <UserAvatar name=label.clone() src=account.user.avatar_url.clone() />
                         </summary>
-                        <ul class="mt-1 flex flex-col rounded-lg border border-border-strong bg-surface p-1 md:absolute md:right-0 md:z-10 md:min-w-40">
-                            <li><a href=account.links.profile rel="external" class=item>{i18n.t("nav.profile")}</a></li>
-                            <li><a href=account.links.settings rel="external" class=item>{i18n.t("nav.settings")}</a></li>
-                            <li><a href=account.links.logout rel="external" class=item>{i18n.t("nav.logout")}</a></li>
-                        </ul>
+                        <div class="mt-1 flex min-w-48 flex-col rounded-lg border border-border-strong bg-surface p-1 shadow-md md:absolute md:right-0 md:z-10">
+                            <p class="px-3 py-2 text-sm font-semibold text-content">{label}</p>
+                            <hr class="-mx-1 my-1 border-border-strong" />
+                            <a href=account.links.profile rel="external" class=item>
+                                <Icon path=USER class="size-4 shrink-0" />{i18n.t("nav.profile")}
+                            </a>
+                            <a href=account.links.settings rel="external" class=item>
+                                <Icon path=COG_6_TOOTH class="size-4 shrink-0" />{i18n.t("nav.settings")}
+                            </a>
+                            <hr class="-mx-1 my-1 border-border-strong" />
+                            <a href=account.links.logout rel="external" class=item>
+                                <Icon path=ARROW_RIGHT_ON_RECTANGLE class="size-4 shrink-0" />{i18n.t("nav.logout")}
+                            </a>
+                        </div>
                     </details>
                 </li>
+            }
+            .into_any()
+        }
+    }
+}
+
+#[component]
+fn UserAvatar(name: String, src: Option<String>) -> impl IntoView {
+    match src.filter(|s| !s.is_empty()) {
+        Some(src) => view! {
+            <img src=src alt=name class="size-8 shrink-0 rounded-full object-cover" />
+        }
+        .into_any(),
+        None => {
+            let initial: String = name
+                .chars()
+                .next()
+                .map(|c| c.to_uppercase().collect())
+                .unwrap_or_default();
+            view! {
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold text-accent-text ring-1 ring-inset ring-border-muted">
+                    <span aria-hidden="true">{initial}</span>
+                    <span class="sr-only">{name}</span>
+                </span>
             }
             .into_any()
         }
@@ -243,19 +230,16 @@ pub fn SiteHeader() -> impl IntoView {
             <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between p-4 md:flex-nowrap">
                 // 홈은 아직 SPA가 대체하지 않은 서버 화면이다.
                 <a href="/" rel="external" class="group flex min-h-11 min-w-11 items-center md:min-w-fit">{brand}</a>
-                <div class="flex items-center gap-1 md:order-2">
-                    <ThemeToggle />
-                    <button
-                        type="button"
-                        class=format!("{ICON_BUTTON} md:hidden")
-                        aria-controls="site-menu"
-                        aria-expanded=move || open.get().to_string()
-                        aria-label=toggle_label
-                        on:click=move |_| open.update(|o| *o = !*o)
-                    >
-                        {move || if open.get() { view! { <Icon path=X_MARK class="size-5" /> } } else { view! { <Icon path=BARS_3 class="size-5" /> } }}
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    class=format!("{ICON_BUTTON} md:hidden")
+                    aria-controls="site-menu"
+                    aria-expanded=move || open.get().to_string()
+                    aria-label=toggle_label
+                    on:click=move |_| open.update(|o| *o = !*o)
+                >
+                    {move || if open.get() { view! { <Icon path=X_MARK class="size-5" /> } } else { view! { <Icon path=BARS_3 class="size-5" /> } }}
+                </button>
                 <ul id="site-menu" class=move || menu_class(open.get(), locale)>
                     <li><a href="/" rel="external" class=NAV_LINK>{home}</a></li>
                     <li><A href="/articles" attr:class=NAV_LINK>{past}</A></li>
