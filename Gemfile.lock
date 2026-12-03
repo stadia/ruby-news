@@ -266,10 +266,9 @@ GEM
       ruby_parser (~> 3.10)
     hashie (5.2.0)
       logger
-    herb (0.11.2)
-    herb (0.11.2-aarch64-linux-gnu)
-    herb (0.11.2-arm64-darwin)
-    herb (0.11.2-x86_64-linux-gnu)
+    herb (0.11.3-aarch64-linux-gnu)
+    herb (0.11.3-arm64-darwin)
+    herb (0.11.3-x86_64-linux-gnu)
     highline (3.1.2)
       reline
     honeybadger (6.10.2)
@@ -659,7 +658,7 @@ GEM
     rails-html-sanitizer (1.7.2)
       loofah (~> 2.25, >= 2.25.3)
       nokogiri (>= 1.15.7, != 1.16.7, != 1.16.6, != 1.16.5, != 1.16.4, != 1.16.3, != 1.16.2, != 1.16.1, != 1.16.0.rc1, != 1.16.0)
-    rails-i18n (8.1.0)
+    rails-i18n (8.1.1)
       i18n (>= 0.7, < 2)
       railties (>= 8.0.0, < 9)
     rails_semantic_logger (5.4.0)
@@ -923,7 +922,7 @@ GEM
       spoom (>= 1.7.16)
       thor (>= 1.2.0)
       tsort
-    terminal-table (4.0.0)
+    terminal-table (4.1.0)
       unicode-display_width (>= 1.1.1, < 4)
     test-prof (1.6.4)
       logger
