@@ -96,15 +96,15 @@ class ValidatedObject::Base
   def check_validations!; end
 
   # pkg:gem/validated_object#lib/validated_object.rb:44
-  def model_name(&_arg0); end
+  def model_name(&); end
 
   # pkg:gem/validated_object#lib/validated_object.rb:83
   def validated_attr(attribute_name, **validation_options); end
 
   private
 
-  # pkg:gem/validated_object#lib/validated_object.rb:228
-  def set_instance_variables(from_hash:); end
+  # pkg:gem/validated_object#lib/validated_object.rb:363
+  def assign_declared_attributes(attributes); end
 
   class << self
     # pkg:gem/validated_object#lib/validated_object.rb:44
@@ -128,6 +128,27 @@ class ValidatedObject::Base
     # pkg:gem/validated_object#lib/validated_object.rb:44
     def _validators?; end
 
+    # Checks the receiver without ActiveModel's per-call allocations when
+    # every validation is a plain `type:` check. A `false` result only means
+    # the full ActiveModel run must decide, and build the error messages.
+    #
+    # @api private
+    # @return [Boolean]
+    #
+    # pkg:gem/validated_object#lib/validated_object.rb:288
+    def fast_valid?(record); end
+
+    # The instance variable for an attribute key, only when the key names a
+    # public reader declared below {Base}. Anything else, such as `exit!`,
+    # `errors` or `instance_eval`, is rejected without being called.
+    #
+    # @api private
+    # @return [Symbol]
+    # @raise [NoMethodError] if the key is not a declared attribute.
+    #
+    # pkg:gem/validated_object#lib/validated_object.rb:304
+    def instance_variable_for(key); end
+
     # Create a union type specification for validation
     # @param types [Array] The types that are allowed
     # @return [Union] A union type specification
@@ -135,12 +156,12 @@ class ValidatedObject::Base
     #   validates :id, type: union(String, Integer)
     #   validates :data, type: union(Hash, [Hash])
     #
-    # pkg:gem/validated_object#lib/validated_object.rb:222
+    # pkg:gem/validated_object#lib/validated_object.rb:249
     def union(*types); end
 
     # Allow 'validated' as a synonym for 'validates'
     #
-    # pkg:gem/validated_object#lib/validated_object.rb:212
+    # pkg:gem/validated_object#lib/validated_object.rb:239
     def validated(*args, **kwargs, &block); end
 
     private
@@ -156,6 +177,27 @@ class ValidatedObject::Base
 
     # pkg:gem/validated_object#lib/validated_object.rb:44
     def __class_attr__validators=(new_value); end
+
+    # pkg:gem/validated_object#lib/validated_object.rb:342
+    def attribute_ivars; end
+
+    # pkg:gem/validated_object#lib/validated_object.rb:353
+    def attribute_reader?(name); end
+
+    # pkg:gem/validated_object#lib/validated_object.rb:317
+    def build_fast_path_plan(callbacks); end
+
+    # pkg:gem/validated_object#lib/validated_object.rb:329
+    def fast_check_for(validator); end
+
+    # pkg:gem/validated_object#lib/validated_object.rb:308
+    def fast_path_plan; end
+
+    # pkg:gem/validated_object#lib/validated_object.rb:346
+    def register_attribute(key); end
+
+    # pkg:gem/validated_object#lib/validated_object.rb:336
+    def stock_validation_run?; end
   end
 end
 
@@ -171,6 +213,28 @@ class ValidatedObject::Base::Boolean; end
 # pkg:gem/validated_object#lib/validated_object.rb:47
 ValidatedObject::Base::EMPTY_HASH = T.let(T.unsafe(nil), Hash)
 
+# The allocation-free equivalent of a successful `validates_format_of`
+# with a literal `with:` Regexp.
+#
+# @api private
+#
+# pkg:gem/validated_object#lib/validated_object.rb:257
+class ValidatedObject::Base::FormatCheck
+  # pkg:gem/validated_object#lib/validated_object.rb:267
+  def initialize(regexp, allow_nil:, allow_blank:); end
+
+  # pkg:gem/validated_object#lib/validated_object.rb:274
+  def acceptable?(value); end
+
+  class << self
+    # pkg:gem/validated_object#lib/validated_object.rb:260
+    def from(validator); end
+  end
+end
+
+# pkg:gem/validated_object#lib/validated_object.rb:258
+ValidatedObject::Base::FormatCheck::OPTIONS = T.let(T.unsafe(nil), Array)
+
 # A custom validator which ensures an object is an instance of a class
 # or a subclass. It supports a pseudo-boolean class for convenient
 # validation. (Ruby doesn't have a built-in Boolean.)
@@ -184,36 +248,53 @@ ValidatedObject::Base::EMPTY_HASH = T.let(T.unsafe(nil), Hash)
 #     validates :neutered, type: Boolean, allow_nil: true  # Typed but optional
 #   end
 #
-# pkg:gem/validated_object#lib/validated_object.rb:111
+# pkg:gem/validated_object#lib/validated_object.rb:112
 class ValidatedObject::Base::TypeValidator < ::ActiveModel::EachValidator
+  # The allocation-free equivalent of {#validate_each} reporting success.
+  # @return [Boolean]
+  #
+  # pkg:gem/validated_object#lib/validated_object.rb:152
+  def acceptable?(value); end
+
+  # @return [Boolean] whether {#acceptable?} fully decides this validation
+  #
+  # pkg:gem/validated_object#lib/validated_object.rb:146
+  def fast_path?; end
+
   # @return [nil]
   #
-  # pkg:gem/validated_object#lib/validated_object.rb:113
+  # pkg:gem/validated_object#lib/validated_object.rb:114
   def validate_each(record, attribute, value); end
 
   private
 
-  # pkg:gem/validated_object#lib/validated_object.rb:152
+  # pkg:gem/validated_object#lib/validated_object.rb:160
+  def acceptable_type?(value, expected_class); end
+
+  # pkg:gem/validated_object#lib/validated_object.rb:179
   def boolean?(value); end
 
-  # pkg:gem/validated_object#lib/validated_object.rb:148
+  # pkg:gem/validated_object#lib/validated_object.rb:175
   def expected_class?(expected_class, value); end
 
-  # pkg:gem/validated_object#lib/validated_object.rb:144
+  # pkg:gem/validated_object#lib/validated_object.rb:171
   def pseudo_boolean?(expected_class, value); end
 
-  # pkg:gem/validated_object#lib/validated_object.rb:156
+  # pkg:gem/validated_object#lib/validated_object.rb:183
   def save_error(record, attribute, value, validation_options); end
 
-  # pkg:gem/validated_object#lib/validated_object.rb:182
+  # pkg:gem/validated_object#lib/validated_object.rb:209
   def save_union_error(record, attribute, value, union, validation_options); end
 
-  # pkg:gem/validated_object#lib/validated_object.rb:176
+  # pkg:gem/validated_object#lib/validated_object.rb:203
   def validate_array_element_type(value, element_type); end
 
-  # pkg:gem/validated_object#lib/validated_object.rb:161
+  # pkg:gem/validated_object#lib/validated_object.rb:188
   def validate_union_type(_record, _attribute, value, union, _validation_options); end
 end
+
+# pkg:gem/validated_object#lib/validated_object.rb:143
+ValidatedObject::Base::TypeValidator::FAST_PATH_OPTIONS = T.let(T.unsafe(nil), Array)
 
 # A private class definition for union types.
 # Stores multiple allowed types for validation.

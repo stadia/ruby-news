@@ -82,7 +82,7 @@ class Dry::AutoInject::Builder
   private
 
   # pkg:gem/dry-auto_inject#lib/dry/auto_inject/builder.rb:27
-  def method_missing(name, *_arg1, **_arg2, &_arg3); end
+  def method_missing(name, *, &); end
 
   # pkg:gem/dry-auto_inject#lib/dry/auto_inject/builder.rb:23
   def respond_to_missing?(name, _ = T.unsafe(nil)); end
@@ -107,7 +107,7 @@ class Dry::AutoInject::DependencyMap
 
   private
 
-  # pkg:gem/dry-auto_inject#lib/dry/auto_inject/dependency_map.rb:48
+  # pkg:gem/dry-auto_inject#lib/dry/auto_inject/dependency_map.rb:47
   def add_dependency(name, identifier); end
 
   # pkg:gem/dry-auto_inject#lib/dry/auto_inject/dependency_map.rb:38
@@ -151,7 +151,7 @@ class Dry::AutoInject::Injector < ::BasicObject
   private
 
   # pkg:gem/dry-auto_inject#lib/dry/auto_inject/injector.rb:32
-  def method_missing(name, *_arg1, **_arg2, &_arg3); end
+  def method_missing(name, *); end
 
   # pkg:gem/dry-auto_inject#lib/dry/auto_inject/injector.rb:28
   def respond_to_missing?(name, _ = T.unsafe(nil)); end

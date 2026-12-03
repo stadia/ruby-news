@@ -11,37 +11,105 @@ class Object < ::BasicObject
 
   private
 
-  # pkg:gem/phlex#lib/phlex.rb:72
+  # pkg:gem/phlex#lib/phlex.rb:73
   def 💪; end
 end
 
-# pkg:gem/phlex#lib/phlex.rb:7
+# pkg:gem/phlex#lib/phlex.rb:8
 module Phlex
   class << self
-    # pkg:gem/phlex#lib/phlex.rb:32
+    # pkg:gem/phlex#lib/phlex.rb:33
     def __expand_attribute_cache__(file_path); end
 
     # Generate an HTML string using Phlex’ HTML DSL
     #
-    # pkg:gem/phlex#lib/phlex.rb:40
+    # pkg:gem/phlex#lib/phlex.rb:41
     def html(&block); end
 
     # Generate an SVG string using Phlex’ SVG DSL
     #
-    # pkg:gem/phlex#lib/phlex.rb:56
+    # pkg:gem/phlex#lib/phlex.rb:57
     def svg(&block); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex.rb:28
-Phlex::ATTRIBUTE_CACHE = T.let(T.unsafe(nil), Phlex::FIFO)
+# pkg:gem/phlex#lib/phlex.rb:29
+Phlex::ATTRIBUTE_CACHE = T.let(T.unsafe(nil), Phlex::AttributeCache)
 
 # pkg:gem/phlex#lib/phlex/errors/argument_error.rb:3
 class Phlex::ArgumentError < ::ArgumentError
   include ::Phlex::Error
 end
 
-# pkg:gem/phlex#lib/phlex.rb:27
+# @api private
+#
+# Caches serialised attributes. Hash#eql? ignores order, a String's class and
+# whether it's a safe object, any of which can change the output, so a hit
+# must match the frozen snapshot taken when it was cached, in order and class
+# for class. The snapshot interns its Strings, so a frozen literal matches by
+# identity, and a safe object can't, since it can't be frozen before it's
+# extended. Only plain Hashes, Arrays, Strings, SafeValues, Symbols, Integers,
+# true, false and nil are cached; anything else is serialised every time.
+#
+# The snapshot is kept with the output, so it counts against the budget too:
+# each value it holds costs SLOT_BYTESIZE, plus a String's bytes. Attributes
+# whose snapshot and output together cost more than one value may aren't
+# cached, so a large input that renders to little, such as an Array of nils,
+# can't hold memory the budget doesn't see.
+#
+# pkg:gem/phlex#lib/phlex/attribute_cache.rb:18
+class Phlex::AttributeCache < ::Phlex::FIFO
+  # pkg:gem/phlex#lib/phlex/attribute_cache.rb:39
+  def [](attributes); end
+
+  # pkg:gem/phlex#lib/phlex/attribute_cache.rb:44
+  def []=(attributes, value); end
+
+  # pkg:gem/phlex#lib/phlex/attribute_cache.rb:22
+  def fetch(attributes); end
+
+  private
+
+  # pkg:gem/phlex#lib/phlex/attribute_cache.rb:88
+  def matches?(snapshot, value); end
+
+  # `remaining` holds what's left of the entry's budget, and running out of it
+  # stops the walk, so a large input is given up on early.
+  #
+  # pkg:gem/phlex#lib/phlex/attribute_cache.rb:54
+  def snapshot(value, remaining); end
+
+  # A pair with a nil or false value is skipped when serialising, so its key
+  # can be anything, even a cyclic Array.
+  #
+  # pkg:gem/phlex#lib/phlex/attribute_cache.rb:81
+  def snapshot_key(key, remaining); end
+end
+
+# pkg:gem/phlex#lib/phlex/attribute_cache.rb:19
+class Phlex::AttributeCache::Pairs < ::Data
+  # pkg:gem/phlex#lib/phlex/attribute_cache.rb:19
+  def items; end
+
+  class << self
+    # pkg:gem/phlex#lib/phlex/attribute_cache.rb:19
+    def [](*_arg0); end
+
+    # pkg:gem/phlex#lib/phlex/attribute_cache.rb:19
+    def inspect; end
+
+    # pkg:gem/phlex#lib/phlex/attribute_cache.rb:19
+    def members; end
+
+    # pkg:gem/phlex#lib/phlex/attribute_cache.rb:19
+    def new(*_arg0); end
+  end
+end
+
+# pkg:gem/phlex#lib/phlex/attribute_cache.rb:20
+Phlex::AttributeCache::SLOT_BYTESIZE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/phlex#lib/phlex.rb:28
 Phlex::CACHED_FILES = T.let(T.unsafe(nil), Set)
 
 # pkg:gem/phlex#lib/phlex/csv.rb:3
@@ -49,8 +117,8 @@ class Phlex::CSV
   # pkg:gem/phlex#lib/phlex/csv.rb:12
   def initialize(collection); end
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:125
-  def around_row(*_arg0, **_arg1, &_arg2); end
+  # pkg:gem/phlex#lib/phlex/csv.rb:131
+  def around_row(*, **, &); end
 
   # pkg:gem/phlex#lib/phlex/csv.rb:21
   def call(buffer = T.unsafe(nil), context: T.unsafe(nil), delimiter: T.unsafe(nil)); end
@@ -58,52 +126,52 @@ class Phlex::CSV
   # pkg:gem/phlex#lib/phlex/csv.rb:19
   def collection; end
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:134
+  # pkg:gem/phlex#lib/phlex/csv.rb:140
   def content_type; end
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:138
+  # pkg:gem/phlex#lib/phlex/csv.rb:144
   def delimiter; end
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:146
-  def each_item(&_arg0); end
+  # pkg:gem/phlex#lib/phlex/csv.rb:152
+  def each_item(&); end
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:130
+  # pkg:gem/phlex#lib/phlex/csv.rb:136
   def filename; end
 
   private
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:165
+  # pkg:gem/phlex#lib/phlex/csv.rb:171
   def __escape__(buffer, value, escape_csv_injection:, strip_whitespace:, escape_regex:); end
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:142
+  # pkg:gem/phlex#lib/phlex/csv.rb:148
   def column(header = T.unsafe(nil), value); end
 
-  # pkg:gem/phlex#lib/phlex/csv.rb:234
+  # pkg:gem/phlex#lib/phlex/csv.rb:244
   def ensure_escape_csv_injection_configured!; end
 
   # Override and set to `false` to disable CSV injection escapes or `true` to enable.
   #
-  # pkg:gem/phlex#lib/phlex/csv.rb:161
+  # pkg:gem/phlex#lib/phlex/csv.rb:167
   def escape_csv_injection?; end
 
   # Handle legacy `view_template` method
   #
-  # pkg:gem/phlex#lib/phlex/csv.rb:224
-  def method_missing(method_name, *_arg1, **_arg2, &_arg3); end
+  # pkg:gem/phlex#lib/phlex/csv.rb:234
+  def method_missing(method_name, *, **, &); end
 
   # Override and set to `false` to disable rendering headers.
   #
-  # pkg:gem/phlex#lib/phlex/csv.rb:151
+  # pkg:gem/phlex#lib/phlex/csv.rb:157
   def render_headers?; end
 
   # Handle legacy `view_template` method
   #
-  # pkg:gem/phlex#lib/phlex/csv.rb:219
+  # pkg:gem/phlex#lib/phlex/csv.rb:229
   def respond_to_missing?(method_name, include_private); end
 
   # Override and set to `true` to strip leading and trailing whitespace from values.
   #
-  # pkg:gem/phlex#lib/phlex/csv.rb:156
+  # pkg:gem/phlex#lib/phlex/csv.rb:162
   def trim_whitespace?; end
 end
 
@@ -235,43 +303,48 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
   def compile(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:218
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:244
   def compile_block_body_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:339
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:365
   def compile_comment_helper(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:282
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:308
   def compile_doctype_helper(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:298
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:324
   def compile_fragment_helper(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:306
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:332
   def compile_fragment_helper_block(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:247
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:273
   def compile_interpolated_string_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:161
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:187
   def compile_phlex_attributes(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:192
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:218
   def compile_phlex_block(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:288
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:314
   def compile_plain_helper(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:351
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:377
   def compile_raw_helper(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:123
+  # Like the element methods, the opening tag is closed even if serialising
+  # its attributes raises, and the closing tag is written even if the
+  # content raises, so output after a rescued error isn't read as part of
+  # an unclosed tag.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:127
   def compile_standard_element(node, tag); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:145
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:151
   def compile_void_element(node, tag); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:266
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:292
   def compile_whitespace_helper(node); end
 
   # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:111
@@ -291,74 +364,82 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
 
   private
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:401
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:427
   def buffer(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:530
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:556
   def buffer_local; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:502
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:528
   def comment_helper?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:490
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:516
   def doctype_helper?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:498
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:176
+  def ensuring(statements, ensured); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:524
   def fragment_helper?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:371
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:397
   def interpolate(statements); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:417
+  # Attributes serialised now can't raise, so only a runtime call needs the ensure.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:165
+  def opening_tag_attributes(attributes, closing); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:443
   def output_block?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:511
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:537
   def own_method_without_scope?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:356
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:382
   def plain(value); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:494
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:520
   def plain_helper?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:361
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:387
   def raw(value); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:506
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:532
   def raw_helper?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:548
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:574
   def self_local; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:561
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:587
   def should_render_local; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:434
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:460
   def standard_element?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:515
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:541
   def state_local; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:454
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:480
   def static_attribute_value_literal?(value); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:429
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:455
   def static_content_block?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:475
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:501
   def static_token_value_literal?(value); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:444
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:470
   def void_element?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:486
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:512
   def whitespace_helper?(node); end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:510
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:536
 Phlex::Compiler::MethodCompiler::ALLOWED_OWNERS = T.let(T.unsafe(nil), Set)
 
-# pkg:gem/phlex#lib/phlex.rb:26
+# pkg:gem/phlex#lib/phlex.rb:27
 Phlex::DEPLOYED_AT = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/phlex#lib/phlex/errors/double_render_error.rb:3
@@ -371,7 +452,7 @@ end
 # pkg:gem/phlex#lib/phlex/error.rb:4
 module Phlex::Error; end
 
-# pkg:gem/phlex#lib/phlex.rb:24
+# pkg:gem/phlex#lib/phlex.rb:25
 Phlex::Escape = ERB::Escape
 
 # @api private
@@ -390,7 +471,7 @@ class Phlex::FIFO
   # pkg:gem/phlex#lib/phlex/fifo.rb:13
   def bytesize; end
 
-  # pkg:gem/phlex#lib/phlex/fifo.rb:49
+  # pkg:gem/phlex#lib/phlex/fifo.rb:53
   def clear; end
 
   # pkg:gem/phlex#lib/phlex/fifo.rb:15
@@ -399,26 +480,34 @@ class Phlex::FIFO
   # pkg:gem/phlex#lib/phlex/fifo.rb:13
   def max_bytesize; end
 
-  # pkg:gem/phlex#lib/phlex/fifo.rb:45
+  # pkg:gem/phlex#lib/phlex/fifo.rb:49
   def size; end
+
+  private
+
+  # `bytesize` is what the entry counts against the budget, which is the
+  # value's unless the caller also counts its key.
+  #
+  # pkg:gem/phlex#lib/phlex/fifo.rb:32
+  def store(digest, key, value, bytesize = T.unsafe(nil)); end
 end
 
 # An extremely fast in-memory cache store that evicts keys on a first-in-first-out basis.
 #
-# pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:4
+# pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:6
 class Phlex::FIFOCacheStore
-  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:5
+  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:7
   def initialize(max_bytesize: T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:27
+  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:29
   def clear; end
 
-  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:12
+  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:14
   def fetch(key); end
 
   private
 
-  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:31
+  # pkg:gem/phlex#lib/phlex/fifo_cache_store.rb:33
   def map_key(value); end
 end
 
@@ -430,17 +519,17 @@ class Phlex::HTML < ::Phlex::SGML
 
   # Returns the string "text/html"
   #
-  # pkg:gem/phlex#lib/phlex/html.rb:34
+  # pkg:gem/phlex#lib/phlex/html.rb:37
   def content_type; end
 
   # Output an HTML doctype.
   #
-  # pkg:gem/phlex#lib/phlex/html.rb:8
+  # pkg:gem/phlex#lib/phlex/html.rb:11
   def doctype; end
 
   # Override to provide a filename for the HTML file
   #
-  # pkg:gem/phlex#lib/phlex/html.rb:29
+  # pkg:gem/phlex#lib/phlex/html.rb:32
   def filename; end
 
   # Outputs an `<svg>` tag.
@@ -448,8 +537,8 @@ class Phlex::HTML < ::Phlex::SGML
   # [MDN Docs](https://developer.mozilla.org/docs/Web/SVG/Element/svg)
   # [Spec](https://html.spec.whatwg.org/#the-svg-element)
   #
-  # pkg:gem/phlex#lib/phlex/html.rb:20
-  def svg(*_arg0, **_arg1, &_arg2); end
+  # pkg:gem/phlex#lib/phlex/html.rb:23
+  def svg(*, **, &); end
 
   # Output an HTML tag dynamically, e.g:
   #
@@ -458,8 +547,8 @@ class Phlex::HTML < ::Phlex::SGML
   # tag(@tag_name, class: "title")
   # ```
   #
-  # pkg:gem/phlex#lib/phlex/html.rb:44
-  def tag(name, **attributes, &_arg2); end
+  # pkg:gem/phlex#lib/phlex/html.rb:47
+  def tag(name, **attributes, &); end
 end
 
 # Standard HTML elements accept content and always have a closing tag.
@@ -778,6 +867,11 @@ module Phlex::HTML::StandardElements
   def wbr(**attributes); end
 end
 
+# Elements `tag` won't render, since its name may come from a user.
+#
+# pkg:gem/phlex#lib/phlex/html.rb:5
+Phlex::HTML::UNSAFE_TAGS = T.let(T.unsafe(nil), Set)
+
 # Void HTML elements don't accept content and never have a closing tag.
 #
 # pkg:gem/phlex#lib/phlex/html/void_elements.rb:4
@@ -840,7 +934,7 @@ module Phlex::Kit
   def const_added(name); end
 
   # pkg:gem/phlex#lib/phlex/kit.rb:35
-  def method_missing(name, *_arg1, **_arg2, &_arg3); end
+  def method_missing(name, *, **, &); end
 
   private
 
@@ -856,7 +950,7 @@ end
 # pkg:gem/phlex#lib/phlex/kit.rb:4
 module Phlex::Kit::LazyLoader
   # pkg:gem/phlex#lib/phlex/kit.rb:5
-  def method_missing(name, *_arg1, **_arg2, &_arg3); end
+  def method_missing(name, *, **, &); end
 
   private
 
@@ -864,7 +958,7 @@ module Phlex::Kit::LazyLoader
   def respond_to_missing?(name, include_private = T.unsafe(nil)); end
 end
 
-# pkg:gem/phlex#lib/phlex.rb:8
+# pkg:gem/phlex#lib/phlex.rb:9
 Phlex::Loader = T.let(T.unsafe(nil), Zeitwerk::GemLoader)
 
 # pkg:gem/phlex#lib/phlex/errors/name_error.rb:3
@@ -883,7 +977,7 @@ end
 class Phlex::SGML
   include ::Phlex::Helpers
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:433
+  # pkg:gem/phlex#lib/phlex/sgml.rb:466
   def __map_exception__(exception); end
 
   # Cache a block of content.
@@ -896,41 +990,41 @@ class Phlex::SGML
   # end
   # ```
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:236
-  def cache(*cache_key, **_arg1, &content); end
+  # pkg:gem/phlex#lib/phlex/sgml.rb:242
+  def cache(*cache_key, **, &content); end
 
   # pkg:gem/phlex#lib/phlex/sgml.rb:38
-  def call(buffer = T.unsafe(nil), context: T.unsafe(nil), fragments: T.unsafe(nil), &_arg3); end
+  def call(buffer = T.unsafe(nil), context: T.unsafe(nil), fragments: T.unsafe(nil), &); end
 
   # Capture the output of the block and returns it as a string.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:164
+  # pkg:gem/phlex#lib/phlex/sgml.rb:166
   def capture(*args, &block); end
 
   # Wrap the output in an HTML comment.
   #
   # [MDN Docs](https://developer.mozilla.org/en-US/docs/Web/HTML/Comments)
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:134
-  def comment(&_arg0); end
+  # pkg:gem/phlex#lib/phlex/sgml.rb:136
+  def comment(&); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:89
+  # pkg:gem/phlex#lib/phlex/sgml.rb:91
   def context; end
 
   # Flush the current state to the output buffer.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:196
+  # pkg:gem/phlex#lib/phlex/sgml.rb:202
   def flush; end
 
   # Define a named fragment that can be selectively rendered.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:175
+  # pkg:gem/phlex#lib/phlex/sgml.rb:181
   def fragment(name); end
 
   # pkg:gem/phlex#lib/phlex/sgml.rb:50
   def internal_call(parent: T.unsafe(nil), state: T.unsafe(nil), &block); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:288
+  # pkg:gem/phlex#lib/phlex/sgml.rb:312
   def json_escape(string); end
 
   # Cache a block of content where you control the entire cache key.
@@ -946,31 +1040,31 @@ class Phlex::SGML
   # Note: To allow you more control, this method does not take a splat of cache keys.
   # If you need to pass multiple cache keys, you should pass an array.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:265
+  # pkg:gem/phlex#lib/phlex/sgml.rb:271
   def low_level_cache(cache_key, **options, &content); end
 
   # Output plain text.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:106
+  # pkg:gem/phlex#lib/phlex/sgml.rb:108
   def plain(content); end
 
   # Output the given safe object as-is. You may need to use `safe` to mark a string as a safe object.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:148
+  # pkg:gem/phlex#lib/phlex/sgml.rb:150
   def raw(content); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:200
-  def render(renderable = T.unsafe(nil), &_arg1); end
+  # pkg:gem/phlex#lib/phlex/sgml.rb:206
+  def render(renderable = T.unsafe(nil), &); end
 
   # Returns `false` before rendering and `true` once the component has started rendering.
   # It will not reset back to false after rendering.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:101
+  # pkg:gem/phlex#lib/phlex/sgml.rb:103
   def rendering?; end
 
   # Mark the given string as safe for HTML output.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:184
+  # pkg:gem/phlex#lib/phlex/sgml.rb:190
   def safe(value); end
 
   # pkg:gem/phlex#lib/phlex/sgml.rb:34
@@ -981,73 +1075,73 @@ class Phlex::SGML
 
   # Output a single space character. If a block is given, a space will be output before and after the block.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:115
-  def whitespace(&_arg0); end
+  # pkg:gem/phlex#lib/phlex/sgml.rb:117
+  def whitespace(&); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:193
+  # pkg:gem/phlex#lib/phlex/sgml.rb:199
   def 🦺(value); end
 
   private
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:371
+  # pkg:gem/phlex#lib/phlex/sgml.rb:404
   def __implicit_output__(content); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:418
+  # pkg:gem/phlex#lib/phlex/sgml.rb:451
   def __render_attributes__(attributes); end
 
   # same as __implicit_output__ but escapes even `safe` objects
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:396
+  # pkg:gem/phlex#lib/phlex/sgml.rb:429
   def __text__(content); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:335
+  # pkg:gem/phlex#lib/phlex/sgml.rb:368
   def __yield_content__; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:359
+  # pkg:gem/phlex#lib/phlex/sgml.rb:392
   def __yield_content_with_args__(*a); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:347
+  # pkg:gem/phlex#lib/phlex/sgml.rb:380
   def __yield_content_with_no_yield_args__; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:331
+  # pkg:gem/phlex#lib/phlex/sgml.rb:364
   def after_template; end
 
   # Override this method to use a different deployment key.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:293
+  # pkg:gem/phlex#lib/phlex/sgml.rb:326
   def app_version_key; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:322
+  # pkg:gem/phlex#lib/phlex/sgml.rb:355
   def around_template; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:327
+  # pkg:gem/phlex#lib/phlex/sgml.rb:360
   def before_template; end
 
   # Override this method to use a different cache store.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:298
+  # pkg:gem/phlex#lib/phlex/sgml.rb:331
   def cache_store; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:302
+  # pkg:gem/phlex#lib/phlex/sgml.rb:335
   def enable_cache_reloading?; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:315
+  # pkg:gem/phlex#lib/phlex/sgml.rb:348
   def format_object(object); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:311
+  # pkg:gem/phlex#lib/phlex/sgml.rb:344
   def render?; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:306
-  def vanish(*_arg0, **_arg1, &_arg2); end
+  # pkg:gem/phlex#lib/phlex/sgml.rb:339
+  def vanish(*, **, &); end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/sgml.rb:436
+    # pkg:gem/phlex#lib/phlex/sgml.rb:469
     def __compile__(method_name); end
 
     # Render the view to a String. Arguments are delegated to {.new}.
     #
     # pkg:gem/phlex#lib/phlex/sgml.rb:9
-    def call(*_arg0, **_arg1, &_arg2); end
+    def call(*, **, &); end
 
     # Create a new instance of the component.
     # @note The block will not be delegated to {#initialize}. Instead, it will be sent to {#view_template} when rendering.
@@ -1057,7 +1151,7 @@ class Phlex::SGML
 
     private
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:424
+    # pkg:gem/phlex#lib/phlex/sgml.rb:457
     def method_added(method_name); end
   end
 end
@@ -1066,38 +1160,101 @@ end
 module Phlex::SGML::Attributes
   extend ::Phlex::SGML::Attributes
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:171
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:237
   def decode_html_character_references(value); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:15
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:29
   def generate_attributes(attributes, buffer = T.unsafe(nil)); end
 
   # Provides the nested-attributes case for serializing out attributes.
   # This allows us to skip many of the checks the `__attributes__` method must perform.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:118
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:146
   def generate_nested_attributes(attributes, base_name, buffer = T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:192
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:261
   def generate_nested_tokens(tokens, sep = T.unsafe(nil), gsub_from = T.unsafe(nil), gsub_to = T.unsafe(nil)); end
 
   # The result is unsafe so should be escaped.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:251
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:320
   def generate_styles(styles); end
+
+  # The normalised name without any namespace prefix.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:201
+  def local_name(lower_name); end
+
+  # Detects `javascript:` URLs, including ones obfuscated with HTML character
+  # references, whitespace or case.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:224
+  def unsafe_reference?(value); end
+
+  # Like `unsafe_reference?`, for a `;`-separated list such as `values`, where
+  # any entry can be used. The decoder removes references it doesn't know,
+  # but a browser keeps them as text, so it could see a `;` the decoder
+  # removed. Removing text can't break up an entry's `javascript:`, so the
+  # list is unsafe if `javascript:` appears anywhere in it.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:233
+  def unsafe_reference_list?(value); end
+
+  private
+
+  # Browsers decode surrogates and code points past Unicode as U+FFFD.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:254
+  def character_reference(code_point); end
+
+  # Joined to its base, a nested name can spell an unsafe one, such as `http-equiv`.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:206
+  def checked_nested_name(base_name, name); end
+
+  # Digits past what U+10FFFF needs, once leading zeros are dropped, can only
+  # be past Unicode, so they're decoded as U+FFFD without parsing them.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:248
+  def numeric_character_reference(digits, base, max_length); end
 end
 
-# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:8
+# `data` takes a URL on `object`, but a Hash given to it expands into `data-*`
+# attributes, so it's checked as a reference only when its value doesn't expand.
+#
+# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:15
+Phlex::SGML::Attributes::DATA_ATTRIBUTE = T.let(T.unsafe(nil), String)
+
+# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:16
 Phlex::SGML::Attributes::NAMED_CHARACTER_REFERENCES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:7
+# SVG animation elements, such as `set` and `animate`, write `to`, `from`,
+# `by` and `values` to the attribute their `attributeName` names, which can
+# be `href`, so those are checked as references too.
+#
+# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:10
 Phlex::SGML::Attributes::REF_ATTRIBUTES = T.let(T.unsafe(nil), Set)
+
+# References whose value is a `;`-separated list, any entry of which can be used.
+#
+# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:12
+Phlex::SGML::Attributes::REF_LIST_ATTRIBUTES = T.let(T.unsafe(nil), Set)
 
 # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:6
 Phlex::SGML::Attributes::UNSAFE_ATTRIBUTES = T.let(T.unsafe(nil), Set)
 
-# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:13
+# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:22
 Phlex::SGML::Attributes::UNSAFE_ATTRIBUTE_NAME_CHARS = T.let(T.unsafe(nil), Regexp)
+
+# Escaped in attribute values. `"` would end the value, and `<` or `>` could
+# end an element whose content isn't parsed as markup, such as `</noscript>`,
+# or a comment, with `-->`. Escaping them doesn't change the value the browser reads.
+#
+# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:26
+Phlex::SGML::Attributes::UNSAFE_VALUE_CHARS = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/phlex#lib/phlex/sgml/attributes.rb:27
+Phlex::SGML::Attributes::VALUE_ESCAPES = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/phlex#lib/phlex/sgml/elements.rb:3
 module Phlex::SGML::Elements
@@ -1135,55 +1292,63 @@ class Phlex::SGML::State
   # pkg:gem/phlex#lib/phlex/sgml/state.rb:4
   def initialize(output_buffer:, fragments:, user_context: T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:19
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:20
   def around_render(component); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:36
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:37
   def begin_fragment(id); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:17
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:18
   def buffer; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:78
-  def caching(&_arg0); end
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:111
+  def caching(&); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:90
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:123
   def caching?; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:94
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:127
   def capture; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:15
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:16
   def capturing; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:15
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:16
   def capturing=(_arg0); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:53
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:58
   def end_fragment(id); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:114
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:147
   def flush; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:17
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:18
   def fragment_depth; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:17
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:18
   def fragments; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:17
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:76
+  def halt_if_all_fragments_found; end
+
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:18
   def output_buffer; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:69
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:80
   def record_fragment(id, offset, length, nested_fragments); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:32
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:33
   def should_render?; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:15
+  # Captured output isn't written to the cache buffer, so its fragments have no offsets in it.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:103
+  def suspend_caching; end
+
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:16
   def user_context; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/state.rb:15
+  # pkg:gem/phlex#lib/phlex/sgml/state.rb:16
   def user_context=(_arg0); end
 end
 
@@ -1191,21 +1356,27 @@ end
 class Phlex::SVG < ::Phlex::SGML
   include ::Phlex::SVG::StandardElements
 
-  # pkg:gem/phlex#lib/phlex/svg.rb:16
+  # Output a CDATA section, whose content isn't escaped.
+  #
+  # @note A CDATA section is only safe inside an `<svg>` element, or in an SVG
+  #   document. In HTML outside one, a browser reads it as a comment that ends
+  #   at the first `>`, so the rest of its content would be parsed as markup.
+  #
+  # pkg:gem/phlex#lib/phlex/svg.rb:24
   def cdata(content = T.unsafe(nil), &block); end
 
   # Returns the string "image/svg+xml"
   #
-  # pkg:gem/phlex#lib/phlex/svg.rb:7
+  # pkg:gem/phlex#lib/phlex/svg.rb:10
   def content_type; end
 
   # Override to provide a filename for the SVG file
   #
-  # pkg:gem/phlex#lib/phlex/svg.rb:12
+  # pkg:gem/phlex#lib/phlex/svg.rb:15
   def filename; end
 
-  # pkg:gem/phlex#lib/phlex/svg.rb:30
-  def tag(name, **attributes, &_arg2); end
+  # pkg:gem/phlex#lib/phlex/svg.rb:38
+  def tag(name, **attributes, &); end
 end
 
 # pkg:gem/phlex#lib/phlex/svg/standard_elements.rb:3
@@ -1405,7 +1576,12 @@ module Phlex::SVG::StandardElements
   def view(**attributes); end
 end
 
-# pkg:gem/phlex#lib/phlex.rb:30
+# Elements `tag` won't render, since its name may come from a user.
+#
+# pkg:gem/phlex#lib/phlex/svg.rb:5
+Phlex::SVG::UNSAFE_TAGS = T.let(T.unsafe(nil), Set)
+
+# pkg:gem/phlex#lib/phlex.rb:31
 Phlex::UNBOUND_INSTANCE_METHOD_METHOD = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex#lib/phlex/version.rb:4
