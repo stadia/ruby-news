@@ -203,7 +203,8 @@ class FeedControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_includes @response.body, 'data-controller="feed-reply"'
     assert_includes @response.body, 'data-action="feed-reply#activate"'
-    assert_includes @response.body, "post-form:reply@window->post-form#activateReply"
+    # Phlex 2.4.2부터 속성 값의 >를 &gt;로 이스케이프하므로 문자열이 아니라 파싱한 속성으로 비교한다.
+    assert_select %([data-action~="post-form:reply@window->post-form#activateReply"])
     assert_includes @response.body, %(feed-reply-parent-id-value="#{post.id}")
   end
 

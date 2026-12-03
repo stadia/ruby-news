@@ -155,7 +155,8 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     get "/tag/%3Cscript%3E"
 
     assert_response :success
-    assert_select "title", /<script>/
+    # meta-tags 2.25부터 <title>에서 태그를 제거한다. 제목에 raw 태그가 없고 og:title은 이스케이프되면 된다.
+    assert_no_match(/<script>/, css_select("title").text)
     assert_includes response.body, "&lt;script&gt;"
   end
 
