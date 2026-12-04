@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_235711) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_003000) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
@@ -166,6 +166,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_235711) do
     t.datetime "updated_at", null: false
     t.index ["fedipub_actor_id"], name: "index_fedipub_approval_stamps_on_fedipub_actor_id"
     t.index ["interaction_target_type", "interaction_target_id"], name: "index_fedipub_approval_stamps_on_interaction_target"
+    t.index ["uuid"], name: "index_fedipub_approval_stamps_on_uuid", unique: true
   end
 
   create_table "ra_news.fedipub_blocks", force: :cascade do |t|
