@@ -64,12 +64,6 @@ module GeneratedPathHelpersModule
   def article_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def article_post_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def article_posts_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def articles_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

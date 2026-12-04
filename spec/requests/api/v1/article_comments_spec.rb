@@ -143,7 +143,7 @@ RSpec.describe 'Article comments', type: :request do
         run_test!
       end
 
-      response '429', '요청 한도 초과 (웹·API 댓글 및 단문 작성 합산 시간당 20건)' do
+      response '429', '요청 한도 초과 (API 댓글 및 단문 작성 합산 시간당 20건)' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
         let(:Authorization) { auth_token(users(:john)) }

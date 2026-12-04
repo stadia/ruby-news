@@ -6,13 +6,11 @@ class PostsController < ApplicationController
   include RateLimiting
   include PostViewing
 
-  before_action :authenticate_user!, only: [ :create, :destroy ]
+  before_action :authenticate_user!, only: [ :create ]
   # 인증 뒤에 포맷을 본다. 위 `before_action`이 전역 `authenticate_user!`를
   # 다시 등록해 체인 끝으로 옮기므로, concern을 먼저 include하면 미인증 JSON
   # 요청이 401 대신 406을 받는다.
   include WebOnlyFormats
-  before_action :set_article, only: [ :create, :destroy ], if: :article_scoped_request?
-  before_action :set_post, only: [ :destroy ]
   rate_limit to: 20, within: 1.hour, by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
 
   def show
@@ -21,68 +19,6 @@ class PostsController < ApplicationController
   end
 
   def create
-    if @article
-      create_article_comment
-    else
-      create_standalone_post
-    end
-  end
-
-  def destroy
-    unless ArticleComments.deletable_by?(@post, current_user)
-      respond_to do |format|
-        format.html { redirect_back fallback_location: root_path, alert: "권한이 없습니다." }
-        format.turbo_stream { head :unauthorized }
-      end
-      return
-    end
-
-    @article = @post.article
-    @post.destroy
-
-    if @article
-      load_article_comments
-      respond_to do |format|
-        format.html { redirect_to @article, notice: "댓글이 삭제되었습니다." }
-        format.turbo_stream { render "posts/destroy_article_comment" }
-      end
-    else
-      respond_to do |format|
-        format.html { redirect_to feed_path, notice: "포스트가 삭제되었습니다." }
-        format.turbo_stream
-      end
-    end
-  end
-
-  private
-
-  def article_scoped_request?
-    params[:article_id].present?
-  end
-
-  def create_article_comment
-    attrs = article_comment_params
-    raw_parent_id = params[:post][:parent_id]
-    @post = ArticleComments.create(@article, user: current_user, body: attrs[:body], parent_id: attrs[:parent_id], raw_parent_id:)
-    saved = @post.persisted?
-    respond_to do |format|
-      # Turbo가 아닌 HTML 요청. 성공은 댓글 영역으로 보내고, 실패는 다시 그릴 단독 화면이 없으므로 422로 응답한다.
-      # SPA 셸은 flash를 그리지 않으므로 성공·실패 모두 flash에 의존하지 않는다.
-      format.html do
-        if saved
-          redirect_to article_path(@article, anchor: "comments")
-        else
-          head :unprocessable_content
-        end
-      end
-      format.turbo_stream do
-        load_article_comments
-        render "posts/create_article_comment", status: saved ? :ok : :unprocessable_content
-      end
-    end
-  end
-
-  def create_standalone_post
     @post = current_user.posts.build(post_params)
     @post.post_type = :short
     @post.status = :published
@@ -102,6 +38,8 @@ class PostsController < ApplicationController
       end
     end
   end
+
+  private
 
   def create_detail_reply
     root = detail_reply_root
@@ -151,23 +89,6 @@ class PostsController < ApplicationController
     else
       super
     end
-  end
-
-  def set_article
-    @article = Article.kept.find_by(slug: params[:article_id]) || Article.kept.find_by(id: params[:article_id])
-    raise ActiveRecord::RecordNotFound if @article.nil?
-  end
-
-  def set_post
-    @post = Post.find_by!(slug: params[:id])
-  end
-
-  def load_article_comments
-    @comments = @article.posts.comments.kept.includes(:user)
-  end
-
-  def article_comment_params
-    params.expect(post: [ :body, :parent_id ])
   end
 
   def post_params

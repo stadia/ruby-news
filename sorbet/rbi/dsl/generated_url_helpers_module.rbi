@@ -61,12 +61,6 @@ module GeneratedUrlHelpersModule
   def article_like_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def article_post_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def article_posts_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def article_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

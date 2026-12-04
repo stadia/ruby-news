@@ -5,7 +5,7 @@
 # 기사 댓글 API. PostSerializer 속성에 표시용 depth·권한 플래그와 HTML 답글 진입 경로를 더한다.
 # depth는 params[:depths](post.id → Integer)로 받는다.
 class CommentSerializer < PostSerializer
-  # body는 저장 시(HtmlSanitizable) 정제되지만, HTML 화면(Comments::Comment)과 같이 렌더 시점에 한 번 더 정제한다.
+  # body는 저장 시(HtmlSanitizable) 정제되지만, 다른 렌더 경로와 같이 렌더 시점에 한 번 더 정제한다(SEC-02).
   attribute :body_html do |post|
     ActionController::Base.helpers.sanitize(post.body.to_s, tags: HtmlSanitizable::ALLOWED_TAGS)
   end

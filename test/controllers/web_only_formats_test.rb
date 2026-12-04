@@ -83,8 +83,8 @@ class WebOnlyFormatsTest < ActionDispatch::IntegrationTest
   # `authenticate_user!`를 다시 등록해 체인 끝으로 옮기므로, 포맷 가드가 앞서면
   # 미인증 JSON 요청이 401 대신 406을 받게 된다.
   test "미인증 JSON 쓰기 요청은 포맷 거부보다 인증 실패가 먼저다" do
-    post article_posts_url(@article, format: :json),
-         params: { post: { body: "댓글" } },
+    post posts_url(format: :json),
+         params: { post: { body: "단문" } },
          as: :json
 
     assert_response :unauthorized
@@ -95,7 +95,7 @@ class WebOnlyFormatsTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
 
     assert_no_difference("Post.count") do
-      post article_posts_url(@article), params: { post: { body: "댓글" } }, as: :json
+      post posts_url, params: { post: { body: "단문" } }, as: :json
     end
 
     assert_response :not_acceptable

@@ -91,27 +91,6 @@ en:
       aria_label:
         boost: Boost
         undo: Undo boost
-  comments:
-    comment:
-      delete: Delete
-      delete_confirm: Are you sure you want to delete this?
-      reply: Reply
-    comment_form:
-      error_heading: 'An error occurred:'
-      guideline: Please keep comments respectful and constructive.
-      login_prompt_after: " to write a comment."
-      login_prompt_before: 'You need to '
-      submit: Post comment
-      title: Write a comment
-    comment_header:
-      title: Comments
-    comment_reply_form:
-      cancel: Cancel
-      error_heading: 'An error occurred:'
-      login_prompt_after: " to write a reply."
-      login_prompt_before: 'Please '
-      submit: Post reply
-      title: Write a reply
   errors:
     format: "%{attribute} %{message}"
     messages:
