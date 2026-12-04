@@ -3,11 +3,14 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../support/home_recent_articles'
 
 # API → Swagger → 커밋된 fixture → SPA 타입을 이어 검증한다.
 # id, 시간, 정렬은 계약이 아니므로 키와 JSON 타입만 비교한다.
 RSpec.describe 'SPA 계약 fixture 검증', type: :request do
-  fixtures :articles, :users, :sites, :fedipub_actors
+  include HomeRecentArticles
+
+  fixtures :articles, :users, :sites, :fedipub_actors, :tags
 
   let(:swagger) { YAML.safe_load_file(Rails.root.join('swagger/v1/swagger.yaml')) }
 
@@ -58,10 +61,14 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     root = Post.create!(body: '<p>루트 댓글</p>', user: users(:john), article:, post_type: :comment)
     Post.create!(body: '<p>답글</p>', user: users(:jane), article:, post_type: :comment, parent: root)
 
+    fill_home_with_recent_articles
     capture 'articles_index', '/api/v1/articles'
     capture 'article_show', "/api/v1/articles/#{article.slug}", operation: '/api/v1/articles/{slug}'
     capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
     capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'
+    Post.create!(title: '발행된 긴 글', body: '<p>본문</p>', user: users(:john), post_type: :blog,
+                 status: :published, published_at: Time.zone.parse('2026-11-29 12:00'), slug: 'lf-published')
+    capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
     # id와 시각이 재생성마다 바뀌지 않게 고정한다.
     users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))

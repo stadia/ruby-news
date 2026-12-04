@@ -192,6 +192,6 @@ class HomeController < ApplicationController
   end
 
   def sidebar_tags
-    Tag.confirmed.order(taggings_count: :desc, name: :asc).limit(20)
+    Tag.for_sidebar
   end
 end

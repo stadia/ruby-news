@@ -4,9 +4,18 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::components::icon::{HEART, Icon};
+use crate::components::icon::{CLOCK, HEART, Icon};
 use crate::i18n::I18n;
 use crate::types::Comment;
+
+/// ISO8601 시각부터 지금까지 지난 초. 해석하지 못하면 `None`을 돌려줘 원문으로 폴백한다.
+fn seconds_since(iso8601: &str) -> Option<i64> {
+    let at = js_sys::Date::parse(iso8601);
+    if at.is_nan() {
+        return None;
+    }
+    Some(((js_sys::Date::now() - at) / 1000.0) as i64)
+}
 
 /// depth 0은 루트, 1 이상은 답글이다(서버가 깊이 상한을 정한다).
 pub fn indent_class(depth: u8) -> &'static str {
@@ -51,9 +60,15 @@ fn CommentItem(comment: Comment) -> impl IntoView {
                         {(comment.depth > 0).then(|| view! { <span class="sr-only">{i18n.t("show.reply")}" "</span> })}
                         {author}
                     </span>
-                    <time class="text-xs text-content-muted" datetime=comment.created_at.clone()>
-                        {i18n.format_date(&comment.created_at)}
-                    </time>
+                    // Rails 댓글처럼 경과 시간(time_ago_in_words)으로 보인다. 해석 실패 시 원문 시각을 그대로 쓴다.
+                    <span class="flex items-center text-xs text-content-muted">
+                        <Icon path=CLOCK class="mr-1 size-3" />
+                        <time datetime=comment.created_at.clone()>
+                            {seconds_since(&comment.created_at)
+                                .map(|seconds| i18n.time_ago(seconds))
+                                .unwrap_or_else(|| comment.created_at.clone())}
+                        </time>
+                    </span>
                 </header>
                 // body_html은 서버가 sanitize한 HTML이다(계약).
                 <div class="mt-2 text-sm leading-relaxed text-content-secondary wrap-break-word" inner_html=comment.body_html></div>
