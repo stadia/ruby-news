@@ -17,7 +17,7 @@ use crate::types::CreatedComment;
 pub const MAX_BODY_LENGTH: usize = 1000;
 
 /// 댓글 영역이 제공하는 문맥. 작성·답글·삭제 뒤 `reload`로 목록을 다시 불러오고,
-/// 답글 열림·초안·오류·전송 상태는 목록 재생성 범위 밖에 두어 재조회 중에도 보존한다.
+/// 답글 열림·초안·오류·요청 Action·섹션 알림은 목록 재생성 범위 밖에 두어 재조회 중에도 보존한다.
 #[derive(Clone)]
 pub struct CommentActions {
     pub slug: String,
@@ -25,24 +25,76 @@ pub struct CommentActions {
     pub open_reply: RwSignal<Option<u64>>,
     pub reply_draft: RwSignal<String>,
     pub reply_error: RwSignal<Option<&'static str>>,
-    pub reply_pending: RwSignal<bool>,
+    pub reply_uncertain: RwSignal<bool>,
+    pub reply_needs_focus: RwSignal<bool>,
+    pub section_alert: RwSignal<Option<&'static str>>,
+    pub reply_action: Action<(u64, String), Result<CreatedComment, ApiError>>,
 }
 
 impl CommentActions {
-    pub fn new(slug: String, reload: Callback<()>) -> Self {
-        Self {
+    pub fn new(slug: String, api_base: String, login_url: String, reload: Callback<()>) -> Self {
+        let open_reply = RwSignal::new(None);
+        let reply_draft = RwSignal::new(String::new());
+        let reply_error = RwSignal::new(None);
+        let reply_uncertain = RwSignal::new(false);
+        let reply_needs_focus = RwSignal::new(false);
+        let section_alert = RwSignal::new(None);
+
+        let path = format!("/articles/{}/posts", api::encode_component(&slug));
+        let reply_action = Action::new_local(move |(parent_id, body): &(u64, String)| {
+            let (api_base, path) = (api_base.clone(), path.clone());
+            let payload = NewComment {
+                post: NewCommentBody {
+                    body: body.clone(),
+                    parent_id: Some(*parent_id),
+                },
+            };
+            async move { api::send_json::<CreatedComment, _>(&api_base, &path, &payload).await }
+        });
+
+        let actions = Self {
             slug,
             reload,
-            open_reply: RwSignal::new(None),
-            reply_draft: RwSignal::new(String::new()),
-            reply_error: RwSignal::new(None),
-            reply_pending: RwSignal::new(false),
-        }
+            open_reply,
+            reply_draft,
+            reply_error,
+            reply_uncertain,
+            reply_needs_focus,
+            section_alert,
+            reply_action,
+        };
+        let done_actions = actions.clone();
+        Effect::new(move |_| match reply_action.value().get() {
+            // 201 응답 본문 디코드 실패(Decode)도 서버 저장은 끝났으므로 성공과 같이 정리·재조회한다.
+            Some(Ok(_) | Err(ApiError::Decode(_))) => {
+                done_actions.finish_reply();
+                done_actions.section_alert.set(None);
+                done_actions.reload.run(());
+            }
+            Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
+            Some(Err(error)) => {
+                let (key, should_reload, is_uncertain) = classify_submit_error(&error);
+                if key == "comments.invalid_parent" {
+                    // 부모 댓글이 사라지면 ReplyForm도 함께 사라지므로 안내를 섹션 배너로 올린다.
+                    done_actions.finish_reply();
+                    done_actions.section_alert.set(Some(key));
+                } else {
+                    done_actions.reply_error.set(Some(key));
+                    done_actions.reply_uncertain.set(is_uncertain);
+                }
+                if should_reload {
+                    done_actions.reload.run(());
+                }
+            }
+            None => {}
+        });
+        actions
     }
 
-    /// 답글 폼을 열거나 닫는다. 전송 중에는 닫지 않고, 대상이 바뀌면 초안과 오류를 초기화한다.
+    /// 답글 폼을 열거나 닫거나 다른 댓글로 전환한다.
+    /// 답글 전송 중에는 열기·닫기·전환을 모두 무시하며, 실행 시 초안과 오류를 초기화한다.
     pub fn toggle_reply(&self, id: u64) {
-        if self.reply_pending.get_untracked() {
+        if self.reply_action.pending().get_untracked() {
             return;
         }
         let next = if self.open_reply.get_untracked() == Some(id) {
@@ -53,21 +105,37 @@ impl CommentActions {
         self.open_reply.set(next);
         self.reply_draft.set(String::new());
         self.reply_error.set(None);
+        self.reply_uncertain.set(false);
+        self.reply_needs_focus.set(next.is_some());
     }
 
+    /// 사용자 취소로 답글 폼을 닫는다. 전송 중에는 무시한다.
     pub fn close_reply(&self) {
-        if self.reply_pending.get_untracked() {
+        if self.reply_action.pending().get_untracked() {
             return;
         }
         self.finish_reply();
     }
 
-    /// 답글 제출 성공 시 전송 상태와 무관하게 폼을 닫고 상태를 초기화한다.
+    /// 답글 폼 열림·초안·오류·포커스 플래그를 초기화한다(성공 완료·취소·부모 삭제 경로에서 공용).
     pub fn finish_reply(&self) {
-        self.reply_pending.set(false);
         self.open_reply.set(None);
         self.reply_draft.set(String::new());
         self.reply_error.set(None);
+        self.reply_uncertain.set(false);
+        self.reply_needs_focus.set(false);
+    }
+
+    pub fn submit_reply(&self, parent_id: u64, body: String) {
+        if body.is_empty()
+            || self.reply_action.pending().get_untracked()
+            || self.reply_uncertain.get_untracked()
+        {
+            return;
+        }
+        self.reply_error.set(None);
+        self.section_alert.set(None);
+        self.reply_action.dispatch((parent_id, body));
     }
 }
 
@@ -103,26 +171,26 @@ struct NewCommentBody {
     parent_id: Option<u64>,
 }
 
-/// 작성 실패를 사용자 안내 문구 키와 목록 재조회 여부로 분류한다.
-fn classify_submit_error(error: &ApiError) -> (&'static str, bool) {
+/// 작성 실패를 `(안내 문구 키, 목록 재조회 여부, 중복 방지 잠금 여부)`로 분류한다.
+fn classify_submit_error(error: &ApiError) -> (&'static str, bool, bool) {
     match error {
-        ApiError::Status(429, _) => ("comments.rate_limited", false),
+        ApiError::Status(429, _) => ("comments.rate_limited", false, false),
         ApiError::Status(422, Some(code)) if code == "invalid_parent" => {
-            ("comments.invalid_parent", true)
+            ("comments.invalid_parent", true, false)
         }
-        ApiError::Network(_) | ApiError::Decode(_) | ApiError::Status(500..=599, _) => {
-            ("comments.submit_uncertain", true)
+        ApiError::Network(_) | ApiError::Status(408 | 500..=599, _) => {
+            ("comments.submit_uncertain", true, true)
         }
-        _ => ("comments.submit_failed", false),
+        _ => ("comments.submit_failed", false, false),
     }
 }
 
-/// 작성 요청 Action. 성공하면 입력을 비우고 목록을 다시 불러온다. 401은 로그인 화면으로 보낸다.
-fn submit_action(
+/// 루트 댓글 작성 Action. 성공·201 디코드 실패 시 입력을 비우고 목록을 다시 불러온다.
+/// 401은 로그인으로 이동하고, 429·네트워크/5xx·기타 오류는 `classify_submit_error`에 따라 안내한다.
+fn submit_root_action(
     text: RwSignal<String>,
     error_key: RwSignal<Option<&'static str>>,
-    parent_id: Option<u64>,
-    on_done: Callback<()>,
+    uncertain_lock: RwSignal<bool>,
 ) -> Action<String, Result<CreatedComment, ApiError>> {
     let config = expect_context::<Arc<Config>>();
     let actions = expect_context::<CommentActions>();
@@ -133,23 +201,25 @@ fn submit_action(
         let payload = NewComment {
             post: NewCommentBody {
                 body: body.clone(),
-                parent_id,
+                parent_id: None,
             },
         };
         async move { api::send_json::<CreatedComment, _>(&api_base, &path, &payload).await }
     });
     let login_url = config.login_url.clone();
     Effect::new(move |_| match action.value().get() {
-        Some(Ok(_)) => {
+        Some(Ok(_) | Err(ApiError::Decode(_))) => {
             text.set(String::new());
             error_key.set(None);
-            on_done.run(());
+            uncertain_lock.set(false);
+            actions.section_alert.set(None);
             actions.reload.run(());
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
         Some(Err(error)) => {
-            let (key, should_reload) = classify_submit_error(&error);
+            let (key, should_reload, is_uncertain) = classify_submit_error(&error);
             error_key.set(Some(key));
+            uncertain_lock.set(is_uncertain);
             if should_reload {
                 actions.reload.run(());
             }
@@ -159,16 +229,17 @@ fn submit_action(
     action
 }
 
-/// 제출 이벤트를 받아 보낸다. 보낼 내용이 없거나 요청 중이면 무시한다.
-fn on_submit(
+/// 루트 댓글 제출 이벤트를 받아 보낸다. 보낼 내용이 없거나 요청 중·불확실 잠금 중이면 무시한다.
+fn on_root_submit(
     action: Action<String, Result<CreatedComment, ApiError>>,
     text: RwSignal<String>,
     error_key: RwSignal<Option<&'static str>>,
+    uncertain_lock: RwSignal<bool>,
 ) -> impl Fn(leptos::ev::SubmitEvent) {
     move |event| {
         event.prevent_default();
         let body = plain_text_to_html(&text.get_untracked());
-        if body.is_empty() || action.pending().get_untracked() {
+        if body.is_empty() || action.pending().get_untracked() || uncertain_lock.get_untracked() {
             return;
         }
         error_key.set(None);
@@ -217,10 +288,11 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
     let body = if can_comment {
         let text = RwSignal::new(String::new());
         let error_key = RwSignal::new(None);
-        let action = submit_action(text, error_key, None, Callback::new(|_| {}));
+        let uncertain_lock = RwSignal::new(false);
+        let action = submit_root_action(text, error_key, uncertain_lock);
         let i18n_err = i18n.clone();
         view! {
-            <form class="space-y-4" on:submit=on_submit(action, text, error_key)>
+            <form class="space-y-4" on:submit=on_root_submit(action, text, error_key, uncertain_lock)>
                 <div class="flex flex-col gap-2">
                     <label for="comment_body" class="text-sm leading-none font-medium">{i18n.t("comments.body_label")}</label>
                     <textarea
@@ -230,9 +302,12 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
                         maxlength=MAX_BODY_LENGTH
                         placeholder=i18n.t("comments.placeholder")
                         class=TEXTAREA
-                        prop:read_only=move || action.pending().get()
+                        readonly=move || action.pending().get()
                         prop:value=move || text.get()
-                        on:input=move |event| text.set(event_target_value(&event))
+                        on:input=move |event| {
+                            text.set(event_target_value(&event));
+                            uncertain_lock.set(false);
+                        }
                     >{text.get_untracked()}</textarea>
                     <CharacterCounter text />
                 </div>
@@ -246,7 +321,7 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
                     </div>
                     <button
                         type="submit"
-                        aria-disabled=move || action.pending().get().to_string()
+                        aria-disabled=move || (action.pending().get() || uncertain_lock.get()).to_string()
                         class=format!("inline-flex h-12 items-center justify-center whitespace-nowrap rounded-lg bg-info-solid px-6 py-3 text-base font-medium text-brand-foreground shadow transition-colors duration-200 hover:bg-info-solid-hover aria-disabled:opacity-60 {FOCUS_RING}")
                     >
                         {i18n.t("comments.submit")}
@@ -270,27 +345,27 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
     }
 }
 
-/// 루트 댓글 카드 안에서 여는 답글 폼. `on_close`로 접는다.
+/// 루트 댓글 카드 안에서 여는 답글 폼. 요청·초안·오류는 `CommentActions`에서 관리한다.
 #[component]
 pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let actions = expect_context::<CommentActions>();
     let text = actions.reply_draft;
     let error_key = actions.reply_error;
-    let reply_pending = actions.reply_pending;
-    let actions_done = actions.clone();
-    let on_done = Callback::new(move |_| {
-        actions_done.finish_reply();
-        on_close.run(());
-    });
-    let action = submit_action(text, error_key, Some(parent_id), on_done);
-    Effect::new(move |_| reply_pending.set(action.pending().get()));
+    let uncertain_lock = actions.reply_uncertain;
+    let reply_action = actions.reply_action;
+    let needs_focus = actions.reply_needs_focus;
     let id = format!("reply_body_{parent_id}");
     let textarea_ref = NodeRef::<leptos::html::Textarea>::new();
-    textarea_ref.on_load(|el| {
-        let _ = el.focus();
+    textarea_ref.on_load(move |el| {
+        // 사용자가 폼을 방금 연 경우에만 포커스를 옮기고, 목록 재조회 재마운트에서는 빼앗지 않는다.
+        if needs_focus.get_untracked() {
+            needs_focus.set(false);
+            let _ = el.focus();
+        }
     });
     let i18n_err = i18n.clone();
+    let submit_actions = actions.clone();
     view! {
         <div class="bg-surface/50">
             <div id=format!("reply_form_{parent_id}") class="p-4 lg:p-5">
@@ -298,7 +373,14 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                     <Icon path=ARROW_UTURN_LEFT class="mr-1.5 size-3 text-info-text" />
                     {i18n.t("comments.reply_title")}
                 </h5>
-                <form class="space-y-3" on:submit=on_submit(action, text, error_key)>
+                <form
+                    class="space-y-3"
+                    on:submit=move |event| {
+                        event.prevent_default();
+                        let body = plain_text_to_html(&text.get_untracked());
+                        submit_actions.submit_reply(parent_id, body);
+                    }
+                >
                     <div class="flex flex-col gap-2">
                         <label for=id.clone() class="sr-only">{i18n.t("comments.reply_title")}</label>
                         <textarea
@@ -309,9 +391,12 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                             maxlength=MAX_BODY_LENGTH
                             placeholder=i18n.t("comments.reply_placeholder")
                             class=TEXTAREA
-                            prop:read_only=move || action.pending().get()
+                            readonly=move || reply_action.pending().get()
                             prop:value=move || text.get()
-                            on:input=move |event| text.set(event_target_value(&event))
+                            on:input=move |event| {
+                                text.set(event_target_value(&event));
+                                uncertain_lock.set(false);
+                            }
                         >{text.get_untracked()}</textarea>
                         <CharacterCounter text />
                     </div>
@@ -322,9 +407,9 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                     <div class="flex items-center justify-end gap-2">
                         <button
                             type="button"
-                            aria-disabled=move || action.pending().get().to_string()
+                            aria-disabled=move || reply_action.pending().get().to_string()
                             on:click=move |_| {
-                                if !action.pending().get_untracked() {
+                                if !reply_action.pending().get_untracked() {
                                     on_close.run(());
                                 }
                             }
@@ -334,7 +419,7 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                         </button>
                         <button
                             type="submit"
-                            aria-disabled=move || action.pending().get().to_string()
+                            aria-disabled=move || (reply_action.pending().get() || uncertain_lock.get()).to_string()
                             class=format!("-my-2 inline-flex min-h-11 items-center rounded-md bg-info-solid px-4 py-1.5 text-xs font-medium text-brand-foreground transition-colors duration-200 hover:bg-info-solid-hover aria-disabled:opacity-60 {FOCUS_RING}")
                         >
                             {i18n.t("comments.reply_submit")}
@@ -391,23 +476,27 @@ mod tests {
     fn classifies_submit_errors_for_user_feedback() {
         assert_eq!(
             classify_submit_error(&ApiError::Status(429, Some("Rate limit exceeded".into()))),
-            ("comments.rate_limited", false)
+            ("comments.rate_limited", false, false)
         );
         assert_eq!(
             classify_submit_error(&ApiError::Status(422, Some("invalid_parent".into()))),
-            ("comments.invalid_parent", true)
+            ("comments.invalid_parent", true, false)
         );
         assert_eq!(
             classify_submit_error(&ApiError::Network("timeout".into())),
-            ("comments.submit_uncertain", true)
+            ("comments.submit_uncertain", true, true)
+        );
+        assert_eq!(
+            classify_submit_error(&ApiError::Status(408, None)),
+            ("comments.submit_uncertain", true, true)
         );
         assert_eq!(
             classify_submit_error(&ApiError::Status(500, None)),
-            ("comments.submit_uncertain", true)
+            ("comments.submit_uncertain", true, true)
         );
         assert_eq!(
             classify_submit_error(&ApiError::Status(422, Some("validation_failed".into()))),
-            ("comments.submit_failed", false)
+            ("comments.submit_failed", false, false)
         );
     }
 }

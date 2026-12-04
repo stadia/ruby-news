@@ -577,7 +577,12 @@ fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
 }
 
 fn comment_actions() -> CommentActions {
-    CommentActions::new("ruby-3-4-features".to_string(), Callback::new(|_| {}))
+    CommentActions::new(
+        "ruby-3-4-features".to_string(),
+        "/api/v1".to_string(),
+        "/login".to_string(),
+        Callback::new(|_| {}),
+    )
 }
 
 fn input_text(element: &web_sys::Element, value: &str) {
@@ -765,9 +770,14 @@ async fn comment_form_keeps_draft_when_list_refreshes_with_same_can_comment() {
         .unwrap();
     input_text(&reply_area, "작성 중인 답글");
     actions.reply_error.set(Some("comments.submit_uncertain"));
+    actions.reply_uncertain.set(true);
+    // 루트 입력창에 포커스를 옮긴 뒤 목록이 재조회돼도 답글 폼이 포커스를 빼앗지 않아야 한다.
+    area.unchecked_ref::<web_sys::HtmlElement>()
+        .focus()
+        .unwrap();
     leptos::task::tick().await;
 
-    // 목록이 갱신돼도 상단 작성 초안과 열린 답글 폼의 초안·오류 안내가 모두 유지된다.
+    // 목록이 갱신돼도 상단 작성 초안·포커스와 열린 답글 폼의 초안·오류·잠금이 모두 유지된다.
     let mut refreshed = initial;
     refreshed.posts.truncate(1);
     latest.set(Some(refreshed));
@@ -779,12 +789,18 @@ async fn comment_form_keeps_draft_when_list_refreshes_with_same_can_comment() {
         .unwrap()
         .unchecked_into();
     assert_eq!(area_after.value(), "작성 중인 댓글");
+    assert!(!area_after.read_only());
+    assert_eq!(
+        document().active_element().as_ref(),
+        Some(area_after.as_ref())
+    );
     let reply_area_after: web_sys::HtmlTextAreaElement = container
         .query_selector("li[data-depth='0'] textarea")
         .unwrap()
         .unwrap()
         .unchecked_into();
     assert_eq!(reply_area_after.value(), "작성 중인 답글");
+    assert!(!reply_area_after.read_only());
     assert!(
         container
             .query_selector("li[data-depth='0'] form [role=alert]")
@@ -793,6 +809,21 @@ async fn comment_form_keeps_draft_when_list_refreshes_with_same_can_comment() {
             .text_content()
             .unwrap()
             .contains("등록 여부를 확인하지 못했습니다")
+    );
+    let reply_submit = container
+        .query_selector("li[data-depth='0'] form button[type=submit]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        reply_submit.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
+    // 입력을 수정하면 uncertain 잠금이 풀린다.
+    input_text(reply_area_after.as_ref(), "작성 중인 답글 수정");
+    leptos::task::tick().await;
+    assert_eq!(
+        reply_submit.get_attribute("aria-disabled").as_deref(),
+        Some("false")
     );
     assert_eq!(
         container

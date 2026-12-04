@@ -136,7 +136,14 @@ RSpec.describe 'Article comments', type: :request do
         end
       end
 
-      response '429', '요청 한도 초과 (HTML PostsController와 시간당 20건 공유)' do
+      response '400', '잘못된 요청 파라미터' do
+        let(:Authorization) { auth_token(users(:john)) }
+        let(:payload) { { post: 'not-an-object' } }
+
+        run_test!
+      end
+
+      response '429', '요청 한도 초과 (웹·API 댓글 및 단문 작성 합산 시간당 20건)' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
         let(:Authorization) { auth_token(users(:john)) }
@@ -192,7 +199,7 @@ RSpec.describe 'Article comments', type: :request do
         end
       end
 
-      response '404', '이미 삭제된 댓글' do
+      response '404', '없는 댓글 또는 이미 삭제된 댓글(다른 기사 포함)' do
         let(:Authorization) { auth_token(users(:john)) }
 
         before { comment.destroy! }
@@ -210,7 +217,7 @@ RSpec.describe 'Article comments', type: :request do
         end
       end
 
-      response '404', '다른 기사의 댓글' do
+      response '404', '없는 댓글 또는 이미 삭제된 댓글(다른 기사 포함)' do
         let(:Authorization) { auth_token(users(:john)) }
         let(:slug) { articles(:youtube_ruby_talk).slug }
 

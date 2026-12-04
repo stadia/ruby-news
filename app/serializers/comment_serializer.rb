@@ -23,7 +23,7 @@ class CommentSerializer < PostSerializer
     params[:viewer].present? && CommentThread.can_reply?(params.fetch(:depths).fetch(post.id))
   end
 
-  # HTML 화면 진입용 댓글 스레드 경로. SPA는 인라인 답글 폼을 쓰므로 사용하지 않는다.
+  # 하위 호환용 deprecated 필드. SPA·HTML 모두 인라인 답글 폼을 사용한다.
   attribute :reply_url do |post|
     next unless post.slug.present? && CommentThread.can_reply?(params.fetch(:depths).fetch(post.id))
 

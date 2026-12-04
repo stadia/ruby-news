@@ -301,7 +301,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       description <<~DESC
         기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
         HTML 화면과 같이 depth #{CommentThread::MAX_DEPTH}(루트의 직계 답글)까지만 포함합니다.
-        reply_url은 답글을 달 수 있는 루트 댓글에만 있으며, 답글 폼이 있는 댓글 스레드 화면(같은 출처 상대 경로)입니다.
+        reply_url은 하위 호환용 deprecated 필드입니다.
         로그인 상태면 liked/boosted가 사용자 기준으로 채워진다. 페이지네이션 없음(기사의 모든 댓글).
       DESC
       produces 'application/json'

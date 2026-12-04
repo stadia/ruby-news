@@ -182,12 +182,17 @@ fn CommentsSection(slug: String) -> impl IntoView {
     // can_comment 값이 바뀔 때만 작성 카드를 다시 그려, 목록 갱신 시 작성 중인 본문을 보존한다.
     let can_comment = Memo::new(move |_| latest.get().map(|found| found.can_comment));
     // 작성·답글·삭제 뒤 목록을 다시 불러온다(Rails는 turbo_stream으로 목록을 바꿔 그린다).
-    provide_context(CommentActions::new(
+    let actions = CommentActions::new(
         slug,
+        config.api_base.clone(),
+        config.login_url.clone(),
         Callback::new(move |_| comments.refetch()),
-    ));
+    );
+    let section_alert = actions.section_alert;
+    provide_context(actions);
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
+    let i18n_alert = i18n.clone();
     let section = NodeRef::<leptos::html::Section>::new();
     section.on_load(move |element| {
         // HTML 제출 후 #comments로 돌아올 때 브라우저의 최초 앵커 탐색은 셸만 본다.
@@ -218,12 +223,15 @@ fn CommentsSection(slug: String) -> impl IntoView {
                 }}
                 // Rails CommentsSection 목록 래퍼의 pt-6을 맞춘다.
                 <div class="pt-6">
+                    <p role="alert" class="mb-4 text-sm text-danger-text empty:hidden">
+                        {move || section_alert.get().map(|key| i18n_alert.t(key))}
+                    </p>
                     {move || {
                         load_error.get().then(|| {
                             view! {
                                 <div class="mb-4 flex items-center gap-3">
                                     <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
-                                    <button type="button" class="min-h-11 text-sm text-link hover:text-link-hover" on:click=move |_| comments.refetch()>
+                                    <button type="button" class="inline-flex min-h-11 min-w-11 items-center rounded-sm text-sm text-link hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface" on:click=move |_| comments.refetch()>
                                         {retry.clone()}
                                     </button>
                                 </div>

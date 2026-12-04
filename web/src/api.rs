@@ -154,6 +154,8 @@ async fn fetch_json<T: DeserializeOwned>(
         }
         return Err(match response.text().await {
             Ok(body) => ApiError::from_response(status, &body),
+            // 4xx는 이미 확정된 클라이언트 오류이므로 본문 읽기 실패를 Network(불확실)로 덮지 않는다.
+            Err(_) if (400..500).contains(&status) => ApiError::Status(status, None),
             Err(error) => ApiError::Network(format!("HTTP {status}: {error}")),
         });
     }

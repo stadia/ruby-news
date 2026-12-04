@@ -20,7 +20,7 @@ class PostsController < ApplicationController
     render_post_show(post)
   end
 
-  # HTML 화면 진입용 최상위 댓글 작성 화면(comment_url). SPA는 자체 작성 폼을 사용한다.
+  # 하위 호환용 최상위 댓글 작성 화면(comment_url, deprecated). SPA·HTML 모두 인라인 폼을 사용한다.
   def new
     render Views::Posts::NewComment.new(article: @article, comment: Post.new)
   end
@@ -67,7 +67,8 @@ class PostsController < ApplicationController
 
   def create_article_comment
     attrs = article_comment_params
-    @post = ArticleComments.create(@article, user: current_user, body: attrs[:body], parent_id: attrs[:parent_id])
+    raw_parent_id = params[:post][:parent_id]
+    @post = ArticleComments.create(@article, user: current_user, body: attrs[:body], parent_id: attrs[:parent_id], raw_parent_id:)
     saved = @post.persisted?
     respond_to do |format|
       format.html do
