@@ -24,16 +24,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_nil flash[:notice]
   end
 
-  # JS 없이 Phlex 상세의 인라인 폼으로 제출한 경우다. 다시 그릴 작성 화면이 없으므로 댓글 영역으로 돌려보낸다.
-  test "유효하지 않은 HTML 댓글은 저장하지 않고 댓글 영역으로 돌려보낸다" do
+  # Turbo가 아닌 HTML 요청에서 실패하면 다시 그릴 단독 화면이 없으므로 422로 응답한다.
+  test "유효하지 않은 HTML 댓글은 저장하지 않고 422를 반환한다" do
     article = articles(:ruby_article)
 
     assert_no_difference("Post.count") do
       post article_posts_path(article), params: { post: { body: "<p><br></p>" } }, headers: { "Accept" => "text/html" }
     end
 
-    assert_redirected_to article_path(article, anchor: "comments")
-    assert_equal I18n.t("comments.comment_form.error_heading"), flash[:alert]
+    assert_response :unprocessable_content
+    assert_nil flash[:alert]
   end
 
   test "Turbo Accept 제출은 turbo_stream으로 응답한다" do

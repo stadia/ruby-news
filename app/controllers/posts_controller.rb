@@ -66,11 +66,14 @@ class PostsController < ApplicationController
     @post = ArticleComments.create(@article, user: current_user, body: attrs[:body], parent_id: attrs[:parent_id], raw_parent_id:)
     saved = @post.persisted?
     respond_to do |format|
-      # JS 없이 인라인 폼으로 제출한 경우다. 다시 그릴 작성 화면이 없으므로 성공·실패 모두 댓글 영역으로 보낸다.
-      # SPA 셸은 flash를 그리지 않으므로 성공 알림은 두지 않는다(새 목록에 댓글이 보인다).
+      # Turbo가 아닌 HTML 요청. 성공은 댓글 영역으로 보내고, 실패는 다시 그릴 단독 화면이 없으므로 422로 응답한다.
+      # SPA 셸은 flash를 그리지 않으므로 성공·실패 모두 flash에 의존하지 않는다.
       format.html do
-        alert = t("comments.comment_form.error_heading") unless saved
-        redirect_to article_path(@article, anchor: "comments"), alert:
+        if saved
+          redirect_to article_path(@article, anchor: "comments")
+        else
+          head :unprocessable_content
+        end
       end
       format.turbo_stream do
         load_article_comments
