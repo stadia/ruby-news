@@ -290,20 +290,25 @@ fn comment_list_indents_replies_and_links_only_root_replies() {
 fn comment_shows_elapsed_time_like_rails() {
     let mut comments: Comments =
         serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
-    // 서버 시각과 무관하게 같은 문구가 나오도록 지금에서 3시간 전으로 둔다.
+    // 테스트 실행 시각과 무관하게 같은 문구가 나오도록 지금에서 3시간 전으로 둔다.
     let three_hours_ago = js_sys::Date::new(&(js_sys::Date::now() - 3.0 * 3600.0 * 1000.0).into());
     comments.posts[0].created_at = three_hours_ago.to_iso_string().into();
+    comments.posts[1].created_at = "bad".to_string();
     let container = render(move || view! { <CommentList comments=comments.posts /> });
 
-    let time = container.query_selector("time").unwrap().unwrap();
-    assert_eq!(time.text_content().as_deref(), Some("대략 3시간"));
+    let times = container.query_selector_all("time").unwrap();
+    let first: web_sys::Element = times.item(0).unwrap().unchecked_into();
+    assert_eq!(first.text_content().as_deref(), Some("대략 3시간"));
     assert!(
-        time.parent_element()
+        first
+            .parent_element()
             .unwrap()
             .query_selector("svg")
             .unwrap()
             .is_some()
     );
+    let invalid: web_sys::Element = times.item(1).unwrap().unchecked_into();
+    assert_eq!(invalid.text_content().as_deref(), Some("bad"));
 }
 
 #[wasm_bindgen_test]
@@ -860,6 +865,7 @@ fn tags_sidebar_links_tags_and_marks_the_current_one() {
         .unwrap();
     assert_eq!(ruby.text_content().as_deref(), Some("#ruby"));
     assert!(ruby.get_attribute("aria-current").is_none());
+    assert!(has_class(&ruby, "min-h-11") && has_class(&ruby, "min-w-11"));
     let current = container
         .query_selector("a[href='/tag/rails']")
         .unwrap()

@@ -44,7 +44,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         page: { type: :string, nullable: true, description: 'keyset 페이지네이션 커서 (nullable)' },
         next_page: { type: :string, nullable: true, description: '다음 페이지 keyset 커서' },
         limit: { type: :integer },
-        count: { type: :integer, description: '페이지네이션 전 전체 기사 수' }
+        count: { type: :integer, description: '현재 조건에 맞는 페이지네이션 전 전체 기사 수' }
       },
       required: %w[limit count]
     }
@@ -81,7 +81,7 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles' do
     get '기사 목록 조회' do
       tags 'Articles'
-      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
+      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 검색어가 없으면 홈에 먼저 노출되는 최근 관련 기사(최근 24시간 내 글, 9개 미만이면 최근 9개)를 제외합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       parameter name: :search,

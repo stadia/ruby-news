@@ -34,7 +34,7 @@ pub fn TagsSidebar(tags: Vec<String>, current_tag: Option<String>) -> impl IntoV
                     <a
                         href=format!("/tag/{}", encode_component(&tag))
                         aria-current=active.then_some("page")
-                        class=format!("inline-flex items-center rounded-full border px-3 py-1.5 text-sm transition-colors {state}")
+                        class=format!("inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 py-1.5 text-sm transition-colors {state}")
                     >
                         {format!("#{tag}")}
                     </a>
@@ -74,7 +74,7 @@ pub fn RecentBlogPostsSidebar(posts: Vec<SidebarBlogPost>) -> impl IntoView {
             });
             view! {
                 <div class=format!("{CARD} p-3")>
-                    <a href=post.author.url class="group mb-2 flex w-fit max-w-full items-center gap-2">
+                    <a href=post.author.url class="group -mt-2 flex min-h-11 w-fit max-w-full items-center gap-2">
                         <div aria-hidden="true">
                             <UserAvatar name=post.author.name.clone() src=post.author.avatar_url size="size-7" text="text-base" />
                         </div>
@@ -82,8 +82,8 @@ pub fn RecentBlogPostsSidebar(posts: Vec<SidebarBlogPost>) -> impl IntoView {
                             {post.author.name}
                         </span>
                     </a>
-                    <a href=post.url class="mb-2 line-clamp-2 block text-sm font-medium text-content transition-colors hover:text-link-hover">
-                        {post.title}
+                    <a href=post.url class="flex min-h-11 items-center text-sm font-medium text-content transition-colors hover:text-link-hover">
+                        <span class="line-clamp-2">{post.title}</span>
                     </a>
                     {published}
                 </div>

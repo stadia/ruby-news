@@ -69,13 +69,13 @@ impl ListSource {
     }
 }
 
-/// 사이드바 데이터. 목록 칸(모바일 태그)과 오른쪽 칸이 같은 응답을 쓴다.
+/// 사이드바 데이터. `RwSignal`로 전달해 `<Transition>`이 사이드바 응답을 기다리지 않게 한다.
 #[derive(Clone, Copy)]
-struct SidebarData(LocalResource<Result<Sidebar, ApiError>>);
+struct SidebarData(RwSignal<Option<Sidebar>>);
 
 /// 사이드바는 보조 정보라 불러오지 못하면 그리지 않는다(목록은 그대로 보인다).
 fn loaded_sidebar() -> Option<Sidebar> {
-    expect_context::<SidebarData>().0.get().and_then(Result::ok)
+    expect_context::<SidebarData>().0.get()
 }
 
 #[component]
@@ -84,9 +84,20 @@ pub fn ArticleList(
     #[prop(into)] heading: Signal<String>,
 ) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
-    let sidebar = LocalResource::new(move || {
+    let sidebar_resource = LocalResource::new(move || {
         let api_base = config.api_base.clone();
         async move { api::get::<Sidebar>(&api_base, "/sidebar").await }
+    });
+    let sidebar = RwSignal::new(None::<Sidebar>);
+    Effect::new(move |_| match sidebar_resource.get() {
+        Some(Ok(data)) => sidebar.set(Some(data)),
+        Some(Err(ApiError::NotFound)) => {
+            // /sidebar 404는 배포 불일치 등 예기치 않은 오류이므로 로그를 남긴다.
+            leptos::logging::error!("API /sidebar: NotFound");
+            sidebar.set(None);
+        }
+        Some(Err(_)) => sidebar.set(None),
+        None => {}
     });
     provide_context(SidebarData(sidebar));
     // Rails처럼 지난 글은 제목이 전체 폭, 나머지는 제목이 목록 칸 안에 있다.
@@ -105,19 +116,19 @@ pub fn ArticleList(
                         <ListResults source=list_source />
                     </For>
                 </div>
-                <div class="hidden w-full shrink-0 space-y-6 lg:block lg:w-72">
-                    {move || {
-                        let source = source.get();
-                        loaded_sidebar().map(|sidebar| {
-                            let recent = (source.current_tag().is_none())
-                                .then(|| view! { <RecentBlogPostsSidebar posts=sidebar.recent_blog_posts /> });
-                            view! {
+                {move || {
+                    let source = source.get();
+                    loaded_sidebar().map(|sidebar| {
+                        let recent = (source.current_tag().is_none())
+                            .then(|| view! { <RecentBlogPostsSidebar posts=sidebar.recent_blog_posts /> });
+                        view! {
+                            <div class="hidden w-full shrink-0 space-y-6 lg:block lg:w-72">
                                 {recent}
                                 <TagsSidebar tags=sidebar.tags current_tag=source.current_tag() />
-                            }
-                        })
-                    }}
-                </div>
+                            </div>
+                        }
+                    })
+                }}
             </div>
         </section>
     }
@@ -203,10 +214,16 @@ fn ListResults(source: ListSource) -> impl IntoView {
                                     <p class="mb-8 text-lg text-content-secondary">
                                         {count_text(&i18n, page.pagination.count, search)}
                                     </p>
-                                    <div class="mb-6 lg:hidden">
-                                        {let current_tag = source.current_tag();
-                                        move || loaded_sidebar().map(|sidebar| view! { <TagsSidebar tags=sidebar.tags current_tag=current_tag.clone() /> })}
-                                    </div>
+                                    {let current_tag = source.current_tag();
+                                    move || {
+                                        loaded_sidebar().map(|sidebar| {
+                                            view! {
+                                                <div class="mb-6 lg:hidden">
+                                                    <TagsSidebar tags=sidebar.tags current_tag=current_tag.clone() />
+                                                </div>
+                                            }
+                                        })
+                                    }}
                                     <ul class="space-y-6 lg:space-y-8">
                                         {page.articles.into_iter().map(|article| view! { <li><ArticleCard article /></li> }).collect_view()}
                                         <For each=move || extra.get() key=|article| article.slug.clone() let:article>
@@ -272,6 +289,23 @@ mod tests {
         assert_eq!(
             ListSource::Tag("루비".into()).path(None),
             "/articles/tag/%EB%A3%A8%EB%B9%84"
+        );
+    }
+
+    #[test]
+    fn current_tag_returns_keyword_only_for_tag_source() {
+        assert_eq!(ListSource::Index { search: None }.current_tag(), None);
+        assert_eq!(
+            ListSource::Index {
+                search: Some("rails".into())
+            }
+            .current_tag(),
+            None
+        );
+        assert_eq!(ListSource::Others.current_tag(), None);
+        assert_eq!(
+            ListSource::Tag("rails".into()).current_tag(),
+            Some("rails".into())
         );
     }
 }

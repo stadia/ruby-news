@@ -73,7 +73,7 @@ impl I18n {
     }
 
     /// 경과 초를 Rails `time_ago_in_words`(`distance_of_time_in_words`, 초 단위 미포함)와 같은 문구로 쓴다.
-    /// shortcut: Rails의 윤년 보정을 빼서 해가 바뀌는 경계에서 하루쯤 다를 수 있다. 정확히 맞춰야 하면 보정을 넣는다.
+    /// shortcut: Rails의 윤년 보정을 빼서 1년 이상 지난 글의 대략/초과/거의 N년 경계가 윤일 수만큼 일찍 바뀐다(1년 미만은 같다). 정확히 맞춰야 하면 보정을 넣는다.
     pub fn time_ago(&self, seconds: i64) -> String {
         const YEAR: i64 = 525_600;
         let minutes = (seconds.abs() as f64 / 60.0).round() as i64;
@@ -147,10 +147,14 @@ mod tests {
         let day = 24 * 60 * minute;
         for (seconds, ko_text, ja_text) in [
             (10, "1분 미만", "1分未満"),
+            (29, "1분 미만", "1分未満"),
             (30, "1분", "1分"),
             (5 * minute, "5분", "5分"),
+            (44 * minute + 29, "44분", "44分"),
+            (44 * minute + 30, "대략 1시간", "約1時間"),
             (50 * minute, "대략 1시간", "約1時間"),
             (3 * 60 * minute, "대략 3시간", "約3時間"),
+            (1439 * minute, "대략 24시간", "約24時間"),
             (day, "1일", "1日"),
             (3 * day, "3일", "3日"),
             (40 * day, "대략 1개월", "約1ヶ月"),

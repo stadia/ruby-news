@@ -60,6 +60,37 @@ class Articles::QueryTest < ActiveSupport::TestCase
     assert_equal Articles::Query.index_html(nil).pluck(:id).sort, json_ids.sort
   end
 
+  test "index_json without search falls back to excluding the latest 9 related articles when fewer than 9 are within 24 hours" do
+    base_user_id = articles(:ruby_article).user_id
+    Article.where(is_related: true).update_all(created_at: 30.days.ago)
+    now = Time.current
+    # 24시간 이내 2건 + 48시간 이전 8건 = 총 10건 생성 → 최근 9건만 제외되고 가장 오래된 1건(+기존 fixture)은 남는다.
+    rows = Array.new(10) do |i|
+      url = "https://fallback.example/articles/#{i}"
+      created_at = i < 2 ? now - i.hours : now - (2 + i).days
+      { title: "폴백 글 #{i}", title_ko: "폴백 기사 #{i}", url:, origin_url: url, host: "fallback.example", slug: "fallback-article-#{i}",
+        published_at: created_at, is_related: true, user_id: base_user_id, created_at:, updated_at: now }
+    end
+    Article.insert_all!(rows)
+
+    excluded_slugs = (0..8).map { |i| "fallback-article-#{i}" }
+    kept_slug = "fallback-article-9"
+    json_slugs = Articles::Query.index_json(nil).pluck(:slug)
+
+    assert_empty json_slugs & excluded_slugs
+    assert_includes json_slugs, kept_slug
+    assert_equal Articles::Query.index_html(nil).pluck(:id).sort, Articles::Query.index_json(nil).pluck(:id).sort
+  end
+
+  test "index_json with search does not exclude recent related articles" do
+    recent = articles(:ruby_article)
+    recent.update_columns(created_at: 1.hour.ago)
+
+    Articles::HybridSearch.stub(:run, [ recent.id ]) do
+      assert_includes Articles::Query.index_json("Ruby").pluck(:id), recent.id
+    end
+  end
+
   test "non-search branch is ordered by published_at desc" do
     result = Articles::Query.index_html(nil).to_a
     published = result.map(&:published_at).compact
