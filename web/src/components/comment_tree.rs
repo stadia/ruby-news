@@ -1,4 +1,4 @@
-//! 기사 댓글. API가 표시 순서대로 평탄화한 목록과 depth를 주므로 들여쓰기만 정한다.
+//! 기사 댓글. API의 평탄화 목록을 트리로 복원해 Rails 댓글 카드 모양으로 그린다.
 
 use std::sync::Arc;
 
@@ -19,21 +19,21 @@ fn seconds_since(iso8601: &str) -> Option<i64> {
 }
 
 /// 댓글 하나와 그 답글. Rails `CommentThread.tree`처럼 답글을 부모 아래에 둔다.
-#[derive(Debug)]
-pub struct Thread {
-    pub comment: Comment,
-    pub replies: Vec<Thread>,
+#[derive(Debug, PartialEq)]
+pub(crate) struct Thread {
+    pub(crate) comment: Comment,
+    pub(crate) replies: Vec<Thread>,
 }
 
 /// API의 평탄화된 목록(표시 순서 + depth)을 트리로 되돌린다.
-pub fn nest(comments: Vec<Comment>) -> Vec<Thread> {
+pub(crate) fn nest(comments: Vec<Comment>) -> Vec<Thread> {
     fn level(
         items: &mut std::iter::Peekable<std::vec::IntoIter<Comment>>,
         depth: u8,
     ) -> Vec<Thread> {
         let mut nodes = Vec::new();
         while let Some(comment) = items.next_if(|c| c.depth >= depth) {
-            let replies = level(items, comment.depth + 1);
+            let replies = level(items, comment.depth.saturating_add(1));
             nodes.push(Thread { comment, replies });
         }
         nodes
@@ -43,7 +43,7 @@ pub fn nest(comments: Vec<Comment>) -> Vec<Thread> {
 
 #[component]
 pub fn CommentList(comments: Vec<Comment>) -> impl IntoView {
-    // Rails 목록은 비어 있으면 아무것도 그리지 않는다.
+    // Rails 목록은 비어 있을 때 빈 상태 문구를 두지 않는다.
     view! {
         <ol class="space-y-4">
             {nest(comments).into_iter().map(|thread| view! { <CommentItem thread /> }).collect_view()}
@@ -51,13 +51,25 @@ pub fn CommentList(comments: Vec<Comment>) -> impl IntoView {
     }
 }
 
-/// Rails `Components::Comments::Comment`와 같은 마크업. 삭제·답글 폼은 아직 서버 화면이 맡는다.
+/// Rails `Components::Comments::Comment` 카드 마크업.
+/// 차이는 대비(DESIGN.md §9: `text-content-secondary`)·터치 영역(`min-h-11`)·focus ring·연합 호스트 표기이며,
+/// 삭제·답글 폼은 아직 서버 화면이 맡는다.
 #[component]
 fn CommentItem(thread: Thread) -> AnyView {
     let i18n = expect_context::<Arc<I18n>>();
     let Thread { comment, replies } = thread;
     let name = comment.author_name.clone().unwrap_or_default();
-    let author = match &comment.author_host {
+    let host = comment
+        .author_host
+        .as_deref()
+        .map(|h| {
+            h.trim()
+                .trim_start_matches('(')
+                .trim_end_matches(')')
+                .trim()
+        })
+        .filter(|h| !h.is_empty());
+    let author = match host {
         Some(host) if !name.is_empty() => format!("{name} @{host}"),
         _ => name.clone(),
     };
@@ -67,15 +79,15 @@ fn CommentItem(thread: Thread) -> AnyView {
             <div class="mt-3 flex items-center justify-between text-sm">
                 // 답글 작성은 아직 기존 서버 화면이 맡으므로 전체 페이지로 이동한다.
                 // Rails 버튼(h-9) 높이는 -my-1로 맞추고 터치 영역은 44px로 둔다.
-                <a href=url rel="external" class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">
+                <a href=url rel="external" class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted">
                     <Icon path=CHAT_BUBBLE_LEFT class="mr-1 size-4" />
                     {i18n.t("show.reply")}
                 </a>
             </div>
         }
     });
-    // 루트만 답글 칸을 둔다(CommentThread::MAX_DEPTH = 1). Rails는 비어 있어도 그린다.
-    let children = (depth == 0).then(|| {
+    // 루트는 Rails처럼 비어 있어도 답글 칸을 두고, 그 외 depth도 자식이 있으면 누락하지 않고 그린다.
+    let children = (depth == 0 || !replies.is_empty()).then(|| {
         view! {
             <ol class="ml-8 mr-3 mt-2 space-y-2 pb-3">
                 {replies.into_iter().map(|thread| view! { <CommentItem thread /> }).collect_view()}
@@ -140,30 +152,60 @@ mod tests {
         }
     }
 
-    fn shape(nodes: &[Thread]) -> Vec<(u64, Vec<u64>)> {
-        nodes
-            .iter()
-            .map(|n| {
-                (
-                    n.comment.id,
-                    n.replies.iter().map(|r| r.comment.id).collect(),
-                )
-            })
-            .collect()
+    fn node(depth: u8, id: u64, replies: Vec<Thread>) -> Thread {
+        Thread {
+            comment: at(depth, id),
+            replies,
+        }
     }
 
     #[test]
     fn nests_flat_comments_under_their_roots() {
-        let flat = vec![at(0, 1), at(1, 2), at(1, 3), at(0, 4), at(0, 5), at(1, 6)];
+        let flat = vec![
+            at(0, 10),
+            at(1, 2),
+            at(1, 30),
+            at(0, 4),
+            at(0, 50),
+            at(1, 6),
+        ];
         assert_eq!(
-            shape(&nest(flat)),
-            vec![(1, vec![2, 3]), (4, vec![]), (5, vec![6])]
+            nest(flat),
+            vec![
+                node(0, 10, vec![node(1, 2, vec![]), node(1, 30, vec![])]),
+                node(0, 4, vec![]),
+                node(0, 50, vec![node(1, 6, vec![])]),
+            ]
         );
-        // 루트 없이 시작하는 답글은 버리지 않고 루트로 둔다.
+    }
+
+    #[test]
+    fn nests_deeper_and_skipped_depths() {
         assert_eq!(
-            shape(&nest(vec![at(1, 7), at(0, 8)])),
-            vec![(7, vec![]), (8, vec![])]
+            nest(vec![at(0, 1), at(1, 2), at(2, 3)]),
+            vec![node(0, 1, vec![node(1, 2, vec![node(2, 3, vec![])])])]
         );
+        assert_eq!(
+            nest(vec![at(0, 1), at(2, 2)]),
+            vec![node(0, 1, vec![node(2, 2, vec![])])]
+        );
+    }
+
+    #[test]
+    fn keeps_orphan_replies_at_top_level_preserving_depth() {
+        // 루트 없이 시작하는 답글은 버리지 않고 최상위에 그대로 둔다(depth 유지).
+        assert_eq!(
+            nest(vec![at(1, 7), at(0, 8)]),
+            vec![node(1, 7, vec![]), node(0, 8, vec![])]
+        );
+        assert_eq!(
+            nest(vec![at(1, 7), at(1, 8)]),
+            vec![node(1, 7, vec![]), node(1, 8, vec![])]
+        );
+    }
+
+    #[test]
+    fn nests_empty_input() {
         assert!(nest(Vec::new()).is_empty());
     }
 }

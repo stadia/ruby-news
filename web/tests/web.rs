@@ -276,47 +276,109 @@ fn similar_card_links_and_shows_read_more() {
 }
 
 #[wasm_bindgen_test]
-fn comment_list_indents_replies_and_links_only_root_replies() {
-    let comments: Comments =
+fn comment_list_renders_cards_replies_and_links() {
+    let mut comments: Comments =
         serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
+    // 좋아요 수가 0이 아니어도 댓글 카드에 표시되지 않아야 한다.
+    comments.posts[0].likes_count = 7;
+    comments.posts[0].author_host = Some("(example.social)".to_string());
+    let expected_reply_href = comments.posts[0].reply_url.clone().unwrap();
     let container = render(move || view! { <CommentList comments=comments.posts /> });
 
     let items = container.query_selector_all("li[data-depth]").unwrap();
     assert_eq!(items.length(), 2);
-    // Rails Comments::Comment처럼 답글은 부모 카드 안의 ml-8 칸에 들어간다.
+    // Rails Comments::Comment처럼 답글은 부모 카드 안의 ml-8 칸에 들어가고 루트는 바깥 목록에 남는다.
+    let root = container
+        .query_selector("li[data-depth='0']")
+        .unwrap()
+        .unwrap();
     let reply = container
         .query_selector("li[data-depth='1']")
         .unwrap()
         .unwrap();
-    let root_card = container
-        .query_selector("li[data-depth='0'] > article")
-        .unwrap()
-        .unwrap();
+    let root_card = root.query_selector(":scope > article").unwrap().unwrap();
+    assert!(!has_class(&root.parent_element().unwrap(), "ml-8"));
     assert!(root_card.contains(Some(&reply)));
     assert!(
         has_class(&root_card, "bg-surface-muted") && has_class(&root_card, "border-border-muted")
     );
     assert!(has_class(&reply.parent_element().unwrap(), "ml-8"));
-    // 이니셜 아바타, 좋아요 수는 보이지 않는다(Rails 댓글에 없다).
+    // 아바타는 옆 이름 텍스트와 중복 낭독되지 않도록 aria-hidden으로 감싸고, 좋아요 수는 보이지 않는다.
+    let avatar_wrap = root
+        .query_selector("header [aria-hidden=true]")
+        .unwrap()
+        .unwrap();
     assert_eq!(
-        text(
-            &container,
-            "li[data-depth='0'] header [aria-hidden=true] [aria-hidden=true]"
-        ),
-        "존"
+        avatar_wrap
+            .query_selector(".sr-only")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .as_deref(),
+        Some("존 도")
     );
-    assert!(!container.text_content().unwrap().contains("좋아요"));
+    assert!(avatar_wrap.text_content().unwrap().starts_with('존'));
+    // 연합 댓글 호스트는 서버의 괄호를 벗겨 `@host` 형식으로 보인다.
+    assert!(
+        root.query_selector("header")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap()
+            .contains("존 도 @example.social")
+    );
+    let body_text = container.text_content().unwrap();
+    assert!(!body_text.contains("좋아요") && !body_text.contains('7'));
     let reply_links = container.query_selector_all("a[rel=external]").unwrap();
     assert_eq!(reply_links.length(), 1);
     let link: web_sys::Element = reply_links.item(0).unwrap().unchecked_into();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some(expected_reply_href.as_str())
+    );
     assert_eq!(link.text_content().as_deref(), Some("답글"));
     assert!(link.query_selector("svg").unwrap().is_some());
-    assert!(has_class(&link, "min-h-11") && has_class(&link, "focus-visible:ring-2"));
+    assert!(
+        has_class(&link, "min-h-11")
+            && has_class(&link, "text-content-secondary")
+            && has_class(&link, "focus-visible:ring-2")
+            && has_class(&link, "focus-visible:ring-offset-surface-muted")
+    );
+}
+
+#[wasm_bindgen_test]
+fn comment_list_omits_reply_link_without_url_and_renders_deeper_replies() {
+    let mut comments: Comments =
+        serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
+    comments.posts[0].reply_url = None;
+    let mut grandchild = comments.posts[1].clone();
+    grandchild.id += 1;
+    grandchild.depth = 2;
+    grandchild.body_html = "<p>손자 답글</p>".to_string();
+    comments.posts.push(grandchild);
+    let container = render(move || view! { <CommentList comments=comments.posts /> });
+
+    assert!(
+        container
+            .query_selector("a[rel=external]")
+            .unwrap()
+            .is_none()
+    );
+    let depth2 = container
+        .query_selector("li[data-depth='2']")
+        .unwrap()
+        .expect("depth 2 댓글이 누락되지 않아야 한다");
+    let depth1_card = container
+        .query_selector("li[data-depth='1'] > article")
+        .unwrap()
+        .unwrap();
+    assert!(depth1_card.contains(Some(&depth2)));
+    assert!(depth2.text_content().unwrap().contains("손자 답글"));
 }
 
 #[wasm_bindgen_test]
 fn comment_list_renders_nothing_without_comments() {
-    // Rails 댓글 목록은 비어 있으면 아무것도 그리지 않는다.
+    // Rails 댓글 목록은 비어 있을 때 빈 상태 문구를 두지 않는다.
     let container = render(|| view! { <CommentList comments=Vec::new() /> });
     assert_eq!(container.text_content().as_deref(), Some(""));
 }
@@ -334,14 +396,9 @@ fn comment_shows_elapsed_time_like_rails() {
     let times = container.query_selector_all("time").unwrap();
     let first: web_sys::Element = times.item(0).unwrap().unchecked_into();
     assert_eq!(first.text_content().as_deref(), Some("대략 3시간"));
-    assert!(
-        first
-            .parent_element()
-            .unwrap()
-            .query_selector("svg")
-            .unwrap()
-            .is_some()
-    );
+    let time_wrap = first.parent_element().unwrap();
+    assert!(has_class(&time_wrap, "text-content-secondary"));
+    assert!(time_wrap.query_selector("svg").unwrap().is_some());
     let invalid: web_sys::Element = times.item(1).unwrap().unchecked_into();
     assert_eq!(invalid.text_content().as_deref(), Some("bad"));
 }

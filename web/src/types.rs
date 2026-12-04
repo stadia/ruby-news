@@ -70,7 +70,9 @@ pub struct Comment {
     pub id: u64,
     pub body_html: String,
     pub created_at: String,
+    /// 계약 필드. 댓글 카드 화면에서는 사용하지 않는다.
     pub likes_count: u32,
+    /// 계약 필드. 댓글 카드 화면에서는 사용하지 않는다.
     pub liked: bool,
     pub author_name: Option<String>,
     pub author_host: Option<String>,
