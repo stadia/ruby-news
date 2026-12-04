@@ -16,8 +16,7 @@ class CommentSerializer < PostSerializer
 
   # params[:viewer]는 로그인 사용자(없으면 nil). HTML 화면의 삭제·답글 버튼 노출 조건과 같다.
   attribute :deletable do |post|
-    viewer = params[:viewer]
-    viewer.present? && post.user_id == viewer.id
+    ArticleComments.deletable_by?(post, params[:viewer])
   end
 
   attribute :replyable do |post|

@@ -2,8 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA 기사 화면의 댓글 작성·삭제. HTML 화면(PostsController#create·#destroy)과 같은 규칙(rate_limit scope 공유)에
-# 답글 대상 검증을 더한다: 같은 기사에서 CommentThread.can_reply?를 만족하는 댓글에만 답글을 단다.
+# SPA 기사 화면의 댓글 작성·삭제. 규칙은 HTML 화면과 함께 ArticleComments에 있고, rate_limit scope도 공유한다.
 class Api::V1::ArticleCommentsController < Api::V1::BaseController
   include RateLimiting
 
@@ -12,13 +11,15 @@ class Api::V1::ArticleCommentsController < Api::V1::BaseController
   rate_limit to: 20, within: 1.hour, scope: "posts", by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
 
   def create
-    parent = find_parent
-    return render json: { error: "invalid_parent" }, status: :unprocessable_content if parent.is_a?(Symbol)
+    # 스칼라가 아닌 parent_id는 strong params에서 빠져 루트 댓글이 되므로 먼저 막는다.
+    return render_invalid_parent if params.dig(:post, :parent_id).present? && comment_params[:parent_id].blank?
 
-    post = @article.posts.build(body: comment_params[:body], parent:, post_type: :comment, status: :published,
-                                published_at: Time.current, user: current_user)
-    if post.save
+    post = ArticleComments.create(@article, user: current_user, body: comment_params[:body], parent_id: comment_params[:parent_id])
+    parent = post.parent
+    if post.persisted?
       render json: { post: serialize(post, depth: parent ? parent.depth + 1 : 0) }, status: :created
+    elsif ArticleComments.invalid_parent?(post)
+      render_invalid_parent
     else
       render json: { error: "validation_failed", messages: post.errors.full_messages }, status: :unprocessable_content
     end
@@ -26,7 +27,7 @@ class Api::V1::ArticleCommentsController < Api::V1::BaseController
 
   def destroy
     post = @article.posts.comments.kept.find(params[:id])
-    return render json: { error: "forbidden" }, status: :forbidden unless post.user_id == current_user.id
+    return render json: { error: "forbidden" }, status: :forbidden unless ArticleComments.deletable_by?(post, current_user)
 
     post.destroy!
     render json: { id: post.id }
@@ -44,16 +45,9 @@ class Api::V1::ArticleCommentsController < Api::V1::BaseController
     params.expect(post: [ :body, :parent_id ])
   end
 
-  # parent_id가 없으면 nil, 스칼라가 아니거나 답글을 달 수 없는 대상이면 :invalid.
-  #: () -> (Post | Symbol)?
-  def find_parent
-    raw_parent_id = params.dig(:post, :parent_id)
-    parent_id = comment_params[:parent_id]
-    return :invalid if raw_parent_id.present? && parent_id.blank?
-    return if parent_id.blank?
-
-    parent = @article.posts.comments.kept.find_by(id: parent_id)
-    parent && CommentThread.can_reply?(parent.depth) ? parent : :invalid
+  #: () -> void
+  def render_invalid_parent
+    render json: { error: "invalid_parent" }, status: :unprocessable_content
   end
 
   #: (Post post, depth: Integer) -> Hash[untyped, untyped]
