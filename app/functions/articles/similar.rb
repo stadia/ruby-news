@@ -3,7 +3,7 @@
 # rbs_inline: enabled
 
 module Articles
-  # 임베딩 코사인 거리로 가까운 기사를 찾는다. 기사 상세 HTML과 API가 함께 쓴다.
+  # 임베딩 코사인 거리로 가까운 기사를 찾는다. 기사 상세 유사 글 API가 쓴다.
   module Similar
     DEFAULT_LIMIT = 4
 

@@ -82,10 +82,15 @@ Rails.application.routes.draw do
   # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
-  # SPA 셸(1단계-C). 이 블록만 지우면 기존 Phlex 화면과 마크다운 응답으로 돌아간다.
-  # - 검색어가 있는 목록은 기존 Rails 화면이 맡는다(스펙 Decisions).
-  # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시하고, .md는 slug에서 점을 빼 기존 show로 보낸다.
-  # - spa_page는 SpaMeta가 경로를 기존 articles 액션처럼 해석하도록 넘기는 값이다.
+  # 기사 목록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠다.
+  # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
+  # - 검색어가 있는 목록(articles#index)과 .md 응답(articles#show)은 Rails가 계속 맡는다.
+  # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시한다.
+  # - `id: /[^\/.]+/` 제약으로 점이 든 확장자 경로(.md·.html·.json)는 모두 `articles#show`로 보내고,
+  #   `Accept: text/markdown` 헤더 요청은 람다 제약으로 `articles#show`로 넘긴다.
+  # - articles 관련 라우트는 아래 `resources :articles`가 헬퍼 이름을 이미 만들므로 `as: nil`로 두고,
+  #   `others_path`·`tag_path`는 이 블록만 정의하므로 `as: :others`·`as: :tag`를 유지한다.
+  # - spa_page는 SpaMeta가 경로를 기사 화면 이름으로 해석하도록 넘기는 값이다.
   get "articles/new", to: "articles#new", as: nil
   constraints(->(request) { request.query_parameters["search"].blank? }) do
     get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
@@ -94,16 +99,13 @@ Rails.application.routes.draw do
   constraints(->(request) { request.format != Mime[:md] }) do
     get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
   end
-  get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: nil
-  get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: nil
+  get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
+  get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: :tag
   resources :articles, only: %i[index show new create] do
     resources :posts, only: %i[create destroy]
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
   end
-
-  get "others" => "articles#others"
-  get "tag/:keyword" => "articles#tag", as: :tag, format: false, constraints: { keyword: /[^\/]+/ }
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.

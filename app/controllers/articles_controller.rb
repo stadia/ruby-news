@@ -5,12 +5,11 @@
 class ArticlesController < ApplicationController
   include WebOnlyFormats
   include RateLimiting
-  include SpaMeta
   # show는 respond_to로 `.md`(text/markdown) 표현을 정식 제공한다.
   # JSON 분기는 없으므로 그쪽은 respond_to가 알아서 406으로 끊는다.
   skip_before_action :ensure_web_format, only: %i[show]
 
-  skip_before_action :authenticate_user!, only: %i[ index show others tag ]
+  skip_before_action :authenticate_user!, only: %i[ index show ]
 
   before_action :set_article, only: %i[ show ]
   # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
@@ -51,52 +50,11 @@ class ArticlesController < ApplicationController
     )
   end
 
-  def others
-    cacheable_page!
-
-    @pagy, @articles = pagy(Articles::Query.others.order(published_at: :desc))
-    render Views::Articles::Others.new(
-      pagy: @pagy,
-      articles: @articles,
-      sidebar_tags: sidebar_tags,
-      recent_blog_posts: Post.recent_published_blogs,
-      search: params[:search],
-      liked_article_ids: liked_article_ids(@articles),
-      boosted_article_ids: boosted_article_ids(@articles)
-    )
-  end
-
-  def tag
-    cacheable_page!
-    keyword = params[:keyword].to_s
-
-    @pagy, @articles = pagy(Articles::Query.tagged(keyword).order(published_at: :desc))
-    render Views::Articles::Tagged.new(
-      pagy: @pagy,
-      articles: @articles,
-      tag: keyword,
-      sidebar_tags: sidebar_tags,
-      liked_article_ids: liked_article_ids(@articles),
-      boosted_article_ids: boosted_article_ids(@articles)
-    )
-  end
-
+  # HTML 상세는 SPA 셸이 그린다. 여기서는 .md(text/markdown) 표현만 제공하고,
+  # 확장자 .html 등으로 들어온 HTML 요청은 SPA 상세 경로로 보낸다.
   def show
-    @comments = @article.posts.comments.kept.includes(:user)
-
-    assign_spa_meta(spa_article_meta(@article))
-    @similar_articles = Articles::Similar.for(@article)
-
-    @comment = Post.new
     respond_to do |format|
-      format.html do
-        render Views::Articles::Show.new(
-          article: @article,
-          comments: @comments,
-          comment: @comment,
-          similar_articles: @similar_articles
-        )
-      end
+      format.html { redirect_to article_path(@article), status: :moved_permanently }
       format.md { render markdown: @article }
     end
   end

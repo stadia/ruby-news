@@ -125,6 +125,8 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 
 ## 댓글 작성 경로 (이번 범위는 읽기만)
 
+> **갱신(2026-12-04):** 1단계 이후 SPA가 댓글 작성·답글·삭제를 직접 한다(#1239, `POST/DELETE /api/v1/articles/:slug/posts`). 별도 작성 화면 `GET /articles/:slug/posts/new`와 `comment_url`은 지웠다(#1241). 아래는 1단계 당시 결정으로 남긴다.
+
 - SPA는 댓글을 읽기만 한다.
 - 대댓글 "답글" 링크는 `/posts/:slug`로 보낸다. 기존 `Views::Posts::Show`에 있는 `Posts::ReplyForm`이 처리한다.
 - 최상위 "댓글 쓰기" 링크는 새 Phlex 화면 `GET /articles/:slug/posts/new`로 보낸다. 이 화면은 기존 `Components::Comments::CommentForm`만 렌더링하고, 로그인이 필요하다.
@@ -179,11 +181,11 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 
 - **Rails**
   - rswag request spec: `articles#show`, `similar`, `posts`, `meta`, `account`의 401. 404, discarded, 비로그인 상태의 liked=false를 확인한다.
-  - `SpaMeta` concern: 기사 상세의 title, description, OG, JSON-LD, noindex 값이 기존 `ArticlesController#show` HTML의 head와 같은지 확인한다.
+  - `SpaMeta` concern: 기사 상세의 title, description, OG, JSON-LD, noindex 값이 계약대로 생성되는지 확인한다. (2026-12-04: Phlex `ArticlesController#show` HTML 화면은 삭제됨)
   - `SpaController`: `<!--HEAD-->` 렌더링, `<html lang>`, 없는 slug의 404. 셸은 fixture를 쓴다. 확장자 없는 기사만 셸로 가고 `.md`는 기존 응답을 유지하는지 확인한다.
   - 세션 쿠키 쓰기는 JSON Content-Type이면 성공하고, 폼이 보낼 수 있는 Content-Type(form-urlencoded, text/plain)이나 Content-Type 없는 요청은 422로 거부되는지 확인한다(`spec/requests/api/v1/cookie_session_spec.rb`).
   - Rails 로그인 후 같은 출처의 `return_to`는 쿼리·앵커까지 복원되고 외부 목적지는 무시되는지 확인한다.
-  - `GET /articles/:slug/posts/new`와 기사 댓글 HTML 작성 후 redirect.
+  - 기사 댓글 작성·답글·삭제는 API request spec(`spec/requests/api/v1/article_comments_spec.rb`)과 wasm 테스트(`web/tests/web.rs`의 댓글 폼·목록)로 확인한다. (2026-12-04: 별도 작성 화면 `GET /articles/:slug/posts/new`는 #1241에서 삭제됐고, 그 경로가 404인지는 `test/controllers/posts_controller_test.rb`가 확인한다)
   - 대체된 경로의 기존 Phlex HTML 테스트는 SPA 셸 테스트로 옮긴다.
 - **계약 검사**
   - 백엔드: rswag request spec이 실제 응답을 계약 스키마로 검증한다.
@@ -207,8 +209,9 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 
 ## 롤백과 정리
 
-- SPA 경로 전환은 `config/routes.rb`의 한 블록에 모은다. 이 블록만 제거하면 기존 Phlex 화면과 Markdown 핸들러가 그대로 서빙된다. feature flag는 두지 않는다.
+- SPA 경로 전환은 `config/routes.rb`의 한 블록에 모은다. (초기 전환 시에는 이 블록만 제거해 Phlex로 롤백할 수 있었으나, 아래 갱신 이후 대체된 Phlex 화면을 삭제해 롤백은 PR revert로 한다.) feature flag는 두지 않는다.
 - 대체된 `Views::Articles::Index/Others/Tagged/Show`와 그 화면에서만 쓰는 컴포넌트는 운영에서 안정된 것을 확인한 뒤 후속 PR에서 삭제한다.
+  - **갱신(2026-12-04):** `Others`·`Tagged`·`Show`와 상세 전용 컴포넌트(`Components::Articles::Show::*`)를 지웠다. 이제 롤백은 블록 삭제가 아니라 PR revert로 해야 한다(블록만 지우면 `/articles/:slug` 301 루프와 `others_path`·`tag_path` `NameError`가 발생한다). `Views::Articles::Index`는 검색어가 있는 목록이 계속 쓰므로 남긴다. `articles#show`는 `.md` 응답만 하고, HTML 요청은 SPA 상세 경로로 301 리다이렉트한다.
 - AGENTS.md에 다음을 추가한다.
   - SPA로 대체된 경로의 화면은 `web/`(Leptos)에서 작성한다.
   - `web/`은 바깥을 참조하지 않는다.
@@ -237,7 +240,7 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 - **저장소: 지금은 같은 저장소의 `web/`에 둔다.** — API와 화면 변경을 한 PR로 묶으려고. 분리는 아래 결정을 따른다.
 - **첫 범위: 기반 + 기사 목록·태그·상세.** — 전체를 한 스펙에 담기에는 범위가 크다.
 - **댓글: "이번에는 읽기만 하고 작성 링크는 기존 Phlex 화면으로 연결"(옵션 c).** — API에 쓰기 경로를 늘리지 않으면서 작성 기능이 빠지지 않게 하려고. 링크는 API 응답 필드로 받는다(백엔드 독립성).
-- **롤백은 routes 블록을 되돌리는 것으로 한다. 대체된 Phlex는 후속 PR에서 삭제한다.** — 롤백을 쉽게 하려고.
+- **롤백은 초기 전환 중 routes 블록을 되돌리는 것으로 하고, 대체된 Phlex는 후속 PR에서 삭제한다(삭제 이후 롤백은 PR revert).** — 전환 중 롤백을 쉽게 하려고.
 - **로그인·가입·비밀번호 화면과 `/articles/:slug.md` 마크다운 응답도 전환 대상이지만 "지금 당장은 아니다".** — 후속 스펙에서 다룬다.
 - **"web SPA 프런트엔드는 분리가 완료되면 별도 프로젝트로 관리되고 다른 뉴스 서비스의 프런트엔드가 될 것이다."** 형태는 "하나의 SPA, 여러 백엔드"다. — 그래서 `web/`은 바깥을 참조하지 않는다. 계약은 OpenAPI와 meta·인증 계약으로 정의하고, UI 문구·토큰·서비스 설정은 SPA가 소유한다.
 - **swagger는 rswag로 생성한다.** — 사용자 지시: "swagger 는 rswagger 로 생성하면 된다". 계약의 원천은 rswag spec이다.

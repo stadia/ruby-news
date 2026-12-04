@@ -12,7 +12,7 @@ class HomeController < ApplicationController
   skip_before_action :authenticate_user!
 
   # Locale-aware publisher (NewsMediaOrganization) schema — reused by
-  # SpaMeta (기사 상세 HTML과 meta API). url/logo/masthead 는 현재 호스트 도메인 기준이고
+  # SpaMeta (SPA 셸과 meta API). url/logo/masthead 는 현재 호스트 도메인 기준이고
   # same_as 는 양 도메인(.dev/.jp)의 핸들을 모두 포함해 동일 발행 주체임을 표현한다.
   #: (String | Symbol) -> SchemaDotOrg::NewsMediaOrganization
   def self.publisher_schema(locale)

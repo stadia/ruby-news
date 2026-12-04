@@ -223,7 +223,7 @@ class: "bg-app/40 border border-border-subtle rounded-2xl overflow-hidden shadow
 
 ### AI Summary Box (상세)
 
-`Components::Articles::Show::Summary`의 구성이다. 본문 카드의 구분선 아래 `p-4 md:p-6 lg:p-8` 안에 놓는다.
+SPA `web/src/components/article_summary.rs`(`ArticleSummary`)의 구성이다. 본문 카드의 구분선 아래 `p-4 md:p-6 lg:p-8` 안에 놓는다.
 
 ```text
 핵심 요약: bg-linear-to-r from-brand-solid to-brand-solid-hover rounded-lg p-6
@@ -238,7 +238,7 @@ class: "bg-app/40 border border-border-subtle rounded-2xl overflow-hidden shadow
 
 ### Article Metadata and Actions (상세)
 
-`Components::Articles::Show::Header`의 메타 행(`flex flex-wrap items-center gap-4 md:gap-6 text-sm text-content-secondary`)에 놓는다.
+SPA `web/src/components/article_header.rs`(`ArticleHeader`)의 메타 행(`flex flex-wrap items-center gap-4 md:gap-6 text-sm text-content-secondary`)에 놓는다.
 
 - 순서: 작성자(원형 `bg-brand-solid` User 아이콘 + 라벨 "작성자" + 이름) → 발행일(Calendar 아이콘 + 라벨 "발행일" + 날짜, 없으면 "N/A") → 좋아요 → 부스트 → 마크다운 복사.
 - 좋아요 · 부스트는 목록 카드와 같은 버튼이다(Article Card 참고).
@@ -310,7 +310,7 @@ class: "h-24 w-24 ring-4 ring-app bg-app shadow-xl"
 
 ### Article Detail Layout
 
-`Views::Articles::Show`의 구성을 따른다. SPA 상세도 같은 순서다.
+SPA `web/src/pages/article_show.rs`의 구성이다. 기존 Phlex 상세(`Views::Articles::Show`)는 SPA 전환 후 지웠다.
 
 - 바깥: `space-y-6 lg:space-y-8 max-w-6xl mx-auto`, 단일 칼럼, 사이드바 없음
 - 본문 카드(`bg-surface rounded-xl overflow-hidden border border-border-strong`):

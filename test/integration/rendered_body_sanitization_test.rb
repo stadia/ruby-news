@@ -84,21 +84,3 @@ class RenderedBodySanitizationTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, DISALLOWED_MARKER
   end
 end
-
-# 기사 상세 HTML은 SPA 셸(1단계-C)이 응답하지만, 롤백 대비로 남은 ArticlesController#show의
-# 댓글 렌더 경로도 render-time sanitize를 지켜야 한다. 라우팅을 거치지 않는 functional 테스트로 검증한다.
-class RenderedBodySanitizationArticleShowTest < ActionController::TestCase
-  include Devise::Test::ControllerHelpers
-
-  tests ArticlesController
-
-  test "article comments (Components::Comments::Comment) sanitize the body at render time" do
-    posts(:comment_post).update_column(:body, RenderedBodySanitizationTest::PAYLOAD)
-
-    get :show, params: { id: "ruby-3-4-features" }
-
-    assert_response :success
-    assert_includes response.body, "safe body"
-    assert_not_includes response.body, RenderedBodySanitizationTest::DISALLOWED_MARKER
-  end
-end

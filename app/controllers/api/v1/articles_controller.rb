@@ -46,7 +46,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     }
   end
 
-  # SPA의 마크다운 복사용. HTML 라우트(`/articles/:slug.md`)는 SPA 셸이 가로채므로 API로 제공한다.
+  # SPA의 마크다운 복사용 API(클라이언트 fetch용). 브라우저의 직접 `/articles/:slug.md` 요청은 `ArticlesController#show`가 응답한다.
   def markdown
     render markdown: Article.kept.friendly.find(params[:id])
   end

@@ -1,4 +1,4 @@
-//! 기사 상세 본문(Rails `Components::Articles::Show::Summary`와 같은 구성, DESIGN.md §4 AI Summary Box):
+//! 기사 상세 본문(DESIGN.md §4 AI Summary Box):
 //! 핵심 요약 박스(번호 목록) → 도입 박스 → 본문 → 결론 박스.
 
 use std::sync::Arc;

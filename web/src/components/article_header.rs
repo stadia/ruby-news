@@ -1,4 +1,4 @@
-//! 기사 상세 상단(Rails `Components::Articles::Show::Header`와 같은 구성):
+//! 기사 상세 상단(DESIGN.md §4 Article Metadata and Actions):
 //! 히어로 섬네일 → 표시 제목·원제 → 작성자·발행일·좋아요·부스트·마크다운 복사 → 원문 링크 박스.
 
 use std::sync::Arc;

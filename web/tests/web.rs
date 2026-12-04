@@ -6,6 +6,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use news_spa::components::article_card::ArticleCard;
 use news_spa::components::article_header::ArticleHeader;
+use news_spa::components::article_summary::ArticleSummary;
 use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
@@ -1220,4 +1221,38 @@ fn recent_blog_posts_sidebar_links_author_and_post() {
 fn recent_blog_posts_sidebar_renders_nothing_without_posts() {
     let container = render(|| view! { <RecentBlogPostsSidebar posts=Vec::new() /> });
     assert!(container.query_selector("aside").unwrap().is_none());
+}
+
+#[wasm_bindgen_test]
+fn article_summary_keeps_speakable_id_escapes_text_and_hides_empty_key_box() {
+    let container = render(|| {
+        view! {
+            <ArticleSummary
+                summary_key=Vec::new()
+                introduction=Some("<script>alert(1)</script>".to_string())
+                body_html=Some("<h2>성능 향상</h2><p>본문</p>".to_string())
+                conclusion=Some("<b>결론</b>".to_string())
+            />
+        }
+    });
+    // JSON-LD speakable cssSelector 계약(#article-detail-body)을 지킨다.
+    assert!(
+        container
+            .query_selector("#article-detail-body")
+            .unwrap()
+            .is_some()
+    );
+    // 요약 키가 비어 있으면 요약 박스를 그리지 않는다.
+    assert!(
+        container
+            .query_selector("#summary-heading")
+            .unwrap()
+            .is_none()
+    );
+    // introduction과 conclusion은 HTML이 아니라 텍스트 노드로 이스케이프된다.
+    assert!(container.query_selector("script").unwrap().is_none());
+    let all_text = container.text_content().unwrap();
+    assert!(all_text.contains("<script>alert(1)</script>"));
+    assert!(all_text.contains("<b>결론</b>"));
+    assert_eq!(text(&container, "h2"), "성능 향상");
 }

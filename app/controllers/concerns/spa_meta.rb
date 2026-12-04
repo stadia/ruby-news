@@ -7,7 +7,7 @@ require "schema_dot_org/breadcrumb_list"
 require "schema_dot_org/creative_work"
 
 # SPA가 대체하는 경로의 <head> 메타데이터를 값 객체로 만든다.
-# - 기사 상세 HTML(ArticlesController#show)은 ivar로 옮겨 기존 Layout::MetaTags /
+# - SPA 셸(SpaController#show)은 ivar로 옮겨 기존 Layout::MetaTags /
 #   Layout::StructuredData가 렌더링한다.
 # - meta 계약 API(Api::V1::MetaController)는 JSON으로 직렬화한다.
 # request·url helper·I18n이 필요해 함수 모듈이 아닌 컨트롤러 concern이다.
@@ -119,7 +119,7 @@ module SpaMeta
       in_language: I18n.locale == :ja ? "ja-JP" : "ko-KR",
       is_based_on: article.url,
       translation_of_work: SchemaDotOrg::CreativeWork.new(url: article.url),
-      # 음성 비서가 읽을 핵심 영역: 헤드라인(h1)과 본문 요약 블록(#article-detail-body, app/components/articles/show/summary.rb)
+      # 음성 비서가 읽을 핵심 영역: 헤드라인(h1)과 본문 요약 블록(#article-detail-body, web/src/components/article_summary.rs)
       speakable: SchemaDotOrg::SpeakableSpecification.new(css_selector: [ "h1", "#article-detail-body" ]),
       author: publisher,
       publisher: publisher
