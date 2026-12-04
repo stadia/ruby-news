@@ -112,7 +112,7 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .or(account.user.name.clone())
                 .unwrap_or_default();
             // 터치 기기(태블릿 포함)는 44px. 마우스(pointer: fine)는 RubyUI DropdownMenuItem과 같은 32px(세로로 붙은 항목이라 음수 margin을 쓰면 누르는 영역이 겹친다).
-            let item = "flex min-h-11 items-center rounded-sm px-2 py-1.5 pointer-fine:min-h-0 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none";
+            let item = "flex min-h-11 min-w-11 items-center rounded-sm px-2 py-1.5 pointer-fine:min-h-0 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none";
             // Rails DropdownMenu처럼 바깥 클릭이나 Esc로 닫는다.
             let details = NodeRef::<leptos::html::Details>::new();
             let outside = window_event_listener(leptos::ev::click, move |event| {
