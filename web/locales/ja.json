@@ -42,5 +42,8 @@
   "nav.settings": "設定",
   "nav.logout": "ログアウト",
   "nav.login": "ログイン",
-  "theme.label": "テーマ"
+  "theme.label": "テーマ",
+  "tags_sidebar.heading": "タグ",
+  "tags_sidebar.empty": "表示するタグがありません。",
+  "recent_blog_posts_sidebar.heading": "最新ブログ記事"
 }

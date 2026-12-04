@@ -1686,6 +1686,66 @@ paths:
                     type: string
                 required:
                 - error
+  "/api/v1/sidebar":
+    get:
+      summary: 목록 화면 사이드바
+      tags:
+      - Sidebar
+      description: 기사 목록 화면(/articles, /others, /tag/{keyword})의 사이드바 데이터입니다. Rails
+        목록 화면의 태그·최근 블로그 글 사이드바와 같은 값입니다.
+      security:
+      - {}
+      responses:
+        '200':
+          description: 사이드바 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tags:
+                    type: array
+                    items:
+                      type: string
+                    description: 확정 태그 이름(사용 수 많은 순, 최대 20개)
+                  recent_blog_posts:
+                    type: array
+                    description: 최근 발행 블로그 글(최대 5개)
+                    items:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                        url:
+                          type: string
+                          description: 글 퍼머링크(같은 출처 상대 경로)
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        author:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            url:
+                              type: string
+                              description: 작성자 블로그(같은 출처 상대 경로)
+                            avatar_url:
+                              type: string
+                              nullable: true
+                          required:
+                          - name
+                          - url
+                          - avatar_url
+                      required:
+                      - title
+                      - url
+                      - published_at
+                      - author
+                required:
+                - tags
+                - recent_blog_posts
 servers:
 - url: http://localhost:3000
   description: Development server

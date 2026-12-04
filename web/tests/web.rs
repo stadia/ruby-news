@@ -8,6 +8,7 @@ use news_spa::components::article_card::ArticleCard;
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
+use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
 use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
@@ -16,7 +17,7 @@ use news_spa::components::site_header::{
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_show::{CommentWriteLink, SimilarCard};
-use news_spa::types::{Account, ArticleEnvelope, ArticlesPage, Comments, SimilarArticles};
+use news_spa::types::{Account, ArticleEnvelope, ArticlesPage, Comments, Sidebar, SimilarArticles};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
@@ -819,4 +820,63 @@ fn account_menu_closes_on_outside_click_and_escape() {
     window().dispatch_event(&escape).unwrap();
     assert!(!details.open());
     assert_eq!(document().active_element().as_ref(), Some(outside.as_ref()));
+}
+
+fn sidebar() -> Sidebar {
+    serde_json::from_str(include_str!("../contract/sidebar.json")).unwrap()
+}
+
+#[wasm_bindgen_test]
+fn tags_sidebar_links_tags_and_marks_the_current_one() {
+    let tags = sidebar().tags;
+    let container =
+        render(move || view! { <TagsSidebar tags current_tag=Some("rails".to_string()) /> });
+    assert_eq!(text(&container, "h3"), "태그");
+    let links = container.query_selector_all("a").unwrap();
+    assert_eq!(links.length(), 4);
+    let ruby = container
+        .query_selector("a[href='/tag/ruby']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(ruby.text_content().as_deref(), Some("#ruby"));
+    assert!(ruby.get_attribute("aria-current").is_none());
+    let current = container
+        .query_selector("a[href='/tag/rails']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        current.get_attribute("aria-current").as_deref(),
+        Some("page")
+    );
+    assert!(has_class(&current, "border-brand"));
+}
+
+#[wasm_bindgen_test]
+fn tags_sidebar_shows_empty_message_without_tags() {
+    let container = render(|| view! { <TagsSidebar tags=Vec::new() current_tag=None /> });
+    assert_eq!(text(&container, "p"), "표시할 태그가 없습니다.");
+}
+
+#[wasm_bindgen_test]
+fn recent_blog_posts_sidebar_links_author_and_post() {
+    let posts = sidebar().recent_blog_posts;
+    let container = render(move || view! { <RecentBlogPostsSidebar posts /> });
+    assert_eq!(text(&container, "h3"), "최신 블로그 글");
+    let title = container
+        .query_selector("a[href='/@john/blog/lf-published']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(title.text_content().as_deref(), Some("발행된 긴 글"));
+    let author = container
+        .query_selector("a[href='/@john/blog']")
+        .unwrap()
+        .unwrap();
+    assert!(author.text_content().unwrap().contains("존 도"));
+    assert_eq!(text(&container, "time"), "11월 29일 12:00");
+}
+
+#[wasm_bindgen_test]
+fn recent_blog_posts_sidebar_renders_nothing_without_posts() {
+    let container = render(|| view! { <RecentBlogPostsSidebar posts=Vec::new() /> });
+    assert!(container.query_selector("aside").unwrap().is_none());
 }

@@ -2,8 +2,11 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../../../support/home_recent_articles'
 
 RSpec.describe 'API V1 Articles', type: :request do
+  include HomeRecentArticles
+
   fixtures :articles, :users, :sites, :fedipub_actors
 
   def self.article_schema
@@ -97,13 +100,16 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[articles pagination]
 
         let(:search) { nil }
+        before { fill_home_with_recent_articles }
+
         run_test! do |response|
           body = JSON.parse(response.body)
+          expect(body['articles'].pluck('slug')).not_to include(start_with('recent-article-'))
           item = body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
           expect(item['display_title']).to eq('Ruby 3.4의 놀라운 새 기능들')
           expect(item['author_name']).to eq(sites(:ruby_weekly).name)
           expect(item['author_url']).to eq('https://rubyweekly.com')
-          expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.count)
+          expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.where.not(host: HomeRecentArticles::HOST).count)
         end
       end
     end
@@ -473,6 +479,8 @@ RSpec.describe 'API V1 Articles', type: :request do
   end
 
   describe '기사 목록 API 추가 케이스' do
+    before { fill_home_with_recent_articles }
+
     it '문자열로 저장된 핵심 요약도 단일 항목 배열로 반환한다' do
       source = articles(:ruby_article)
       source.update_columns(summary_key: '문자열 핵심 요약')

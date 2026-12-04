@@ -12,6 +12,7 @@ use wasm_bindgen::JsCast;
 
 use crate::api::{self, ApiError};
 use crate::components::icon::{ARROW_RIGHT_ON_RECTANGLE, BARS_3, COG_6_TOOTH, Icon, USER, X_MARK};
+use crate::components::ui::UserAvatar;
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
 use crate::types::Account;
@@ -162,33 +163,6 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                         </div>
                     </details>
                 </li>
-            }
-            .into_any()
-        }
-    }
-}
-
-#[component]
-fn UserAvatar(name: String, src: Option<String>) -> impl IntoView {
-    let src = src.filter(|s| !s.is_empty());
-    let failed = RwSignal::new(false);
-    move || match src.as_ref().filter(|_| !failed.get()) {
-        Some(src) => view! {
-            <img src=src.clone() alt=name.clone() class="size-8 shrink-0 rounded-full object-cover"
-                on:error=move |_| failed.set(true) />
-        }
-        .into_any(),
-        None => {
-            let initial: String = name
-                .chars()
-                .next()
-                .map(|c| c.to_uppercase().collect())
-                .unwrap_or_default();
-            view! {
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold text-accent-text ring-1 ring-inset ring-border-muted">
-                    <span aria-hidden="true">{initial}</span>
-                    <span class="sr-only">{name.clone()}</span>
-                </span>
             }
             .into_any()
         }

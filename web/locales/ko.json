@@ -42,5 +42,8 @@
   "nav.settings": "설정",
   "nav.logout": "로그아웃",
   "nav.login": "로그인",
-  "theme.label": "테마"
+  "theme.label": "테마",
+  "tags_sidebar.heading": "태그",
+  "tags_sidebar.empty": "표시할 태그가 없습니다.",
+  "recent_blog_posts_sidebar.heading": "최신 블로그 글"
 }
