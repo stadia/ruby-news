@@ -93,7 +93,7 @@ class BoostTest < ActiveSupport::TestCase
     before_boostees = @remote_actor.reload.boostees_count
 
     assert_difference("Boost.count", 1) do
-      Fediverse::Inbox::AnnounceHandler.handle_announce(activity)
+      Fedipub::ActivityHandlers::AnnounceHandler.perform(activity)
     end
 
     assert_equal before_boostees + 1, @remote_actor.reload.boostees_count
@@ -110,7 +110,7 @@ class BoostTest < ActiveSupport::TestCase
     }
 
     assert_no_difference("Fedipub::Activity.where(action: 'Announce', actor: @remote_actor).count") do
-      Fediverse::Inbox::AnnounceHandler.handle_announce(activity)
+      Fedipub::ActivityHandlers::AnnounceHandler.perform(activity)
     end
   end
 

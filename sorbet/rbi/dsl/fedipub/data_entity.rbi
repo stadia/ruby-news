@@ -6,6 +6,7 @@
 
 
 module Fedipub::DataEntity
-  mixes_in_class_methods ::Fedipub::HandlesDeleteRequests::ClassMethods
+  mixes_in_class_methods ::Fedipub::Concerns::HandlesDeleteRequests::ClassMethods
+  mixes_in_class_methods ::Fedipub::Concerns::GenericDataEntity::ClassMethods
   mixes_in_class_methods ::Fedipub::HandlesSocialActivities::ClassMethods
 end

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_15_020340) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_003000) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
@@ -153,6 +153,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_020340) do
     t.index ["entity_type", "entity_id"], name: "index_fedipub_actors_on_entity", unique: true
     t.index ["federated_url"], name: "index_fedipub_actors_on_federated_url", unique: true
     t.index ["uuid"], name: "index_fedipub_actors_on_uuid", unique: true
+  end
+
+  create_table "ra_news.fedipub_approval_stamps", force: :cascade do |t|
+    t.string "uuid", null: false
+    t.string "approval_type", null: false
+    t.string "interacting_object_url", null: false
+    t.string "interaction_target_type", null: false
+    t.bigint "interaction_target_id", null: false
+    t.bigint "fedipub_actor_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fedipub_actor_id"], name: "index_fedipub_approval_stamps_on_fedipub_actor_id"
+    t.index ["interaction_target_type", "interaction_target_id"], name: "index_fedipub_approval_stamps_on_interaction_target"
+    t.index ["uuid"], name: "index_fedipub_approval_stamps_on_uuid", unique: true
   end
 
   create_table "ra_news.fedipub_blocks", force: :cascade do |t|
@@ -614,6 +628,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_15_020340) do
   add_foreign_key "ra_news.articles", "ra_news.users", on_delete: :nullify
   add_foreign_key "ra_news.boosts", "ra_news.fedipub_actors", column: "actor_id"
   add_foreign_key "ra_news.fedipub_activities", "ra_news.fedipub_actors", column: "actor_id"
+  add_foreign_key "ra_news.fedipub_approval_stamps", "ra_news.fedipub_actors"
   add_foreign_key "ra_news.fedipub_blocks", "ra_news.fedipub_actors", column: "actor_id"
   add_foreign_key "ra_news.fedipub_blocks", "ra_news.fedipub_actors", column: "target_actor_id"
   add_foreign_key "ra_news.fedipub_followings", "ra_news.fedipub_actors", column: "actor_id"
