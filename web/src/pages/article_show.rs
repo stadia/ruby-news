@@ -206,7 +206,8 @@ fn CommentsSection(slug: String, comment_url: Option<String>) -> impl IntoView {
                 <Separator class="mb-4" />
                 // 작성 폼은 서버 화면이 맡는다. 링크는 응답의 comment_url을 따른다.
                 <CommentWriteLink url=comment_url />
-                <div class="pt-2">
+                // Rails CommentsSection 목록 래퍼의 pt-6을 맞춘다.
+                <div class="pt-6">
                     <Transition fallback=|| ()>
                         {move || {
                             comments
