@@ -143,9 +143,11 @@ fn ServerFallback(initial_path: String) -> impl IntoView {
             destination.path(),
             destination.hash()
         );
-        let _ = window.location().replace(&target);
         // 서버 화면이 뜰 때까지 NotFound를 잠깐이라도 보여 주지 않는다.
-        return ().into_any();
+        // 이동이 거부되면(SecurityError 등) 빈 화면 대신 NotFound를 남긴다.
+        if window.location().replace(&target).is_ok() {
+            return ().into_any();
+        }
     }
     view! { <NotFound /> }.into_any()
 }

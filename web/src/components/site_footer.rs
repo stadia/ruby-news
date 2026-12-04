@@ -131,8 +131,8 @@ pub fn SiteFooter() -> impl IntoView {
         .map(|link| {
             view! {
                 <li>
-                    // 누르는 영역은 44px(DESIGN.md), 음수 margin으로 줄 높이는 Rails 푸터(20px)와 같게 둔다.
-                    <a href=link.href.clone() target="_blank" rel=social_rel(link) class="-my-3 flex min-h-11 min-w-11 items-center justify-center gap-1 hover:underline hover:text-content">
+                    // 누르는 영역은 44px(DESIGN.md). md 이상은 한 줄이라 음수 margin으로 줄 높이를 Rails 푸터(20px)와 같게 두고, 줄바꿈되는 모바일은 영역이 겹치지 않게 44px 그대로 둔다.
+                    <a href=link.href.clone() target="_blank" rel=social_rel(link) class="flex min-h-11 min-w-11 md:-my-3 items-center justify-center gap-1 hover:underline hover:text-content">
                         <LinkIcon name=link.icon.clone() />
                         {link.label(locale).to_string()}
                     </a>
@@ -145,7 +145,7 @@ pub fn SiteFooter() -> impl IntoView {
         .iter()
         .map(|link| {
             view! {
-                <li><a href=link.href.clone() rel="external" class="-my-3 inline-flex min-h-11 min-w-11 items-center justify-center hover:underline hover:text-content">{link.label(locale).to_string()}</a></li>
+                <li><a href=link.href.clone() rel="external" class="inline-flex min-h-11 min-w-11 md:-my-3 items-center justify-center hover:underline hover:text-content">{link.label(locale).to_string()}</a></li>
             }
         })
         .collect_view();
