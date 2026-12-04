@@ -71,7 +71,6 @@ RSpec.describe 'API V1 Articles', type: :request do
         introduction: { type: :string, nullable: true },
         body_html: { type: :string, nullable: true, description: '서버에서 sanitize한 본문 HTML' },
         conclusion: { type: :string, nullable: true },
-        comment_url: { type: :string, nullable: true, deprecated: true, description: 'HTML 화면 진입용 최상위 댓글 작성 경로(SPA는 사용하지 않음)' },
         thumbnail_url: { type: :string, nullable: true, description: 'hero 변형(1200x675) URL. CDN 직접 URL을 만들 수 없으면 같은 출처 상대 경로' },
         thumbnail_card_url: { type: :string, nullable: true, description: 'card 변형(600x338) URL. srcset용' }
       ),
@@ -184,7 +183,6 @@ RSpec.describe 'API V1 Articles', type: :request do
         run_test! do |response|
           article = JSON.parse(response.body)['article']
           expect(article['slug']).to eq('ruby-3-4-features')
-          expect(article['comment_url']).to eq('/articles/ruby-3-4-features/posts/new')
           expect(article['introduction']).to eq('Ruby 3.4가 출시되었습니다.')
           expect(article['body_html']).to include('성능 향상')
           expect(article['liked']).to be(false)

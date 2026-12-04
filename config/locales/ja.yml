@@ -268,9 +268,6 @@ ja:
       heading: パスワードをお忘れですか?
       submit: 再設定メールを送信
   posts:
-    new_comment:
-      title: "%{title} — コメントを書く"
-      back: 記事に戻る
     rate_limit_exceeded: 投稿が多すぎます。しばらくしてから再試行してください。
     reply_parent_unavailable: 返信先の投稿は表示できなくなりました。もう一度送信すると元の投稿へのコメントになります。
     blog:

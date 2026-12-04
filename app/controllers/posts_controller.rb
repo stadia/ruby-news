@@ -6,23 +6,18 @@ class PostsController < ApplicationController
   include RateLimiting
   include PostViewing
 
-  before_action :authenticate_user!, only: [ :new, :create, :destroy ]
+  before_action :authenticate_user!, only: [ :create, :destroy ]
   # 인증 뒤에 포맷을 본다. 위 `before_action`이 전역 `authenticate_user!`를
   # 다시 등록해 체인 끝으로 옮기므로, concern을 먼저 include하면 미인증 JSON
   # 요청이 401 대신 406을 받는다.
   include WebOnlyFormats
-  before_action :set_article, only: [ :new, :create, :destroy ], if: :article_scoped_request?
+  before_action :set_article, only: [ :create, :destroy ], if: :article_scoped_request?
   before_action :set_post, only: [ :destroy ]
   rate_limit to: 20, within: 1.hour, by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
 
   def show
     post = Post.where.not(post_type: :blog).includes(POST_SHOW_INCLUDES).find_by!(slug: params[:id])
     render_post_show(post)
-  end
-
-  # 하위 호환용 최상위 댓글 작성 화면(comment_url, deprecated). SPA·HTML 모두 인라인 폼을 사용한다.
-  def new
-    render Views::Posts::NewComment.new(article: @article, comment: Post.new)
   end
 
   def create
@@ -71,13 +66,11 @@ class PostsController < ApplicationController
     @post = ArticleComments.create(@article, user: current_user, body: attrs[:body], parent_id: attrs[:parent_id], raw_parent_id:)
     saved = @post.persisted?
     respond_to do |format|
+      # JS 없이 인라인 폼으로 제출한 경우다. 다시 그릴 작성 화면이 없으므로 성공·실패 모두 댓글 영역으로 보낸다.
+      # SPA 셸은 flash를 그리지 않으므로 성공 알림은 두지 않는다(새 목록에 댓글이 보인다).
       format.html do
-        if saved
-          # SPA 셸은 flash를 렌더링하지 않는다. 새 목록에서 등록된 댓글을 바로 보여 준다.
-          redirect_to article_path(@article, anchor: "comments")
-        else
-          render Views::Posts::NewComment.new(article: @article, comment: @post), status: :unprocessable_content
-        end
+        alert = t("comments.comment_form.error_heading") unless saved
+        redirect_to article_path(@article, anchor: "comments"), alert:
       end
       format.turbo_stream do
         load_article_comments

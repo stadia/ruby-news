@@ -966,11 +966,6 @@ paths:
                       conclusion:
                         type: string
                         nullable: true
-                      comment_url:
-                        type: string
-                        nullable: true
-                        deprecated: true
-                        description: HTML 화면 진입용 최상위 댓글 작성 경로(SPA는 사용하지 않음)
                       thumbnail_url:
                         type: string
                         nullable: true

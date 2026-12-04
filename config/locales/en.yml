@@ -268,9 +268,6 @@ en:
       heading: Forgot your password?
       submit: Send reset email
   posts:
-    new_comment:
-      title: "%{title} — Write a comment"
-      back: Back to the article
     rate_limit_exceeded: Too many posts. Please try again later.
     reply_parent_unavailable: The reply target is no longer available. Submitting again will post it as a comment on the original post.
     blog:
