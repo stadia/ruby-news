@@ -217,6 +217,15 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "요약된 본문"
   end
 
+  test "GET show with .html extension redirects permanently to canonical SPA path" do
+    article = articles(:ruby_article)
+
+    get "/articles/#{article.slug}.html"
+
+    assert_response :moved_permanently
+    assert_redirected_to article_path(article)
+  end
+
   test "GET new renders intake form for authenticated user" do
     sign_in_as(users(:john))
 

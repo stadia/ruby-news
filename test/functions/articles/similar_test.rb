@@ -42,6 +42,7 @@ class Articles::SimilarTest < ActiveSupport::TestCase
       a.update_columns(embedding: unit_vector(1), title_ko: a.title_ko || "확인됨")
     end
 
+    assert_equal 4, Articles::Similar::DEFAULT_LIMIT
     assert_equal 1, Articles::Similar.for(source, limit: 1).to_a.size
   end
 end

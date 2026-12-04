@@ -23,7 +23,7 @@ class WebOnlyFormatsTest < ActionDispatch::IntegrationTest
       "home#privacy_policy" => "/privacy-policy",
       "articles#index" => "/articles",
       "articles#show" => "/articles/#{@article.to_param}",
-      "articles#others" => "/others",
+      "spa#show (others)" => "/others",
       "articles#new" => "/articles/new",
       "profiles#show" => "/@#{@user.username}",
       "profiles#posts" => "/@#{@user.username}/posts",
