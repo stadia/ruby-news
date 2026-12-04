@@ -69,6 +69,10 @@ graphify-out/
 # Codex 로컬 설정 (머신별 PATH 등이 들어가므로 공유하지 않는다)
 .codex/config.toml
 .rubypowers
+# rubypowers handoff 노트(로컬 세션 기록)
+/docs/handoffs/
+# Swift Package Manager 캐시
+/.build/
 
 # SPA(web/) 빌드 산출물
 /web/target

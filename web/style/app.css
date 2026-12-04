@@ -61,10 +61,22 @@
     --color-prose-strong-accent: var(--color-prose-strong);
 }
 
+/* Rails site.css와 같다. 레이어 밖이라 rounded-* 유틸리티보다 우선한다. */
+body input,
+body textarea,
+body select {
+    @apply rounded-md transition-all duration-200;
+}
+
 @layer base {
+    /* Rails application.css base와 같이 테두리 기본색을 토큰으로 둔다(없으면 currentColor). */
+    * {
+        border-color: var(--semantic-border);
+    }
+
     body {
         /* Rails 레이아웃과 같이 푸터를 화면 아래에 붙인다(main이 grow). */
-        @apply bg-app text-content antialiased min-h-screen flex flex-col;
+        @apply bg-app text-content-secondary min-h-screen flex flex-col;
         font-family: var(--app-font-sans);
     }
 

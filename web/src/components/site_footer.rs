@@ -62,7 +62,7 @@ fn ThemeToggle() -> impl IntoView {
     view! {
         <button
             type="button"
-            class="inline-flex size-11 items-center justify-center rounded-md text-content-secondary transition-colors hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            class="-m-1 inline-flex size-11 items-center justify-center rounded-md text-content-secondary transition-colors hover:bg-surface-muted hover:text-content focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             disabled=disabled
             aria-label=move || if dark.get() { to_light.clone() } else { to_dark.clone() }
             on:click=move |_| {
@@ -131,7 +131,8 @@ pub fn SiteFooter() -> impl IntoView {
         .map(|link| {
             view! {
                 <li>
-                    <a href=link.href.clone() target="_blank" rel=social_rel(link) class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 hover:underline hover:text-content">
+                    // 누르는 영역은 44px(DESIGN.md). md 이상은 한 줄이라(현재 config.json 링크·문구 기준, 늘어나면 다시 확인) 음수 margin으로 줄 높이를 Rails 푸터(20px)와 같게 두고, 줄바꿈되는 모바일은 영역이 겹치지 않게 44px 그대로 둔다.
+                    <a href=link.href.clone() target="_blank" rel=social_rel(link) class="flex min-h-11 min-w-11 md:-my-3 items-center justify-center gap-1 hover:underline hover:text-content">
                         <LinkIcon name=link.icon.clone() />
                         {link.label(locale).to_string()}
                     </a>
@@ -144,7 +145,7 @@ pub fn SiteFooter() -> impl IntoView {
         .iter()
         .map(|link| {
             view! {
-                <li><a href=link.href.clone() rel="external" class="inline-flex min-h-11 min-w-11 items-center justify-center hover:underline hover:text-content">{link.label(locale).to_string()}</a></li>
+                <li><a href=link.href.clone() rel="external" class="inline-flex min-h-11 min-w-11 md:-my-3 items-center justify-center hover:underline hover:text-content">{link.label(locale).to_string()}</a></li>
             }
         })
         .collect_view();
