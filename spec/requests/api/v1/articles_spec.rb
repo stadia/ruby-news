@@ -299,7 +299,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       tags 'Articles'
       description <<~DESC
         기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
-        HTML 화면과 같이 depth #{CommentThread::MAX_DEPTH}(루트의 직계 답글)까지만 포함합니다.
+        depth #{CommentThread::MAX_DEPTH}(루트의 직계 답글)까지만 포함합니다.
         로그인 상태면 liked/boosted가 사용자 기준으로 채워진다. 페이지네이션 없음(기사의 모든 댓글).
       DESC
       produces 'application/json'

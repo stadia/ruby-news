@@ -8,7 +8,7 @@ module ArticleCommentSchema
         id: { type: :integer },
         slug: { type: :string, nullable: true },
         body: { type: :string, description: '저장 시 정제된 본문' },
-        body_html: { type: :string, description: 'HTML 화면과 같은 규칙으로 렌더링 시점에 다시 sanitize한 본문. SPA는 이 값을 렌더링한다.' },
+        body_html: { type: :string, description: '렌더링 시점에 허용 태그 규칙으로 다시 sanitize한 본문. SPA는 이 값을 렌더링한다.' },
         post_type: { type: :string, enum: %w[comment] },
         status: { type: :string, nullable: true },
         created_at: { type: :string, format: 'date-time' },

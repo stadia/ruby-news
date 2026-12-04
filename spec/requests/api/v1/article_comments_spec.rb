@@ -62,6 +62,7 @@ RSpec.describe 'Article comments', type: :request do
           expect(item['body_html']).to include('새 댓글')
           expect(item['body_html']).not_to include('<script', 'onerror')
           expect(item).to include('depth' => 0, 'deletable' => true, 'replyable' => true)
+          expect(item).not_to have_key('reply_url')
         end
       end
 

@@ -156,8 +156,8 @@ paths:
                         description: 저장 시 정제된 본문
                       body_html:
                         type: string
-                        description: HTML 화면과 같은 규칙으로 렌더링 시점에 다시 sanitize한 본문. SPA는
-                          이 값을 렌더링한다.
+                        description: 렌더링 시점에 허용 태그 규칙으로 다시 sanitize한 본문. SPA는 이 값을
+                          렌더링한다.
                       post_type:
                         type: string
                         enum:
@@ -296,7 +296,7 @@ paths:
       - Articles
       description: |
         기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
-        HTML 화면과 같이 depth 1(루트의 직계 답글)까지만 포함합니다.
+        depth 1(루트의 직계 답글)까지만 포함합니다.
         로그인 상태면 liked/boosted가 사용자 기준으로 채워진다. 페이지네이션 없음(기사의 모든 댓글).
       security:
       - cookie_auth: []
@@ -332,8 +332,8 @@ paths:
                           description: 저장 시 정제된 본문
                         body_html:
                           type: string
-                          description: HTML 화면과 같은 규칙으로 렌더링 시점에 다시 sanitize한 본문. SPA는
-                            이 값을 렌더링한다.
+                          description: 렌더링 시점에 허용 태그 규칙으로 다시 sanitize한 본문. SPA는 이
+                            값을 렌더링한다.
                         post_type:
                           type: string
                           enum:
