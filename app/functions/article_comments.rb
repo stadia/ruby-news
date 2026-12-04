@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 기사 댓글 생성·권한 규칙. SPA API(Api::V1::ArticleCommentsController)가 쓴다(Phlex 댓글 화면은 지웠다).
+# 기사 댓글 생성·권한 규칙. SPA API(Api::V1::ArticleCommentsController)가 쓴다.
 # 인증·레이트 리밋·파라미터 추출·응답 형식은 컨트롤러가 맡는다.
 module ArticleComments
   class << self
