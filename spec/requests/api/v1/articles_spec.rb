@@ -2,6 +2,7 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../../../support/article_comment_schema'
 require_relative '../../../support/home_recent_articles'
 
 RSpec.describe 'API V1 Articles', type: :request do
@@ -70,7 +71,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         introduction: { type: :string, nullable: true },
         body_html: { type: :string, nullable: true, description: '서버에서 sanitize한 본문 HTML' },
         conclusion: { type: :string, nullable: true },
-        comment_url: { type: :string, nullable: true, description: '최상위 댓글 작성 화면(같은 출처 상대 경로)' },
+        comment_url: { type: :string, nullable: true, deprecated: true, description: 'HTML 화면 진입용 최상위 댓글 작성 경로(SPA는 사용하지 않음)' },
         thumbnail_url: { type: :string, nullable: true, description: 'hero 변형(1200x675) URL. CDN 직접 URL을 만들 수 없으면 같은 출처 상대 경로' },
         thumbnail_card_url: { type: :string, nullable: true, description: 'card 변형(600x338) URL. srcset용' }
       ),
@@ -300,7 +301,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       description <<~DESC
         기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
         HTML 화면과 같이 depth #{CommentThread::MAX_DEPTH}(루트의 직계 답글)까지만 포함합니다.
-        reply_url은 답글을 달 수 있는 루트 댓글에만 있으며, 답글 폼이 있는 댓글 스레드 화면(같은 출처 상대 경로)입니다.
+        reply_url은 하위 호환용 deprecated 필드입니다.
         로그인 상태면 liked/boosted가 사용자 기준으로 채워진다. 페이지네이션 없음(기사의 모든 댓글).
       DESC
       produces 'application/json'
@@ -312,47 +313,11 @@ RSpec.describe 'API V1 Articles', type: :request do
                properties: {
                  posts: {
                    type: :array,
-                   items: {
-                     type: :object,
-                     properties: {
-                       id: { type: :integer },
-                       slug: { type: :string, nullable: true },
-                       body: { type: :string, description: '저장 시 정제된 본문' },
-                       body_html: { type: :string, description: 'HTML 화면과 같은 규칙으로 렌더링 시점에 다시 sanitize한 본문. SPA는 이 값을 렌더링한다.' },
-                       post_type: { type: :string, enum: %w[comment] },
-                       status: { type: :string, nullable: true },
-                       created_at: { type: :string, format: 'date-time' },
-                       updated_at: { type: :string, format: 'date-time' },
-                       likes_count: { type: :integer },
-                       boosts_count: { type: :integer },
-                       liked: { type: :boolean },
-                       boosted: { type: :boolean },
-                       author_name: { type: :string, nullable: true },
-                       author_host: { type: :string, nullable: true },
-                       author_avatar_url: { type: :string, nullable: true },
-                       article_slug: { type: :string, nullable: true },
-                       parent_slug: { type: :string, nullable: true },
-                       boosted_by: { type: :string, nullable: true },
-                       media_attachments: {
-                         type: :array,
-                         items: {
-                           type: :object,
-                           properties: {
-                             url: { type: :string },
-                             mediaType: { type: :string, nullable: true },
-                             name: { type: :string, nullable: true }
-                           },
-                           required: %w[url]
-                         }
-                       },
-                       depth: { type: :integer, description: "들여쓰기 단계. 0(루트) ~ #{CommentThread::MAX_DEPTH}" },
-                       reply_url: { type: :string, nullable: true, description: '루트 댓글의 스레드 화면(답글 폼 포함). 답글이거나 slug가 없으면 null' }
-                     },
-                     required: %w[id body body_html post_type created_at updated_at likes_count boosts_count liked boosted media_attachments depth]
-                   }
-                 }
+                   items: ArticleCommentSchema::ITEM
+                 },
+                 can_comment: { type: :boolean, description: '로그인 상태면 true. SPA는 작성 폼을, 아니면 로그인 안내를 보인다.' }
                },
-               required: %w[posts]
+               required: %w[posts can_comment]
 
         let(:slug) { articles(:ruby_article).slug }
         let!(:comment) do
@@ -364,6 +329,35 @@ RSpec.describe 'API V1 Articles', type: :request do
           item = items.find { |p| p['id'] == comment.id }
           expect(item['depth']).to eq(0)
           expect(item['reply_url']).to start_with('/posts/')
+          # 비로그인: 작성·삭제·답글 모두 불가
+          expect(JSON.parse(response.body)['can_comment']).to be(false)
+          expect(item).to include('deletable' => false, 'replyable' => false)
+        end
+      end
+
+      response '200', '로그인 사용자의 댓글 조회' do
+        let(:slug) { articles(:ruby_article).slug }
+        let(:Authorization) do
+          post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' } }, as: :json
+          response.headers['Authorization']
+        end
+        let!(:mine) { Post.create!(body: '내 댓글', user: users(:john), article: articles(:ruby_article), post_type: :comment) }
+        let!(:others_root) { Post.create!(body: '남의 루트', user: users(:jane), article: articles(:ruby_article), post_type: :comment) }
+        let!(:reply) do
+          Post.create!(body: '남의 답글', user: users(:jane), article: articles(:ruby_article), post_type: :comment, parent: mine)
+        end
+        let!(:my_reply) do
+          Post.create!(body: '내 답글', user: users(:john), article: articles(:ruby_article), post_type: :comment, parent: others_root)
+        end
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body['can_comment']).to be(true)
+          by_id = body['posts'].index_by { |p| p['id'] }
+          expect(by_id[mine.id]).to include('deletable' => true, 'replyable' => true)
+          expect(by_id[others_root.id]).to include('deletable' => false, 'replyable' => true)
+          expect(by_id[reply.id]).to include('deletable' => false, 'replyable' => false)
+          expect(by_id[my_reply.id]).to include('deletable' => true, 'replyable' => false)
         end
       end
 

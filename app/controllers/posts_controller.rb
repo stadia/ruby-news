@@ -20,7 +20,7 @@ class PostsController < ApplicationController
     render_post_show(post)
   end
 
-  # SPA 기사 화면의 "댓글 쓰기"가 오는 화면(comment_url). 작성은 기존 create가 처리한다.
+  # 하위 호환용 최상위 댓글 작성 화면(comment_url, deprecated). SPA·HTML 모두 인라인 폼을 사용한다.
   def new
     render Views::Posts::NewComment.new(article: @article, comment: Post.new)
   end
@@ -34,7 +34,7 @@ class PostsController < ApplicationController
   end
 
   def destroy
-    if @post.user != current_user
+    unless ArticleComments.deletable_by?(@post, current_user)
       respond_to do |format|
         format.html { redirect_back fallback_location: root_path, alert: "권한이 없습니다." }
         format.turbo_stream { head :unauthorized }
@@ -66,11 +66,10 @@ class PostsController < ApplicationController
   end
 
   def create_article_comment
-    @post = @article.posts.build(article_comment_params.merge(post_type: :comment, status: :published))
-    @post.user = current_user
-    @post.published_at ||= Time.zone.now
-
-    saved = @post.save
+    attrs = article_comment_params
+    raw_parent_id = params[:post][:parent_id]
+    @post = ArticleComments.create(@article, user: current_user, body: attrs[:body], parent_id: attrs[:parent_id], raw_parent_id:)
+    saved = @post.persisted?
     respond_to do |format|
       format.html do
         if saved

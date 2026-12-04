@@ -143,6 +143,17 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_includes @response.body, 'target="comments_list"'
   end
 
+  test "기사 댓글은 같은 기사의 루트 댓글에만 답글을 단다(API와 같은 규칙)" do
+    article = articles(:ruby_article)
+    root = Post.create!(body: "루트", user: @user, article: article)
+    reply = Post.create!(body: "답글", user: @user, article: article, parent: root)
+
+    assert_no_difference("Post.count") do
+      post article_posts_url(article), params: { post: { body: "답글의 답글", parent_id: reply.id } }, as: :turbo_stream
+    end
+    assert_response :unprocessable_content
+  end
+
   test "should destroy own article comment" do
     article = articles(:ruby_article)
     comment = Post.create!(body: "삭제할 댓글", user: @user, article: article)

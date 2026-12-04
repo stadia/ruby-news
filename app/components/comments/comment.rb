@@ -70,7 +70,7 @@ class Components::Comments::Comment < Components::Base
   end
 
   def delete_button
-    if view_context.user_signed_in? && @comment.user == view_context.current_user
+    if ArticleComments.deletable_by?(@comment, view_context.current_user)
       button_to(
         article_post_path(@article, @comment),
         method: :delete,

@@ -55,6 +55,7 @@ Rails.application.routes.draw do
           get :markdown, format: false
           get :posts, action: :comments
         end
+        resources :posts, only: %i[create destroy], controller: :article_comments
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
       end

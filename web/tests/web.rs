@@ -6,6 +6,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use news_spa::components::article_card::ArticleCard;
 use news_spa::components::article_header::ArticleHeader;
+use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
@@ -16,7 +17,7 @@ use news_spa::components::site_header::{
 };
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
-use news_spa::pages::article_show::{CommentWriteLink, SimilarCard};
+use news_spa::pages::article_show::SimilarCard;
 use news_spa::types::{Account, ArticleEnvelope, ArticlesPage, Comments, Sidebar, SimilarArticles};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
@@ -282,7 +283,6 @@ fn comment_list_renders_cards_replies_and_links() {
     // 좋아요 수가 0이 아니어도 댓글 카드에 표시되지 않아야 한다(경과 시간 숫자와 겹치지 않는 값 사용).
     comments.posts[0].likes_count = 98765;
     comments.posts[0].author_host = Some("(example.social)".to_string());
-    let expected_reply_href = comments.posts[0].reply_url.clone().unwrap();
     let container = render(move || view! { <CommentList comments=comments.posts /> });
 
     let items = container.query_selector_all("li[data-depth]").unwrap();
@@ -329,28 +329,14 @@ fn comment_list_renders_cards_replies_and_links() {
     );
     let body_text = container.text_content().unwrap();
     assert!(!body_text.contains("좋아요") && !body_text.contains("98765"));
-    let reply_links = container.query_selector_all("a[rel=external]").unwrap();
-    assert_eq!(reply_links.length(), 1);
-    let link: web_sys::Element = reply_links.item(0).unwrap().unchecked_into();
-    assert_eq!(
-        link.get_attribute("href").as_deref(),
-        Some(expected_reply_href.as_str())
-    );
-    assert_eq!(link.text_content().as_deref(), Some("답글"));
-    assert!(link.query_selector("svg").unwrap().is_some());
-    assert!(
-        has_class(&link, "min-h-11")
-            && has_class(&link, "text-content-secondary")
-            && has_class(&link, "focus-visible:ring-2")
-            && has_class(&link, "focus-visible:ring-offset-surface-muted")
-    );
+    // 비로그인(fixture)에서는 답글·삭제 버튼이 없다.
+    assert!(container.query_selector("button").unwrap().is_none());
 }
 
 #[wasm_bindgen_test]
-fn comment_list_omits_reply_link_without_url_and_renders_deeper_replies() {
+fn comment_list_renders_deeper_replies() {
     let mut comments: Comments =
         serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
-    comments.posts[0].reply_url = None;
     let mut grandchild = comments.posts[1].clone();
     grandchild.id += 1;
     grandchild.depth = 2;
@@ -358,12 +344,6 @@ fn comment_list_omits_reply_link_without_url_and_renders_deeper_replies() {
     comments.posts.push(grandchild);
     let container = render(move || view! { <CommentList comments=comments.posts /> });
 
-    assert!(
-        container
-            .query_selector("a[rel=external]")
-            .unwrap()
-            .is_none()
-    );
     let depth2 = container
         .query_selector("li[data-depth='2']")
         .unwrap()
@@ -596,27 +576,262 @@ fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
     );
 }
 
-#[wasm_bindgen_test]
-fn comment_write_link_follows_comment_url() {
-    let article: ArticleEnvelope =
-        serde_json::from_str(include_str!("../contract/article_show.json")).unwrap();
-    let url = article.article.comment_url;
-    assert_eq!(
-        url.as_deref(),
-        Some("/articles/ruby-3-4-features/posts/new")
-    );
-    let container = render(move || view! { <CommentWriteLink url /> });
-    let link = container.query_selector("a").unwrap().unwrap();
-    assert_eq!(
-        link.get_attribute("href").as_deref(),
-        Some("/articles/ruby-3-4-features/posts/new")
-    );
-    assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
-    assert_eq!(link.text_content().as_deref(), Some("댓글 쓰기"));
-    assert!(has_class(&link, "focus-visible:ring-brand"));
+fn comment_actions() -> CommentActions {
+    CommentActions::new(
+        "ruby-3-4-features".to_string(),
+        "/api/v1".to_string(),
+        "/login".to_string(),
+        Callback::new(|_| {}),
+    )
+}
 
-    let hidden = render(|| view! { <CommentWriteLink url=None /> });
-    assert!(hidden.query_selector("a").unwrap().is_none());
+fn input_text(element: &web_sys::Element, value: &str) {
+    let area: web_sys::HtmlTextAreaElement = element.clone().unchecked_into();
+    area.set_value(value);
+    // leptos는 이벤트를 위임하므로 버블링하는 input 이벤트를 보낸다.
+    let event: web_sys::Event = js_sys::eval("new Event('input', { bubbles: true })")
+        .unwrap()
+        .unchecked_into();
+    area.dispatch_event(&event).unwrap();
+}
+
+#[wasm_bindgen_test]
+async fn comment_form_matches_rails_and_counts_characters() {
+    let container = render(|| {
+        provide_context(comment_actions());
+        view! { <CommentForm can_comment=true /> }
+    });
+    assert_eq!(text(&container, "h4"), "댓글 작성");
+    assert_eq!(text(&container, "label"), "댓글 내용");
+    let area = container.query_selector("textarea").unwrap().unwrap();
+    assert_eq!(
+        area.get_attribute("placeholder").as_deref(),
+        Some("댓글을 입력하세요...")
+    );
+    assert_eq!(area.get_attribute("maxlength").as_deref(), Some("1000"));
+    let label = container.query_selector("label").unwrap().unwrap();
+    assert_eq!(label.get_attribute("for"), area.get_attribute("id"));
+    assert_eq!(text(&container, "[data-counter]"), "0/1000");
+    input_text(&area, "안녕하세요😀");
+    leptos::task::tick().await;
+    // maxlength와 같이 UTF-16 코드 단위로 센다(한글 5 + 서로게이트 쌍 이모지 2 = 7).
+    assert_eq!(text(&container, "[data-counter]"), "7/1000");
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("정중하고 건설적인 댓글을 작성해 주세요.")
+    );
+    let submit = container
+        .query_selector("button[type=submit]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(submit.text_content().as_deref(), Some("댓글 작성"));
+    assert!(has_class(&submit, "bg-info-solid") && has_class(&submit, "focus-visible:ring-2"));
+}
+
+#[wasm_bindgen_test]
+fn comment_form_shows_login_prompt_when_signed_out() {
+    let container = render(|| {
+        provide_context(comment_actions());
+        view! { <CommentForm can_comment=false /> }
+    });
+    assert_eq!(text(&container, "h4"), "댓글 작성");
+    assert!(container.query_selector("textarea").unwrap().is_none());
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("댓글을 작성하려면 로그인이 필요합니다.")
+    );
+    let link = container.query_selector("a").unwrap().unwrap();
+    assert_eq!(link.text_content().as_deref(), Some("로그인"));
+    assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
+    assert!(
+        link.get_attribute("href")
+            .unwrap()
+            .starts_with("/login?return_to=")
+    );
+}
+
+#[wasm_bindgen_test]
+async fn comment_actions_show_delete_and_toggle_reply_form() {
+    let mut comments: Comments =
+        serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
+    // 교차 조합: 남의 루트(deletable=false, replyable=true), 내 답글(deletable=true, replyable=false).
+    comments.posts[0].deletable = false;
+    comments.posts[0].replyable = true;
+    comments.posts[1].deletable = true;
+    comments.posts[1].replyable = false;
+    let container = render(move || {
+        provide_context(comment_actions());
+        view! { <CommentList comments=comments.posts /> }
+    });
+    let root = container
+        .query_selector("li[data-depth='0'] > article")
+        .unwrap()
+        .unwrap();
+    assert!(
+        root.query_selector(":scope > div > header button")
+            .unwrap()
+            .is_none()
+    );
+
+    let reply_card = container
+        .query_selector("li[data-depth='1'] > article")
+        .unwrap()
+        .unwrap();
+    let delete = reply_card.query_selector("header button").unwrap().unwrap();
+    assert_eq!(delete.text_content().as_deref(), Some("삭제"));
+    assert!(
+        has_class(&delete, "text-danger-text")
+            && has_class(&delete, "min-h-11")
+            && has_class(&delete, "focus-visible:ring-offset-surface-muted")
+    );
+    assert!(
+        reply_card
+            .query_selector("button[aria-expanded]")
+            .unwrap()
+            .is_none()
+    );
+
+    let toggle = root
+        .query_selector("button[aria-expanded]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(toggle.text_content().as_deref(), Some("답글"));
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("false")
+    );
+    assert!(root.query_selector("h5").unwrap().is_none());
+    toggle.unchecked_ref::<web_sys::HtmlElement>().click();
+    leptos::task::tick().await;
+    assert_eq!(
+        toggle.get_attribute("aria-expanded").as_deref(),
+        Some("true")
+    );
+    assert_eq!(text(&container, "h5"), "답글 작성");
+    let area = root.query_selector("textarea").unwrap().unwrap();
+    assert_eq!(
+        area.get_attribute("placeholder").as_deref(),
+        Some("답글을 입력하세요...")
+    );
+    // 취소로 닫으면 토글 버튼으로 포커스가 돌아간다.
+    let cancel = root
+        .query_selector_all("form button")
+        .unwrap()
+        .item(0)
+        .unwrap()
+        .unchecked_into::<web_sys::HtmlElement>();
+    assert_eq!(cancel.text_content().as_deref(), Some("취소"));
+    cancel.click();
+    leptos::task::tick().await;
+    assert!(root.query_selector("h5").unwrap().is_none());
+    assert_eq!(document().active_element().as_ref(), Some(&toggle));
+}
+
+#[wasm_bindgen_test]
+async fn comment_form_keeps_draft_when_list_refreshes_with_same_can_comment() {
+    let mut initial: Comments =
+        serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
+    initial.can_comment = true;
+    initial.posts[0].replyable = true;
+    let latest = ArcRwSignal::new(Some(initial.clone()));
+    let actions = comment_actions();
+    let container = render({
+        let latest = latest.clone();
+        let actions = actions.clone();
+        move || {
+            provide_context(actions);
+            let latest_for_memo = latest.clone();
+            let can_comment =
+                Memo::new(move |_| latest_for_memo.get().map(|found| found.can_comment));
+            view! {
+                <div>
+                    {move || can_comment.get().map(|can_comment| view! { <CommentForm can_comment /> })}
+                    {move || latest.get().map(|found| view! { <CommentList comments=found.posts /> })}
+                </div>
+            }
+        }
+    });
+    let area = container.query_selector("#comment_body").unwrap().unwrap();
+    input_text(&area, "작성 중인 댓글");
+    // 루트 댓글의 답글 폼을 열어 초안과 오류 안내를 설정한다.
+    let toggle = container
+        .query_selector("button[aria-expanded]")
+        .unwrap()
+        .unwrap();
+    toggle.unchecked_ref::<web_sys::HtmlElement>().click();
+    leptos::task::tick().await;
+    let reply_area = container
+        .query_selector("li[data-depth='0'] textarea")
+        .unwrap()
+        .unwrap();
+    input_text(&reply_area, "작성 중인 답글");
+    actions.reply_error.set(Some("comments.submit_uncertain"));
+    actions.reply_uncertain.set(true);
+    // 루트 입력창에 포커스를 옮긴 뒤 목록이 재조회돼도 답글 폼이 포커스를 빼앗지 않아야 한다.
+    area.unchecked_ref::<web_sys::HtmlElement>()
+        .focus()
+        .unwrap();
+    leptos::task::tick().await;
+
+    // 목록이 갱신돼도 상단 작성 초안·포커스와 열린 답글 폼의 초안·오류·잠금이 모두 유지된다.
+    let mut refreshed = initial;
+    refreshed.posts.truncate(1);
+    latest.set(Some(refreshed));
+    leptos::task::tick().await;
+
+    let area_after: web_sys::HtmlTextAreaElement = container
+        .query_selector("#comment_body")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert_eq!(area_after.value(), "작성 중인 댓글");
+    assert!(!area_after.read_only());
+    assert_eq!(
+        document().active_element().as_ref(),
+        Some(area_after.as_ref())
+    );
+    let reply_area_after: web_sys::HtmlTextAreaElement = container
+        .query_selector("li[data-depth='0'] textarea")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert_eq!(reply_area_after.value(), "작성 중인 답글");
+    assert!(!reply_area_after.read_only());
+    assert!(
+        container
+            .query_selector("li[data-depth='0'] form [role=alert]")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap()
+            .contains("등록 여부를 확인하지 못했습니다")
+    );
+    let reply_submit = container
+        .query_selector("li[data-depth='0'] form button[type=submit]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        reply_submit.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
+    // 입력을 수정하면 uncertain 잠금이 풀린다.
+    input_text(reply_area_after.as_ref(), "작성 중인 답글 수정");
+    leptos::task::tick().await;
+    assert_eq!(
+        reply_submit.get_attribute("aria-disabled").as_deref(),
+        Some("false")
+    );
+    assert_eq!(
+        container
+            .query_selector_all("li[data-depth]")
+            .unwrap()
+            .length(),
+        1
+    );
 }
 
 fn account_container(state: AccountState) -> web_sys::HtmlElement {

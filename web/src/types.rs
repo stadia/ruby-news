@@ -36,9 +36,6 @@ pub struct ArticleDetail {
     pub thumbnail_url: Option<String>,
     /// 카드(600w) 변형. srcset에 함께 쓴다.
     pub thumbnail_card_url: Option<String>,
-    /// 최상위 댓글 작성 화면(서버 화면, 같은 출처 상대 경로).
-    #[serde(default)]
-    pub comment_url: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -78,12 +75,29 @@ pub struct Comment {
     pub author_host: Option<String>,
     pub author_avatar_url: Option<String>,
     pub depth: u8,
-    pub reply_url: Option<String>,
+    /// 로그인한 사용자가 쓴 댓글이면 삭제 버튼을 보인다.
+    pub deletable: bool,
+    /// 로그인 상태이고 답글을 달 수 있는 루트 댓글이면 답글 버튼을 보인다.
+    pub replyable: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Comments {
     pub posts: Vec<Comment>,
+    /// 로그인 상태면 작성 폼, 아니면 로그인 안내를 보인다.
+    pub can_comment: bool,
+}
+
+/// `POST /articles/:slug/posts` 응답.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct CreatedComment {
+    pub post: Comment,
+}
+
+/// `DELETE /articles/:slug/posts/:id` 응답.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct DeletedComment {
+    pub id: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]

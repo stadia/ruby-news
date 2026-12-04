@@ -1,13 +1,13 @@
 {
   "posts": [
     {
-      "id": 1019006603,
-      "slug": "_sgbeu1wkt-kppdv4zieuw",
+      "id": 45,
+      "slug": "s02_lnpocht4spsnbje8ww",
       "body": "<p>루트 댓글</p>",
       "post_type": "comment",
       "status": "published",
-      "created_at": "2026-12-02T07:21:22.548+09:00",
-      "updated_at": "2026-12-02T07:21:22.596+09:00",
+      "created_at": "2026-12-04T15:35:46.575+09:00",
+      "updated_at": "2026-12-04T15:35:46.590+09:00",
       "likes_count": 0,
       "boosts_count": 0,
       "liked": false,
@@ -21,16 +21,18 @@
       "media_attachments": [],
       "body_html": "<p>루트 댓글</p>",
       "depth": 0,
-      "reply_url": "/posts/_sgbeu1wkt-kppdv4zieuw"
+      "deletable": false,
+      "replyable": false,
+      "reply_url": "/posts/s02_lnpocht4spsnbje8ww"
     },
     {
-      "id": 1019006604,
-      "slug": "ay3kz9m7sup4zlshhjroeg",
+      "id": 46,
+      "slug": "inslmbosbaoqaqll_vxs0w",
       "body": "<p>답글</p>",
       "post_type": "comment",
       "status": "published",
-      "created_at": "2026-12-02T07:21:22.578+09:00",
-      "updated_at": "2026-12-02T07:21:22.596+09:00",
+      "created_at": "2026-12-04T15:35:46.584+09:00",
+      "updated_at": "2026-12-04T15:35:46.590+09:00",
       "likes_count": 0,
       "boosts_count": 0,
       "liked": false,
@@ -39,12 +41,15 @@
       "author_host": null,
       "author_avatar_url": null,
       "article_slug": "ruby-3-4-features",
-      "parent_slug": "_sgbeu1wkt-kppdv4zieuw",
+      "parent_slug": "s02_lnpocht4spsnbje8ww",
       "boosted_by": null,
       "media_attachments": [],
       "body_html": "<p>답글</p>",
       "depth": 1,
+      "deletable": false,
+      "replyable": false,
       "reply_url": null
     }
-  ]
+  ],
+  "can_comment": false
 }

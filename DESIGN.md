@@ -319,7 +319,7 @@ class: "h-24 w-24 ring-4 ring-app bg-app shadow-xl"
   3. `RubyUI::Separator`
   4. 요약 · 본문(§4 AI Summary Box)
 - 관련 글 카드: Newspaper 아이콘 + "관련 글들", `grid grid-cols-1 md:grid-cols-2 gap-4 lg:gap-6`. 각 항목은 `bg-surface-muted rounded-lg border border-border-muted p-4 lg:p-6` 링크 블록이고, 표시 제목(`line-clamp-2`) → 출처 배지 → 첫 핵심 항목(`line-clamp-3`) → 오른쪽 "읽어보기 →" 순서다. 없으면 섹션을 생략한다.
-- 댓글 카드: ChatBubbleOvalLeftEllipsis 아이콘 + "댓글" + 개수 배지(`RubyUI::Badge` blue) → 구분선 → 작성 폼 → 댓글 목록. SPA는 아직 작성 폼을 두지 않는다.
+- 댓글 카드: ChatBubbleOvalLeftEllipsis 아이콘 + "댓글" + 개수 배지(`RubyUI::Badge` blue) → 구분선 → 작성 폼 → 댓글 목록. SPA도 같은 순서로 작성 폼과 답글·삭제를 제공한다.
 
 ### Whitespace Philosophy
 Dense, scan-friendly layout balanced with Korean readability. Space is functional, not decorative — tight metadata blocks, standard card padding, loosened reading areas (AI summary, comments).
