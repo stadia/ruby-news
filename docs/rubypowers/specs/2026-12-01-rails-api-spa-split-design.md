@@ -185,7 +185,7 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
   - `SpaController`: `<!--HEAD-->` 렌더링, `<html lang>`, 없는 slug의 404. 셸은 fixture를 쓴다. 확장자 없는 기사만 셸로 가고 `.md`는 기존 응답을 유지하는지 확인한다.
   - 세션 쿠키 쓰기는 JSON Content-Type이면 성공하고, 폼이 보낼 수 있는 Content-Type(form-urlencoded, text/plain)이나 Content-Type 없는 요청은 422로 거부되는지 확인한다(`spec/requests/api/v1/cookie_session_spec.rb`).
   - Rails 로그인 후 같은 출처의 `return_to`는 쿼리·앵커까지 복원되고 외부 목적지는 무시되는지 확인한다.
-  - `GET /articles/:slug/posts/new`와 기사 댓글 HTML 작성 후 redirect.
+  - 기사 댓글 작성·답글·삭제는 API request spec(`spec/requests/api/v1/article_comments_spec.rb`)과 wasm 테스트(`web/tests/web.rs`의 댓글 폼·목록)로 확인한다. (2026-12-04: 별도 작성 화면 `GET /articles/:slug/posts/new`는 #1241에서 삭제됐고, 그 경로가 404인지는 `test/controllers/posts_controller_test.rb`가 확인한다)
   - 대체된 경로의 기존 Phlex HTML 테스트는 SPA 셸 테스트로 옮긴다.
 - **계약 검사**
   - 백엔드: rswag request spec이 실제 응답을 계약 스키마로 검증한다.
