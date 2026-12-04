@@ -1,4 +1,4 @@
-//! 기사 상세(Rails `Views::Articles::Show`와 같은 구성, DESIGN.md §5 Article Detail Layout):
+//! 기사 상세(DESIGN.md §5 Article Detail Layout):
 //! 본문 카드(헤더 → 구분선 → 요약·본문) → 관련 글 카드 → 댓글 카드.
 
 use std::sync::Arc;
@@ -86,7 +86,7 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
     }
 }
 
-/// 관련 글 한 칸(`Components::Articles::Show::SimilarArticles#render_card`). 요약은 첫 항목만 미리 보인다.
+/// 관련 글 한 칸(DESIGN.md §5 Article Detail Layout). 요약은 첫 항목만 미리 보인다.
 #[component]
 pub fn SimilarCard(article: Article) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();

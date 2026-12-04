@@ -184,7 +184,7 @@ RSpec.describe 'API V1 Articles', type: :request do
           article = JSON.parse(response.body)['article']
           expect(article['slug']).to eq('ruby-3-4-features')
           expect(article['introduction']).to eq('Ruby 3.4가 출시되었습니다.')
-          expect(article['body_html']).to include('성능 향상')
+          expect(article['body_html']).to include('<h2', '성능 향상')
           expect(article['liked']).to be(false)
           expect(article).not_to have_key('comment_url')
         end

@@ -223,7 +223,14 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     get "/articles/#{article.slug}.html"
 
     assert_response :moved_permanently
-    assert_redirected_to article_path(article)
+    assert_redirected_to "/articles/#{article.slug}"
+
+    follow_redirect!
+
+    assert_response :success
+    assert_includes response.body, "news-spa"
+    assert_equal "/others", others_path
+    assert_equal "/tag/ruby-3.4", tag_path("ruby-3.4")
   end
 
   test "GET new renders intake form for authenticated user" do

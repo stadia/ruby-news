@@ -35,14 +35,28 @@ class Articles::SimilarTest < ActiveSupport::TestCase
     refute_includes result, unconfirmed
   end
 
-  test "limit 개수까지만 돌려준다" do
+  test "기본 한도(4개)와 지정한 limit 개수까지만 돌려준다" do
     source = articles(:ruby_article)
     source.update_column(:embedding, unit_vector(0))
-    Article.kept.where.not(id: source.id).find_each do |a|
-      a.update_columns(embedding: unit_vector(1), title_ko: a.title_ko || "확인됨")
+    # 후보가 기본 한도(4)를 넘도록 5개 이상 확보한다.
+    now = Time.current
+    5.times do |i|
+      # 콜백의 외부 URL 조회를 피하려고 insert!로 confirmed 조건(slug·title_ko)을 만족하는 후보 5건을 넣는다.
+      Article.insert!({
+        title: "Similar #{i}",
+        title_ko: "유사 기사 #{i}",
+        slug: "similar-#{i}",
+        url: "https://example.com/similar-#{i}",
+        origin_url: "https://example.com/similar-#{i}",
+        site_id: sites(:ruby_weekly).id,
+        user_id: users(:john).id,
+        embedding: "[#{unit_vector(1).join(',')}]",
+        created_at: now,
+        updated_at: now
+      })
     end
 
-    assert_equal 4, Articles::Similar::DEFAULT_LIMIT
+    assert_equal Articles::Similar::DEFAULT_LIMIT, Articles::Similar.for(source).to_a.size
     assert_equal 1, Articles::Similar.for(source, limit: 1).to_a.size
   end
 end
