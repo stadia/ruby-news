@@ -167,7 +167,7 @@ class PostsController < ApplicationController
   end
 
   def load_article_comments
-    @comments = @article.posts.kept.includes(:user)
+    @comments = @article.posts.comments.kept.includes(:user)
   end
 
   def article_comment_params

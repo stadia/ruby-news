@@ -11,9 +11,27 @@ class CommentsCommentHeaderTest < ActiveSupport::TestCase
     reply = Node.new(2, 1, 1.minute.ago)
     orphans = [ Node.new(3, 99, 1.minute.ago), Node.new(4, 99, Time.current) ]
 
-    html = ApplicationController.render(Components::Comments::CommentHeader.new(comments: [ root, reply, *orphans ]), layout: false)
-    badge = Nokogiri::HTML5.fragment(html).css("span, div").last
+    assert_equal "2", render_badge_text([ root, reply, *orphans ])
+  end
 
-    assert_equal "2", badge.text.strip
+  test "MAX_DEPTH를 넘는 깊은 답글은 배지 수에서 뺀다" do
+    root = Node.new(1, nil, 3.minutes.ago)
+    reply = Node.new(2, 1, 2.minutes.ago)
+    grandchild = Node.new(3, 2, 1.minute.ago)
+
+    assert_equal "2", render_badge_text([ root, reply, grandchild ])
+  end
+
+  test "부모가 지워진 답글만 있으면 배지 수는 0이다" do
+    orphans = [ Node.new(3, 99, 1.minute.ago), Node.new(4, 99, Time.current) ]
+
+    assert_equal "0", render_badge_text(orphans)
+  end
+
+  private
+
+  def render_badge_text(comments)
+    html = ApplicationController.render(Components::Comments::CommentHeader.new(comments:), layout: false)
+    Nokogiri::HTML5.fragment(html).at_css(".ml-2").text.strip
   end
 end
