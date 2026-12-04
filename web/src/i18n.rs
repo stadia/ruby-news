@@ -97,7 +97,9 @@ impl I18n {
     }
 
     /// ISO8601 시각을 Rails `l(t, format: :short)`와 같은 형식(월·일·시:분)으로 쓴다.
-    /// shortcut: 서버가 내려준 시간대(Asia/Seoul)의 시각을 그대로 쓴다. 사용자 시간대 표시가 필요해지면 바꾼다.
+    /// 형식은 rails-i18n의 `time.formats.short`(ko `%m월 %d일 %H:%M`, ja `%m/%d %H:%M`)다.
+    /// shortcut: 오프셋을 읽지 않고 문자열의 벽시계 값을 그대로 쓴다. 서버가 Asia/Seoul(+09:00)로
+    /// 내려주는 것이 전제이며 request spec(articles_spec)이 이를 단정한다. 사용자 시간대 표시가 필요해지면 바꾼다.
     pub fn format_time_short(&self, iso8601: &str) -> String {
         match (
             iso8601.get(5..7),
@@ -183,6 +185,27 @@ mod tests {
         assert_eq!(
             I18n::new(Locale::Ko).format_time_short("2026-03-05"),
             "2026-03-05"
+        );
+        // 날짜와 시각 사이가 T가 아니면 그대로 둔다(가드).
+        let ko = I18n::new(Locale::Ko);
+        assert_eq!(
+            ko.format_time_short("2026-03-05 09:04:08"),
+            "2026-03-05 09:04:08"
+        );
+        // 바이트 경계가 문자 중간이어도 패닉하지 않고 그대로 둔다.
+        assert_eq!(
+            ko.format_time_short("2026-03-0가T09:04"),
+            "2026-03-0가T09:04"
+        );
+        assert_eq!(ko.format_time_short(""), "");
+        // 시간대는 바꾸지 않는다: 오프셋과 관계없이 문자열의 벽시계 값을 쓴다.
+        assert_eq!(
+            ko.format_time_short("2026-03-05T00:30:00Z"),
+            "03월 05일 00:30"
+        );
+        assert_eq!(
+            ko.format_time_short("2026-03-05T00:30:00+09:00"),
+            "03월 05일 00:30"
         );
     }
 

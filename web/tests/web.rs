@@ -162,6 +162,9 @@ fn article_card_follows_the_rails_card_structure() {
         .unwrap();
     assert_eq!(author.text_content().as_deref(), Some("Ruby Weekly"));
     assert!(has_class(&author, "min-h-11") && has_class(&author, "min-w-11"));
+    // 모바일에서 줄이 나뉘어도 터치 영역이 겹치지 않게 음수 margin은 md부터만 건다.
+    assert!(has_class(&author, "md:-my-3.5") && !has_class(&author, "-my-3.5"));
+    assert!(has_class(&author, "focus-visible:ring-2"));
     assert_eq!(
         author.get_attribute("href").as_deref(),
         Some("https://rubyweekly.com")
@@ -333,6 +336,8 @@ fn reactions_show_solid_icon_when_active_and_hide_zero_count() {
     assert_eq!(like.get_attribute("aria-pressed").as_deref(), Some("true"));
     assert_eq!(like.text_content().as_deref(), Some("좋아요3"));
     assert!(has_class(&like, "text-danger-text"));
+    // Rails 버튼 높이: 개수가 보이면 20px, 아이콘만이면 16px. 음수 margin은 md부터만 건다.
+    assert!(has_class(&like, "md:-my-3"));
     assert!(like.inner_html().contains(r#"fill="currentColor""#));
     assert_eq!(
         like.get_attribute("aria-disabled").as_deref(),
@@ -875,6 +880,9 @@ fn tags_sidebar_links_tags_and_marks_the_current_one() {
         Some("page")
     );
     assert!(has_class(&current, "border-brand"));
+    // 색 외의 단서(DESIGN.md: Don't rely on color alone).
+    assert!(has_class(&current, "font-semibold") && !has_class(&ruby, "font-semibold"));
+    assert!(has_class(&ruby, "focus-visible:ring-2"));
 }
 
 #[wasm_bindgen_test]
@@ -898,6 +906,9 @@ fn recent_blog_posts_sidebar_links_author_and_post() {
         .unwrap()
         .unwrap();
     assert!(author.text_content().unwrap().contains("존 도"));
+    assert!(
+        has_class(&author, "focus-visible:ring-2") && has_class(&title, "focus-visible:ring-2")
+    );
     assert_eq!(text(&container, "time"), "11월 29일 12:00");
 }
 

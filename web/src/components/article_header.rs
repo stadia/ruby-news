@@ -93,7 +93,8 @@ fn MarkdownCopyButton(url: String) -> impl IntoView {
     view! {
         <button
             type="button"
-            class="-my-3 inline-flex min-h-11 items-center gap-1 text-sm text-content-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
+            // md 이상에서 -my-3로 레이아웃 높이를 Rails 버튼(20px)과 같게 둔다. 모바일은 줄바꿈 시 겹치지 않게 44px.
+            class="inline-flex min-h-11 md:-my-3 items-center gap-1 text-sm text-content-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
             on:click=move |_| {
                 if !copy.pending().get_untracked() {
                     copy.dispatch(start_markdown_copy(url.clone()));
@@ -141,6 +142,7 @@ pub fn ArticleHeader(article: ArticleDetail, markdown_url: String) -> impl IntoV
     let published = base
         .published_at
         .as_deref()
+        .filter(|date| !date.is_empty())
         .map(|date| i18n.format_time_short(date))
         .unwrap_or_else(|| i18n.t("show.not_available"));
 
