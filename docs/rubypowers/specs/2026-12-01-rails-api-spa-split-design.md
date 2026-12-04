@@ -125,6 +125,8 @@ SPA 경로 블록은 Rails의 고정 경로(예: `/articles/new`)와 기존 Mark
 
 ## 댓글 작성 경로 (이번 범위는 읽기만)
 
+> **갱신(2026-12-04):** 1단계 이후 SPA가 댓글 작성·답글·삭제를 직접 한다(#1239, `POST/DELETE /api/v1/articles/:slug/posts`). 별도 작성 화면 `GET /articles/:slug/posts/new`와 `comment_url`은 지웠다(#1241). 아래는 1단계 당시 결정으로 남긴다.
+
 - SPA는 댓글을 읽기만 한다.
 - 대댓글 "답글" 링크는 `/posts/:slug`로 보낸다. 기존 `Views::Posts::Show`에 있는 `Posts::ReplyForm`이 처리한다.
 - 최상위 "댓글 쓰기" 링크는 새 Phlex 화면 `GET /articles/:slug/posts/new`로 보낸다. 이 화면은 기존 `Components::Comments::CommentForm`만 렌더링하고, 로그인이 필요하다.
@@ -209,6 +211,7 @@ Rails는 AGENTS.md에 따라 RED→GREEN, PostgreSQL 기준으로 검증한다.
 
 - SPA 경로 전환은 `config/routes.rb`의 한 블록에 모은다. 이 블록만 제거하면 기존 Phlex 화면과 Markdown 핸들러가 그대로 서빙된다. feature flag는 두지 않는다.
 - 대체된 `Views::Articles::Index/Others/Tagged/Show`와 그 화면에서만 쓰는 컴포넌트는 운영에서 안정된 것을 확인한 뒤 후속 PR에서 삭제한다.
+  - **갱신(2026-12-04):** `Others`·`Tagged`·`Show`와 상세 전용 컴포넌트(`Components::Articles::Show::*`)를 지웠다. 이제 블록을 지워도 이 화면으로 롤백되지 않는다. `Views::Articles::Index`는 검색어가 있는 목록이 계속 쓰므로 남긴다. `articles#show`는 `.md` 응답만 하고, HTML 요청은 SPA 상세 경로로 301 리다이렉트한다.
 - AGENTS.md에 다음을 추가한다.
   - SPA로 대체된 경로의 화면은 `web/`(Leptos)에서 작성한다.
   - `web/`은 바깥을 참조하지 않는다.

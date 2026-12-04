@@ -83,25 +83,8 @@ ko:
       subtitle: URL을 입력하면 수집과 요약 처리를 시작합니다.
       title: 새 글 등록
     others:
-      count: "%{count}개의 글이 있습니다"
-      heading: 그 밖의 뉴스
-      item_list_name: Ruby-News 그 밖의 뉴스
       title: 그 밖의 뉴스 | Ruby-News
-    show:
-      author: 작성자
-      conclusion_heading: 결론
-      copy_markdown: 마크다운 복사
-      copy_markdown_done: 복사 완료
-      date_format: "%Y년 %m월 %d일"
-      intro_heading: 도입
-      not_available: N/A
-      published_at: 발행일
-      read_more: 읽어보기 →
-      related_heading: 관련 글들
-      summary_heading: 핵심 요약
     tagged:
-      count: "%{count}개의 글이 있습니다"
-      item_list_name: 'Ruby-News #%{tag} 태그 글'
       title: "#%{tag} 태그 글 | Ruby-News"
   boosts:
     button:

@@ -83,25 +83,8 @@ ja:
       subtitle: URLを入力すると収集と要約処理を開始します。
       title: 新規記事を登録
     others:
-      count: "%{count}件の記事があります"
-      heading: その他のニュース
-      item_list_name: Ruby-News その他のニュース
       title: その他のニュース | Ruby-News
-    show:
-      author: 投稿者
-      conclusion_heading: まとめ
-      copy_markdown: Markdownをコピー
-      copy_markdown_done: コピーしました
-      date_format: "%Y年%m月%d日"
-      intro_heading: はじめに
-      not_available: N/A
-      published_at: 公開日
-      read_more: 読む →
-      related_heading: 関連記事
-      summary_heading: 要点
     tagged:
-      count: "%{count}件の記事があります"
-      item_list_name: 'Ruby-News #%{tag} タグの記事'
       title: "#%{tag} タグの記事 | Ruby-News"
   boosts:
     button:

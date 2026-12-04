@@ -119,7 +119,7 @@ module SpaMeta
       in_language: I18n.locale == :ja ? "ja-JP" : "ko-KR",
       is_based_on: article.url,
       translation_of_work: SchemaDotOrg::CreativeWork.new(url: article.url),
-      # 음성 비서가 읽을 핵심 영역: 헤드라인(h1)과 본문 요약 블록(#article-detail-body, app/components/articles/show/summary.rb)
+      # 음성 비서가 읽을 핵심 영역: 헤드라인(h1)과 본문 요약 블록(#article-detail-body, web/src/components/article_summary.rs)
       speakable: SchemaDotOrg::SpeakableSpecification.new(css_selector: [ "h1", "#article-detail-body" ]),
       author: publisher,
       publisher: publisher

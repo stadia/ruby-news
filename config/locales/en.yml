@@ -83,25 +83,8 @@ en:
       subtitle: Enter a URL to start collecting and summarizing.
       title: Submit Article
     others:
-      count: "%{count} articles"
-      heading: Other News
-      item_list_name: Ruby-News Other News
       title: Other News | Ruby-News
-    show:
-      author: Author
-      conclusion_heading: Conclusion
-      copy_markdown: Copy Markdown
-      copy_markdown_done: Copied
-      date_format: "%B %d, %Y"
-      intro_heading: Introduction
-      not_available: N/A
-      published_at: Published
-      read_more: Read more →
-      related_heading: Related Articles
-      summary_heading: Key Takeaways
     tagged:
-      count: "%{count} articles"
-      item_list_name: 'Ruby-News #%{tag} Tagged Articles'
       title: "#%{tag} Tagged Articles | Ruby-News"
   boosts:
     button:
