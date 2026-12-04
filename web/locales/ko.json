@@ -1,5 +1,5 @@
 {
-  "date_format": "%{y}년 %{m}월 %{d}일",
+  "time_format_short": "%{m}월 %{d}일 %{h}:%{min}",
   "skip_to_content": "본문으로 건너뛰기",
   "nav.aria_label": "주 네비게이션",
   "nav.home": "홈",
@@ -41,5 +41,17 @@
   "nav.settings": "설정",
   "nav.logout": "로그아웃",
   "nav.login": "로그인",
-  "theme.label": "테마"
+  "theme.label": "테마",
+  "tags_sidebar.heading": "태그",
+  "tags_sidebar.empty": "표시할 태그가 없습니다.",
+  "recent_blog_posts_sidebar.heading": "최신 블로그 글",
+  "time_ago.less_than_x_minutes": "%{count}분 미만",
+  "time_ago.x_minutes": "%{count}분",
+  "time_ago.about_x_hours": "대략 %{count}시간",
+  "time_ago.x_days": "%{count}일",
+  "time_ago.about_x_months": "대략 %{count}개월",
+  "time_ago.x_months": "%{count}개월",
+  "time_ago.about_x_years": "대략 %{count}년",
+  "time_ago.over_x_years": "%{count}년 초과",
+  "time_ago.almost_x_years": "거의 %{count}년"
 }

@@ -191,7 +191,7 @@ class ArticlesController < ApplicationController
     end
 
     def sidebar_tags
-      @sidebar_tags ||= Tag.confirmed.order(taggings_count: :desc, name: :asc).limit(20)
+      @sidebar_tags ||= Tag.for_sidebar
     end
 
     def normalized_search_term

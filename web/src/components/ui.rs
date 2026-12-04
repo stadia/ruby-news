@@ -31,3 +31,41 @@ pub fn Badge(
 pub fn Separator(#[prop(default = "")] class: &'static str) -> impl IntoView {
     view! { <div role="none" class=format!("h-px w-full shrink-0 bg-border-strong {class}")></div> }
 }
+
+/// `Components::UserAvatar`와 같은 원형 아바타. 사진이 없거나 못 읽으면 머리글자를 보인다.
+/// 이름은 이미지 alt나 숨긴 글자로 읽힌다.
+#[component]
+pub fn UserAvatar(
+    name: String,
+    src: Option<String>,
+    #[prop(default = "size-8")] size: &'static str,
+    /// 머리글자 크기. Rails 호출부마다 fallback_class가 다르다.
+    #[prop(default = "text-sm")]
+    text: &'static str,
+) -> impl IntoView {
+    let src = src.filter(|s| !s.is_empty());
+    let failed = RwSignal::new(false);
+    move || {
+        match src.as_ref().filter(|_| !failed.get()) {
+        Some(src) => view! {
+            <img src=src.clone() alt=name.clone() class=format!("{size} shrink-0 rounded-full object-cover")
+                on:error=move |_| failed.set(true) />
+        }
+        .into_any(),
+        None => {
+            let initial: String = name
+                .chars()
+                .next()
+                .map(|c| c.to_uppercase().collect())
+                .unwrap_or_default();
+            view! {
+                <span class=format!("flex {size} shrink-0 items-center justify-center rounded-full bg-surface {text} font-bold text-accent-text ring-1 ring-inset ring-border-muted")>
+                    <span aria-hidden="true">{initial}</span>
+                    <span class="sr-only">{name.clone()}</span>
+                </span>
+            }
+            .into_any()
+        }
+    }
+    }
+}

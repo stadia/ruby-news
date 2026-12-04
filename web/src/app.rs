@@ -88,7 +88,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             <SiteHeader />
             <MetaSync />
             <FocusOnNavigation />
-            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-5xl grow px-4 py-6 md:py-8">
+            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-350 grow px-4 py-8">
                 <Routes fallback>
                     <Route path=path!("/articles") view=ArticlesIndex />
                     <Route path=path!("/others") view=ArticlesOthers />

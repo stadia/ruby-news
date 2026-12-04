@@ -2,8 +2,11 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../../../support/home_recent_articles'
 
 RSpec.describe 'API V1 Articles', type: :request do
+  include HomeRecentArticles
+
   fixtures :articles, :users, :sites, :fedipub_actors
 
   def self.article_schema
@@ -41,7 +44,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         page: { type: :string, nullable: true, description: 'keyset 페이지네이션 커서 (nullable)' },
         next_page: { type: :string, nullable: true, description: '다음 페이지 keyset 커서' },
         limit: { type: :integer },
-        count: { type: :integer, description: '페이지네이션 전 전체 기사 수' }
+        count: { type: :integer, description: '현재 조건에 맞는 페이지네이션 전 전체 기사 수' }
       },
       required: %w[limit count]
     }
@@ -78,7 +81,7 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles' do
     get '기사 목록 조회' do
       tags 'Articles'
-      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
+      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 검색어가 없으면 홈에 먼저 노출되는 최근 관련 기사(최근 24시간 내 글, 9개 미만이면 최근 9개)를 제외합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       parameter name: :search,
@@ -97,13 +100,16 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[articles pagination]
 
         let(:search) { nil }
+        before { fill_home_with_recent_articles }
+
         run_test! do |response|
           body = JSON.parse(response.body)
+          expect(body['articles'].pluck('slug')).not_to include(start_with('recent-article-'))
           item = body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
           expect(item['display_title']).to eq('Ruby 3.4의 놀라운 새 기능들')
           expect(item['author_name']).to eq(sites(:ruby_weekly).name)
           expect(item['author_url']).to eq('https://rubyweekly.com')
-          expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.count)
+          expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.where.not(host: HomeRecentArticles::HOST).count)
         end
       end
     end
@@ -473,6 +479,8 @@ RSpec.describe 'API V1 Articles', type: :request do
   end
 
   describe '기사 목록 API 추가 케이스' do
+    before { fill_home_with_recent_articles }
+
     it '문자열로 저장된 핵심 요약도 단일 항목 배열로 반환한다' do
       source = articles(:ruby_article)
       source.update_columns(summary_key: '문자열 핵심 요약')

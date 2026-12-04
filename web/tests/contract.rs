@@ -2,7 +2,7 @@
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
 use news_spa::types::{
-    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, Meta, SimilarArticles,
+    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, Meta, Sidebar, SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -72,4 +72,14 @@ fn account_fixture() {
         account.links.profile,
         format!("/@{}", account.user.username)
     );
+}
+
+#[test]
+fn sidebar_fixture() {
+    let sidebar: Sidebar = fixture(include_str!("../contract/sidebar.json"));
+    assert_eq!(sidebar.tags.first().map(String::as_str), Some("ruby"));
+    let post = &sidebar.recent_blog_posts[0];
+    assert_eq!(post.url, "/@john/blog/lf-published");
+    assert_eq!(post.author.url, "/@john/blog");
+    assert_eq!(post.author.avatar_url, None);
 }

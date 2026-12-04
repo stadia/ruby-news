@@ -146,6 +146,31 @@ pub struct Account {
     pub links: AccountLinks,
 }
 
+/// `GET /api/v1/sidebar`: 목록 화면의 태그·최근 블로그 글 사이드바.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Sidebar {
+    pub tags: Vec<String>,
+    pub recent_blog_posts: Vec<SidebarBlogPost>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct SidebarBlogPost {
+    pub title: String,
+    /// 같은 출처 상대 경로(Rails 화면).
+    pub url: String,
+    #[serde(default)]
+    pub published_at: Option<String>,
+    pub author: SidebarAuthor,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct SidebarAuthor {
+    pub name: String,
+    pub url: String,
+    #[serde(default)]
+    pub avatar_url: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

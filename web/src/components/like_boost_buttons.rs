@@ -71,7 +71,8 @@ pub fn visible_count(count: u32) -> Option<u32> {
 }
 
 // 보이는 모양은 Rails 버튼(p-0 텍스트 버튼)과 같게 두되, 누르는 영역은 44px(DESIGN.md §8)을 지킨다.
-const BUTTON: &str = "inline-flex min-h-11 min-w-11 items-center gap-1 text-sm transition-colors aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+// -my-3.5는 레이아웃 높이를 Rails 버튼(16px)과 같게 해 행 높이가 늘지 않게 한다.
+const BUTTON: &str = "-my-3.5 inline-flex min-h-11 min-w-11 items-center gap-1 text-sm transition-colors aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 
 #[component]
 pub fn ReactionButton(

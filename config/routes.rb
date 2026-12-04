@@ -43,6 +43,7 @@ Rails.application.routes.draw do
 
       get "feed", to: "feed#show", as: :feed
       get "meta", to: "meta#show", as: :meta
+      get "sidebar", to: "sidebar#show", as: :sidebar
 
       resources :articles, only: %i[index show] do
         collection do

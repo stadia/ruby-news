@@ -18,7 +18,8 @@ pub fn ArticleUser(name: Option<String>, url: Option<String>) -> impl IntoView {
     let name = name.unwrap_or_default();
     match url.filter(|url| is_http_url(url)) {
         Some(url) => view! {
-            <a href=url target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 min-w-11 items-center hover:text-link-hover">{name}</a>
+            // 터치 영역(44px)은 두고 -my-3.5로 레이아웃 높이를 Rails 링크(16px)와 같게 둔다.
+            <a href=url target="_blank" rel="noopener noreferrer" class="-my-3.5 inline-flex min-h-11 min-w-11 items-center hover:text-link-hover">{name}</a>
         }
         .into_any(),
         None => name.into_any(),

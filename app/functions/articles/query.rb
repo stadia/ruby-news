@@ -19,7 +19,9 @@ module Articles
       def index_json(search = nil)
         return json_candidate_scope(search) if search.present?
 
-        related_scope.order(published_at: :desc, id: :desc)
+        # HTML 목록(index_html)처럼 홈에 먼저 나오는 최근 관련 기사를 뺀다.
+        related_scope.where.not(id: excluded_related_article_ids(base_scope.related))
+                     .order(published_at: :desc, id: :desc)
       end
 
       def others

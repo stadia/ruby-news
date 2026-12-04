@@ -5,12 +5,14 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 
+use crate::api::ApiError;
 use crate::api::{self, encode_component};
 use crate::components::article_card::ArticleCard;
+use crate::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use crate::components::load_more::LoadMore;
 use crate::config::Config;
 use crate::i18n::I18n;
-use crate::types::{Article, ArticlesPage};
+use crate::types::{Article, ArticlesPage, Sidebar};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ListSource {
@@ -57,18 +59,77 @@ pub fn count_text(i18n: &I18n, count: u32, search: Option<&str>) -> String {
     }
 }
 
+impl ListSource {
+    /// 태그 화면이면 사이드바에서 강조할 태그.
+    fn current_tag(&self) -> Option<String> {
+        match self {
+            Self::Tag(keyword) => Some(keyword.clone()),
+            _ => None,
+        }
+    }
+}
+
+/// 사이드바 데이터. `RwSignal`로 전달해 `<Transition>`이 사이드바 응답을 기다리지 않게 한다.
+#[derive(Clone, Copy)]
+struct SidebarData(RwSignal<Option<Sidebar>>);
+
+/// 사이드바는 보조 정보라 불러오지 못하면 그리지 않는다(목록은 그대로 보인다).
+fn loaded_sidebar() -> Option<Sidebar> {
+    expect_context::<SidebarData>().0.get()
+}
+
 #[component]
 pub fn ArticleList(
     #[prop(into)] source: Signal<ListSource>,
     #[prop(into)] heading: Signal<String>,
 ) -> impl IntoView {
+    let config = expect_context::<Arc<Config>>();
+    let sidebar_resource = LocalResource::new(move || {
+        let api_base = config.api_base.clone();
+        async move { api::get::<Sidebar>(&api_base, "/sidebar").await }
+    });
+    let sidebar = RwSignal::new(None::<Sidebar>);
+    Effect::new(move |_| match sidebar_resource.get() {
+        Some(Ok(data)) => sidebar.set(Some(data)),
+        Some(Err(ApiError::NotFound)) => {
+            // /sidebar 404는 배포 불일치 등 예기치 않은 오류이므로 로그를 남긴다.
+            leptos::logging::error!("API /sidebar: NotFound");
+            sidebar.set(None);
+        }
+        Some(Err(_)) => sidebar.set(None),
+        None => {}
+    });
+    provide_context(SidebarData(sidebar));
+    // Rails처럼 지난 글은 제목이 전체 폭, 나머지는 제목이 목록 칸 안에 있다.
+    let full_width_heading = move || matches!(source.get(), ListSource::Index { .. });
+    let h1 = move || {
+        view! { <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1> }
+    };
     view! {
         <section aria-labelledby="list-heading">
-            <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1>
-            // 키가 바뀌면 첫 페이지, 커서, pending을 함께 폐기한다. A → B → A도 새 목록이다.
-            <For each=move || [source.get()] key=ListSource::clone let:list_source>
-                <ListResults source=list_source />
-            </For>
+            {move || full_width_heading().then(h1)}
+            <div class="flex flex-col gap-6 lg:flex-row">
+                <div class="min-w-0 flex-1">
+                    {move || (!full_width_heading()).then(h1)}
+                    // 키가 바뀌면 첫 페이지, 커서, pending을 함께 폐기한다. A → B → A도 새 목록이다.
+                    <For each=move || [source.get()] key=ListSource::clone let:list_source>
+                        <ListResults source=list_source />
+                    </For>
+                </div>
+                {move || {
+                    let source = source.get();
+                    loaded_sidebar().map(|sidebar| {
+                        let recent = (source.current_tag().is_none())
+                            .then(|| view! { <RecentBlogPostsSidebar posts=sidebar.recent_blog_posts /> });
+                        view! {
+                            <div class="hidden w-full shrink-0 space-y-6 lg:block lg:w-72">
+                                {recent}
+                                <TagsSidebar tags=sidebar.tags current_tag=source.current_tag() />
+                            </div>
+                        }
+                    })
+                }}
+            </div>
         </section>
     }
 }
@@ -153,6 +214,16 @@ fn ListResults(source: ListSource) -> impl IntoView {
                                     <p class="mb-8 text-lg text-content-secondary">
                                         {count_text(&i18n, page.pagination.count, search)}
                                     </p>
+                                    {let current_tag = source.current_tag();
+                                    move || {
+                                        loaded_sidebar().map(|sidebar| {
+                                            view! {
+                                                <div class="mb-6 lg:hidden">
+                                                    <TagsSidebar tags=sidebar.tags current_tag=current_tag.clone() />
+                                                </div>
+                                            }
+                                        })
+                                    }}
                                     <ul class="space-y-6 lg:space-y-8">
                                         {page.articles.into_iter().map(|article| view! { <li><ArticleCard article /></li> }).collect_view()}
                                         <For each=move || extra.get() key=|article| article.slug.clone() let:article>
@@ -218,6 +289,23 @@ mod tests {
         assert_eq!(
             ListSource::Tag("루비".into()).path(None),
             "/articles/tag/%EB%A3%A8%EB%B9%84"
+        );
+    }
+
+    #[test]
+    fn current_tag_returns_keyword_only_for_tag_source() {
+        assert_eq!(ListSource::Index { search: None }.current_tag(), None);
+        assert_eq!(
+            ListSource::Index {
+                search: Some("rails".into())
+            }
+            .current_tag(),
+            None
+        );
+        assert_eq!(ListSource::Others.current_tag(), None);
+        assert_eq!(
+            ListSource::Tag("rails".into()).current_tag(),
+            Some("rails".into())
         );
     }
 }
