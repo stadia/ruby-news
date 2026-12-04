@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::components::icon::{CLOCK, HEART, Icon};
+use crate::components::icon::{CHAT_BUBBLE_LEFT, CLOCK, Icon};
+use crate::components::ui::UserAvatar;
 use crate::i18n::I18n;
 use crate::types::Comment;
 
@@ -17,90 +18,151 @@ fn seconds_since(iso8601: &str) -> Option<i64> {
     Some(((js_sys::Date::now() - at) / 1000.0) as i64)
 }
 
-/// depth 0은 루트, 1 이상은 답글이다(서버가 깊이 상한을 정한다).
-pub fn indent_class(depth: u8) -> &'static str {
-    if depth == 0 {
-        ""
-    } else {
-        "ml-6 md:ml-10 border-l-2 border-border-strong pl-4"
+/// 댓글 하나와 그 답글. Rails `CommentThread.tree`처럼 답글을 부모 아래에 둔다.
+#[derive(Debug)]
+pub struct Thread {
+    pub comment: Comment,
+    pub replies: Vec<Thread>,
+}
+
+/// API의 평탄화된 목록(표시 순서 + depth)을 트리로 되돌린다.
+pub fn nest(comments: Vec<Comment>) -> Vec<Thread> {
+    fn level(
+        items: &mut std::iter::Peekable<std::vec::IntoIter<Comment>>,
+        depth: u8,
+    ) -> Vec<Thread> {
+        let mut nodes = Vec::new();
+        while let Some(comment) = items.next_if(|c| c.depth >= depth) {
+            let replies = level(items, comment.depth + 1);
+            nodes.push(Thread { comment, replies });
+        }
+        nodes
     }
+    level(&mut comments.into_iter().peekable(), 0)
 }
 
 #[component]
 pub fn CommentList(comments: Vec<Comment>) -> impl IntoView {
-    let i18n = expect_context::<Arc<I18n>>();
-    if comments.is_empty() {
-        return view! { <p class="text-sm text-content-muted">{i18n.t("show.no_comments")}</p> }
-            .into_any();
-    }
+    // Rails 목록은 비어 있으면 아무것도 그리지 않는다.
     view! {
-        <ol class="space-y-3">
-            {comments
-                .into_iter()
-                .map(|comment| view! { <CommentItem comment /> })
-                .collect_view()}
+        <ol class="space-y-4">
+            {nest(comments).into_iter().map(|thread| view! { <CommentItem thread /> }).collect_view()}
         </ol>
     }
-    .into_any()
 }
 
+/// Rails `Components::Comments::Comment`와 같은 마크업. 삭제·답글 폼은 아직 서버 화면이 맡는다.
 #[component]
-fn CommentItem(comment: Comment) -> impl IntoView {
+fn CommentItem(thread: Thread) -> AnyView {
     let i18n = expect_context::<Arc<I18n>>();
-    let author = match (&comment.author_name, &comment.author_host) {
-        (Some(name), Some(host)) => format!("{name} @{host}"),
-        (Some(name), None) => name.clone(),
-        (None, _) => String::new(),
+    let Thread { comment, replies } = thread;
+    let name = comment.author_name.clone().unwrap_or_default();
+    let author = match &comment.author_host {
+        Some(host) if !name.is_empty() => format!("{name} @{host}"),
+        _ => name.clone(),
     };
+    let depth = comment.depth;
+    let reply = comment.reply_url.map(|url| {
+        view! {
+            <div class="mt-3 flex items-center justify-between text-sm">
+                // 답글 작성은 아직 기존 서버 화면이 맡으므로 전체 페이지로 이동한다.
+                // Rails 버튼(h-9) 높이는 -my-1로 맞추고 터치 영역은 44px로 둔다.
+                <a href=url rel="external" class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-muted transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">
+                    <Icon path=CHAT_BUBBLE_LEFT class="mr-1 size-4" />
+                    {i18n.t("show.reply")}
+                </a>
+            </div>
+        }
+    });
+    // 루트만 답글 칸을 둔다(CommentThread::MAX_DEPTH = 1). Rails는 비어 있어도 그린다.
+    let children = (depth == 0).then(|| {
+        view! {
+            <ol class="ml-8 mr-3 mt-2 space-y-2 pb-3">
+                {replies.into_iter().map(|thread| view! { <CommentItem thread /> }).collect_view()}
+            </ol>
+        }
+    });
     view! {
-        <li class=indent_class(comment.depth) data-depth=comment.depth>
-            <article class="bg-surface rounded-lg p-4">
-                <header class="flex items-center justify-between gap-2 text-sm">
-                    <span class="font-medium text-content">
-                        {(comment.depth > 0).then(|| view! { <span class="sr-only">{i18n.t("show.reply")}" "</span> })}
-                        {author}
-                    </span>
-                    // Rails 댓글처럼 경과 시간(time_ago_in_words)으로 보인다. 해석 실패 시 원문 시각을 그대로 쓴다.
-                    <span class="flex items-center text-xs text-content-muted">
-                        <Icon path=CLOCK class="mr-1 size-3" />
-                        <time datetime=comment.created_at.clone()>
-                            {seconds_since(&comment.created_at)
-                                .map(|seconds| i18n.time_ago(seconds))
-                                .unwrap_or_else(|| comment.created_at.clone())}
-                        </time>
-                    </span>
-                </header>
-                // body_html은 서버가 sanitize한 HTML이다(계약).
-                <div class="mt-2 text-sm leading-relaxed text-content-secondary wrap-break-word" inner_html=comment.body_html></div>
-                <footer class="mt-2 flex items-center gap-4 text-xs text-content-muted">
-                    <span class="flex items-center gap-1">
-                        <Icon path=HEART />
-                        <span class="sr-only">{i18n.t("show.like")}</span>
-                        {comment.likes_count}
-                    </span>
-                    {comment
-                        .reply_url
-                        .map(|url| {
-                            view! {
-                                // 답글 작성은 아직 기존 서버 화면이 맡으므로 전체 페이지로 이동한다.
-                                <a href=url rel="external" class="inline-flex min-h-11 min-w-11 items-center text-link hover:text-link-hover">
-                                    {i18n.t("show.reply")}
-                                </a>
-                            }
-                        })}
-                </footer>
+        <li class=(depth > 0).then_some("relative") data-depth=depth>
+            <article class="overflow-hidden rounded-lg border border-border-muted bg-surface-muted text-content shadow transition-all duration-200 hover:border-border-strong">
+                <div class="p-4 lg:p-5">
+                    <header class="mb-3 flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div aria-hidden="true">
+                                <UserAvatar name src=comment.author_avatar_url />
+                            </div>
+                            <div>
+                                <div class="text-sm font-medium text-content">
+                                    {(depth > 0).then(|| view! { <span class="sr-only">{i18n.t("show.reply")}" "</span> })}
+                                    {author}
+                                </div>
+                                // Rails 댓글처럼 경과 시간(time_ago_in_words)으로 보인다. 해석 실패 시 원문 시각을 그대로 쓴다.
+                                <div class="flex items-center text-xs text-content-muted">
+                                    <Icon path=CLOCK class="mr-1 size-3" />
+                                    <time datetime=comment.created_at.clone()>
+                                        {seconds_since(&comment.created_at)
+                                            .map(|seconds| i18n.time_ago(seconds))
+                                            .unwrap_or_else(|| comment.created_at.clone())}
+                                    </time>
+                                </div>
+                            </div>
+                        </div>
+                    </header>
+                    // body_html은 서버가 sanitize한 HTML이다(계약).
+                    <div class="prose prose-sm max-w-none leading-relaxed text-content-secondary wrap-break-word dark:prose-invert" inner_html=comment.body_html></div>
+                    {reply}
+                </div>
+                {children}
             </article>
         </li>
     }
+    // 자기 자신을 그리므로(답글) 반환 타입을 지운다.
+    .into_any()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn at(depth: u8, id: u64) -> Comment {
+        Comment {
+            id,
+            body_html: String::new(),
+            created_at: String::new(),
+            likes_count: 0,
+            liked: false,
+            author_name: None,
+            author_host: None,
+            author_avatar_url: None,
+            depth,
+            reply_url: None,
+        }
+    }
+
+    fn shape(nodes: &[Thread]) -> Vec<(u64, Vec<u64>)> {
+        nodes
+            .iter()
+            .map(|n| {
+                (
+                    n.comment.id,
+                    n.replies.iter().map(|r| r.comment.id).collect(),
+                )
+            })
+            .collect()
+    }
+
     #[test]
-    fn indents_only_replies() {
-        assert_eq!(indent_class(0), "");
-        assert!(indent_class(1).contains("ml-6"));
+    fn nests_flat_comments_under_their_roots() {
+        let flat = vec![at(0, 1), at(1, 2), at(1, 3), at(0, 4), at(0, 5), at(1, 6)];
+        assert_eq!(
+            shape(&nest(flat)),
+            vec![(1, vec![2, 3]), (4, vec![]), (5, vec![6])]
+        );
+        // 루트 없이 시작하는 답글은 버리지 않고 루트로 둔다.
+        assert_eq!(
+            shape(&nest(vec![at(1, 7), at(0, 8)])),
+            vec![(7, vec![]), (8, vec![])]
+        );
+        assert!(nest(Vec::new()).is_empty());
     }
 }

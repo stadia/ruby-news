@@ -283,10 +283,42 @@ fn comment_list_indents_replies_and_links_only_root_replies() {
 
     let items = container.query_selector_all("li[data-depth]").unwrap();
     assert_eq!(items.length(), 2);
-    let reply: web_sys::Element = items.item(1).unwrap().unchecked_into();
-    assert!(reply.class_name().contains("ml-6"));
+    // Rails Comments::Comment처럼 답글은 부모 카드 안의 ml-8 칸에 들어간다.
+    let reply = container
+        .query_selector("li[data-depth='1']")
+        .unwrap()
+        .unwrap();
+    let root_card = container
+        .query_selector("li[data-depth='0'] > article")
+        .unwrap()
+        .unwrap();
+    assert!(root_card.contains(Some(&reply)));
+    assert!(
+        has_class(&root_card, "bg-surface-muted") && has_class(&root_card, "border-border-muted")
+    );
+    assert!(has_class(&reply.parent_element().unwrap(), "ml-8"));
+    // 이니셜 아바타, 좋아요 수는 보이지 않는다(Rails 댓글에 없다).
+    assert_eq!(
+        text(
+            &container,
+            "li[data-depth='0'] header [aria-hidden=true] [aria-hidden=true]"
+        ),
+        "존"
+    );
+    assert!(!container.text_content().unwrap().contains("좋아요"));
     let reply_links = container.query_selector_all("a[rel=external]").unwrap();
     assert_eq!(reply_links.length(), 1);
+    let link: web_sys::Element = reply_links.item(0).unwrap().unchecked_into();
+    assert_eq!(link.text_content().as_deref(), Some("답글"));
+    assert!(link.query_selector("svg").unwrap().is_some());
+    assert!(has_class(&link, "min-h-11") && has_class(&link, "focus-visible:ring-2"));
+}
+
+#[wasm_bindgen_test]
+fn comment_list_renders_nothing_without_comments() {
+    // Rails 댓글 목록은 비어 있으면 아무것도 그리지 않는다.
+    let container = render(|| view! { <CommentList comments=Vec::new() /> });
+    assert_eq!(container.text_content().as_deref(), Some(""));
 }
 
 #[wasm_bindgen_test]
