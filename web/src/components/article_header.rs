@@ -93,7 +93,7 @@ fn MarkdownCopyButton(url: String) -> impl IntoView {
     view! {
         <button
             type="button"
-            class="inline-flex min-h-11 items-center gap-1 text-sm text-content-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
+            class="-my-3 inline-flex min-h-11 items-center gap-1 text-sm text-content-muted transition-colors hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
             on:click=move |_| {
                 if !copy.pending().get_untracked() {
                     copy.dispatch(start_markdown_copy(url.clone()));
@@ -141,7 +141,7 @@ pub fn ArticleHeader(article: ArticleDetail, markdown_url: String) -> impl IntoV
     let published = base
         .published_at
         .as_deref()
-        .map(|date| i18n.format_date(date))
+        .map(|date| i18n.format_time_short(date))
         .unwrap_or_else(|| i18n.t("show.not_available"));
 
     view! {

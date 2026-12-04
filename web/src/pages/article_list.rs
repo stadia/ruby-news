@@ -63,7 +63,8 @@ pub fn ArticleList(
     #[prop(into)] heading: Signal<String>,
 ) -> impl IntoView {
     view! {
-        <section aria-labelledby="list-heading">
+        // shortcut: Rails 목록의 사이드바(lg:w-72 + gap-6) 자리만 비워 카드 폭을 맞춘다. 사이드바를 옮기면 실제 aside로 바꾼다.
+        <section aria-labelledby="list-heading" class="lg:pr-78">
             <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1>
             // 키가 바뀌면 첫 페이지, 커서, pending을 함께 폐기한다. A → B → A도 새 목록이다.
             <For each=move || [source.get()] key=ListSource::clone let:list_source>

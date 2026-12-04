@@ -1,5 +1,6 @@
 {
   "date_format": "%{y}年%{m}月%{d}日",
+  "time_format_short": "%{m}/%{d} %{h}:%{min}",
   "skip_to_content": "本文へスキップ",
   "nav.aria_label": "メインナビゲーション",
   "nav.home": "ホーム",

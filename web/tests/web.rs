@@ -203,7 +203,8 @@ fn article_header_renders_thumbnail_titles_and_meta() {
     assert!(header.contains("Ruby Weekly"));
     assert!(header.contains("발행일"));
     assert!(header.contains("마크다운 복사"));
-    assert_eq!(text(&container, "time"), "2026년 11월 29일");
+    // Rails 상세와 같이 l(t, format: :short) 형식이다.
+    assert_eq!(text(&container, "time"), "11월 29일 12:00");
     let source = container
         .query_selector("a[href='https://rubyweekly.com/ruby-3-4-features']")
         .unwrap()

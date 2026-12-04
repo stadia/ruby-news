@@ -1,5 +1,6 @@
 {
   "date_format": "%{y}년 %{m}월 %{d}일",
+  "time_format_short": "%{m}월 %{d}일 %{h}:%{min}",
   "skip_to_content": "본문으로 건너뛰기",
   "nav.aria_label": "주 네비게이션",
   "nav.home": "홈",

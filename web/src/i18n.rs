@@ -83,6 +83,25 @@ impl I18n {
             _ => iso8601.to_string(),
         }
     }
+
+    /// ISO8601 시각을 Rails `l(t, format: :short)`와 같은 형식(월·일·시:분)으로 쓴다.
+    /// 시간대는 `format_date`와 같이 서버가 내려준 값을 그대로 쓴다.
+    pub fn format_time_short(&self, iso8601: &str) -> String {
+        match (
+            iso8601.get(5..7),
+            iso8601.get(8..10),
+            iso8601.get(11..13),
+            iso8601.get(14..16),
+        ) {
+            (Some(m), Some(d), Some(h), Some(min)) if iso8601.as_bytes().get(10) == Some(&b'T') => {
+                self.t_with(
+                    "time_format_short",
+                    &[("m", m), ("d", d), ("h", h), ("min", min)],
+                )
+            }
+            _ => iso8601.to_string(),
+        }
+    }
 }
 
 #[cfg(test)]
@@ -114,6 +133,21 @@ mod tests {
         assert_eq!(I18n::new(Locale::Ko).format_date(date), "2026년 11월 29일");
         assert_eq!(I18n::new(Locale::Ja).format_date(date), "2026年11月29日");
         assert_eq!(I18n::new(Locale::Ko).format_date("bad"), "bad");
+    }
+
+    #[test]
+    fn formats_short_times_like_rails() {
+        // Rails `l(t, format: :short)`의 ko·ja 출력과 같다.
+        let time = "2026-03-05T09:04:08.000+09:00";
+        assert_eq!(
+            I18n::new(Locale::Ko).format_time_short(time),
+            "03월 05일 09:04"
+        );
+        assert_eq!(I18n::new(Locale::Ja).format_time_short(time), "03/05 09:04");
+        assert_eq!(
+            I18n::new(Locale::Ko).format_time_short("2026-03-05"),
+            "2026-03-05"
+        );
     }
 
     #[test]
