@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/stadia/federails.git
-  revision: e4e8b86550cfd9f88acc70109dde3b31fb961e72
+  revision: 4329c9ea90a85cc1d9884b8960452406598c78f4
   specs:
     fedipub (0.11.2)
       alba (~> 4.0)
@@ -379,7 +379,7 @@ GEM
     mime-types (3.7.1)
       logger
       mime-types-data (~> 3.2025, >= 3.2025.0507)
-    mime-types-data (3.2026.1129)
+    mime-types-data (3.2026.1202)
     mini_mime (1.1.5)
     minitest (6.1.0)
       drb (~> 2.0)
@@ -578,7 +578,7 @@ GEM
       packwerk (>= 3)
       railties (>= 6.0.0)
       zeitwerk
-    pagy (43.8.8)
+    pagy (43.8.9)
       json
       uri
       yaml
@@ -878,15 +878,15 @@ GEM
       fugit (~> 1.11)
       railties (>= 7.1)
       thor (>= 1.3.1)
-    sorbet (0.6.13737)
-      sorbet-static (= 0.6.13737)
-    sorbet-runtime (0.6.13737)
-    sorbet-static (0.6.13737-aarch64-linux)
-    sorbet-static (0.6.13737-universal-darwin)
-    sorbet-static (0.6.13737-x86_64-linux)
-    sorbet-static-and-runtime (0.6.13737)
-      sorbet (= 0.6.13737)
-      sorbet-runtime (= 0.6.13737)
+    sorbet (0.6.13739)
+      sorbet-static (= 0.6.13739)
+    sorbet-runtime (0.6.13739)
+    sorbet-static (0.6.13739-aarch64-linux)
+    sorbet-static (0.6.13739-universal-darwin)
+    sorbet-static (0.6.13739-x86_64-linux)
+    sorbet-static-and-runtime (0.6.13739)
+      sorbet (= 0.6.13739)
+      sorbet-runtime (= 0.6.13739)
     spoom (1.8.14)
       erubi (>= 1.10.0)
       prism (>= 0.28.0)
