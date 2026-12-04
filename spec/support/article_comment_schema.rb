@@ -8,7 +8,7 @@ module ArticleCommentSchema
         id: { type: :integer },
         slug: { type: :string, nullable: true },
         body: { type: :string, description: '저장 시 정제된 본문' },
-        body_html: { type: :string, description: 'HTML 화면과 같은 규칙으로 렌더링 시점에 다시 sanitize한 본문. SPA는 이 값을 렌더링한다.' },
+        body_html: { type: :string, description: '렌더링 시점에 허용 태그 규칙으로 다시 sanitize한 본문. SPA는 이 값을 렌더링한다.' },
         post_type: { type: :string, enum: %w[comment] },
         status: { type: :string, nullable: true },
         created_at: { type: :string, format: 'date-time' },
@@ -36,7 +36,6 @@ module ArticleCommentSchema
           }
         },
         depth: { type: :integer, description: "들여쓰기 단계. 0(루트) ~ #{CommentThread::MAX_DEPTH}" },
-        reply_url: { type: :string, nullable: true, deprecated: true, description: 'HTML 화면 진입용 스레드 경로(SPA는 사용하지 않음). 답글이거나 slug가 없으면 null' },
         deletable: { type: :boolean, description: '로그인한 사용자가 쓴 댓글이면 true' },
         replyable: { type: :boolean, description: '로그인 상태이고 답글을 달 수 있는 루트 댓글이면 true' }
       },

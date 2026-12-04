@@ -22,8 +22,7 @@
       "body_html": "<p>루트 댓글</p>",
       "depth": 0,
       "deletable": false,
-      "replyable": false,
-      "reply_url": "/posts/s02_lnpocht4spsnbje8ww"
+      "replyable": false
     },
     {
       "id": 46,
@@ -47,8 +46,7 @@
       "body_html": "<p>답글</p>",
       "depth": 1,
       "deletable": false,
-      "replyable": false,
-      "reply_url": null
+      "replyable": false
     }
   ],
   "can_comment": false
