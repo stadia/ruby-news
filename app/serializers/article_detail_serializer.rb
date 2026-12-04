@@ -19,11 +19,6 @@ class ArticleDetailSerializer < ArticleSerializer
     ArticleShowPresenter.new(article).conclusion
   end
 
-  # 하위 호환용 deprecated 필드. SPA·HTML 모두 인라인 작성 폼을 사용한다.
-  attribute :comment_url do |article|
-    Rails.application.routes.url_helpers.new_article_post_path(article)
-  end
-
   attribute :thumbnail_url do |article|
     Thumbnails.variant_url(article.thumbnail, :hero) if article.thumbnail.attached?
   end

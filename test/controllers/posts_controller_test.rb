@@ -9,18 +9,11 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
   end
 
-  test "기사 댓글 작성 화면은 로그인이 필요하다" do
-    delete destroy_user_session_path
-    get new_article_post_path(articles(:ruby_article))
+  # 별도 댓글 작성 화면(comment_url)은 SPA·Phlex 상세 모두 인라인 폼을 쓰게 되어 없앴다.
+  test "기사 댓글 작성 화면 경로는 없다" do
+    get "/articles/#{articles(:ruby_article).slug}/posts/new"
 
-    assert_redirected_to new_user_session_path
-  end
-
-  test "기사 댓글 작성 화면은 Turbo 없이 제출하는 댓글 폼을 렌더링한다" do
-    get new_article_post_path(articles(:ruby_article))
-
-    assert_response :success
-    assert_select %(form[action=?][data-turbo="false"]), article_posts_path(articles(:ruby_article))
+    assert_response :not_found
   end
 
   test "HTML 제출은 기사 댓글 영역으로 redirect한다" do
@@ -31,24 +24,16 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_nil flash[:notice]
   end
 
-  test "없는 기사의 댓글 작성 화면은 404를 반환한다" do
-    get new_article_post_path("missing-article")
-
-    assert_response :not_found
-  end
-
-  test "유효하지 않은 HTML 댓글은 오류와 입력을 보존한다" do
+  # Turbo가 아닌 HTML 요청에서 실패하면 다시 그릴 단독 화면이 없으므로 422로 응답한다.
+  test "유효하지 않은 HTML 댓글은 저장하지 않고 422를 반환한다" do
     article = articles(:ruby_article)
-    body = "<p><br></p>"
 
     assert_no_difference("Post.count") do
-      post article_posts_path(article), params: { post: { body: } }, headers: { "Accept" => "text/html" }
+      post article_posts_path(article), params: { post: { body: "<p><br></p>" } }, headers: { "Accept" => "text/html" }
     end
 
     assert_response :unprocessable_content
-    assert_select "form[action=?][data-turbo=false]", article_posts_path(article)
-    assert_select "h5", I18n.t("comments.comment_form.error_heading")
-    assert_select 'lexxy-editor[name="post[body]"][value=?]', body
+    assert_nil flash[:alert]
   end
 
   test "Turbo Accept 제출은 turbo_stream으로 응답한다" do

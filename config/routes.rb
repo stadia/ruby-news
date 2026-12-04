@@ -97,7 +97,7 @@ Rails.application.routes.draw do
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: nil
   get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: nil
   resources :articles, only: %i[index show new create] do
-    resources :posts, only: %i[new create destroy]
+    resources :posts, only: %i[create destroy]
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
   end
