@@ -930,6 +930,7 @@ name = "news-spa"
 version = "0.1.0"
 dependencies = [
  "gloo-net 0.8.0",
+ "js-sys",
  "leptos",
  "leptos_router",
  "serde",

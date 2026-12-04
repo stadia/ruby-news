@@ -1,5 +1,4 @@
 {
-  "date_format": "%{y}年%{m}月%{d}日",
   "time_format_short": "%{m}/%{d} %{h}:%{min}",
   "skip_to_content": "本文へスキップ",
   "nav.aria_label": "メインナビゲーション",
@@ -45,5 +44,14 @@
   "theme.label": "テーマ",
   "tags_sidebar.heading": "タグ",
   "tags_sidebar.empty": "表示するタグがありません。",
-  "recent_blog_posts_sidebar.heading": "最新ブログ記事"
+  "recent_blog_posts_sidebar.heading": "最新ブログ記事",
+  "time_ago.less_than_x_minutes": "%{count}分未満",
+  "time_ago.x_minutes": "%{count}分",
+  "time_ago.about_x_hours": "約%{count}時間",
+  "time_ago.x_days": "%{count}日",
+  "time_ago.about_x_months": "約%{count}ヶ月",
+  "time_ago.x_months": "%{count}ヶ月",
+  "time_ago.about_x_years": "約%{count}年",
+  "time_ago.over_x_years": "%{count}年以上",
+  "time_ago.almost_x_years": "%{count}年弱"
 }

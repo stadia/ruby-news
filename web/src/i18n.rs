@@ -72,20 +72,32 @@ impl I18n {
         })
     }
 
-    /// ISO8601 날짜의 날짜 부분을 로케일 형식으로 쓴다.
-    /// shortcut: 서버가 내려준 시간대(Asia/Seoul)의 날짜를 그대로 쓴다. 사용자 시간대 표시가 필요해지면 바꾼다.
-    pub fn format_date(&self, iso8601: &str) -> String {
-        let mut parts = iso8601.get(..10).unwrap_or_default().split('-');
-        match (parts.next(), parts.next(), parts.next()) {
-            (Some(y), Some(m), Some(d)) if y.len() == 4 && m.len() == 2 && d.len() == 2 => {
-                self.t_with("date_format", &[("y", y), ("m", m), ("d", d)])
-            }
-            _ => iso8601.to_string(),
-        }
+    /// 경과 초를 Rails `time_ago_in_words`(`distance_of_time_in_words`, 초 단위 미포함)와 같은 문구로 쓴다.
+    /// shortcut: Rails의 윤년 보정을 빼서 해가 바뀌는 경계에서 하루쯤 다를 수 있다. 정확히 맞춰야 하면 보정을 넣는다.
+    pub fn time_ago(&self, seconds: i64) -> String {
+        const YEAR: i64 = 525_600;
+        let minutes = (seconds.abs() as f64 / 60.0).round() as i64;
+        let ratio = |unit: f64| (minutes as f64 / unit).round() as i64;
+        let (key, count) = match minutes {
+            0 => ("less_than_x_minutes", 1),
+            1..=44 => ("x_minutes", minutes),
+            45..=89 => ("about_x_hours", 1),
+            90..=1439 => ("about_x_hours", ratio(60.0)),
+            1440..=2519 => ("x_days", 1),
+            2520..=43199 => ("x_days", ratio(1440.0)),
+            43200..=86399 => ("about_x_months", ratio(43200.0)),
+            86400..=525599 => ("x_months", ratio(43200.0)),
+            _ => match minutes % YEAR {
+                0..131_400 => ("about_x_years", minutes / YEAR),
+                131_400..394_200 => ("over_x_years", minutes / YEAR),
+                _ => ("almost_x_years", minutes / YEAR + 1),
+            },
+        };
+        self.t_with(&format!("time_ago.{key}"), &[("count", &count.to_string())])
     }
 
     /// ISO8601 시각을 Rails `l(t, format: :short)`와 같은 형식(월·일·시:분)으로 쓴다.
-    /// 시간대는 `format_date`와 같이 서버가 내려준 값을 그대로 쓴다.
+    /// shortcut: 서버가 내려준 시간대(Asia/Seoul)의 시각을 그대로 쓴다. 사용자 시간대 표시가 필요해지면 바꾼다.
     pub fn format_time_short(&self, iso8601: &str) -> String {
         match (
             iso8601.get(5..7),
@@ -128,11 +140,31 @@ mod tests {
     }
 
     #[test]
-    fn formats_dates_per_locale() {
-        let date = "2026-11-29T23:01:02.000+09:00";
-        assert_eq!(I18n::new(Locale::Ko).format_date(date), "2026년 11월 29일");
-        assert_eq!(I18n::new(Locale::Ja).format_date(date), "2026年11月29日");
-        assert_eq!(I18n::new(Locale::Ko).format_date("bad"), "bad");
+    fn says_elapsed_time_like_rails_time_ago_in_words() {
+        // 기대값은 Rails `time_ago_in_words(n.ago)`의 ko·ja 출력이다.
+        let (ko, ja) = (I18n::new(Locale::Ko), I18n::new(Locale::Ja));
+        let minute = 60;
+        let day = 24 * 60 * minute;
+        for (seconds, ko_text, ja_text) in [
+            (10, "1분 미만", "1分未満"),
+            (30, "1분", "1分"),
+            (5 * minute, "5분", "5分"),
+            (50 * minute, "대략 1시간", "約1時間"),
+            (3 * 60 * minute, "대략 3시간", "約3時間"),
+            (day, "1일", "1日"),
+            (3 * day, "3일", "3日"),
+            (40 * day, "대략 1개월", "約1ヶ月"),
+            (100 * day, "3개월", "3ヶ月"),
+            (400 * day, "대략 1년", "約1年"),
+            (500 * day, "1년 초과", "1年以上"),
+            (700 * day, "거의 2년", "2年弱"),
+            (800 * day, "대략 2년", "約2年"),
+        ] {
+            assert_eq!(ko.time_ago(seconds), ko_text, "{seconds}s");
+            assert_eq!(ja.time_ago(seconds), ja_text, "{seconds}s");
+        }
+        // 서버와 시계가 어긋나 미래 시각이 와도 거리로 본다(Rails도 절댓값을 쓴다).
+        assert_eq!(ko.time_ago(-5 * minute), "5분");
     }
 
     #[test]

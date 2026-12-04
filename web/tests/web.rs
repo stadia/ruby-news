@@ -287,6 +287,26 @@ fn comment_list_indents_replies_and_links_only_root_replies() {
 }
 
 #[wasm_bindgen_test]
+fn comment_shows_elapsed_time_like_rails() {
+    let mut comments: Comments =
+        serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
+    // 서버 시각과 무관하게 같은 문구가 나오도록 지금에서 3시간 전으로 둔다.
+    let three_hours_ago = js_sys::Date::new(&(js_sys::Date::now() - 3.0 * 3600.0 * 1000.0).into());
+    comments.posts[0].created_at = three_hours_ago.to_iso_string().into();
+    let container = render(move || view! { <CommentList comments=comments.posts /> });
+
+    let time = container.query_selector("time").unwrap().unwrap();
+    assert_eq!(time.text_content().as_deref(), Some("대략 3시간"));
+    assert!(
+        time.parent_element()
+            .unwrap()
+            .query_selector("svg")
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[wasm_bindgen_test]
 fn reactions_show_solid_icon_when_active_and_hide_zero_count() {
     let container = render(|| {
         view! {
