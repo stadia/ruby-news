@@ -279,8 +279,8 @@ fn similar_card_links_and_shows_read_more() {
 fn comment_list_renders_cards_replies_and_links() {
     let mut comments: Comments =
         serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
-    // 좋아요 수가 0이 아니어도 댓글 카드에 표시되지 않아야 한다.
-    comments.posts[0].likes_count = 7;
+    // 좋아요 수가 0이 아니어도 댓글 카드에 표시되지 않아야 한다(경과 시간 숫자와 겹치지 않는 값 사용).
+    comments.posts[0].likes_count = 98765;
     comments.posts[0].author_host = Some("(example.social)".to_string());
     let expected_reply_href = comments.posts[0].reply_url.clone().unwrap();
     let container = render(move || view! { <CommentList comments=comments.posts /> });
@@ -328,7 +328,7 @@ fn comment_list_renders_cards_replies_and_links() {
             .contains("존 도 @example.social")
     );
     let body_text = container.text_content().unwrap();
-    assert!(!body_text.contains("좋아요") && !body_text.contains('7'));
+    assert!(!body_text.contains("좋아요") && !body_text.contains("98765"));
     let reply_links = container.query_selector_all("a[rel=external]").unwrap();
     assert_eq!(reply_links.length(), 1);
     let link: web_sys::Element = reply_links.item(0).unwrap().unchecked_into();
