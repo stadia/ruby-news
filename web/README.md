@@ -11,10 +11,15 @@ brew install trunk wasm-pack
 
 ## 개발 서버
 
+저장소 루트에서 `bin/dev-spa`를 실행하면 `bin/dev`(Rails, Tailwind watch)에 `trunk watch --dist ../public/spa-assets`를 더해 함께 띄운다. 운영과 같이 `http://localhost:3000` 하나로 접속한다. SPA 경로는 Rails가 빌드된 셸을 주고, 나머지 경로는 기존 Rails 화면이 그린다. `web/`을 고치면 다시 빌드되니 새로고침하면 된다.
+
+SPA만 따로 띄우려면 다음과 같이 한다.
+
 ```bash
 trunk serve --port 8080 --public-url /
 ```
 
+- 이 개발 서버는 모든 경로에 셸을 준다. 그래서 SPA에 없는 경로(`/`, `/terms` 등)는 "찾을 수 없는 페이지"로 보인다. 전체 화면을 확인할 때는 `bin/dev-spa`를 쓴다.
 - `/api/v1/*`은 `http://localhost:3000`(Rails)으로 프록시한다(`Trunk.toml`).
 - 이 디렉터리의 `config.json`은 개발 서버 전용이다. 배포용 설정은 `config/spa/config.json`이다.
 - `config.json`의 `footer`(`social_links`·`legal_links`·`copyright_year`)는 푸터 링크다. 서비스마다 달라 UI 문구가 아니라 설정에 둔다. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss`를 안다. 두 `config.json`의 `footer`가 같은지와 내부 경로가 Rails 라우트인지는 `test/config/spa_config_test.rb`가 검사한다.

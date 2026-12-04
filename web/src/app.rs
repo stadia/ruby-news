@@ -144,8 +144,10 @@ fn ServerFallback(initial_path: String) -> impl IntoView {
             destination.hash()
         );
         let _ = window.location().replace(&target);
+        // 서버 화면이 뜰 때까지 NotFound를 잠깐이라도 보여 주지 않는다.
+        return ().into_any();
     }
-    view! { <NotFound /> }
+    view! { <NotFound /> }.into_any()
 }
 
 #[component]

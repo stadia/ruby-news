@@ -1,0 +1,3 @@
+web: bin/rails server
+css: bin/rails tailwindcss:watch
+spa: cd web && trunk watch --dist ../public/spa-assets

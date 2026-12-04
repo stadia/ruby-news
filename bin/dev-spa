@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# bin/dev에 SPA 빌드 감시(web/, trunk watch)를 더해 띄운다.
+# 운영처럼 Rails(http://localhost:3000) 하나로 접속한다. SPA 경로는 Rails가
+# public/spa-assets의 셸을 주고, 나머지는 기존 Rails 화면이 그린다.
+# web/을 고치면 trunk가 public/spa-assets에 다시 빌드하니 새로고침하면 된다.
+
+if ! command -v trunk >/dev/null 2>&1; then
+  echo "trunk가 없습니다. web/README.md의 준비 단계를 따라 설치하세요: brew install trunk" >&2
+  exit 1
+fi
+
+exec env PROCFILE=Procfile.spa.dev "$(dirname "$0")/dev" "$@"
