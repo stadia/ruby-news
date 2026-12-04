@@ -577,11 +577,7 @@ fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
 }
 
 fn comment_actions() -> CommentActions {
-    CommentActions {
-        slug: "ruby-3-4-features".to_string(),
-        reload: Callback::new(|_| {}),
-        open_reply: RwSignal::new(None),
-    }
+    CommentActions::new("ruby-3-4-features".to_string(), Callback::new(|_| {}))
 }
 
 fn input_text(element: &web_sys::Element, value: &str) {
@@ -611,9 +607,10 @@ async fn comment_form_matches_rails_and_counts_characters() {
     let label = container.query_selector("label").unwrap().unwrap();
     assert_eq!(label.get_attribute("for"), area.get_attribute("id"));
     assert_eq!(text(&container, "[data-counter]"), "0/1000");
-    input_text(&area, "안녕하세요");
+    input_text(&area, "안녕하세요😀");
     leptos::task::tick().await;
-    assert_eq!(text(&container, "[data-counter]"), "5/1000");
+    // maxlength와 같이 UTF-16 코드 단위로 센다(한글 5 + 서로게이트 쌍 이모지 2 = 7).
+    assert_eq!(text(&container, "[data-counter]"), "7/1000");
     assert!(
         container
             .text_content()
@@ -640,10 +637,11 @@ fn comment_form_shows_login_prompt_when_signed_out() {
         container
             .text_content()
             .unwrap()
-            .contains("댓글을 작성하려면 로그인 이 필요합니다.")
+            .contains("댓글을 작성하려면 로그인이 필요합니다.")
     );
     let link = container.query_selector("a").unwrap().unwrap();
     assert_eq!(link.text_content().as_deref(), Some("로그인"));
+    assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
     assert!(
         link.get_attribute("href")
             .unwrap()
@@ -733,11 +731,14 @@ async fn comment_form_keeps_draft_when_list_refreshes_with_same_can_comment() {
     let mut initial: Comments =
         serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
     initial.can_comment = true;
+    initial.posts[0].replyable = true;
     let latest = ArcRwSignal::new(Some(initial.clone()));
+    let actions = comment_actions();
     let container = render({
         let latest = latest.clone();
+        let actions = actions.clone();
         move || {
-            provide_context(comment_actions());
+            provide_context(actions);
             let latest_for_memo = latest.clone();
             let can_comment =
                 Memo::new(move |_| latest_for_memo.get().map(|found| found.can_comment));
@@ -749,22 +750,50 @@ async fn comment_form_keeps_draft_when_list_refreshes_with_same_can_comment() {
             }
         }
     });
-    let area = container.query_selector("textarea").unwrap().unwrap();
+    let area = container.query_selector("#comment_body").unwrap().unwrap();
     input_text(&area, "작성 중인 댓글");
+    // 루트 댓글의 답글 폼을 열어 초안과 오류 안내를 설정한다.
+    let toggle = container
+        .query_selector("button[aria-expanded]")
+        .unwrap()
+        .unwrap();
+    toggle.unchecked_ref::<web_sys::HtmlElement>().click();
+    leptos::task::tick().await;
+    let reply_area = container
+        .query_selector("li[data-depth='0'] textarea")
+        .unwrap()
+        .unwrap();
+    input_text(&reply_area, "작성 중인 답글");
+    actions.reply_error.set(Some("comments.submit_uncertain"));
     leptos::task::tick().await;
 
-    // 목록이 갱신돼도 can_comment가 같으면 작성 카드가 재생성되지 않아 초안이 유지된다.
+    // 목록이 갱신돼도 상단 작성 초안과 열린 답글 폼의 초안·오류 안내가 모두 유지된다.
     let mut refreshed = initial;
     refreshed.posts.truncate(1);
     latest.set(Some(refreshed));
     leptos::task::tick().await;
 
     let area_after: web_sys::HtmlTextAreaElement = container
-        .query_selector("textarea")
+        .query_selector("#comment_body")
         .unwrap()
         .unwrap()
         .unchecked_into();
     assert_eq!(area_after.value(), "작성 중인 댓글");
+    let reply_area_after: web_sys::HtmlTextAreaElement = container
+        .query_selector("li[data-depth='0'] textarea")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert_eq!(reply_area_after.value(), "작성 중인 답글");
+    assert!(
+        container
+            .query_selector("li[data-depth='0'] form [role=alert]")
+            .unwrap()
+            .unwrap()
+            .text_content()
+            .unwrap()
+            .contains("등록 여부를 확인하지 못했습니다")
+    );
     assert_eq!(
         container
             .query_selector_all("li[data-depth]")

@@ -17,12 +17,58 @@ use crate::types::CreatedComment;
 pub const MAX_BODY_LENGTH: usize = 1000;
 
 /// 댓글 영역이 제공하는 문맥. 작성·답글·삭제 뒤 `reload`로 목록을 다시 불러오고,
-/// `open_reply`로 목록 갱신 중에도 열려 있던 답글 폼 상태를 유지한다.
+/// 답글 열림·초안·오류·전송 상태는 목록 재생성 범위 밖에 두어 재조회 중에도 보존한다.
 #[derive(Clone)]
 pub struct CommentActions {
     pub slug: String,
     pub reload: Callback<()>,
     pub open_reply: RwSignal<Option<u64>>,
+    pub reply_draft: RwSignal<String>,
+    pub reply_error: RwSignal<Option<&'static str>>,
+    pub reply_pending: RwSignal<bool>,
+}
+
+impl CommentActions {
+    pub fn new(slug: String, reload: Callback<()>) -> Self {
+        Self {
+            slug,
+            reload,
+            open_reply: RwSignal::new(None),
+            reply_draft: RwSignal::new(String::new()),
+            reply_error: RwSignal::new(None),
+            reply_pending: RwSignal::new(false),
+        }
+    }
+
+    /// 답글 폼을 열거나 닫는다. 전송 중에는 닫지 않고, 대상이 바뀌면 초안과 오류를 초기화한다.
+    pub fn toggle_reply(&self, id: u64) {
+        if self.reply_pending.get_untracked() {
+            return;
+        }
+        let next = if self.open_reply.get_untracked() == Some(id) {
+            None
+        } else {
+            Some(id)
+        };
+        self.open_reply.set(next);
+        self.reply_draft.set(String::new());
+        self.reply_error.set(None);
+    }
+
+    pub fn close_reply(&self) {
+        if self.reply_pending.get_untracked() {
+            return;
+        }
+        self.finish_reply();
+    }
+
+    /// 답글 제출 성공 시 전송 상태와 무관하게 폼을 닫고 상태를 초기화한다.
+    pub fn finish_reply(&self) {
+        self.reply_pending.set(false);
+        self.open_reply.set(None);
+        self.reply_draft.set(String::new());
+        self.reply_error.set(None);
+    }
 }
 
 const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted";
@@ -134,7 +180,8 @@ fn on_submit(
 fn CharacterCounter(text: RwSignal<String>) -> impl IntoView {
     view! {
         <div data-counter class="text-right text-xs text-content-secondary">
-            {move || text.get().chars().count()}"/"{MAX_BODY_LENGTH}
+            // HTML maxlength와 같은 UTF-16 코드 단위로 센다.
+            {move || text.get().encode_utf16().count()}"/"{MAX_BODY_LENGTH}
         </div>
     }
 }
@@ -154,8 +201,8 @@ fn LoginPrompt(before: String, after: String) -> impl IntoView {
         <div class="rounded-lg border border-border-muted bg-surface px-4 py-5 text-sm text-content-secondary">
             <Icon path=INFORMATION_CIRCLE class="mr-1 inline size-4 text-info-text" />
             {before}
-            // 로그인은 서버 화면이므로 라우터를 거치지 않는다.
-            <a href=href rel="external" class=format!("rounded-sm text-info-text hover:text-info-text-hover {FOCUS_RING}")>
+            // 로그인은 서버 화면이므로 라우터를 거치지 않는다. 최소 터치 영역(44x44px)을 확보한다.
+            <a href=href rel="external" class=format!("-my-2 inline-flex min-h-11 min-w-11 items-center justify-center rounded-sm px-1 text-info-text hover:text-info-text-hover {FOCUS_RING}")>
                 {i18n.t("nav.login")}
             </a>
             {after}
@@ -183,9 +230,10 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
                         maxlength=MAX_BODY_LENGTH
                         placeholder=i18n.t("comments.placeholder")
                         class=TEXTAREA
+                        prop:read_only=move || action.pending().get()
                         prop:value=move || text.get()
                         on:input=move |event| text.set(event_target_value(&event))
-                    ></textarea>
+                    >{text.get_untracked()}</textarea>
                     <CharacterCounter text />
                 </div>
                 <p role="alert" class="text-sm text-danger-text empty:hidden">
@@ -226,9 +274,17 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
 #[component]
 pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
-    let text = RwSignal::new(String::new());
-    let error_key = RwSignal::new(None);
-    let action = submit_action(text, error_key, Some(parent_id), on_close);
+    let actions = expect_context::<CommentActions>();
+    let text = actions.reply_draft;
+    let error_key = actions.reply_error;
+    let reply_pending = actions.reply_pending;
+    let actions_done = actions.clone();
+    let on_done = Callback::new(move |_| {
+        actions_done.finish_reply();
+        on_close.run(());
+    });
+    let action = submit_action(text, error_key, Some(parent_id), on_done);
+    Effect::new(move |_| reply_pending.set(action.pending().get()));
     let id = format!("reply_body_{parent_id}");
     let textarea_ref = NodeRef::<leptos::html::Textarea>::new();
     textarea_ref.on_load(|el| {
@@ -253,9 +309,10 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                             maxlength=MAX_BODY_LENGTH
                             placeholder=i18n.t("comments.reply_placeholder")
                             class=TEXTAREA
+                            prop:read_only=move || action.pending().get()
                             prop:value=move || text.get()
                             on:input=move |event| text.set(event_target_value(&event))
-                        ></textarea>
+                        >{text.get_untracked()}</textarea>
                         <CharacterCounter text />
                     </div>
                     <p role="alert" class="text-sm text-danger-text empty:hidden">
@@ -265,8 +322,13 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                     <div class="flex items-center justify-end gap-2">
                         <button
                             type="button"
-                            on:click=move |_| on_close.run(())
-                            class=format!("-my-1 inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-content {FOCUS_RING}")
+                            aria-disabled=move || action.pending().get().to_string()
+                            on:click=move |_| {
+                                if !action.pending().get_untracked() {
+                                    on_close.run(());
+                                }
+                            }
+                            class=format!("-my-1 inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-content aria-disabled:opacity-60 {FOCUS_RING}")
                         >
                             {i18n.t("comments.cancel")}
                         </button>

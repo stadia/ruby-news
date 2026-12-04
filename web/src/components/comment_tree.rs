@@ -88,6 +88,7 @@ fn CommentItem(thread: Thread) -> AnyView {
     let reply_open = move || open_reply.is_some_and(|sig| sig.get() == Some(id));
     let replyable = actions.is_some() && comment.replyable;
     let toggle_ref = NodeRef::<leptos::html::Button>::new();
+    let actions_for_toggle = actions.clone();
     let reply = replyable.then(|| {
         view! {
             <div class="mt-3 flex items-center justify-between text-sm">
@@ -98,10 +99,8 @@ fn CommentItem(thread: Thread) -> AnyView {
                     aria-expanded=move || reply_open().to_string()
                     aria-controls=format!("reply_form_{id}")
                     on:click=move |_| {
-                        if let Some(sig) = open_reply {
-                            sig.update(|current| {
-                                *current = if *current == Some(id) { None } else { Some(id) };
-                            });
+                        if let Some(actions) = &actions_for_toggle {
+                            actions.toggle_reply(id);
                         }
                     }
                     class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted"
@@ -112,11 +111,13 @@ fn CommentItem(thread: Thread) -> AnyView {
             </div>
         }
     });
+    let actions_for_close = actions.clone();
     let reply_form = move || {
         (replyable && reply_open()).then(|| {
+            let actions_for_close = actions_for_close.clone();
             let on_close = Callback::new(move |_| {
-                if let Some(sig) = open_reply {
-                    sig.set(None);
+                if let Some(actions) = &actions_for_close {
+                    actions.close_reply();
                 }
                 if let Some(button) = toggle_ref.get() {
                     let _ = button.focus();

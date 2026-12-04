@@ -12,13 +12,13 @@ RSpec.describe 'Article comments', type: :request do
   end
 
   let(:article) { articles(:ruby_article) }
-  let(:article_id) { article.slug }
+  let(:slug) { article.slug }
 
   def comment_on(target, user:, parent: nil)
     Post.create!(body: '<p>댓글</p>', user:, article: target, post_type: :comment, parent:)
   end
 
-  path '/api/v1/articles/{article_id}/posts' do
+  path '/api/v1/articles/{slug}/posts' do
     post '기사 댓글 작성' do
       tags 'Articles'
       description <<~DESC
@@ -29,7 +29,7 @@ RSpec.describe 'Article comments', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
-      parameter name: :article_id, in: :path, type: :string, required: true, description: '기사 slug'
+      parameter name: :slug, in: :path, type: :string, required: true, description: '기사 slug'
       parameter name: :payload, in: :body, schema: {
         type: :object,
         properties: {
@@ -160,7 +160,7 @@ RSpec.describe 'Article comments', type: :request do
 
       response '404', '없는 기사' do
         let(:Authorization) { auth_token(users(:john)) }
-        let(:article_id) { 'no-such-article' }
+        let(:slug) { 'no-such-article' }
         let(:payload) { { post: { body: '<p>댓글</p>' } } }
 
         run_test!
@@ -168,13 +168,13 @@ RSpec.describe 'Article comments', type: :request do
     end
   end
 
-  path '/api/v1/articles/{article_id}/posts/{id}' do
+  path '/api/v1/articles/{slug}/posts/{id}' do
     delete '기사 댓글 삭제' do
       tags 'Articles'
       description '내가 쓴 댓글을 삭제합니다. 답글도 함께 삭제됩니다.'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
-      parameter name: :article_id, in: :path, type: :string, required: true, description: '기사 slug'
+      parameter name: :slug, in: :path, type: :string, required: true, description: '기사 slug'
       parameter name: :id, in: :path, type: :integer, required: true, description: '댓글 id'
 
       let!(:comment) { comment_on(article, user: users(:john)) }
@@ -212,7 +212,7 @@ RSpec.describe 'Article comments', type: :request do
 
       response '404', '다른 기사의 댓글' do
         let(:Authorization) { auth_token(users(:john)) }
-        let(:article_id) { articles(:youtube_ruby_talk).slug }
+        let(:slug) { articles(:youtube_ruby_talk).slug }
 
         run_test!
       end

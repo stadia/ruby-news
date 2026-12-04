@@ -182,11 +182,10 @@ fn CommentsSection(slug: String) -> impl IntoView {
     // can_comment 값이 바뀔 때만 작성 카드를 다시 그려, 목록 갱신 시 작성 중인 본문을 보존한다.
     let can_comment = Memo::new(move |_| latest.get().map(|found| found.can_comment));
     // 작성·답글·삭제 뒤 목록을 다시 불러온다(Rails는 turbo_stream으로 목록을 바꿔 그린다).
-    provide_context(CommentActions {
+    provide_context(CommentActions::new(
         slug,
-        reload: Callback::new(move |_| comments.refetch()),
-        open_reply: RwSignal::new(None),
-    });
+        Callback::new(move |_| comments.refetch()),
+    ));
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let section = NodeRef::<leptos::html::Section>::new();
