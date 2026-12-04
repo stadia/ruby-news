@@ -300,7 +300,6 @@ RSpec.describe 'API V1 Articles', type: :request do
       description <<~DESC
         기사 댓글을 화면 표시 순서(루트 최신순, 답글 오래된순)로 평탄화해 반환합니다.
         HTML 화면과 같이 depth #{CommentThread::MAX_DEPTH}(루트의 직계 답글)까지만 포함합니다.
-        reply_url은 하위 호환용 deprecated 필드입니다.
         로그인 상태면 liked/boosted가 사용자 기준으로 채워진다. 페이지네이션 없음(기사의 모든 댓글).
       DESC
       produces 'application/json'
@@ -327,7 +326,7 @@ RSpec.describe 'API V1 Articles', type: :request do
           items = JSON.parse(response.body)['posts']
           item = items.find { |p| p['id'] == comment.id }
           expect(item['depth']).to eq(0)
-          expect(item['reply_url']).to start_with('/posts/')
+          expect(item).not_to have_key('reply_url')
           # 비로그인: 작성·삭제·답글 모두 불가
           expect(JSON.parse(response.body)['can_comment']).to be(false)
           expect(item).to include('deletable' => false, 'replyable' => false)
@@ -411,7 +410,6 @@ RSpec.describe 'API V1 Articles', type: :request do
           items = JSON.parse(response.body)['posts']
           expect(items.map { |p| p['id'] }).to eq([ new_root.id, old_root.id, reply.id ])
           expect(items.map { |p| p['depth'] }).to eq([ 0, 0, 1 ])
-          expect(items.map { |p| p['reply_url'].present? }).to eq([ true, true, false ])
         end
       end
 
