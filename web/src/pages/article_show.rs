@@ -9,6 +9,7 @@ use leptos_router::hooks::use_params_map;
 use crate::api::{self, ApiError, encode_component};
 use crate::components::article_header::ArticleHeader;
 use crate::components::article_summary::ArticleSummary;
+use crate::components::comment_form::{CommentActions, CommentForm};
 use crate::components::comment_tree::CommentList;
 use crate::components::icon::{CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS, Icon, NEWSPAPER};
 use crate::components::ui::{Badge, BadgeSize, Separator};
@@ -71,7 +72,6 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
         article.body_html.clone(),
         article.conclusion.clone(),
     );
-    let comment_url = article.comment_url.clone();
 
     view! {
         <div class="mx-auto max-w-6xl space-y-6 lg:space-y-8">
@@ -81,7 +81,7 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
                 <ArticleSummary summary_key introduction body_html conclusion />
             </article>
             <SimilarSection slug=slug.clone() />
-            <CommentsSection slug comment_url />
+            <CommentsSection slug />
         </div>
     }
 }
@@ -159,19 +159,8 @@ fn SimilarSection(slug: String) -> impl IntoView {
     }
 }
 
-/// "댓글 쓰기" 링크. `comment_url`이 없으면 그리지 않는다. 서버 화면이라 `rel="external"`로 라우터를 거치지 않는다.
 #[component]
-pub fn CommentWriteLink(url: Option<String>) -> impl IntoView {
-    let label = expect_context::<Arc<I18n>>().t("comments.write");
-    url.map(|url| {
-        view! {
-            <a href=url rel="external" class="inline-flex min-h-11 items-center rounded-sm text-link hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">{label}</a>
-        }
-    })
-}
-
-#[component]
-fn CommentsSection(slug: String, comment_url: Option<String>) -> impl IntoView {
+fn CommentsSection(slug: String) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let path = article_path(&slug, "/posts");
@@ -179,6 +168,11 @@ fn CommentsSection(slug: String, comment_url: Option<String>) -> impl IntoView {
     let comments = LocalResource::new(move || {
         let (api_base, path) = (api_base.clone(), path.clone());
         async move { api::get::<Comments>(&api_base, &path).await }
+    });
+    // 작성·답글·삭제 뒤 목록을 다시 불러온다(Rails는 turbo_stream으로 목록을 바꿔 그린다).
+    provide_context(CommentActions {
+        slug,
+        reload: Callback::new(move |_| comments.refetch()),
     });
     let failed = i18n.t("error.generic");
     let section = NodeRef::<leptos::html::Section>::new();
@@ -204,9 +198,14 @@ fn CommentsSection(slug: String, comment_url: Option<String>) -> impl IntoView {
                     }}
                 </h2>
                 <Separator class="mb-4" />
-                // 작성 폼은 서버 화면이 맡는다. 링크는 응답의 comment_url을 따른다.
-                <CommentWriteLink url=comment_url />
-                // Rails CommentsSection 목록 래퍼의 pt-6을 맞춘다.
+                // Rails CommentsSection처럼 목록 위에 작성 카드(비로그인이면 로그인 안내)를 둔다.
+                {move || {
+                    comments
+                        .get()
+                        .and_then(Result::ok)
+                        .map(|found| view! { <CommentForm can_comment=found.can_comment /> })
+                }}
+                // Rails CommentsSection의 목록 칸(space-y-4 pt-6)과 같다.
                 <div class="pt-6">
                     <Transition fallback=|| ()>
                         {move || {

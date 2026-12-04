@@ -4,10 +4,13 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::components::icon::{CHAT_BUBBLE_LEFT, CLOCK, Icon};
+use crate::api::{self, ApiError, Method};
+use crate::components::comment_form::{CommentActions, ReplyForm};
+use crate::components::icon::{CHAT_BUBBLE_LEFT, CLOCK, Icon, TRASH};
 use crate::components::ui::UserAvatar;
+use crate::config::Config;
 use crate::i18n::I18n;
-use crate::types::Comment;
+use crate::types::{Comment, DeletedComment};
 
 /// ISO8601 시각부터 지금까지 지난 초. 해석하지 못하면 `None`을 돌려줘 원문으로 폴백한다.
 fn seconds_since(iso8601: &str) -> Option<i64> {
@@ -52,8 +55,8 @@ pub fn CommentList(comments: Vec<Comment>) -> impl IntoView {
 }
 
 /// Rails `Components::Comments::Comment` 카드 마크업.
-/// 차이는 대비(DESIGN.md §9: `text-content-secondary`)·터치 영역(`min-h-11`)·focus ring·연합 호스트 표기이며,
-/// 삭제·답글 폼은 아직 서버 화면이 맡는다.
+/// 차이는 대비(DESIGN.md §9: `text-content-secondary`)·터치 영역(`min-h-11`)·focus ring·연합 호스트 표기다.
+/// 삭제·답글은 `CommentActions` 문맥이 있을 때만 그린다.
 #[component]
 fn CommentItem(thread: Thread) -> AnyView {
     let i18n = expect_context::<Arc<I18n>>();
@@ -74,18 +77,36 @@ fn CommentItem(thread: Thread) -> AnyView {
         _ => name.clone(),
     };
     let depth = comment.depth;
-    let reply = comment.reply_url.map(|url| {
+    let actions = use_context::<CommentActions>();
+    let id = comment.id;
+    let delete = actions
+        .clone()
+        .filter(|_| comment.deletable)
+        .map(|actions| view! { <DeleteButton id actions /> });
+    let reply_open = RwSignal::new(false);
+    let replyable = actions.is_some() && comment.replyable;
+    let reply = replyable.then(|| {
         view! {
             <div class="mt-3 flex items-center justify-between text-sm">
-                // 답글 작성은 아직 기존 서버 화면이 맡으므로 전체 페이지로 이동한다.
                 // Rails 버튼(h-9) 높이는 -my-1로 맞추고 터치 영역은 44px로 둔다.
-                <a href=url rel="external" class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted">
+                <button
+                    type="button"
+                    aria-expanded=move || reply_open.get().to_string()
+                    aria-controls=format!("reply_form_{id}")
+                    on:click=move |_| reply_open.update(|open| *open = !*open)
+                    class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted"
+                >
                     <Icon path=CHAT_BUBBLE_LEFT class="mr-1 size-4" />
                     {i18n.t("show.reply")}
-                </a>
+                </button>
             </div>
         }
     });
+    let reply_form = move || {
+        (replyable && reply_open.get()).then(|| {
+            view! { <ReplyForm parent_id=id on_close=Callback::new(move |_| reply_open.set(false)) /> }
+        })
+    };
     // 루트는 Rails처럼 비어 있어도 답글 칸을 두고, 그 외 depth도 자식이 있으면 누락하지 않고 그린다.
     let children = (depth == 0 || !replies.is_empty()).then(|| {
         view! {
@@ -120,17 +141,64 @@ fn CommentItem(thread: Thread) -> AnyView {
                                 </div>
                             </div>
                         </div>
+                        {delete}
                     </header>
                     // body_html은 서버가 sanitize한 HTML이다(계약).
                     <div class="prose prose-sm max-w-none leading-relaxed text-content-secondary wrap-break-word dark:prose-invert" inner_html=comment.body_html></div>
                     {reply}
                 </div>
+                {reply_form}
                 {children}
             </article>
         </li>
     }
     // 자기 자신을 그리므로(답글) 반환 타입을 지운다.
     .into_any()
+}
+
+/// 내 댓글 삭제. Rails처럼 확인 창을 띄운 뒤 지우고 목록을 다시 불러온다.
+#[component]
+fn DeleteButton(id: u64, actions: CommentActions) -> impl IntoView {
+    let i18n = expect_context::<Arc<I18n>>();
+    let config = expect_context::<Arc<Config>>();
+    let path = format!(
+        "/articles/{}/posts/{id}",
+        api::encode_component(&actions.slug)
+    );
+    let api_base = config.api_base.clone();
+    let delete = Action::new_local(move |_: &()| {
+        let (api_base, path) = (api_base.clone(), path.clone());
+        async move { api::send::<DeletedComment>(Method::Delete, &api_base, &path).await }
+    });
+    let login_url = config.login_url.clone();
+    let reload = actions.reload;
+    Effect::new(move |_| match delete.value().get() {
+        Some(Ok(_)) => reload.run(()),
+        Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
+        // 실패하면 목록을 다시 불러와 실제 상태를 보인다(이미 지워졌거나 권한이 없을 수 있다).
+        Some(Err(_)) => reload.run(()),
+        None => {}
+    });
+    let confirm = i18n.t("comments.delete_confirm");
+    view! {
+        // Rails 버튼(24px) 높이는 -my-2.5로 맞추고 터치 영역은 44px로 둔다.
+        <button
+            type="button"
+            aria-disabled=move || delete.pending().get().to_string()
+            on:click=move |_| {
+                if delete.pending().get_untracked() {
+                    return;
+                }
+                if window().confirm_with_message(&confirm).unwrap_or(false) {
+                    delete.dispatch(());
+                }
+            }
+            class="-my-2.5 inline-flex min-h-11 items-center rounded-md px-3 py-1 text-xs font-medium text-danger-text transition-colors duration-200 hover:bg-danger-solid/10 hover:text-danger-text-hover aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
+        >
+            <Icon path=TRASH class="mr-1 size-4" />
+            {i18n.t("comments.delete")}
+        </button>
+    }
 }
 
 #[cfg(test)]
@@ -148,7 +216,8 @@ mod tests {
             author_host: None,
             author_avatar_url: None,
             depth,
-            reply_url: None,
+            deletable: false,
+            replyable: false,
         }
     }
 

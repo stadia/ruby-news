@@ -1,6 +1,7 @@
 pub mod article_card;
 pub mod article_header;
 pub mod article_summary;
+pub mod comment_form;
 pub mod comment_tree;
 pub mod icon;
 pub mod like_boost_buttons;

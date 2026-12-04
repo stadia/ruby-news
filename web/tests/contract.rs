@@ -42,8 +42,9 @@ fn article_posts_fixture() {
     let comments: Comments = fixture(include_str!("../contract/article_posts.json"));
     let depths: Vec<u8> = comments.posts.iter().map(|c| c.depth).collect();
     assert_eq!(depths, vec![0, 1]);
-    assert!(comments.posts[0].reply_url.is_some());
-    assert!(comments.posts[1].reply_url.is_none());
+    // fixture는 비로그인 응답이다.
+    assert!(!comments.can_comment);
+    assert!(comments.posts.iter().all(|c| !c.deletable && !c.replyable));
 }
 
 #[test]

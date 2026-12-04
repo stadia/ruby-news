@@ -1,6 +1,7 @@
 //! 같은 출처 `/api/v1` 호출. 인증은 브라우저가 보내는 HttpOnly 세션 쿠키가 맡는다.
 
 use gloo_net::http::{Request, RequestBuilder};
+use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::types::ErrorBody;
@@ -76,7 +77,7 @@ pub fn redirect_to_login(login_url: &str) {
 }
 
 pub async fn get<T: DeserializeOwned>(api_base: &str, path: &str) -> Result<T, ApiError> {
-    send_request(Request::get(&api_url(api_base, path)), path).await
+    send_request(Request::get(&api_url(api_base, path)), path, None).await
 }
 
 /// 쿠키 쓰기는 기존 API가 지원하는 JSON 요청으로 보낸다.
@@ -90,7 +91,24 @@ pub async fn send<T: DeserializeOwned>(
         Method::Post => Request::post(&url),
         Method::Delete => Request::delete(&url),
     };
-    send_request(builder.header("Content-Type", "application/json"), path).await
+    send_request(
+        builder.header("Content-Type", "application/json"),
+        path,
+        None,
+    )
+    .await
+}
+
+/// JSON 본문을 실어 보낸다(댓글 작성 등).
+pub async fn send_json<T: DeserializeOwned, B: Serialize>(
+    api_base: &str,
+    path: &str,
+    body: &B,
+) -> Result<T, ApiError> {
+    let body = serde_json::to_string(body).map_err(|e| ApiError::Decode(e.to_string()))?;
+    let builder =
+        Request::post(&api_url(api_base, path)).header("Content-Type", "application/json");
+    send_request(builder, path, Some(body)).await
 }
 
 pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
@@ -100,8 +118,9 @@ pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
 async fn send_request<T: DeserializeOwned>(
     builder: RequestBuilder,
     path: &str,
+    body: Option<String>,
 ) -> Result<T, ApiError> {
-    let result = fetch_json(builder).await;
+    let result = fetch_json(builder, body).await;
     if let Err(error) = &result
         && !matches!(error, ApiError::NotFound | ApiError::Unauthorized)
     {
@@ -111,12 +130,22 @@ async fn send_request<T: DeserializeOwned>(
     result
 }
 
-async fn fetch_json<T: DeserializeOwned>(builder: RequestBuilder) -> Result<T, ApiError> {
-    let response = with_timeout(builder)
-        .header("Accept", "application/json")
-        .send()
-        .await
-        .map_err(|e| ApiError::Network(e.to_string()))?;
+async fn fetch_json<T: DeserializeOwned>(
+    builder: RequestBuilder,
+    body: Option<String>,
+) -> Result<T, ApiError> {
+    let builder = with_timeout(builder).header("Accept", "application/json");
+    let sent = match body {
+        Some(body) => {
+            builder
+                .body(body)
+                .map_err(|e| ApiError::Network(e.to_string()))?
+                .send()
+                .await
+        }
+        None => builder.send().await,
+    };
+    let response = sent.map_err(|e| ApiError::Network(e.to_string()))?;
     if !response.ok() {
         let status = response.status();
         // 401·404는 본문과 무관하게 분류한다(본문 읽기 실패로 로그인 이동이 빠지지 않게).
