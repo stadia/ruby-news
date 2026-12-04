@@ -71,7 +71,7 @@ body select {
 @layer base {
     /* Rails application.css base와 같이 테두리 기본색을 토큰으로 둔다(없으면 currentColor). */
     * {
-        border-color: var(--color-border);
+        border-color: var(--semantic-border);
     }
 
     body {

@@ -143,10 +143,17 @@ fn ServerFallback(initial_path: String) -> impl IntoView {
             destination.path(),
             destination.hash()
         );
-        // 서버 화면이 뜰 때까지 NotFound를 잠깐이라도 보여 주지 않는다.
-        // 이동이 거부되면(SecurityError 등) 빈 화면 대신 NotFound를 남긴다.
-        if window.location().replace(&target).is_ok() {
-            return ().into_any();
+        // 서버 화면이 뜰 때까지 NotFound 대신 로딩 상태를 보여 준다(취소·지연 시 빈 화면 방지).
+        // 이동이 거부되면(SecurityError 등) 원인을 남기고 NotFound로 둔다.
+        match window.location().replace(&target) {
+            Ok(()) => {
+                let loading = expect_context::<Arc<I18n>>().t("loading");
+                return view! { <p role="status" class="text-sm text-content-muted">{loading}</p> }
+                    .into_any();
+            }
+            Err(error) => {
+                leptos::logging::warn!("서버 화면으로 이동하지 못했습니다({target}): {error:?}");
+            }
         }
     }
     view! { <NotFound /> }.into_any()
