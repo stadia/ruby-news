@@ -580,6 +580,7 @@ fn comment_actions() -> CommentActions {
     CommentActions {
         slug: "ruby-3-4-features".to_string(),
         reload: Callback::new(|_| {}),
+        open_reply: RwSignal::new(None),
     }
 }
 
@@ -654,8 +655,11 @@ fn comment_form_shows_login_prompt_when_signed_out() {
 async fn comment_actions_show_delete_and_toggle_reply_form() {
     let mut comments: Comments =
         serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
-    comments.posts[0].deletable = true;
+    // 교차 조합: 남의 루트(deletable=false, replyable=true), 내 답글(deletable=true, replyable=false).
+    comments.posts[0].deletable = false;
     comments.posts[0].replyable = true;
+    comments.posts[1].deletable = true;
+    comments.posts[1].replyable = false;
     let container = render(move || {
         provide_context(comment_actions());
         view! { <CommentList comments=comments.posts /> }
@@ -664,15 +668,29 @@ async fn comment_actions_show_delete_and_toggle_reply_form() {
         .query_selector("li[data-depth='0'] > article")
         .unwrap()
         .unwrap();
-    let delete = root.query_selector("header button").unwrap().unwrap();
-    assert_eq!(delete.text_content().as_deref(), Some("삭제"));
-    assert!(has_class(&delete, "text-danger-text") && has_class(&delete, "min-h-11"));
-    // 남의 답글에는 삭제·답글 버튼이 없다.
+    assert!(
+        root.query_selector(":scope > div > header button")
+            .unwrap()
+            .is_none()
+    );
+
     let reply_card = container
         .query_selector("li[data-depth='1'] > article")
         .unwrap()
         .unwrap();
-    assert!(reply_card.query_selector("button").unwrap().is_none());
+    let delete = reply_card.query_selector("header button").unwrap().unwrap();
+    assert_eq!(delete.text_content().as_deref(), Some("삭제"));
+    assert!(
+        has_class(&delete, "text-danger-text")
+            && has_class(&delete, "min-h-11")
+            && has_class(&delete, "focus-visible:ring-offset-surface-muted")
+    );
+    assert!(
+        reply_card
+            .query_selector("button[aria-expanded]")
+            .unwrap()
+            .is_none()
+    );
 
     let toggle = root
         .query_selector("button[aria-expanded]")
@@ -696,7 +714,7 @@ async fn comment_actions_show_delete_and_toggle_reply_form() {
         area.get_attribute("placeholder").as_deref(),
         Some("답글을 입력하세요...")
     );
-    // 취소로 닫는다.
+    // 취소로 닫으면 토글 버튼으로 포커스가 돌아간다.
     let cancel = root
         .query_selector_all("form button")
         .unwrap()
@@ -707,6 +725,53 @@ async fn comment_actions_show_delete_and_toggle_reply_form() {
     cancel.click();
     leptos::task::tick().await;
     assert!(root.query_selector("h5").unwrap().is_none());
+    assert_eq!(document().active_element().as_ref(), Some(&toggle));
+}
+
+#[wasm_bindgen_test]
+async fn comment_form_keeps_draft_when_list_refreshes_with_same_can_comment() {
+    let mut initial: Comments =
+        serde_json::from_str(include_str!("../contract/article_posts.json")).unwrap();
+    initial.can_comment = true;
+    let latest = ArcRwSignal::new(Some(initial.clone()));
+    let container = render({
+        let latest = latest.clone();
+        move || {
+            provide_context(comment_actions());
+            let latest_for_memo = latest.clone();
+            let can_comment =
+                Memo::new(move |_| latest_for_memo.get().map(|found| found.can_comment));
+            view! {
+                <div>
+                    {move || can_comment.get().map(|can_comment| view! { <CommentForm can_comment /> })}
+                    {move || latest.get().map(|found| view! { <CommentList comments=found.posts /> })}
+                </div>
+            }
+        }
+    });
+    let area = container.query_selector("textarea").unwrap().unwrap();
+    input_text(&area, "작성 중인 댓글");
+    leptos::task::tick().await;
+
+    // 목록이 갱신돼도 can_comment가 같으면 작성 카드가 재생성되지 않아 초안이 유지된다.
+    let mut refreshed = initial;
+    refreshed.posts.truncate(1);
+    latest.set(Some(refreshed));
+    leptos::task::tick().await;
+
+    let area_after: web_sys::HtmlTextAreaElement = container
+        .query_selector("textarea")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert_eq!(area_after.value(), "작성 중인 댓글");
+    assert_eq!(
+        container
+            .query_selector_all("li[data-depth]")
+            .unwrap()
+            .length(),
+        1
+    );
 }
 
 fn account_container(state: AccountState) -> web_sys::HtmlElement {

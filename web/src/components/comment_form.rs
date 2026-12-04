@@ -16,18 +16,20 @@ use crate::types::CreatedComment;
 /// Rails `Post::MAX_BODY_LENGTH`. 서버는 길이를 검증하지 않고 화면 카운터만 쓴다.
 pub const MAX_BODY_LENGTH: usize = 1000;
 
-/// 댓글 영역이 제공하는 문맥. 작성·답글·삭제 뒤 `reload`로 목록을 다시 불러온다.
+/// 댓글 영역이 제공하는 문맥. 작성·답글·삭제 뒤 `reload`로 목록을 다시 불러오고,
+/// `open_reply`로 목록 갱신 중에도 열려 있던 답글 폼 상태를 유지한다.
 #[derive(Clone)]
 pub struct CommentActions {
     pub slug: String,
     pub reload: Callback<()>,
+    pub open_reply: RwSignal<Option<u64>>,
 }
 
-const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted";
 /// lexxy 편집기 상자(테두리·반경 10px·안쪽 여백 12px 14px·최소 높이 120px)와 같은 모양.
-const TEXTAREA: &str = "block min-h-30.5 w-full resize-y rounded-[10px] border border-border-strong bg-surface px-3.5 py-3 text-sm/6 text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+const TEXTAREA: &str = "block min-h-30.5 w-full resize-y rounded-[10px] border border-border-strong bg-surface px-3.5 py-3 text-sm/6 text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted";
 
-/// 입력한 글을 lexxy처럼 줄마다 문단으로 바꾼다. 빈 줄은 버린다.
+/// 입력한 글을 줄마다 `<p>` 문단으로 바꾼다. 빈 줄은 버린다(lexxy는 `<p><br></p>`로 남기는 점이 다르다).
 pub fn plain_text_to_html(text: &str) -> String {
     text.lines()
         .map(str::trim_end)
@@ -55,10 +57,24 @@ struct NewCommentBody {
     parent_id: Option<u64>,
 }
 
+/// 작성 실패를 사용자 안내 문구 키와 목록 재조회 여부로 분류한다.
+fn classify_submit_error(error: &ApiError) -> (&'static str, bool) {
+    match error {
+        ApiError::Status(429, _) => ("comments.rate_limited", false),
+        ApiError::Status(422, Some(code)) if code == "invalid_parent" => {
+            ("comments.invalid_parent", true)
+        }
+        ApiError::Network(_) | ApiError::Decode(_) | ApiError::Status(500..=599, _) => {
+            ("comments.submit_uncertain", true)
+        }
+        _ => ("comments.submit_failed", false),
+    }
+}
+
 /// 작성 요청 Action. 성공하면 입력을 비우고 목록을 다시 불러온다. 401은 로그인 화면으로 보낸다.
 fn submit_action(
     text: RwSignal<String>,
-    failed: RwSignal<bool>,
+    error_key: RwSignal<Option<&'static str>>,
     parent_id: Option<u64>,
     on_done: Callback<()>,
 ) -> Action<String, Result<CreatedComment, ApiError>> {
@@ -80,12 +96,18 @@ fn submit_action(
     Effect::new(move |_| match action.value().get() {
         Some(Ok(_)) => {
             text.set(String::new());
-            failed.set(false);
+            error_key.set(None);
             on_done.run(());
             actions.reload.run(());
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
-        Some(Err(_)) => failed.set(true),
+        Some(Err(error)) => {
+            let (key, should_reload) = classify_submit_error(&error);
+            error_key.set(Some(key));
+            if should_reload {
+                actions.reload.run(());
+            }
+        }
         None => {}
     });
     action
@@ -95,6 +117,7 @@ fn submit_action(
 fn on_submit(
     action: Action<String, Result<CreatedComment, ApiError>>,
     text: RwSignal<String>,
+    error_key: RwSignal<Option<&'static str>>,
 ) -> impl Fn(leptos::ev::SubmitEvent) {
     move |event| {
         event.prevent_default();
@@ -102,6 +125,7 @@ fn on_submit(
         if body.is_empty() || action.pending().get_untracked() {
             return;
         }
+        error_key.set(None);
         action.dispatch(body);
     }
 }
@@ -116,11 +140,7 @@ fn CharacterCounter(text: RwSignal<String>) -> impl IntoView {
 }
 
 #[component]
-fn LoginPrompt(
-    before: String,
-    after: String,
-    #[prop(default = "py-5")] padding: &'static str,
-) -> impl IntoView {
+fn LoginPrompt(before: String, after: String) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let location = window().location();
@@ -131,7 +151,7 @@ fn LoginPrompt(
     );
     let href = api::login_redirect_url(&config.login_url, &return_to);
     view! {
-        <div class=format!("rounded-lg border border-border-muted bg-surface px-4 {padding} text-sm text-content-secondary")>
+        <div class="rounded-lg border border-border-muted bg-surface px-4 py-5 text-sm text-content-secondary">
             <Icon path=INFORMATION_CIRCLE class="mr-1 inline size-4 text-info-text" />
             {before}
             // 로그인은 서버 화면이므로 라우터를 거치지 않는다.
@@ -149,10 +169,11 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let body = if can_comment {
         let text = RwSignal::new(String::new());
-        let failed = RwSignal::new(false);
-        let action = submit_action(text, failed, None, Callback::new(|_| {}));
+        let error_key = RwSignal::new(None);
+        let action = submit_action(text, error_key, None, Callback::new(|_| {}));
+        let i18n_err = i18n.clone();
         view! {
-            <form class="space-y-4" on:submit=on_submit(action, text)>
+            <form class="space-y-4" on:submit=on_submit(action, text, error_key)>
                 <div class="flex flex-col gap-2">
                     <label for="comment_body" class="text-sm leading-none font-medium">{i18n.t("comments.body_label")}</label>
                     <textarea
@@ -168,7 +189,7 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
                     <CharacterCounter text />
                 </div>
                 <p role="alert" class="text-sm text-danger-text empty:hidden">
-                    {let message = i18n.t("comments.submit_failed"); move || failed.get().then(|| message.clone())}
+                    {move || error_key.get().map(|key| i18n_err.t(key))}
                 </p>
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div class="text-xs text-content-secondary">
@@ -206,9 +227,14 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
 pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let text = RwSignal::new(String::new());
-    let failed = RwSignal::new(false);
-    let action = submit_action(text, failed, Some(parent_id), on_close);
+    let error_key = RwSignal::new(None);
+    let action = submit_action(text, error_key, Some(parent_id), on_close);
     let id = format!("reply_body_{parent_id}");
+    let textarea_ref = NodeRef::<leptos::html::Textarea>::new();
+    textarea_ref.on_load(|el| {
+        let _ = el.focus();
+    });
+    let i18n_err = i18n.clone();
     view! {
         <div class="bg-surface/50">
             <div id=format!("reply_form_{parent_id}") class="p-4 lg:p-5">
@@ -216,10 +242,11 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                     <Icon path=ARROW_UTURN_LEFT class="mr-1.5 size-3 text-info-text" />
                     {i18n.t("comments.reply_title")}
                 </h5>
-                <form class="space-y-3" on:submit=on_submit(action, text)>
+                <form class="space-y-3" on:submit=on_submit(action, text, error_key)>
                     <div class="flex flex-col gap-2">
                         <label for=id.clone() class="sr-only">{i18n.t("comments.reply_title")}</label>
                         <textarea
+                            node_ref=textarea_ref
                             id=id
                             rows="3"
                             required
@@ -232,9 +259,9 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
                         <CharacterCounter text />
                     </div>
                     <p role="alert" class="text-sm text-danger-text empty:hidden">
-                        {let message = i18n.t("comments.submit_failed"); move || failed.get().then(|| message.clone())}
+                        {move || error_key.get().map(|key| i18n_err.t(key))}
                     </p>
-                    // Rails 버튼 높이(h-9, 28px)는 음수 margin으로 맞추고 터치 영역은 44px로 둔다.
+                    // Rails 버튼 높이(취소 36px, 제출 28px)는 음수 margin으로 맞추고 터치 영역은 44px로 둔다.
                     <div class="flex items-center justify-end gap-2">
                         <button
                             type="button"
@@ -269,5 +296,56 @@ mod tests {
         );
         assert_eq!(plain_text_to_html("  들여쓰기  "), "<p>  들여쓰기</p>");
         assert_eq!(plain_text_to_html(" \n\n"), "");
+    }
+
+    #[test]
+    fn serializes_new_comment_omitting_none_parent_id() {
+        let root = serde_json::to_value(NewComment {
+            post: NewCommentBody {
+                body: "<p>안녕</p>".into(),
+                parent_id: None,
+            },
+        })
+        .unwrap();
+        assert_eq!(
+            root,
+            serde_json::json!({ "post": { "body": "<p>안녕</p>" } })
+        );
+
+        let reply = serde_json::to_value(NewComment {
+            post: NewCommentBody {
+                body: "<p>답글</p>".into(),
+                parent_id: Some(42),
+            },
+        })
+        .unwrap();
+        assert_eq!(
+            reply,
+            serde_json::json!({ "post": { "body": "<p>답글</p>", "parent_id": 42 } })
+        );
+    }
+
+    #[test]
+    fn classifies_submit_errors_for_user_feedback() {
+        assert_eq!(
+            classify_submit_error(&ApiError::Status(429, Some("Rate limit exceeded".into()))),
+            ("comments.rate_limited", false)
+        );
+        assert_eq!(
+            classify_submit_error(&ApiError::Status(422, Some("invalid_parent".into()))),
+            ("comments.invalid_parent", true)
+        );
+        assert_eq!(
+            classify_submit_error(&ApiError::Network("timeout".into())),
+            ("comments.submit_uncertain", true)
+        );
+        assert_eq!(
+            classify_submit_error(&ApiError::Status(500, None)),
+            ("comments.submit_uncertain", true)
+        );
+        assert_eq!(
+            classify_submit_error(&ApiError::Status(422, Some("validation_failed".into()))),
+            ("comments.submit_failed", false)
+        );
     }
 }

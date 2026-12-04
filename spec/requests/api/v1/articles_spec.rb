@@ -71,7 +71,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         introduction: { type: :string, nullable: true },
         body_html: { type: :string, nullable: true, description: '서버에서 sanitize한 본문 HTML' },
         conclusion: { type: :string, nullable: true },
-        comment_url: { type: :string, nullable: true, description: '최상위 댓글 작성 화면(같은 출처 상대 경로)' },
+        comment_url: { type: :string, nullable: true, deprecated: true, description: 'HTML 화면 진입용 최상위 댓글 작성 경로(SPA는 사용하지 않음)' },
         thumbnail_url: { type: :string, nullable: true, description: 'hero 변형(1200x675) URL. CDN 직접 URL을 만들 수 없으면 같은 출처 상대 경로' },
         thumbnail_card_url: { type: :string, nullable: true, description: 'card 변형(600x338) URL. srcset용' }
       ),
@@ -342,8 +342,12 @@ RSpec.describe 'API V1 Articles', type: :request do
           response.headers['Authorization']
         end
         let!(:mine) { Post.create!(body: '내 댓글', user: users(:john), article: articles(:ruby_article), post_type: :comment) }
+        let!(:others_root) { Post.create!(body: '남의 루트', user: users(:jane), article: articles(:ruby_article), post_type: :comment) }
         let!(:reply) do
           Post.create!(body: '남의 답글', user: users(:jane), article: articles(:ruby_article), post_type: :comment, parent: mine)
+        end
+        let!(:my_reply) do
+          Post.create!(body: '내 답글', user: users(:john), article: articles(:ruby_article), post_type: :comment, parent: others_root)
         end
 
         run_test! do |response|
@@ -351,7 +355,9 @@ RSpec.describe 'API V1 Articles', type: :request do
           expect(body['can_comment']).to be(true)
           by_id = body['posts'].index_by { |p| p['id'] }
           expect(by_id[mine.id]).to include('deletable' => true, 'replyable' => true)
+          expect(by_id[others_root.id]).to include('deletable' => false, 'replyable' => true)
           expect(by_id[reply.id]).to include('deletable' => false, 'replyable' => false)
+          expect(by_id[my_reply.id]).to include('deletable' => true, 'replyable' => false)
         end
       end
 

@@ -20,7 +20,7 @@ class PostsController < ApplicationController
     render_post_show(post)
   end
 
-  # SPA 기사 화면의 "댓글 쓰기"가 오는 화면(comment_url). 작성은 기존 create가 처리한다.
+  # HTML 화면 진입용 최상위 댓글 작성 화면(comment_url). SPA는 자체 작성 폼을 사용한다.
   def new
     render Views::Posts::NewComment.new(article: @article, comment: Post.new)
   end

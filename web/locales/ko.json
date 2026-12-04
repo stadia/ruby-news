@@ -65,5 +65,9 @@
   "comments.cancel": "취소",
   "comments.delete": "삭제",
   "comments.delete_confirm": "정말 삭제하시겠습니까?",
-  "comments.submit_failed": "댓글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요."
+  "comments.delete_failed": "댓글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  "comments.submit_failed": "댓글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  "comments.submit_uncertain": "등록 여부를 확인하지 못했습니다. 목록을 확인한 뒤 다시 시도해 주세요.",
+  "comments.rate_limited": "댓글 작성 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.",
+  "comments.invalid_parent": "답글을 달 수 없는 댓글입니다. 목록을 새로고침했습니다."
 }

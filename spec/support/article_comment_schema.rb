@@ -36,9 +36,10 @@ module ArticleCommentSchema
           }
         },
         depth: { type: :integer, description: "들여쓰기 단계. 0(루트) ~ #{CommentThread::MAX_DEPTH}" },
-        reply_url: { type: :string, nullable: true, description: '루트 댓글의 스레드 화면(답글 폼 포함). 답글이거나 slug가 없으면 null' },
+        reply_url: { type: :string, nullable: true, deprecated: true, description: 'HTML 화면 진입용 스레드 경로(SPA는 사용하지 않음). 답글이거나 slug가 없으면 null' },
         deletable: { type: :boolean, description: '로그인한 사용자가 쓴 댓글이면 true' },
         replyable: { type: :boolean, description: '로그인 상태이고 답글을 달 수 있는 루트 댓글이면 true' }
       },
-      required: %w[id body body_html post_type created_at updated_at likes_count boosts_count liked boosted media_attachments depth deletable replyable]  }.freeze
+      required: %w[id body body_html post_type created_at updated_at likes_count boosts_count liked boosted media_attachments depth deletable replyable]
+  }.freeze
 end

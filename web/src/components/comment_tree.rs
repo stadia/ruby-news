@@ -79,21 +79,31 @@ fn CommentItem(thread: Thread) -> AnyView {
     let depth = comment.depth;
     let actions = use_context::<CommentActions>();
     let id = comment.id;
+    let delete_failed = RwSignal::new(false);
     let delete = actions
         .clone()
         .filter(|_| comment.deletable)
-        .map(|actions| view! { <DeleteButton id actions /> });
-    let reply_open = RwSignal::new(false);
+        .map(|actions| view! { <DeleteButton id actions delete_failed /> });
+    let open_reply = actions.as_ref().map(|a| a.open_reply);
+    let reply_open = move || open_reply.is_some_and(|sig| sig.get() == Some(id));
     let replyable = actions.is_some() && comment.replyable;
+    let toggle_ref = NodeRef::<leptos::html::Button>::new();
     let reply = replyable.then(|| {
         view! {
             <div class="mt-3 flex items-center justify-between text-sm">
                 // Rails 버튼(h-9) 높이는 -my-1로 맞추고 터치 영역은 44px로 둔다.
                 <button
+                    node_ref=toggle_ref
                     type="button"
-                    aria-expanded=move || reply_open.get().to_string()
+                    aria-expanded=move || reply_open().to_string()
                     aria-controls=format!("reply_form_{id}")
-                    on:click=move |_| reply_open.update(|open| *open = !*open)
+                    on:click=move |_| {
+                        if let Some(sig) = open_reply {
+                            sig.update(|current| {
+                                *current = if *current == Some(id) { None } else { Some(id) };
+                            });
+                        }
+                    }
                     class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted"
                 >
                     <Icon path=CHAT_BUBBLE_LEFT class="mr-1 size-4" />
@@ -103,8 +113,16 @@ fn CommentItem(thread: Thread) -> AnyView {
         }
     });
     let reply_form = move || {
-        (replyable && reply_open.get()).then(|| {
-            view! { <ReplyForm parent_id=id on_close=Callback::new(move |_| reply_open.set(false)) /> }
+        (replyable && reply_open()).then(|| {
+            let on_close = Callback::new(move |_| {
+                if let Some(sig) = open_reply {
+                    sig.set(None);
+                }
+                if let Some(button) = toggle_ref.get() {
+                    let _ = button.focus();
+                }
+            });
+            view! { <ReplyForm parent_id=id on_close /> }
         })
     };
     // 루트는 Rails처럼 비어 있어도 답글 칸을 두고, 그 외 depth도 자식이 있으면 누락하지 않고 그린다.
@@ -145,6 +163,9 @@ fn CommentItem(thread: Thread) -> AnyView {
                     </header>
                     // body_html은 서버가 sanitize한 HTML이다(계약).
                     <div class="prose prose-sm max-w-none leading-relaxed text-content-secondary wrap-break-word dark:prose-invert" inner_html=comment.body_html></div>
+                    <p role="alert" class="mt-2 text-sm text-danger-text empty:hidden">
+                        {let message = i18n.t("comments.delete_failed"); move || delete_failed.get().then(|| message.clone())}
+                    </p>
                     {reply}
                 </div>
                 {reply_form}
@@ -158,7 +179,7 @@ fn CommentItem(thread: Thread) -> AnyView {
 
 /// 내 댓글 삭제. Rails처럼 확인 창을 띄운 뒤 지우고 목록을 다시 불러온다.
 #[component]
-fn DeleteButton(id: u64, actions: CommentActions) -> impl IntoView {
+fn DeleteButton(id: u64, actions: CommentActions, delete_failed: RwSignal<bool>) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let config = expect_context::<Arc<Config>>();
     let path = format!(
@@ -173,10 +194,17 @@ fn DeleteButton(id: u64, actions: CommentActions) -> impl IntoView {
     let login_url = config.login_url.clone();
     let reload = actions.reload;
     Effect::new(move |_| match delete.value().get() {
-        Some(Ok(_)) => reload.run(()),
+        Some(Ok(_)) => {
+            delete_failed.set(false);
+            reload.run(());
+        }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
-        // 실패하면 목록을 다시 불러와 실제 상태를 보인다(이미 지워졌거나 권한이 없을 수 있다).
-        Some(Err(_)) => reload.run(()),
+        // 404는 이미 삭제된 상태이므로 성공과 마찬가지로 목록을 동기화한다.
+        Some(Err(ApiError::NotFound)) => {
+            delete_failed.set(false);
+            reload.run(());
+        }
+        Some(Err(_)) => delete_failed.set(true),
         None => {}
     });
     let confirm = i18n.t("comments.delete_confirm");
@@ -190,10 +218,11 @@ fn DeleteButton(id: u64, actions: CommentActions) -> impl IntoView {
                     return;
                 }
                 if window().confirm_with_message(&confirm).unwrap_or(false) {
+                    delete_failed.set(false);
                     delete.dispatch(());
                 }
             }
-            class="-my-2.5 inline-flex min-h-11 items-center rounded-md px-3 py-1 text-xs font-medium text-danger-text transition-colors duration-200 hover:bg-danger-solid/10 hover:text-danger-text-hover aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
+            class="-my-2.5 inline-flex min-h-11 items-center rounded-md px-3 py-1 text-xs font-medium text-danger-text transition-colors duration-200 hover:bg-danger-solid/10 hover:text-danger-text-hover aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted"
         >
             <Icon path=TRASH class="mr-1 size-4" />
             {i18n.t("comments.delete")}

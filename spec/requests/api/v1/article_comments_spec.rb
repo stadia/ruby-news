@@ -45,24 +45,27 @@ RSpec.describe 'Article comments', type: :request do
         required: %w[post]
       }
 
-      response '201', '댓글 작성 성공' do
+      response '201', '댓글 또는 답글 작성 성공' do
         schema type: :object,
                properties: { post: ArticleCommentSchema::ITEM },
                required: %w[post]
 
         let(:Authorization) { auth_token(users(:john)) }
-        let(:payload) { { post: { body: '<p>새 댓글</p>' } } }
+        let(:payload) { { post: { body: '<p>새 댓글</p><script>alert(1)</script><img src=x onerror="alert(2)">' } } }
 
         run_test! do |response|
           item = JSON.parse(response.body)['post']
           created = Post.find(item['id'])
           expect(created).to have_attributes(article_id: article.id, user_id: users(:john).id, parent_id: nil)
           expect(created).to be_comment
-          expect(item).to include('depth' => 0, 'deletable' => true, 'replyable' => true, 'body_html' => '<p>새 댓글</p>')
+          expect(created.body).not_to include('<script', 'onerror')
+          expect(item['body_html']).to include('새 댓글')
+          expect(item['body_html']).not_to include('<script', 'onerror')
+          expect(item).to include('depth' => 0, 'deletable' => true, 'replyable' => true)
         end
       end
 
-      response '201', '답글 작성 성공' do
+      response '201', '댓글 또는 답글 작성 성공' do
         let(:Authorization) { auth_token(users(:jane)) }
         let!(:root) { comment_on(article, user: users(:john)) }
         let(:payload) { { post: { body: '<p>답글</p>', parent_id: root.id } } }
@@ -74,7 +77,7 @@ RSpec.describe 'Article comments', type: :request do
         end
       end
 
-      response '422', '본문 없음' do
+      response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
         schema type: :object,
                properties: {
                  error: { type: :string },
@@ -92,7 +95,7 @@ RSpec.describe 'Article comments', type: :request do
         end
       end
 
-      response '422', '답글의 답글' do
+      response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
         let(:Authorization) { auth_token(users(:john)) }
         let!(:root) { comment_on(article, user: users(:john)) }
         let!(:reply) { comment_on(article, user: users(:jane), parent: root) }
@@ -104,13 +107,47 @@ RSpec.describe 'Article comments', type: :request do
         end
       end
 
-      response '422', '다른 기사의 댓글에 답글' do
+      response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
         let(:Authorization) { auth_token(users(:john)) }
         let!(:other) { comment_on(articles(:youtube_ruby_talk), user: users(:john)) }
         let(:payload) { { post: { body: '<p>엉뚱한 답글</p>', parent_id: other.id } } }
 
         run_test! do |response|
           expect(JSON.parse(response.body)['error']).to eq('invalid_parent')
+        end
+      end
+
+      response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
+        let(:Authorization) { auth_token(users(:john)) }
+        let!(:discarded_root) { comment_on(article, user: users(:john)).tap(&:discard!) }
+        let(:payload) { { post: { body: '<p>삭제된 부모 답글</p>', parent_id: discarded_root.id } } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']).to eq('invalid_parent')
+        end
+      end
+
+      response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
+        let(:Authorization) { auth_token(users(:john)) }
+        let(:payload) { { post: { body: '<p>배열 parent_id</p>', parent_id: [ 1 ] } } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']).to eq('invalid_parent')
+        end
+      end
+
+      response '429', '요청 한도 초과 (HTML PostsController와 시간당 20건 공유)' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:Authorization) { auth_token(users(:john)) }
+        let(:payload) { { post: { body: '<p>한도 초과</p>' } } }
+
+        before do
+          allow(Rails.cache).to receive(:increment).with("rate-limit:posts:#{users(:john).id}", 1, anything).and_return(21)
+        end
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['error']).to eq('Rate limit exceeded')
         end
       end
 
@@ -147,10 +184,20 @@ RSpec.describe 'Article comments', type: :request do
         schema type: :object, properties: { id: { type: :integer } }, required: %w[id]
 
         let(:Authorization) { auth_token(users(:john)) }
+        let!(:reply) { comment_on(article, user: users(:jane), parent: comment) }
 
         run_test! do
-          expect(Post.kept.exists?(comment.id)).to be(false)
+          expect(Post.exists?(comment.id)).to be(false)
+          expect(Post.exists?(reply.id)).to be(false)
         end
+      end
+
+      response '404', '이미 삭제된 댓글' do
+        let(:Authorization) { auth_token(users(:john)) }
+
+        before { comment.destroy! }
+
+        run_test!
       end
 
       response '403', '남의 댓글' do

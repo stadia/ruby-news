@@ -65,5 +65,9 @@
   "comments.cancel": "キャンセル",
   "comments.delete": "削除",
   "comments.delete_confirm": "本当に削除しますか?",
-  "comments.submit_failed": "コメントを投稿できませんでした。しばらくしてからもう一度お試しください。"
+  "comments.delete_failed": "コメントを削除できませんでした。しばらくしてからもう一度お試しください。",
+  "comments.submit_failed": "コメントを投稿できませんでした。しばらくしてからもう一度お試しください。",
+  "comments.submit_uncertain": "投稿結果を確認できませんでした。一覧を確認してからもう一度お試しください。",
+  "comments.rate_limited": "コメント投稿の上限に達しました。しばらくしてからもう一度お試しください。",
+  "comments.invalid_parent": "返信できないコメントです。一覧を更新しました。"
 }

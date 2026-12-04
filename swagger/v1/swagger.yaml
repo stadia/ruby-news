@@ -137,7 +137,7 @@ paths:
           type: string
       responses:
         '201':
-          description: 답글 작성 성공
+          description: 댓글 또는 답글 작성 성공
           content:
             application/json:
               schema:
@@ -218,7 +218,9 @@ paths:
                       reply_url:
                         type: string
                         nullable: true
-                        description: 루트 댓글의 스레드 화면(답글 폼 포함). 답글이거나 slug가 없으면 null
+                        deprecated: true
+                        description: HTML 화면 진입용 스레드 경로(SPA는 사용하지 않음). 답글이거나 slug가
+                          없으면 null
                       deletable:
                         type: boolean
                         description: 로그인한 사용자가 쓴 댓글이면 true
@@ -243,7 +245,7 @@ paths:
                 required:
                 - post
         '422':
-          description: 다른 기사의 댓글에 답글
+          description: 유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)
           content:
             application/json:
               schema:
@@ -255,6 +257,17 @@ paths:
                     type: array
                     items:
                       type: string
+                required:
+                - error
+        '429':
+          description: 요청 한도 초과 (HTML PostsController와 시간당 20건 공유)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
                 required:
                 - error
         '401':
@@ -315,6 +328,8 @@ paths:
                     type: integer
                 required:
                 - id
+        '404':
+          description: 다른 기사의 댓글
         '403':
           description: 남의 댓글
           content:
@@ -326,8 +341,6 @@ paths:
                     type: string
                 required:
                 - error
-        '404':
-          description: 다른 기사의 댓글
         '401':
           description: 인증 실패
   "/api/v1/articles":
@@ -808,7 +821,8 @@ paths:
                       comment_url:
                         type: string
                         nullable: true
-                        description: 최상위 댓글 작성 화면(같은 출처 상대 경로)
+                        deprecated: true
+                        description: HTML 화면 진입용 최상위 댓글 작성 경로(SPA는 사용하지 않음)
                       thumbnail_url:
                         type: string
                         nullable: true
@@ -1091,7 +1105,9 @@ paths:
                         reply_url:
                           type: string
                           nullable: true
-                          description: 루트 댓글의 스레드 화면(답글 폼 포함). 답글이거나 slug가 없으면 null
+                          deprecated: true
+                          description: HTML 화면 진입용 스레드 경로(SPA는 사용하지 않음). 답글이거나 slug가
+                            없으면 null
                         deletable:
                           type: boolean
                           description: 로그인한 사용자가 쓴 댓글이면 true

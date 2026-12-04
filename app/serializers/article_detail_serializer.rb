@@ -19,7 +19,7 @@ class ArticleDetailSerializer < ArticleSerializer
     ArticleShowPresenter.new(article).conclusion
   end
 
-  # SPA는 이 경로로 최상위 댓글 작성 화면을 연다(백엔드 고유 경로를 하드코딩하지 않는다).
+  # HTML 댓글 작성 화면 진입용 경로. SPA는 자체 작성 폼을 쓰므로 사용하지 않는다.
   attribute :comment_url do |article|
     Rails.application.routes.url_helpers.new_article_post_path(article)
   end
