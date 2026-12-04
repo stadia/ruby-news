@@ -71,8 +71,18 @@ pub fn visible_count(count: u32) -> Option<u32> {
 }
 
 // 보이는 모양은 Rails 버튼(p-0 텍스트 버튼)과 같게 두되, 누르는 영역은 44px(DESIGN.md §8)을 지킨다.
-// -my-3.5는 레이아웃 높이를 Rails 버튼(16px)과 같게 해 행 높이가 늘지 않게 한다.
-const BUTTON: &str = "-my-3.5 inline-flex min-h-11 min-w-11 items-center gap-1 text-sm transition-colors aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+// md 이상에서는 음수 margin으로 레이아웃 높이를 Rails 버튼과 같게 둔다(아래 reaction_margin).
+// 모바일은 행이 줄바꿈될 수 있어 44px 그대로 둔다. 겹치면 뒤 버튼이 앞 링크의 터치를 가로챈다.
+const BUTTON: &str = "inline-flex min-h-11 min-w-11 items-center gap-1 text-sm transition-colors aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+
+/// Rails 버튼 높이: 개수가 보이면 글자 줄(20px), 아이콘만이면 16px. 44px에서 그만큼만 상쇄한다.
+fn reaction_margin(count: u32) -> &'static str {
+    if visible_count(count).is_some() {
+        "md:-my-3"
+    } else {
+        "md:-my-3.5"
+    }
+}
 
 #[component]
 pub fn ReactionButton(
@@ -108,7 +118,7 @@ pub fn ReactionButton(
     view! {
         <button
             type="button"
-            class=move || format!("{BUTTON} {}", reaction.class(active.get()))
+            class=move || format!("{BUTTON} {} {}", reaction_margin(count.get()), reaction.class(active.get()))
             aria-pressed=move || active.get().to_string()
             // disabled는 키보드 포커스를 잃게 하므로 aria-disabled로 알리고 클릭만 무시한다.
             aria-disabled=move || toggle.pending().get().to_string()

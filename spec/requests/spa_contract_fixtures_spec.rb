@@ -50,7 +50,7 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
 
   it 'web/contract 응답과 Swagger 스키마를 확인한다' do
     article = articles(:ruby_article)
-    # web/tests/web.rs가 카드 날짜(2026년 11월 29일)를 단언하므로 고정한다.
+    # web/tests/web.rs가 상세 헤더 발행일(11월 29일 12:00)을 단언하므로 고정한다.
     article.update_columns(summary_body: "## 성능 향상\n\nYJIT 개선", published_at: Time.zone.parse('2026-11-29 12:00'))
     vector = Array.new(3072, 0.0).tap { |v| v[0] = 1.0 }
     article.update_column(:embedding, vector)

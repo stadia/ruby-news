@@ -109,6 +109,8 @@ RSpec.describe 'API V1 Articles', type: :request do
           expect(item['display_title']).to eq('Ruby 3.4의 놀라운 새 기능들')
           expect(item['author_name']).to eq(sites(:ruby_weekly).name)
           expect(item['author_url']).to eq('https://rubyweekly.com')
+          # SPA는 시각 문자열의 벽시계 값을 그대로 보이므로(I18n::format_time_short) 서버 시간대(+09:00)가 계약이다.
+          expect(item['published_at']).to end_with('+09:00')
           expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.where.not(host: HomeRecentArticles::HOST).count)
         end
       end

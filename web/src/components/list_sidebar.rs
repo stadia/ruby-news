@@ -12,6 +12,8 @@ use crate::types::SidebarBlogPost;
 
 /// `RubyUI::Card`에 사이드바 호출부 class를 합친 결과(tailwind_merge 후).
 const CARD: &str = "rounded-lg border border-border-strong bg-surface text-content shadow transition-colors hover:border-border-muted";
+/// DESIGN.md "Visible focus styles".
+const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 const HEADING: &str = "mb-4 flex items-center gap-2 text-lg font-semibold text-content";
 
 #[component]
@@ -26,7 +28,8 @@ pub fn TagsSidebar(tags: Vec<String>, current_tag: Option<String>) -> impl IntoV
             .map(|tag| {
                 let active = current_tag.as_deref() == Some(tag.as_str());
                 let state = if active {
-                    "border-brand text-content"
+                    // 색 외의 단서로 굵기를 더한다(DESIGN.md: Don't rely on color alone).
+                    "border-brand font-semibold text-content"
                 } else {
                     "border-border-strong text-content-secondary hover:border-brand/60 hover:bg-surface-muted hover:text-content"
                 };
@@ -34,7 +37,7 @@ pub fn TagsSidebar(tags: Vec<String>, current_tag: Option<String>) -> impl IntoV
                     <a
                         href=format!("/tag/{}", encode_component(&tag))
                         aria-current=active.then_some("page")
-                        class=format!("inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 py-1.5 text-sm transition-colors {state}")
+                        class=format!("inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 py-1.5 text-sm transition-colors {FOCUS_RING} {state}")
                     >
                         {format!("#{tag}")}
                     </a>
@@ -74,7 +77,7 @@ pub fn RecentBlogPostsSidebar(posts: Vec<SidebarBlogPost>) -> impl IntoView {
             });
             view! {
                 <div class=format!("{CARD} p-3")>
-                    <a href=post.author.url class="group -mt-2 flex min-h-11 w-fit max-w-full items-center gap-2">
+                    <a href=post.author.url class=format!("group -mt-2 flex min-h-11 w-fit max-w-full items-center gap-2 {FOCUS_RING}")>
                         <div aria-hidden="true">
                             <UserAvatar name=post.author.name.clone() src=post.author.avatar_url size="size-7" text="text-base" />
                         </div>
@@ -82,7 +85,7 @@ pub fn RecentBlogPostsSidebar(posts: Vec<SidebarBlogPost>) -> impl IntoView {
                             {post.author.name}
                         </span>
                     </a>
-                    <a href=post.url class="flex min-h-11 items-center text-sm font-medium text-content transition-colors hover:text-link-hover">
+                    <a href=post.url class=format!("flex min-h-11 items-center text-sm font-medium text-content transition-colors hover:text-link-hover {FOCUS_RING}")>
                         <span class="line-clamp-2">{post.title}</span>
                     </a>
                     {published}

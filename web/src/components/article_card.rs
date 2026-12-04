@@ -18,8 +18,10 @@ pub fn ArticleUser(name: Option<String>, url: Option<String>) -> impl IntoView {
     let name = name.unwrap_or_default();
     match url.filter(|url| is_http_url(url)) {
         Some(url) => view! {
-            // 터치 영역(44px)은 두고 -my-3.5로 레이아웃 높이를 Rails 링크(16px)와 같게 둔다.
-            <a href=url target="_blank" rel="noopener noreferrer" class="-my-3.5 inline-flex min-h-11 min-w-11 items-center hover:text-link-hover">{name}</a>
+            // 터치 영역(44px)은 두고 md 이상에서만 -my-3.5로 레이아웃 높이를 16px로 줄인다.
+            // 카드 푸터(text-xs)에서는 Rails 링크 높이(16px)와 같고, 상세 헤더에서는 부모 줄 높이(20px)가 남는다.
+            // 모바일은 푸터가 줄바꿈될 수 있어 줄이지 않는다(터치 영역 겹침 방지).
+            <a href=url target="_blank" rel="noopener noreferrer" class="inline-flex min-h-11 min-w-11 items-center hover:text-link-hover md:-my-3.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">{name}</a>
         }
         .into_any(),
         None => name.into_any(),
