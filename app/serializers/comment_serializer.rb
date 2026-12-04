@@ -14,6 +14,16 @@ class CommentSerializer < PostSerializer
     params.fetch(:depths).fetch(post.id)
   end
 
+  # params[:viewer]는 로그인 사용자(없으면 nil). HTML 화면의 삭제·답글 버튼 노출 조건과 같다.
+  attribute :deletable do |post|
+    viewer = params[:viewer]
+    viewer.present? && post.user_id == viewer.id
+  end
+
+  attribute :replyable do |post|
+    params[:viewer].present? && CommentThread.can_reply?(params.fetch(:depths).fetch(post.id))
+  end
+
   # 답글 폼이 있는 댓글 스레드 화면. HTML처럼 답글을 달 수 있는 댓글에만 준다.
   attribute :reply_url do |post|
     next unless post.slug.present? && CommentThread.can_reply?(params.fetch(:depths).fetch(post.id))

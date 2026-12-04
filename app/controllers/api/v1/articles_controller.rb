@@ -60,8 +60,10 @@ class Api::V1::ArticlesController < Api::V1::BaseController
       posts: CommentSerializer.new(posts, params: {
         depths: entries.to_h { |e| [ e.comment.id, e.depth ] },
         liked_ids: Like.liked_ids_for(liker: current_user, likeable_type: "Post", likeable_ids: posts.map(&:id)),
-        boosted_ids: Boost.boosted_ids_for(booster: current_user, boostable_type: "Post", boostable_ids: posts.map(&:id))
-      }).serializable_hash
+        boosted_ids: Boost.boosted_ids_for(booster: current_user, boostable_type: "Post", boostable_ids: posts.map(&:id)),
+        viewer: current_user
+      }).serializable_hash,
+      can_comment: current_user.present?
     }
   end
 

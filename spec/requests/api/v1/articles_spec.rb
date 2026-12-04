@@ -2,6 +2,7 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../../../support/article_comment_schema'
 require_relative '../../../support/home_recent_articles'
 
 RSpec.describe 'API V1 Articles', type: :request do
@@ -312,47 +313,11 @@ RSpec.describe 'API V1 Articles', type: :request do
                properties: {
                  posts: {
                    type: :array,
-                   items: {
-                     type: :object,
-                     properties: {
-                       id: { type: :integer },
-                       slug: { type: :string, nullable: true },
-                       body: { type: :string, description: '저장 시 정제된 본문' },
-                       body_html: { type: :string, description: 'HTML 화면과 같은 규칙으로 렌더링 시점에 다시 sanitize한 본문. SPA는 이 값을 렌더링한다.' },
-                       post_type: { type: :string, enum: %w[comment] },
-                       status: { type: :string, nullable: true },
-                       created_at: { type: :string, format: 'date-time' },
-                       updated_at: { type: :string, format: 'date-time' },
-                       likes_count: { type: :integer },
-                       boosts_count: { type: :integer },
-                       liked: { type: :boolean },
-                       boosted: { type: :boolean },
-                       author_name: { type: :string, nullable: true },
-                       author_host: { type: :string, nullable: true },
-                       author_avatar_url: { type: :string, nullable: true },
-                       article_slug: { type: :string, nullable: true },
-                       parent_slug: { type: :string, nullable: true },
-                       boosted_by: { type: :string, nullable: true },
-                       media_attachments: {
-                         type: :array,
-                         items: {
-                           type: :object,
-                           properties: {
-                             url: { type: :string },
-                             mediaType: { type: :string, nullable: true },
-                             name: { type: :string, nullable: true }
-                           },
-                           required: %w[url]
-                         }
-                       },
-                       depth: { type: :integer, description: "들여쓰기 단계. 0(루트) ~ #{CommentThread::MAX_DEPTH}" },
-                       reply_url: { type: :string, nullable: true, description: '루트 댓글의 스레드 화면(답글 폼 포함). 답글이거나 slug가 없으면 null' }
-                     },
-                     required: %w[id body body_html post_type created_at updated_at likes_count boosts_count liked boosted media_attachments depth]
-                   }
-                 }
+                   items: ArticleCommentSchema::ITEM
+                 },
+                 can_comment: { type: :boolean, description: '로그인 상태면 true. SPA는 작성 폼을, 아니면 로그인 안내를 보인다.' }
                },
-               required: %w[posts]
+               required: %w[posts can_comment]
 
         let(:slug) { articles(:ruby_article).slug }
         let!(:comment) do
@@ -364,6 +329,29 @@ RSpec.describe 'API V1 Articles', type: :request do
           item = items.find { |p| p['id'] == comment.id }
           expect(item['depth']).to eq(0)
           expect(item['reply_url']).to start_with('/posts/')
+          # 비로그인: 작성·삭제·답글 모두 불가
+          expect(JSON.parse(response.body)['can_comment']).to be(false)
+          expect(item).to include('deletable' => false, 'replyable' => false)
+        end
+      end
+
+      response '200', '로그인 사용자의 댓글 조회' do
+        let(:slug) { articles(:ruby_article).slug }
+        let(:Authorization) do
+          post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' } }, as: :json
+          response.headers['Authorization']
+        end
+        let!(:mine) { Post.create!(body: '내 댓글', user: users(:john), article: articles(:ruby_article), post_type: :comment) }
+        let!(:reply) do
+          Post.create!(body: '남의 답글', user: users(:jane), article: articles(:ruby_article), post_type: :comment, parent: mine)
+        end
+
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body['can_comment']).to be(true)
+          by_id = body['posts'].index_by { |p| p['id'] }
+          expect(by_id[mine.id]).to include('deletable' => true, 'replyable' => true)
+          expect(by_id[reply.id]).to include('deletable' => false, 'replyable' => false)
         end
       end
 
