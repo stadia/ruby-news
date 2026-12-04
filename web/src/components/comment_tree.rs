@@ -67,7 +67,7 @@ fn CommentItem(thread: Thread) -> AnyView {
             <div class="mt-3 flex items-center justify-between text-sm">
                 // 답글 작성은 아직 기존 서버 화면이 맡으므로 전체 페이지로 이동한다.
                 // Rails 버튼(h-9) 높이는 -my-1로 맞추고 터치 영역은 44px로 둔다.
-                <a href=url rel="external" class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-muted transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">
+                <a href=url rel="external" class="-my-1 inline-flex min-h-11 items-center rounded-md px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app">
                     <Icon path=CHAT_BUBBLE_LEFT class="mr-1 size-4" />
                     {i18n.t("show.reply")}
                 </a>
@@ -97,7 +97,8 @@ fn CommentItem(thread: Thread) -> AnyView {
                                     {author}
                                 </div>
                                 // Rails 댓글처럼 경과 시간(time_ago_in_words)으로 보인다. 해석 실패 시 원문 시각을 그대로 쓴다.
-                                <div class="flex items-center text-xs text-content-muted">
+                                // bg-surface-muted 위에서는 DESIGN.md §9 대비 기준을 위해 text-content-secondary를 쓴다.
+                                <div class="flex items-center text-xs text-content-secondary">
                                     <Icon path=CLOCK class="mr-1 size-3" />
                                     <time datetime=comment.created_at.clone()>
                                         {seconds_since(&comment.created_at)
