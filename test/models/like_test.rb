@@ -114,16 +114,16 @@ class LikeTest < ActiveSupport::TestCase
     assert_equal "Like", undo.entity.action
   end
 
-  test "remote actor like via inbound handler creates a Like row and updates counters" do
+  test "remote actor like via inbox dispatch creates a Like row and updates counters" do
     activity = {
       "id" => "https://remote.example/activities/like-1",
       "type" => "Like",
       "actor" => @remote_actor.federated_url,
-      "object" => @local_post.federated_url
+      "object" => { "id" => @local_post.federated_url, "type" => "Note" }
     }
 
     assert_difference("Like.count", 1) do
-      Fedipub::ActivityHandlers::LikeHandler.perform(activity)
+      assert Fediverse::Inbox.dispatch_request(activity)
     end
 
     assert_predicate @remote_actor.reload.likees_count, :positive?
