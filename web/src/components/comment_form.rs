@@ -7,17 +7,17 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use serde::Serialize;
 
-use crate::api::{self, ApiError};
+use crate::api::{self, ApiError, Method};
 use crate::components::icon::{ARROW_UTURN_LEFT, INFORMATION_CIRCLE, Icon, PENCIL_SQUARE};
 use crate::config::Config;
 use crate::i18n::I18n;
-use crate::types::CreatedComment;
+use crate::types::{CreatedComment, DeletedComment};
 
 /// Rails `Post::MAX_BODY_LENGTH`. 서버는 길이를 검증하지 않고 화면 카운터만 쓴다.
 pub const MAX_BODY_LENGTH: usize = 1000;
 
 /// 댓글 영역이 제공하는 문맥. 작성·답글·삭제 뒤 `reload`로 목록을 다시 불러오고,
-/// 답글 열림·초안·오류·요청 Action·섹션 알림은 목록 재생성 범위 밖에 두어 재조회 중에도 보존한다.
+/// 답글·삭제 요청 Action과 진행·오류·초안·섹션 알림은 목록 재생성 범위 밖에 두어 재조회 중에도 보존한다.
 #[derive(Clone)]
 pub struct CommentActions {
     pub slug: String,
@@ -29,6 +29,9 @@ pub struct CommentActions {
     pub reply_needs_focus: RwSignal<bool>,
     pub section_alert: RwSignal<Option<&'static str>>,
     pub reply_action: Action<(u64, String), Result<CreatedComment, ApiError>>,
+    pub deleting_id: RwSignal<Option<u64>>,
+    pub delete_failed_id: RwSignal<Option<u64>>,
+    pub delete_action: Action<u64, (u64, Result<DeletedComment, ApiError>)>,
 }
 
 impl CommentActions {
@@ -39,10 +42,14 @@ impl CommentActions {
         let reply_uncertain = RwSignal::new(false);
         let reply_needs_focus = RwSignal::new(false);
         let section_alert = RwSignal::new(None);
+        let deleting_id = RwSignal::new(None);
+        let delete_failed_id = RwSignal::new(None);
 
-        let path = format!("/articles/{}/posts", api::encode_component(&slug));
+        let encoded_slug = api::encode_component(&slug);
+        let reply_path = format!("/articles/{encoded_slug}/posts");
+        let reply_api_base = api_base.clone();
         let reply_action = Action::new_local(move |(parent_id, body): &(u64, String)| {
-            let (api_base, path) = (api_base.clone(), path.clone());
+            let (api_base, path) = (reply_api_base.clone(), reply_path.clone());
             let payload = NewComment {
                 post: NewCommentBody {
                     body: body.clone(),
@@ -50,6 +57,18 @@ impl CommentActions {
                 },
             };
             async move { api::send_json::<CreatedComment, _>(&api_base, &path, &payload).await }
+        });
+
+        let delete_action = Action::new_local(move |id: &u64| {
+            let id = *id;
+            let path = format!("/articles/{encoded_slug}/posts/{id}");
+            let api_base = api_base.clone();
+            async move {
+                (
+                    id,
+                    api::send::<DeletedComment>(Method::Delete, &api_base, &path).await,
+                )
+            }
         });
 
         let actions = Self {
@@ -62,33 +81,64 @@ impl CommentActions {
             reply_needs_focus,
             section_alert,
             reply_action,
+            deleting_id,
+            delete_failed_id,
+            delete_action,
         };
-        let done_actions = actions.clone();
+        let reply_done = actions.clone();
+        let reply_login_url = login_url.clone();
         Effect::new(move |_| match reply_action.value().get() {
             // 201 응답 본문 디코드 실패(Decode)도 서버 저장은 끝났으므로 성공과 같이 정리·재조회한다.
             Some(Ok(_) | Err(ApiError::Decode(_))) => {
-                done_actions.finish_reply();
-                done_actions.section_alert.set(None);
-                done_actions.reload.run(());
+                reply_done.finish_reply();
+                reply_done.section_alert.set(None);
+                reply_done.reload.run(());
             }
-            Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
+            Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&reply_login_url),
             Some(Err(error)) => {
                 let (key, should_reload, is_uncertain) = classify_submit_error(&error);
                 if key == "comments.invalid_parent" {
                     // 부모 댓글이 사라지면 ReplyForm도 함께 사라지므로 안내를 섹션 배너로 올린다.
-                    done_actions.finish_reply();
-                    done_actions.section_alert.set(Some(key));
+                    reply_done.finish_reply();
+                    reply_done.section_alert.set(Some(key));
                 } else {
-                    done_actions.reply_error.set(Some(key));
-                    done_actions.reply_uncertain.set(is_uncertain);
+                    reply_done.reply_error.set(Some(key));
+                    reply_done.reply_uncertain.set(is_uncertain);
                 }
                 if should_reload {
-                    done_actions.reload.run(());
+                    reply_done.reload.run(());
                 }
             }
             None => {}
         });
+        let delete_done = actions.clone();
+        Effect::new(move |_| match delete_action.value().get() {
+            // 404는 이미 삭제된 상태이므로 성공과 마찬가지로 목록을 동기화한다.
+            Some((_, Ok(_) | Err(ApiError::NotFound))) => {
+                delete_done.deleting_id.set(None);
+                delete_done.delete_failed_id.set(None);
+                delete_done.reload.run(());
+            }
+            Some((_, Err(ApiError::Unauthorized))) => {
+                delete_done.deleting_id.set(None);
+                api::redirect_to_login(&login_url);
+            }
+            Some((id, Err(_))) => {
+                delete_done.deleting_id.set(None);
+                delete_done.delete_failed_id.set(Some(id));
+            }
+            None => {}
+        });
         actions
+    }
+
+    pub fn delete_comment(&self, id: u64) {
+        if self.delete_action.pending().get_untracked() {
+            return;
+        }
+        self.deleting_id.set(Some(id));
+        self.delete_failed_id.set(None);
+        self.delete_action.dispatch(id);
     }
 
     /// 답글 폼을 열거나 닫거나 다른 댓글로 전환한다.

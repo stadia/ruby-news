@@ -4,13 +4,11 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::api::{self, ApiError, Method};
 use crate::components::comment_form::{CommentActions, ReplyForm};
 use crate::components::icon::{CHAT_BUBBLE_LEFT, CLOCK, Icon, TRASH};
 use crate::components::ui::UserAvatar;
-use crate::config::Config;
 use crate::i18n::I18n;
-use crate::types::{Comment, DeletedComment};
+use crate::types::Comment;
 
 /// ISO8601 시각부터 지금까지 지난 초. 해석하지 못하면 `None`을 돌려줘 원문으로 폴백한다.
 fn seconds_since(iso8601: &str) -> Option<i64> {
@@ -79,11 +77,11 @@ fn CommentItem(thread: Thread) -> AnyView {
     let depth = comment.depth;
     let actions = use_context::<CommentActions>();
     let id = comment.id;
-    let delete_failed = RwSignal::new(false);
+    let delete_failed_id = actions.as_ref().map(|a| a.delete_failed_id);
     let delete = actions
         .clone()
         .filter(|_| comment.deletable)
-        .map(|actions| view! { <DeleteButton id actions delete_failed /> });
+        .map(|actions| view! { <DeleteButton id actions /> });
     let open_reply = actions.as_ref().map(|a| a.open_reply);
     let reply_open = move || open_reply.is_some_and(|sig| sig.get() == Some(id));
     let replyable = actions.is_some() && comment.replyable;
@@ -165,7 +163,7 @@ fn CommentItem(thread: Thread) -> AnyView {
                     // body_html은 서버가 sanitize한 HTML이다(계약).
                     <div class="prose prose-sm max-w-none leading-relaxed text-content-secondary wrap-break-word dark:prose-invert" inner_html=comment.body_html></div>
                     <p role="alert" class="mt-2 text-sm text-danger-text empty:hidden">
-                        {let message = i18n.t("comments.delete_failed"); move || delete_failed.get().then(|| message.clone())}
+                        {let message = i18n.t("comments.delete_failed"); move || delete_failed_id.is_some_and(|sig| sig.get() == Some(id)).then(|| message.clone())}
                     </p>
                     {reply}
                 </div>
@@ -178,49 +176,24 @@ fn CommentItem(thread: Thread) -> AnyView {
     .into_any()
 }
 
-/// 내 댓글 삭제. Rails처럼 확인 창을 띄운 뒤 지우고 목록을 다시 불러온다.
+/// 내 댓글 삭제. Rails처럼 확인 창을 띄운 뒤 `CommentActions`의 삭제 Action을 호출한다.
 #[component]
-fn DeleteButton(id: u64, actions: CommentActions, delete_failed: RwSignal<bool>) -> impl IntoView {
+fn DeleteButton(id: u64, actions: CommentActions) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
-    let config = expect_context::<Arc<Config>>();
-    let path = format!(
-        "/articles/{}/posts/{id}",
-        api::encode_component(&actions.slug)
-    );
-    let api_base = config.api_base.clone();
-    let delete = Action::new_local(move |_: &()| {
-        let (api_base, path) = (api_base.clone(), path.clone());
-        async move { api::send::<DeletedComment>(Method::Delete, &api_base, &path).await }
-    });
-    let login_url = config.login_url.clone();
-    let reload = actions.reload;
-    Effect::new(move |_| match delete.value().get() {
-        Some(Ok(_)) => {
-            delete_failed.set(false);
-            reload.run(());
-        }
-        Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
-        // 404는 이미 삭제된 상태이므로 성공과 마찬가지로 목록을 동기화한다.
-        Some(Err(ApiError::NotFound)) => {
-            delete_failed.set(false);
-            reload.run(());
-        }
-        Some(Err(_)) => delete_failed.set(true),
-        None => {}
-    });
     let confirm = i18n.t("comments.delete_confirm");
+    let deleting_id = actions.deleting_id;
+    let delete_action = actions.delete_action;
     view! {
         // Rails 버튼(24px) 높이는 -my-2.5로 맞추고 터치 영역은 44px로 둔다.
         <button
             type="button"
-            aria-disabled=move || delete.pending().get().to_string()
+            aria-disabled=move || (deleting_id.get() == Some(id) || delete_action.pending().get()).to_string()
             on:click=move |_| {
-                if delete.pending().get_untracked() {
+                if delete_action.pending().get_untracked() {
                     return;
                 }
                 if window().confirm_with_message(&confirm).unwrap_or(false) {
-                    delete_failed.set(false);
-                    delete.dispatch(());
+                    actions.delete_comment(id);
                 }
             }
             class="-my-2.5 inline-flex min-h-11 items-center rounded-md px-3 py-1 text-xs font-medium text-danger-text transition-colors duration-200 hover:bg-danger-solid/10 hover:text-danger-text-hover aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted"
