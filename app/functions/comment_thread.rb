@@ -4,7 +4,7 @@
 
 # 기사 댓글 트리 규칙: 루트는 최신순, 답글은 오래된 순(같은 시각이면 id 순).
 # 부모가 목록에 없는 답글(삭제된 부모의 자식)은 표시하지 않는다.
-# HTML 댓글 목록(Components::Comments::Comments)·헤더 배지(CommentHeader)와 댓글 API가 같은 순서·깊이·표시 기준을 쓴다.
+# 댓글 API(SPA 댓글 목록)가 이 순서·깊이를 쓴다.
 module CommentThread
   # 표시하는 최대 depth. 답글은 루트(depth 0)에만 달 수 있어 화면에는 depth 1까지만 나온다.
   MAX_DEPTH = 1

@@ -91,27 +91,6 @@ ja:
       aria_label:
         boost: ブースト
         undo: ブースト取り消し
-  comments:
-    comment:
-      delete: 削除
-      delete_confirm: 本当に削除しますか?
-      reply: 返信
-    comment_form:
-      error_heading: 'エラーが発生しました:'
-      guideline: 丁寧で建設的なコメントを心がけてください。
-      login_prompt_after: " が必要です。"
-      login_prompt_before: 'コメントを書くには '
-      submit: コメントを書く
-      title: コメントを書く
-    comment_header:
-      title: コメント
-    comment_reply_form:
-      cancel: キャンセル
-      error_heading: 'エラーが発生しました:'
-      login_prompt_after: " してください。"
-      login_prompt_before: '返信を書くには '
-      submit: 返信を書く
-      title: 返信を書く
   errors:
     format: "%{attribute}%{message}"
     messages:

@@ -2,8 +2,8 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 기사 댓글 생성·권한 규칙. HTML 화면(PostsController)과 SPA API(Api::V1::ArticleCommentsController)가 함께 쓴다.
-# 인증·레이트 리밋·파라미터 추출·응답 형식은 각 컨트롤러가 맡는다.
+# 기사 댓글 생성·권한 규칙. SPA API(Api::V1::ArticleCommentsController)가 쓴다(Phlex 댓글 화면은 지웠다).
+# 인증·레이트 리밋·파라미터 추출·응답 형식은 컨트롤러가 맡는다.
 module ArticleComments
   class << self
     # 답글 대상이 같은 기사의 답글 가능한 댓글(CommentThread.can_reply?)이 아니면 저장하지 않는다.

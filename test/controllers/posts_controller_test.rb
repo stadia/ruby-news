@@ -9,40 +9,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     sign_in @user
   end
 
-  # 별도 댓글 작성 화면(comment_url)은 SPA·Phlex 상세 모두 인라인 폼을 쓰게 되어 없앴다.
-  test "기사 댓글 작성 화면 경로는 없다" do
-    get "/articles/#{articles(:ruby_article).slug}/posts/new"
-
-    assert_response :not_found
-  end
-
-  test "HTML 제출은 기사 댓글 영역으로 redirect한다" do
-    post article_posts_path(articles(:ruby_article)), params: { post: { body: "HTML 댓글" } },
-                                                       headers: { "Accept" => "text/html" }
-
-    assert_redirected_to article_path(articles(:ruby_article), anchor: "comments")
-    assert_nil flash[:notice]
-  end
-
-  # Turbo가 아닌 HTML 요청에서 실패하면 다시 그릴 단독 화면이 없으므로 422로 응답한다.
-  test "유효하지 않은 HTML 댓글은 저장하지 않고 422를 반환한다" do
+  # 기사 댓글은 SPA가 API(/api/v1/articles/:slug/posts)로만 쓰고 지운다. HTML 댓글 경로는 없앴다.
+  test "기사 댓글 HTML 작성·삭제 경로는 없다" do
     article = articles(:ruby_article)
 
     assert_no_difference("Post.count") do
-      post article_posts_path(article), params: { post: { body: "<p><br></p>" } }, headers: { "Accept" => "text/html" }
+      post "/articles/#{article.slug}/posts", params: { post: { body: "댓글" } }, as: :turbo_stream
     end
+    assert_response :not_found
 
-    assert_response :unprocessable_content
-    assert_nil flash[:alert]
-  end
+    delete "/articles/#{article.slug}/posts/#{posts(:comment_post).slug}", as: :turbo_stream
 
-  test "Turbo Accept 제출은 turbo_stream으로 응답한다" do
-    post article_posts_path(articles(:ruby_article)), params: { post: { body: "Turbo 댓글" } },
-                                                       headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
-
-    assert_equal "text/vnd.turbo-stream.html", @response.media_type
-    # 기존 호출부(기본값)가 다시 그리는 폼은 Turbo를 끄지 않는다.
-    assert_no_match(/data-turbo="false"/, @response.body.gsub(/<a [^>]*>/, ""))
+    assert_response :not_found
   end
 
   test "should create post" do
@@ -119,41 +97,10 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_url
   end
 
-  test "should create article comment" do
-    article = articles(:ruby_article)
-    assert_difference("Post.count") do
-      post article_posts_url(article), params: { post: { body: "테스트 댓글입니다." } }, as: :turbo_stream
-    end
-    assert_response :success
-    assert_includes @response.body, 'target="comments_list"'
-  end
-
-  test "기사 댓글은 같은 기사의 루트 댓글에만 답글을 단다(API와 같은 규칙)" do
-    article = articles(:ruby_article)
-    root = Post.create!(body: "루트", user: @user, article: article)
-    reply = Post.create!(body: "답글", user: @user, article: article, parent: root)
-
-    assert_no_difference("Post.count") do
-      post article_posts_url(article), params: { post: { body: "답글의 답글", parent_id: reply.id } }, as: :turbo_stream
-    end
-    assert_response :unprocessable_content
-  end
-
-  test "should destroy own article comment" do
-    article = articles(:ruby_article)
-    comment = Post.create!(body: "삭제할 댓글", user: @user, article: article)
-    assert_difference("Post.count", -1) do
-      delete article_post_url(article, comment), as: :turbo_stream
-    end
-    assert_response :success
-  end
-
   test "JSON post create without token returns 401" do
     sign_out @user
-    article = articles(:ruby_article)
-
-    post article_posts_url(article, format: :json),
-         params: { post: { body: "댓글" } },
+    post posts_url(format: :json),
+         params: { post: { body: "단문" } },
          as: :json
 
     assert_response :unauthorized

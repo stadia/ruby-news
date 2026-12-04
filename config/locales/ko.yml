@@ -91,27 +91,6 @@ ko:
       aria_label:
         boost: 부스트
         undo: 부스트 취소
-  comments:
-    comment:
-      delete: 삭제
-      delete_confirm: 정말 삭제하시겠습니까?
-      reply: 답글
-    comment_form:
-      error_heading: '오류가 발생했습니다:'
-      guideline: 정중하고 건설적인 댓글을 작성해 주세요.
-      login_prompt_after: " 이 필요합니다."
-      login_prompt_before: '댓글을 작성하려면 '
-      submit: 댓글 작성
-      title: 댓글 작성
-    comment_header:
-      title: 댓글
-    comment_reply_form:
-      cancel: 취소
-      error_heading: '오류가 발생했습니다:'
-      login_prompt_after: " 하세요."
-      login_prompt_before: '답글을 작성하려면 '
-      submit: 답글 작성
-      title: 답글 작성
   errors:
     format: "%{attribute} %{message}"
     messages:
