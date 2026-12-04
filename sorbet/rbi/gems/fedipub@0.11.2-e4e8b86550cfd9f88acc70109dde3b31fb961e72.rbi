@@ -6,17 +6,35 @@
 
 
 # This module includes classes and methods related to Ruby on Rails: engine configuration, models, controllers, etc.
+# Processes incoming Accept activities for Follows
+# Processes incoming Announce activities
+# Processes incoming Block activities
+# Processes incoming Delete activities
 # rbs_inline: enabled
+# Processes incoming Follow activities
+# Processes incoming Like activities
+# Processes incoming QuoteRequest activities
+#
+# We automatically create persisted activities for these, because approval is
+# needed and that might be immediate, or might be interactive later on.
+#
+# See https://w3id.org/fep/044f for protocol details
+# Processes incoming Reject activities for Follows
+# Processes incoming Undo activities for Announce activities
+# Processes incoming Undo activities for Block activities
+# Processes incoming Undo activities for Delete activities
+# Processes incoming Undo activities for Follow activities
+# Processes incoming Undo activities for Like activities
 #
 # pkg:gem/fedipub#lib/fedipub/version.rb:4
 module Fedipub
-  # pkg:gem/fedipub#lib/fedipub.rb:27
+  # pkg:gem/fedipub#lib/fedipub.rb:40
   def configuration; end
 
   class << self
     # @return [Hash] The configuration for the given actor entity
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:75
+    # pkg:gem/fedipub#lib/fedipub.rb:81
     sig { params(class_or_instance: ::Object).returns(T::Hash[::Symbol, ::Object]) }
     def actor_entity(class_or_instance); end
 
@@ -25,29 +43,29 @@ module Fedipub
     # @example
     #   puts "Follow #{some_actor.name}" if actor_entity? current_user
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:69
+    # pkg:gem/fedipub#lib/fedipub.rb:75
     sig { params(class_or_instance: ::Object).returns(T::Boolean) }
     def actor_entity?(class_or_instance); end
 
-    # pkg:gem/fedipub#lib/fedipub.rb:43
+    # pkg:gem/fedipub#lib/fedipub.rb:49
     sig { params(name: T.any(::String, ::Symbol)).void }
     def config_from(name); end
 
-    # pkg:gem/fedipub#lib/fedipub.rb:27
+    # pkg:gem/fedipub#lib/fedipub.rb:40
     def configuration; end
 
-    # pkg:gem/fedipub#lib/fedipub.rb:31
+    # pkg:gem/fedipub#lib/fedipub.rb:44
     def configure(&); end
 
     # @return [Boolean] True if the given model is a possible data entity
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:84
+    # pkg:gem/fedipub#lib/fedipub.rb:90
     sig { params(class_or_instance: ::Object).returns(T::Boolean) }
     def data_entity?(class_or_instance); end
 
     # @return [Hash] The configuration for the given data entity
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:128
+    # pkg:gem/fedipub#lib/fedipub.rb:134
     sig { params(class_or_instance: ::Object).returns(T::Hash[::Symbol, ::Object]) }
     def data_entity_configuration(class_or_instance); end
 
@@ -59,7 +77,7 @@ module Fedipub
     # @example
     #   data_entity_handled_on :articles
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:121
+    # pkg:gem/fedipub#lib/fedipub.rb:127
     def data_entity_handled_on(route_path_segment); end
 
     # Finds the configured handler for a given ActivityPub object
@@ -68,7 +86,7 @@ module Fedipub
     #
     # @return [Hash, nil] Data entity configuration
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:104
+    # pkg:gem/fedipub#lib/fedipub.rb:110
     def data_entity_handler_for(hash); end
 
     # Finds configured data types from ActivityPub type
@@ -79,12 +97,28 @@ module Fedipub
     # @example
     #   data_entity_handlers_for 'Note'
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:95
+    # pkg:gem/fedipub#lib/fedipub.rb:101
     def data_entity_handlers_for(type); end
 
-    # pkg:gem/fedipub#lib/fedipub.rb:37
-    sig { returns(::Logger) }
+    # Generic logger interface
+    #
+    # @return [::Logger] an object that acts like [::Logger](https://ruby.github.io/logger/)
+    # @example
+    #   Fedipub.logger.warn "Look out!"
+    #
+    # pkg:gem/fedipub#lib/fedipub/logger.rb:9
     def logger; end
+
+    # Set logger object for Fedipub log messages.
+    #
+    # Defaults to simple logging to `$stdout`
+    #
+    # @param val [::Logger] The logger to use; must be API-compatible with Ruby's built-in [Logger](https://ruby.github.io/logger/)
+    # @example
+    #   Fedipub.logger = Rails.logger
+    #
+    # pkg:gem/fedipub#lib/fedipub/logger.rb:20
+    def logger=(val); end
 
     # pkg:gem/fedipub#lib/fedipub/engine.rb:11
     def railtie_helpers_paths; end
@@ -105,7 +139,7 @@ module Fedipub
 
     # @return [String] Class name of the provided class or instance
     #
-    # pkg:gem/fedipub#lib/fedipub.rb:139
+    # pkg:gem/fedipub#lib/fedipub.rb:145
     sig { params(class_or_instance: ::Object).returns(T.nilable(::String)) }
     def class_or_instance_name(class_or_instance); end
   end
@@ -115,6 +149,7 @@ class Fedipub::Activity < ::Fedipub::ApplicationRecord
   include ::Fedipub::Activity::GeneratedAttributeMethods
   include ::Fedipub::Activity::GeneratedAssociationMethods
   include ::Fedipub::HasUuid
+  include ::Fedipub::Concerns::QuoteRequest
   extend ::Fedipub::HasUuid::ClassMethods
 
   def _run_commit_callbacks(&block); end
@@ -174,17 +209,184 @@ end
 
 module Fedipub::Activity::GeneratedAttributeMethods; end
 
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/accept_follow_handler.rb:6
+module Fedipub::ActivityHandlers; end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/accept_follow_handler.rb:7
+class Fedipub::ActivityHandlers::AcceptFollowHandler
+  class << self
+    # Marks a pending Following as accepted when the target actor confirms.
+    #
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/accept_follow_handler.rb:11
+    sig { params(activity: T::Hash[::String, T.untyped]).returns(T.nilable(::Fedipub::Activity)) }
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/announce_handler.rb:9
+class Fedipub::ActivityHandlers::AnnounceHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/announce_handler.rb:10
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/block_handler.rb:7
+class Fedipub::ActivityHandlers::BlockHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/block_handler.rb:8
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/delete_handler.rb:7
+class Fedipub::ActivityHandlers::DeleteHandler
+  class << self
+    # Also called by Fediverse::Inbox.dispatch_request before dereferencing, as the object may already be gone.
+    #
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/delete_handler.rb:10
+    sig { params(activity: T::Hash[::String, T.untyped]).returns(T.nilable(::Object)) }
+    def perform(activity); end
+  end
+end
+
+# Runs a DataEntity callback for an incoming activity, shared by the Like and Announce handlers
+#
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/entity_callback.rb:7
+module Fedipub::ActivityHandlers::EntityCallback
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/entity_callback.rb:17
+    def resolve_target_entity(object); end
+
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/entity_callback.rb:9
+    def run(entity, callback_name, actor); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/follow_handler.rb:7
+class Fedipub::ActivityHandlers::FollowHandler
+  class << self
+    # Creates a Following record from an incoming Follow activity.
+    #
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/follow_handler.rb:11
+    sig { params(activity: T::Hash[::String, T.untyped]).returns(::Fedipub::Following) }
+    def perform(activity); end
+
+    private
+
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/follow_handler.rb:71
+    sig do
+      params(
+        target_actor: ::Fedipub::Actor,
+        following: ::Fedipub::Following,
+        follow_activity: T.nilable(::Fedipub::Activity)
+      ).void
+    end
+    def dispatch_followed_callback(target_actor, following, follow_activity); end
+
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/follow_handler.rb:56
+    sig do
+      params(
+        actor: ::Fedipub::Actor,
+        target_actor: ::Fedipub::Actor,
+        activity: T::Hash[::String, T.untyped]
+      ).returns(T.nilable(::Fedipub::Activity))
+    end
+    def inbound_follow_activity(actor:, target_actor:, activity:); end
+
+    # Re-sends an Accept Activity when a Follow is received for an already-accepted Following
+    # under a new activity id. De-duplication in dispatch_request ensures this path is only
+    # reached for genuinely new inbound Follow activities.
+    #
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/follow_handler.rb:40
+    sig { params(following: ::Fedipub::Following, follow_activity: T.nilable(::Fedipub::Activity)).void }
+    def resend_accept_for_duplicate_follow(following, follow_activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/like_handler.rb:9
+class Fedipub::ActivityHandlers::LikeHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/like_handler.rb:10
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/quote_request_handler.rb:9
+class Fedipub::ActivityHandlers::QuoteRequestHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/quote_request_handler.rb:10
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/reject_follow_handler.rb:7
+class Fedipub::ActivityHandlers::RejectFollowHandler
+  class << self
+    # Destroys a pending Following when the target actor rejects the request.
+    # AP Section 7.7: MUST NOT add to Following collection on Reject.
+    #
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/reject_follow_handler.rb:11
+    sig { params(activity: T::Hash[::String, T.untyped]).returns(T.nilable(::Fedipub::Following)) }
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_announce_handler.rb:10
+class Fedipub::ActivityHandlers::UndoAnnounceHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_announce_handler.rb:11
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_block_handler.rb:7
+class Fedipub::ActivityHandlers::UndoBlockHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_block_handler.rb:8
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_delete_handler.rb:7
+class Fedipub::ActivityHandlers::UndoDeleteHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_delete_handler.rb:9
+    sig { params(activity: T::Hash[::String, T.untyped]).void }
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_follow_handler.rb:7
+class Fedipub::ActivityHandlers::UndoFollowHandler
+  class << self
+    # Destroys a Following record when the follower undoes their Follow.
+    #
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_follow_handler.rb:10
+    sig { params(activity: T::Hash[::String, T.untyped]).returns(T.nilable(::Fedipub::Following)) }
+    def perform(activity); end
+  end
+end
+
+# pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_like_handler.rb:10
+class Fedipub::ActivityHandlers::UndoLikeHandler
+  class << self
+    # pkg:gem/fedipub#lib/fedipub/activity_handlers/undo_like_handler.rb:11
+    def perform(activity); end
+  end
+end
+
 class Fedipub::Actor < ::Fedipub::ApplicationRecord
   include ::Fedipub::Actor::GeneratedAttributeMethods
   include ::Fedipub::Actor::GeneratedAssociationMethods
   include ::Fedipub::HasUuid
-  include ::Fedipub::HandlesDeleteRequests
-  include ::Fedipub::Likeable
-  include ::Fedipub::Announceable
-  include ::Fedipub::ApplicationActor
+  include ::Fedipub::Concerns::HandlesDeleteRequests
+  include ::Fedipub::Concerns::Likeable
+  include ::Fedipub::Concerns::Announceable
+  include ::Fedipub::Concerns::ApplicationActor
   extend ::Fedipub::HasUuid::ClassMethods
-  extend ::Fedipub::HandlesDeleteRequests::ClassMethods
-  extend ::Fedipub::ApplicationActor::ClassMethods
+  extend ::Fedipub::Concerns::HandlesDeleteRequests::ClassMethods
+  extend ::Fedipub::Concerns::ApplicationActor::ClassMethods
 
   def _on_fedipub_delete_requested_callbacks; end
   def _on_fedipub_undelete_requested_callbacks; end
@@ -256,6 +458,8 @@ class Fedipub::Actor < ::Fedipub::ApplicationRecord
 
   sig { returns(T.nilable(::String)) }
   def outbox_url; end
+
+  def preferred_inbox_url; end
 
   sig { returns(T.nilable(::String)) }
   def private_key; end
@@ -437,84 +641,20 @@ module Fedipub::Actor::GeneratedAssociationMethods
 end
 
 module Fedipub::Actor::GeneratedAttributeMethods; end
-class Fedipub::Actor::TombstonedError < ::StandardError; end
 
 module Fedipub::ActorEntity
   extend ::ActiveSupport::Concern
+  include ::Fedipub::Concerns::GenericActorEntity
 
-  mixes_in_class_methods ::Fedipub::ActorEntity::ClassMethods
-
-  sig { returns(T::Hash[T.any(::String, ::Symbol), T.untyped]) }
-  def to_activitypub_object; end
+  mixes_in_class_methods ::Fedipub::Concerns::GenericActorEntity::ClassMethods
 
   private
 
   sig { returns(::Fedipub::Actor) }
   def create_fedipub_actor; end
 
-  sig { returns(T::Boolean) }
-  def create_fedipub_actor_as_local?; end
-
   sig { returns(T.nilable(::Fedipub::Activity)) }
   def create_fedipub_update_activity; end
-
-  sig { returns(T.nilable(::Fedipub::Actor)) }
-  def tombstone_fedipub_actor!; end
-
-  sig { void }
-  def untombstone_fedipub_actor!; end
-end
-
-module Fedipub::ActorEntity::ClassMethods
-  sig do
-    params(
-      name_field: ::Symbol,
-      username_field: ::Symbol,
-      profile_url_method: T.nilable(::Symbol),
-      actor_type: ::String,
-      user_count_method: T.nilable(::Symbol),
-      auto_create_actors: T::Boolean
-    ).void
-  end
-  def acts_as_fedipub_actor(name_field:, username_field:, profile_url_method: T.unsafe(nil), actor_type: T.unsafe(nil), user_count_method: T.unsafe(nil), auto_create_actors: T.unsafe(nil)); end
-
-  sig { params(activity_type: ::String, object_type: ::String, method_name: ::Symbol).void }
-  def after_activity_received(activity_type, object_type, method_name); end
-
-  sig { params(method_name: ::Symbol).returns(::Symbol) }
-  def after_follow_accepted(method_name); end
-
-  sig { params(method_name: ::Symbol).returns(::Symbol) }
-  def after_followed(method_name); end
-
-  private
-
-  def dispatch_callback(name, instance, *); end
-
-  sig { params(instance: T.untyped, follow: ::Fedipub::Following, follow_activity: ::Fedipub::Activity).void }
-  def dispatch_followed_callback(instance, follow, follow_activity:); end
-end
-
-Fedipub::ActorEntity::ClassMethods::FOLLOW_ACTIVITY_KWARG_TYPES = T.let(T.unsafe(nil), Array)
-
-module Fedipub::Announceable
-  extend ::ActiveSupport::Concern
-
-  def announce!(actor: T.unsafe(nil)); end
-end
-
-module Fedipub::ApplicationActor
-  extend ::ActiveSupport::Concern
-
-  mixes_in_class_methods ::Fedipub::ApplicationActor::ClassMethods
-
-  def application_actor?; end
-end
-
-Fedipub::ApplicationActor::APPLICATION_ACTOR_ATTRIBUTES = T.let(T.unsafe(nil), Hash)
-
-module Fedipub::ApplicationActor::ClassMethods
-  def application_actor; end
 end
 
 class Fedipub::ApplicationJob < ::ActiveJob::Base
@@ -527,27 +667,6 @@ class Fedipub::ApplicationJob < ::ActiveJob::Base
     def __class_attr_queue_name=(new_value); end
     def __class_attr_rescue_handlers; end
     def __class_attr_rescue_handlers=(new_value); end
-  end
-end
-
-class Fedipub::ApplicationMailer < ::ActionMailer::Base
-  private
-
-  def _layout(lookup_context, formats, keys); end
-
-  class << self
-    def _routes; end
-
-    private
-
-    def __class_attr__layout; end
-    def __class_attr__layout=(new_value); end
-    def __class_attr__layout_conditions; end
-    def __class_attr__layout_conditions=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_default_params; end
-    def __class_attr_default_params=(new_value); end
   end
 end
 
@@ -567,6 +686,53 @@ end
 
 module Fedipub::ApplicationRecord::GeneratedAssociationMethods; end
 module Fedipub::ApplicationRecord::GeneratedAttributeMethods; end
+
+class Fedipub::ApprovalStamp < ::Fedipub::ApplicationRecord
+  include ::Fedipub::ApprovalStamp::GeneratedAttributeMethods
+  include ::Fedipub::ApprovalStamp::GeneratedAssociationMethods
+  include ::Fedipub::HasUuid
+  extend ::Fedipub::HasUuid::ClassMethods
+
+  def _run_save_callbacks(&block); end
+  def autosave_associated_records_for_fedipub_actor(*args); end
+  def autosave_associated_records_for_interaction_target(*args); end
+  def federated_url; end
+
+  class << self
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__reflections; end
+    def __class_attr__reflections=(new_value); end
+    def __class_attr__validators; end
+    def __class_attr__validators=(new_value); end
+    def __class_attr_defined_enums; end
+    def __class_attr_defined_enums=(new_value); end
+  end
+end
+
+module Fedipub::ApprovalStamp::GeneratedAssociationMethods
+  def build_fedipub_actor(*args, &block); end
+  def create_fedipub_actor(*args, &block); end
+  def create_fedipub_actor!(*args, &block); end
+  def fedipub_actor; end
+  def fedipub_actor=(value); end
+  def fedipub_actor_changed?; end
+  def fedipub_actor_previously_changed?; end
+  def interaction_target; end
+  def interaction_target=(value); end
+  def interaction_target_changed?; end
+  def interaction_target_previously_changed?; end
+  def reload_fedipub_actor; end
+  def reload_interaction_target; end
+  def reset_fedipub_actor; end
+  def reset_interaction_target; end
+end
+
+module Fedipub::ApprovalStamp::GeneratedAttributeMethods; end
+Fedipub::ApprovalStamp::JSONLD_CONTEXT = T.let(T.unsafe(nil), Hash)
+Fedipub::ApprovalStamp::TYPES = T.let(T.unsafe(nil), Array)
 
 class Fedipub::Block < ::Fedipub::ApplicationRecord
   include ::Fedipub::Block::GeneratedAttributeMethods
@@ -614,31 +780,6 @@ end
 module Fedipub::Block::GeneratedAttributeMethods; end
 module Fedipub::Client; end
 
-class Fedipub::Client::ActivitiesController < ::Fedipub::ClientController
-  def feed; end
-  def index; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def authorize_action!; end
-
-  class << self
-    private
-
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
-end
-
 class Fedipub::Client::ActivityPolicy < ::Fedipub::FedipubPolicy
   def feed?; end
 end
@@ -654,34 +795,6 @@ class Fedipub::Client::ActorPolicy::Scope < ::Fedipub::FedipubPolicy::Scope
 end
 
 class Fedipub::Client::ActorResource < ::Fedipub::Client::BaseResource; end
-
-class Fedipub::Client::ActorsController < ::Fedipub::ClientController
-  def index; end
-  def lookup; end
-  def show; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def account_param; end
-  def render_show; end
-  def set_actor; end
-
-  class << self
-    private
-
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
-end
 
 class Fedipub::Client::BaseResource
   include ::Alba::Resource
@@ -712,383 +825,629 @@ end
 
 class Fedipub::Client::FollowingResource < ::Fedipub::Client::BaseResource; end
 
-class Fedipub::Client::FollowingsController < ::Fedipub::ClientController
-  def accept; end
-  def create; end
-  def destroy; end
-  def follow; end
-  def new; end
+# pkg:gem/fedipub#lib/fedipub/concerns/announceable.rb:7
+module Fedipub::Concerns; end
+
+# pkg:gem/fedipub#lib/fedipub/concerns/announceable.rb:8
+module Fedipub::Concerns::Announceable
+  extend ::ActiveSupport::Concern
+
+  # Announces (boosts) this entity by creating a new Activity.
+  #
+  # @param actor [Fedipub::Actor] The actor doing the announce; defaults to the entity's own actor.
+  #
+  # @return [Fedipub::Activity] the newly-created Announce activity
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/announceable.rb:16
+  def announce!(actor: T.unsafe(nil)); end
+end
+
+# Definition for a single local Application Actor, which represents the instance/server itself.
+#
+# Keys from this actor are used to sign outgoing GET requests.
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/application_actor.rb:9
+module Fedipub::Concerns::ApplicationActor
+  extend ::ActiveSupport::Concern
+
+  mixes_in_class_methods ::Fedipub::Concerns::ApplicationActor::ClassMethods
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/application_actor.rb:25
+  def application_actor?; end
+end
+
+# pkg:gem/fedipub#lib/fedipub/concerns/application_actor.rb:12
+Fedipub::Concerns::ApplicationActor::APPLICATION_ACTOR_ATTRIBUTES = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/fedipub#lib/fedipub/concerns/application_actor.rb:19
+module Fedipub::Concerns::ApplicationActor::ClassMethods
+  # pkg:gem/fedipub#lib/fedipub/concerns/application_actor.rb:20
+  def application_actor; end
+end
+
+# Concern to include in models that acts as actors.
+#
+# Do not include directly; use Fedipub::ActorEntity instead, which includes this and adds
+# ActiveRecord and Rails-specific code
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:10
+module Fedipub::Concerns::GenericActorEntity
+  extend ::ActiveSupport::Concern
+
+  mixes_in_class_methods ::Fedipub::Concerns::GenericActorEntity::ClassMethods
+
+  # Add custom data to actor responses.
+  #
+  # Override in your own model to add extra data, which will be merged into the actor response
+  # generated by Fedipub. You can include extra `@context` for activitypub extensions and it will
+  # be merged with the main response context.
+  #
+  # @example
+  #   def to_activitypub_object
+  #     {
+  #       "@context": {
+  #         toot: "http://joinmastodon.org/ns#",
+  #         attributionDomains: {
+  #           "@id": "toot:attributionDomains",
+  #           "@type": "@id"
+  #         }
+  #       },
+  #       attributionDomains: [
+  #         "example.com"
+  #       ]
+  #     }
+  #   end
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:148
+  sig { returns(T::Hash[T.any(::String, ::Symbol), T.untyped]) }
+  def to_activitypub_object; end
 
   private
 
-  def _layout(lookup_context, formats, keys); end
-  def following_account_params; end
-  def following_params; end
-  def save_and_render; end
-  def set_following; end
+  # Result is used to determine if an actor related to this entity should be created as local actor or not
+  #
+  # Override it in your models if you need distant actors to be related to another entity.
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:158
+  sig { returns(T::Boolean) }
+  def create_fedipub_actor_as_local?; end
 
-  class << self
-    private
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:163
+  sig { returns(T.nilable(::Fedipub::Actor)) }
+  def tombstone_fedipub_actor!; end
 
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:168
+  sig { void }
+  def untombstone_fedipub_actor!; end
 end
 
-class Fedipub::ClientController < ::Fedipub::ApplicationController
-  include ::Pundit::Authorization
+# Class methods automatically included in the concern.
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:14
+module Fedipub::Concerns::GenericActorEntity::ClassMethods
+  # Configures the mapping between entity and actor
+  #
+  # @param username_field [Symbol] The method or attribute name that returns the preferred username for ActivityPub
+  # @param name_field [Symbol] The method or attribute name that returns the preferred name for ActivityPub
+  # @param profile_url_method [Symbol] The route method name that will generate the profile URL for ActivityPub
+  # @param actor_type [String] The ActivityStreams Actor type for this entity; defaults to 'Person'
+  # @param user_count_method [Symbol] A class method to call to count active users. Leave unspecified to leave this
+  #   entity out of user counts. Method signature should accept a single parameter which will specify a date range
+  #   If parameter is nil, the total user count should be returned. If the parameter is specified, the number of users
+  #   active during the time period should be returned.
+  # @param auto_create_actors [Boolean] Whether to automatically create an actor when the entity is created
+  #
+  # @example
+  #   acts_as_fedipub_actor username_field: :username, name_field: :display_name, profile_url_method: :url_for, actor_type: 'Person'
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:37
+  sig do
+    params(
+      name_field: ::Symbol,
+      username_field: ::Symbol,
+      profile_url_method: T.nilable(::Symbol),
+      actor_type: ::String,
+      user_count_method: T.nilable(::Symbol),
+      auto_create_actors: T::Boolean
+    ).void
+  end
+  def acts_as_fedipub_actor(name_field:, username_field:, profile_url_method: T.unsafe(nil), actor_type: T.unsafe(nil), user_count_method: T.unsafe(nil), auto_create_actors: T.unsafe(nil)); end
+
+  # Define a method that will be called after an activity has been received
+  #
+  # @param activity_type [String] The activity action to handle, e.g. 'Create'. If you specify '*', the handler will be called for any activity type.
+  # @param object_type [String] The object type to handle, e.g. 'Note'. If you specify '*', the handler will be called for any object type.
+  # @param method_name [Symbol] The name of the class method to call. The method will receive the complete activity payload as a parameter.
+  #
+  # @example
+  #   after_activity_received 'Create', 'Note', :create_note
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:89
+  sig { params(activity_type: ::String, object_type: ::String, method_name: ::Symbol).void }
+  def after_activity_received(activity_type, object_type, method_name); end
+
+  # Define a method that will be called after a follow request made by the entity is accepted
+  # The accepted follow request will be passed as an argument to the method.
+  #
+  # @param method_name [Symbol] The name of the method to call, or a block that will be called directly
+  #
+  # @example
+  #   after_follow_accepted :follow_accepted
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:76
+  sig { params(method_name: ::Symbol).returns(::Symbol) }
+  def after_follow_accepted(method_name); end
+
+  # Define a method that will be called after the entity receives a follow request.
+  # The follow request will be passed as an argument to the method.
+  #
+  # @param method_name [Symbol] The name of the method to call, or a block that will be called directly
+  #
+  # @example
+  #   after_followed :accept_follow
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:64
+  sig { params(method_name: ::Symbol).returns(::Symbol) }
+  def after_followed(method_name); end
 
   private
 
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc(controller); end
-  def render_serialized(resource_class, object, status: T.unsafe(nil), location: T.unsafe(nil), params: T.unsafe(nil)); end
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:95
+  def dispatch_callback(name, instance, *); end
 
-  class << self
-    private
-
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__helper_methods; end
-    def __class_attr__helper_methods=(new_value); end
-    def __class_attr__layout; end
-    def __class_attr__layout=(new_value); end
-    def __class_attr__layout_conditions; end
-    def __class_attr__layout_conditions=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:103
+  sig { params(instance: T.untyped, follow: ::Fedipub::Following, follow_activity: ::Fedipub::Activity).void }
+  def dispatch_followed_callback(instance, follow, follow_activity:); end
 end
 
-module Fedipub::ClientController::HelperMethods
-  include ::Turbo::DriveHelper
-  include ::Turbo::FramesHelper
-  include ::Turbo::IncludesHelper
-  include ::Turbo::StreamsHelper
-  include ::ActionView::Helpers::CaptureHelper
-  include ::ActionView::Helpers::OutputSafetyHelper
-  include ::ActionView::Helpers::TagHelper
-  include ::Turbo::Streams::ActionHelper
-  include ::ActionText::ContentHelper
-  include ::ActionText::TagHelper
-  include ::Lexxy::TagHelper
-  include ::Importmap::ImportmapTagsHelper
-  include ::DeviseI18n::ViewHelpers
-  include ::ActionController::Base::HelperMethods
-  include ::ApplicationHelper
-  include ::DeviseHelper
-  include ::LinkHelper
-  include ::RssHelper
-  include ::ApplicationController::HelperMethods
-  include ::Pundit::Helper
+# Parameter kinds that can receive the `follow_activity` keyword argument.
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/generic_actor_entity.rb:19
+Fedipub::Concerns::GenericActorEntity::ClassMethods::FOLLOW_ACTIVITY_KWARG_TYPES = T.let(T.unsafe(nil), Array)
 
-  def policy(*, **, &); end
-  def pundit_policy_scope(*, **, &); end
-  def pundit_user(*, **, &); end
+# Concern to include in models that acts as data entities.
+#
+# Do not include directly; use Fedipub::DataEntity instead, which includes this and adds
+# ActiveRecord and Rails-specific code
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:10
+module Fedipub::Concerns::GenericDataEntity
+  extend ::ActiveSupport::Concern
+  include ::Fedipub::Concerns::HandlesDeleteRequests
+  include ::Fedipub::Concerns::Likeable
+  include ::Fedipub::Concerns::Announceable
+
+  mixes_in_class_methods ::Fedipub::Concerns::HandlesDeleteRequests::ClassMethods
+  mixes_in_class_methods ::Fedipub::Concerns::GenericDataEntity::ClassMethods
+
+  # Returns additional reply recipients that should be included in the
+  # addressing when federating this entity. Override in models that represent
+  # replies (e.g., comments on remote posts) to ensure the original author
+  # receives the reply.
+  #
+  # @note The returned URLs are inserted directly into the +cc+ field and
+  #   delivered via NotifyInboxJob. Ensure values come from trusted sources
+  #   to prevent open federation or SSRF vectors.
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:108
+  sig { returns(T::Array[::String]) }
+  def federation_reply_recipients; end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:95
+  sig { returns(T::Hash[::Symbol, T.untyped]) }
+  def fedipub_data_configuration; end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:85
+  sig { returns(T::Boolean) }
+  def fedipub_tombstoned?; end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:90
+  sig { returns(T.nilable(::DateTime)) }
+  def fedipub_tombstoned_at; end
+
+  # Check whether the entity was created locally or comes from the Fediverse
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:80
+  sig { returns(T::Boolean) }
+  def local_fedipub_entity?; end
+
+  private
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:129
+  sig { returns(T::Boolean) }
+  def default_should_federate?; end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:124
+  sig { void }
+  def ensure_fedipub_configuration!; end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:115
+  sig { returns(T.nilable(::Fedipub::Actor)) }
+  def set_fedipub_actor; end
+end
+
+# Class methods automatically included in the concern.
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:18
+module Fedipub::Concerns::GenericDataEntity::ClassMethods
+  # Configures the mapping between entity and Fediverse
+  #
+  # @param actor_entity_method [Symbol] Method returning an object responding to 'fedipub_actor', for local content
+  # @param url_param [Symbol] Column name of the object ID that should be used in URLs. Defaults to +:id+
+  # @param route_path_segment [Symbol] Segment used in Fedipub routes to display the ActivityPub representation.
+  #   Defaults to the pluralized, underscored class name
+  # @param handles [String] Type of ActivityPub object handled by this entity type
+  # @param with [Symbol] Self class method that will handle incoming objects. Defaults to +:handle_incoming_fediverse_data+
+  # @param filter_method [Symbol] Self class method that determines if an incoming object should be handled. Note
+  #   that the first model for which this method returns true will be used. If left empty, the model CAN be selected,
+  #   so define them if many models handle the same data type.
+  # @param should_federate_method [Symbol] method to determine if an object should be federated. If the method returns false,
+  #   no create/update activities will happen, and object will not be accessible at federated_url. Defaults to a method
+  #   that always returns true.
+  # @param soft_deleted_method [Symbol, nil] If the model uses a soft-delete mechanism, this is the method to check
+  #   if entity is soft-deleted. This is not required by the spec but greatly encouraged as the app will return a 410
+  #   response with a Tombstone object instead of an 404 error.
+  # @param soft_delete_date_method [Symbol, nil] Method to get the date of the soft-deletion
+  #
+  # @example
+  #   acts_as_fedipub_data handles: 'Note', with: :note_handler, route_path_segment: :articles, actor_entity_method: :user
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:40
+  def acts_as_fedipub_data(handles:, with: T.unsafe(nil), route_path_segment: T.unsafe(nil), actor_entity_method: T.unsafe(nil), url_param: T.unsafe(nil), filter_method: T.unsafe(nil), should_federate_method: T.unsafe(nil), soft_deleted_method: T.unsafe(nil), soft_delete_date_method: T.unsafe(nil)); end
+
+  # Instantiates a new instance from an ActivityPub object
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/generic_data_entity.rb:71
+  sig { params(activitypub_object: T::Hash[T.untyped, T.untyped]).returns(T.self_type) }
+  def new_from_activitypub_object(activitypub_object); end
+end
+
+# Model concern providing hooks for on_fedipub_delete_requested callback
+#
+# ```rb
+# # Example migration
+# add_column :my_table, :uuid, :text, default: nil, index: { unique: true }
+# ```
+#
+# Usage:
+#
+# ```rb
+# class MyModel < ApplicationRecord
+#   include Fedipub::Concerns::HandlesDeleteRequests
+#
+#   on_fedipub_delete_requested -> { delete! }
+# end
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/handles_delete_requests.rb:25
+module Fedipub::Concerns::HandlesDeleteRequests
+  extend ::ActiveSupport::Concern
+
+  mixes_in_class_methods ::Fedipub::Concerns::HandlesDeleteRequests::ClassMethods
+end
+
+# Class methods automatically included in the concern.
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/handles_delete_requests.rb:29
+module Fedipub::Concerns::HandlesDeleteRequests::ClassMethods
+  # pkg:gem/fedipub#lib/fedipub/concerns/handles_delete_requests.rb:30
+  def on_fedipub_delete_requested(*); end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/handles_delete_requests.rb:34
+  def on_fedipub_undelete_requested(*); end
+end
+
+# pkg:gem/fedipub#lib/fedipub/concerns/has_interaction_policy.rb:6
+module Fedipub::Concerns::HasInteractionPolicy
+  extend ::ActiveSupport::Concern
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/has_interaction_policy.rb:22
+  def interaction_policy; end
+
+  private
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/has_interaction_policy.rb:43
+  def automatic_quote_approval_policy; end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/has_interaction_policy.rb:61
+  def interaction_policy_context(automatically_approves_quotes: T.unsafe(nil), manually_approves_quotes: T.unsafe(nil)); end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/has_interaction_policy.rb:51
+  def manual_quote_approval_policy; end
+
+  # A callable setting is evaluated per object; its nil result means "nobody", not the callable itself
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/has_interaction_policy.rb:57
+  def resolve_quote_approvals(setting); end
+end
+
+# pkg:gem/fedipub#lib/fedipub/concerns/likeable.rb:8
+module Fedipub::Concerns::Likeable
+  extend ::ActiveSupport::Concern
+
+  # Dislikes this entity by creating a new Activity.
+  #
+  # @param actor [Fedipub::Actor] The actor that is doing the disliking.
+  #
+  # @return [Fedipub::Activity] the newly-created Dislike activity
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/likeable.rb:28
+  def dislike!(actor:); end
+
+  # Likes this entity by creating a new Activity.
+  #
+  # @param actor [Fedipub::Actor] The actor that is doing the liking.
+  #
+  # @return [Fedipub::Activity] the newly-created Like activity
+  #
+  # pkg:gem/fedipub#lib/fedipub/concerns/likeable.rb:16
+  def like!(actor:); end
+end
+
+# Concern used internally to add QuoteRequest method to activities.
+#
+# Not for use by client apps, this is just an internal concern to split up the code.
+#
+# pkg:gem/fedipub#lib/fedipub/concerns/quote_request.rb:9
+module Fedipub::Concerns::QuoteRequest
+  extend ::ActiveSupport::Concern
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/quote_request.rb:12
+  def accept_quote_request!; end
+
+  # pkg:gem/fedipub#lib/fedipub/concerns/quote_request.rb:33
+  def reject_quote_request!; end
 end
 
 # Stores the Fedipub configuration in a _singleton_.
 #
-# pkg:gem/fedipub#lib/fedipub/configuration.rb:11
+# pkg:gem/fedipub#lib/fedipub/configuration.rb:10
 module Fedipub::Configuration
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:131
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:118
   def actor_types; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:57
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:56
   def app_layout; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:57
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:56
   def app_layout=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:13
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:12
   def app_name; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:13
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:12
   def app_name=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:17
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:16
   def app_version; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:17
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:16
   def app_version=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:81
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:68
   def base_client_controller; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:81
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:68
   def base_client_controller=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:77
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:64
   def client_routes_path; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:77
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:64
   def client_routes_path=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:140
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:127
   def data_types; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:33
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:32
   def enable_discovery; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:33
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:32
   def enable_discovery=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:21
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:20
   def force_ssl; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:21
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:20
   def force_ssl=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:127
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:114
   def job_queue; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:127
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:114
   def job_queue=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:62
-  def logger=(val); end
-
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:48
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:47
   def nodeinfo_metadata=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:38
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:37
   def open_registrations=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:119
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:106
   def remote_entities_cache_duration; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:119
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:106
   def remote_entities_cache_duration=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:101
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:88
   def remote_follow_url_method; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:101
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:88
   def remote_follow_url_method=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:73
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:60
   def server_routes_path; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:73
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:60
   def server_routes_path=(val); end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:25
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:24
   def site_host; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:29
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:28
   def site_port; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:123
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:110
   def verify_signatures; end
 
-  # pkg:gem/fedipub#lib/fedipub/configuration.rb:123
+  # pkg:gem/fedipub#lib/fedipub/configuration.rb:110
   def verify_signatures=(val); end
 
   class << self
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:131
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:118
     def actor_types; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:57
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:56
     def app_layout; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:57
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:56
     def app_layout=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:13
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:12
     def app_name; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:13
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:12
     def app_name=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:17
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:16
     def app_version; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:17
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:16
     def app_version=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:81
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:68
     def base_client_controller; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:81
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:68
     def base_client_controller=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:77
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:64
     def client_routes_path; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:77
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:64
     def client_routes_path=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:140
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:127
     def data_types; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:33
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:32
     def enable_discovery; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:33
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:32
     def enable_discovery=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:21
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:20
     def force_ssl; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:21
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:20
     def force_ssl=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:127
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:114
     def job_queue; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:127
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:114
     def job_queue=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:66
-    sig { returns(::Logger) }
-    def logger; end
-
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:62
-    def logger=(val); end
-
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:52
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:51
     sig { returns(T::Hash[::String, ::Object]) }
     def nodeinfo_metadata; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:48
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:47
     def nodeinfo_metadata=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:42
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:41
     sig { returns(T::Boolean) }
     def open_registrations; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:38
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:37
     def open_registrations=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:135
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:122
     sig { params(klass: ::Class, config: T::Hash[::Symbol, ::Object]).void }
     def register_actor_class(klass, config = T.unsafe(nil)); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:144
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:131
     sig { params(klass: ::Class, config: T::Hash[::Symbol, ::Object]).void }
     def register_data_type(klass, config = T.unsafe(nil)); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:119
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:106
     def remote_entities_cache_duration; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:119
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:106
     def remote_entities_cache_duration=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:101
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:88
     def remote_follow_url_method; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:101
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:88
     def remote_follow_url_method=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:73
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:60
     def server_routes_path; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:73
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:60
     def server_routes_path=(val); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:25
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:24
     def site_host; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:105
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:92
     sig { params(value: T.nilable(::String)).void }
     def site_host=(value); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:29
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:28
     def site_port; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:111
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:98
     sig { params(value: T.nilable(::Integer)).void }
     def site_port=(value); end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:123
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:110
     def verify_signatures; end
 
-    # pkg:gem/fedipub#lib/fedipub/configuration.rb:123
+    # pkg:gem/fedipub#lib/fedipub/configuration.rb:110
     def verify_signatures=(val); end
   end
 end
 
-# pkg:gem/fedipub#lib/fedipub.rb:25
+# pkg:gem/fedipub#lib/fedipub.rb:38
 Fedipub::DEFAULT_DATA_FILTER_METHOD = T.let(T.unsafe(nil), Symbol)
 
 module Fedipub::DataEntity
   extend ::ActiveSupport::Concern
-  include ::Fedipub::HandlesDeleteRequests
+  include ::Fedipub::Concerns::HandlesDeleteRequests
+  include ::Fedipub::Concerns::Likeable
+  include ::Fedipub::Concerns::Announceable
+  include ::Fedipub::Concerns::GenericDataEntity
   include ::Fedipub::HandlesSocialActivities
-  include ::Fedipub::Likeable
-  include ::Fedipub::Announceable
 
-  mixes_in_class_methods ::Fedipub::HandlesDeleteRequests::ClassMethods
+  mixes_in_class_methods ::Fedipub::Concerns::HandlesDeleteRequests::ClassMethods
+  mixes_in_class_methods ::Fedipub::Concerns::GenericDataEntity::ClassMethods
   mixes_in_class_methods ::Fedipub::HandlesSocialActivities::ClassMethods
   mixes_in_class_methods ::Fedipub::DataEntity::ClassMethods
 
   sig { returns(T.nilable(::String)) }
   def federated_url; end
 
-  sig { returns(T::Array[::String]) }
-  def federation_reply_recipients; end
-
-  sig { returns(T::Hash[::Symbol, T.untyped]) }
-  def fedipub_data_configuration; end
-
   sig { returns(T::Boolean) }
   def fedipub_sync!; end
 
-  sig { returns(T::Boolean) }
-  def fedipub_tombstoned?; end
-
-  sig { returns(T.nilable(::DateTime)) }
-  def fedipub_tombstoned_at; end
-
-  sig { returns(T::Boolean) }
-  def local_fedipub_entity?; end
-
   private
 
-  def create_fedipub_activity(action, actor: T.unsafe(nil), to: T.unsafe(nil), cc: T.unsafe(nil)); end
-
-  sig { returns(T::Boolean) }
-  def default_should_federate?; end
-
-  sig { void }
-  def ensure_fedipub_configuration!; end
+  def create_fedipub_activity(action, actor: T.unsafe(nil), to: T.unsafe(nil), cc: T.unsafe(nil), instrument: T.unsafe(nil), result: T.unsafe(nil)); end
 
   sig { params(action: ::String, actor: T.nilable(::Fedipub::Actor)).returns(T::Boolean) }
   def fedipub_activity_deliverable?(action, actor); end
-
-  sig { returns(T.nilable(::Fedipub::Actor)) }
-  def set_fedipub_actor; end
 end
 
 module Fedipub::DataEntity::ClassMethods
-  def acts_as_fedipub_data(handles:, with: T.unsafe(nil), route_path_segment: T.unsafe(nil), actor_entity_method: T.unsafe(nil), url_param: T.unsafe(nil), filter_method: T.unsafe(nil), should_federate_method: T.unsafe(nil), soft_deleted_method: T.unsafe(nil), soft_delete_date_method: T.unsafe(nil)); end
-
   sig { params(params: T.untyped).returns(T.untyped) }
   def find_untombstoned_by!(**params); end
 
   sig { params(activity_hash_or_id: T.any(::String, T::Hash[T.untyped, T.untyped])).returns(T.self_type) }
   def handle_incoming_fediverse_data(activity_hash_or_id); end
-
-  sig { params(activitypub_object: T::Hash[T.untyped, T.untyped]).returns(T.self_type) }
-  def new_from_activitypub_object(activitypub_object); end
 end
 
 Fedipub::DataEntity::LIFECYCLE_FEDIPUB_ACTIONS = T.let(T.unsafe(nil), Array)
-class Fedipub::DataEntity::TombstonedError < ::StandardError; end
 
 # pkg:gem/fedipub#lib/fedipub/data_transformer/note.rb:7
 module Fedipub::DataTransformer; end
@@ -1137,6 +1496,41 @@ end
 
 # pkg:gem/fedipub#lib/fedipub/engine.rb:10
 class Fedipub::Engine < ::Rails::Engine; end
+
+# pkg:gem/fedipub#lib/fedipub/errors.rb:5
+module Fedipub::Errors; end
+
+# pkg:gem/fedipub#lib/fedipub/errors.rb:6
+class Fedipub::Errors::BadSignature < ::StandardError; end
+
+# pkg:gem/fedipub#lib/fedipub/errors.rb:7
+class Fedipub::Errors::NoActivityPubError < ::StandardError; end
+
+# pkg:gem/fedipub#lib/fedipub/errors.rb:8
+class Fedipub::Errors::NotACollection < ::StandardError; end
+
+# pkg:gem/fedipub#lib/fedipub/errors.rb:9
+class Fedipub::Errors::NotFoundError < ::StandardError; end
+
+# pkg:gem/fedipub#lib/fedipub/errors.rb:10
+class Fedipub::Errors::TombstonedError < ::StandardError; end
+
+# The response did not match the expected status, or a collection resource was missing.
+#
+# pkg:gem/fedipub#lib/fedipub/errors.rb:13
+class Fedipub::Errors::UnhandledResponseStatus < ::StandardError
+  # pkg:gem/fedipub#lib/fedipub/errors.rb:18
+  def initialize(message = T.unsafe(nil), status: T.unsafe(nil)); end
+
+  # @return [Integer, nil] HTTP status, or nil when no response status was supplied (e.g. Collection)
+  #
+  # pkg:gem/fedipub#lib/fedipub/errors.rb:16
+  sig { returns(T.nilable(::Integer)) }
+  def status; end
+end
+
+# pkg:gem/fedipub#lib/fedipub/features.rb:2
+Fedipub::FEATURES = T.let(T.unsafe(nil), Hash)
 
 class Fedipub::FeaturedItem < ::Fedipub::ApplicationRecord
   include ::Fedipub::FeaturedItem::GeneratedAttributeMethods
@@ -1339,17 +1733,6 @@ end
 
 module Fedipub::Following::GeneratedAttributeMethods; end
 
-module Fedipub::HandlesDeleteRequests
-  extend ::ActiveSupport::Concern
-
-  mixes_in_class_methods ::Fedipub::HandlesDeleteRequests::ClassMethods
-end
-
-module Fedipub::HandlesDeleteRequests::ClassMethods
-  def on_fedipub_delete_requested(*); end
-  def on_fedipub_undelete_requested(*); end
-end
-
 module Fedipub::HandlesSocialActivities
   extend ::ActiveSupport::Concern
 
@@ -1461,11 +1844,43 @@ Fedipub::Host::SYNC_FAILURES = T.let(T.unsafe(nil), Array)
 # pkg:gem/fedipub#lib/fedipub/delivery_errors.rb:16
 class Fedipub::InvalidDeliveryPayloadError < ::Fedipub::PermanentDeliveryError; end
 
-module Fedipub::Likeable
-  extend ::ActiveSupport::Concern
+# Generic logger interface.
+#
+# Singleton object; no need to call this directly, use via {Fedipub.logger Fedipub.logger} instead.
+#
+# @example
+#   Fedipub.logger = Rails.logger
+#
+#   Fedipub.logger.warn "Look out!"
+#
+# pkg:gem/fedipub#lib/fedipub/logger.rb:32
+class Fedipub::Logger
+  include ::Singleton::SingletonInstanceMethods
+  include ::Singleton
+  extend ::Singleton::SingletonClassMethods
 
-  def dislike!(actor:); end
-  def like!(actor:); end
+  # pkg:gem/fedipub#lib/fedipub/logger.rb:38
+  def initialize; end
+
+  # The actual logger object; expected to be API-compatible with Ruby's built-in [Logger](https://ruby.github.io/logger/)
+  #
+  # pkg:gem/fedipub#lib/fedipub/logger.rb:36
+  def logger; end
+
+  # The actual logger object; expected to be API-compatible with Ruby's built-in [Logger](https://ruby.github.io/logger/)
+  #
+  # pkg:gem/fedipub#lib/fedipub/logger.rb:36
+  def logger=(_arg0); end
+
+  class << self
+    private
+
+    # pkg:gem/fedipub#lib/fedipub/logger.rb:33
+    def allocate; end
+
+    # pkg:gem/fedipub#lib/fedipub/logger.rb:33
+    def new(*_arg0); end
+  end
 end
 
 # pkg:gem/fedipub#lib/fedipub/maintenance/actors_updater.rb:5
@@ -1535,24 +1950,157 @@ end
 # pkg:gem/fedipub#lib/fedipub/delivery_errors.rb:15
 class Fedipub::PermanentDeliveryError < ::Fedipub::DeliveryError; end
 
-module Fedipub::SerializerSupport
+module Fedipub::Rails; end
+module Fedipub::Rails::Client; end
+
+class Fedipub::Rails::Client::ActivitiesController < ::Fedipub::Rails::ClientController
+  def feed; end
+  def index; end
+
   private
 
-  def json_ld_context(additional: T.unsafe(nil)); end
-  def route_helpers; end
+  def _layout(lookup_context, formats, keys); end
+  def authorize_action!; end
 
   class << self
-    def json_ld_context(additional: T.unsafe(nil)); end
-    def route_helpers; end
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
   end
 end
 
-module Fedipub::Server; end
+class Fedipub::Rails::Client::ActorsController < ::Fedipub::Rails::ClientController
+  def index; end
+  def lookup; end
+  def show; end
 
-class Fedipub::Server::ActivitiesController < ::Fedipub::ServerController
-  include ::Fedipub::Server::RenderCollections
-  include ::Fedipub::Server::VerifySignature
-  include ::Fedipub::Server::InboxPayload
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def account_param; end
+  def render_show; end
+  def set_actor; end
+
+  class << self
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+class Fedipub::Rails::Client::FollowingsController < ::Fedipub::Rails::ClientController
+  def accept; end
+  def create; end
+  def destroy; end
+  def follow; end
+  def new; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def following_account_params; end
+  def following_params; end
+  def save_and_render; end
+  def set_following; end
+
+  class << self
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+class Fedipub::Rails::ClientController < ::Fedipub::ApplicationController
+  include ::Pundit::Authorization
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc(controller); end
+  def render_serialized(resource_class, object, status: T.unsafe(nil), location: T.unsafe(nil), params: T.unsafe(nil)); end
+
+  class << self
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__helper_methods; end
+    def __class_attr__helper_methods=(new_value); end
+    def __class_attr__layout; end
+    def __class_attr__layout=(new_value); end
+    def __class_attr__layout_conditions; end
+    def __class_attr__layout_conditions=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+module Fedipub::Rails::ClientController::HelperMethods
+  include ::Turbo::DriveHelper
+  include ::Turbo::FramesHelper
+  include ::Turbo::IncludesHelper
+  include ::Turbo::StreamsHelper
+  include ::ActionView::Helpers::CaptureHelper
+  include ::ActionView::Helpers::OutputSafetyHelper
+  include ::ActionView::Helpers::TagHelper
+  include ::Turbo::Streams::ActionHelper
+  include ::ActionText::ContentHelper
+  include ::ActionText::TagHelper
+  include ::Lexxy::TagHelper
+  include ::Importmap::ImportmapTagsHelper
+  include ::DeviseI18n::ViewHelpers
+  include ::ActionController::Base::HelperMethods
+  include ::ApplicationHelper
+  include ::DeviseHelper
+  include ::LinkHelper
+  include ::RssHelper
+  include ::ApplicationController::HelperMethods
+  include ::Pundit::Helper
+
+  def policy(*, **, &); end
+  def pundit_policy_scope(*, **, &); end
+  def pundit_user(*, **, &); end
+end
+
+module Fedipub::Rails::Server; end
+
+class Fedipub::Rails::Server::ActivitiesController < ::Fedipub::Rails::ServerController
+  include ::Fedipub::Rails::Server::RenderCollections
+  include ::Fedipub::Rails::Server::VerifySignature
+  include ::Fedipub::Rails::Server::InboxPayload
 
   def create; end
   def outbox; end
@@ -1582,11 +2130,312 @@ class Fedipub::Server::ActivitiesController < ::Fedipub::ServerController
   end
 end
 
+class Fedipub::Rails::Server::ActorsController < ::Fedipub::Rails::ServerController
+  include ::Fedipub::Rails::Server::RenderCollections
+
+  def featured; end
+  def featured_tags; end
+  def followers; end
+  def following; end
+  def liked; end
+  def show; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+  def set_actor; end
+
+  class << self
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+class Fedipub::Rails::Server::ApprovalStampsController < ::Fedipub::Rails::ServerController
+  def show; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+
+  class << self
+    private
+
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+class Fedipub::Rails::Server::FollowingsController < ::Fedipub::Rails::ServerController
+  def show; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+  def set_following; end
+
+  class << self
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+module Fedipub::Rails::Server::InboxPayload
+  extend ::ActiveSupport::Concern
+
+  private
+
+  def compact_payload(payload); end
+  def payload_from_params; end
+  def supported_inbox_content_type?; end
+  def validate_payload(hash); end
+end
+
+class Fedipub::Rails::Server::NodeinfoController < ::Fedipub::Rails::ServerController
+  def index; end
+  def show; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+
+  class << self
+    private
+
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+class Fedipub::Rails::Server::PublishedController < ::Fedipub::Rails::ServerController
+  def show; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+  def publishable_config; end
+  def type_scope; end
+  def url_param; end
+
+  class << self
+    private
+
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+module Fedipub::Rails::Server::RenderCollections
+  extend ::ActiveSupport::Concern
+
+  private
+
+  def collection_page_payload(actor:, pagy:, paged:, url_helper:); end
+  def collection_summary_payload(actor:, pagy:, url_helper:); end
+  def render_collection(actor:, collection:, url_helper:, &items_block); end
+  def url_for_collection(url_helper, actor, **params); end
+end
+
+class Fedipub::Rails::Server::SharedInboxController < ::Fedipub::Rails::ServerController
+  include ::Fedipub::Rails::Server::VerifySignature
+  include ::Fedipub::Rails::Server::InboxPayload
+
+  def create; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+  def validate_content_type!; end
+
+  class << self
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+module Fedipub::Rails::Server::VerifySignature
+  extend ::ActiveSupport::Concern
+
+  private
+
+  def actor_match?(payload); end
+  def body_digest(digest_name); end
+  def content_digest_match?(header); end
+  def digest_match?(header); end
+  def extract_payload_actor; end
+  def log_signature_failure(error); end
+  def verify_body_digest!; end
+  def verify_http_signature!; end
+end
+
+Fedipub::Rails::Server::VerifySignature::CONTENT_DIGEST_ALGORITHMS = T.let(T.unsafe(nil), Hash)
+Fedipub::Rails::Server::VerifySignature::DIGEST_CHECKS = T.let(T.unsafe(nil), Hash)
+
+class Fedipub::Rails::Server::WebFingerController < ::Fedipub::Rails::ServerController
+  def find; end
+  def host_meta; end
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+  def username; end
+
+  class << self
+    private
+
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+  end
+end
+
+class Fedipub::Rails::ServerController < ::ActionController::Base
+  include ::Pagy::Method
+  include ::Pundit::Authorization
+  include ::Fedipub::Rails::ServerHelper
+
+  private
+
+  def _layout(lookup_context, formats, keys); end
+  def _layout_from_proc; end
+  def error_fallback(exception, fallback_message, status); end
+  def error_gone(exception = T.unsafe(nil)); end
+  def error_not_found(exception = T.unsafe(nil)); end
+  def log_signature_failure(error, **details); end
+  def render_serialized(resource_class, object, content_type:, status: T.unsafe(nil), location: T.unsafe(nil), params: T.unsafe(nil)); end
+  def verify_request_signature!; end
+
+  class << self
+    def _routes; end
+    def require_signature?; end
+
+    private
+
+    def __class_attr___callbacks; end
+    def __class_attr___callbacks=(new_value); end
+    def __class_attr__helper_methods; end
+    def __class_attr__helper_methods=(new_value); end
+    def __class_attr__wrapper_options; end
+    def __class_attr__wrapper_options=(new_value); end
+    def __class_attr_config; end
+    def __class_attr_config=(new_value); end
+    def __class_attr_helpers_path; end
+    def __class_attr_helpers_path=(new_value); end
+    def __class_attr_middleware_stack; end
+    def __class_attr_middleware_stack=(new_value); end
+    def __class_attr_rescue_handlers; end
+    def __class_attr_rescue_handlers=(new_value); end
+  end
+end
+
+module Fedipub::Rails::ServerController::HelperMethods
+  include ::Turbo::DriveHelper
+  include ::Turbo::FramesHelper
+  include ::Turbo::IncludesHelper
+  include ::Turbo::StreamsHelper
+  include ::ActionView::Helpers::CaptureHelper
+  include ::ActionView::Helpers::OutputSafetyHelper
+  include ::ActionView::Helpers::TagHelper
+  include ::Turbo::Streams::ActionHelper
+  include ::ActionText::ContentHelper
+  include ::ActionText::TagHelper
+  include ::Lexxy::TagHelper
+  include ::Importmap::ImportmapTagsHelper
+  include ::DeviseI18n::ViewHelpers
+  include ::ActionController::Base::HelperMethods
+  include ::Fedipub::Rails::ServerHelper
+  include ::Pundit::Helper
+
+  def policy(*, **, &); end
+  def pundit_policy_scope(*, **, &); end
+  def pundit_user(*, **, &); end
+end
+
+module Fedipub::Rails::ServerHelper
+  def remote_follow_url; end
+  def set_json_ld_context(json, additional: T.unsafe(nil)); end
+end
+
+module Fedipub::SerializerSupport
+  private
+
+  def json_ld_context(additional: T.unsafe(nil)); end
+  def route_helpers; end
+
+  class << self
+    def json_ld_context(additional: T.unsafe(nil)); end
+    def route_helpers; end
+  end
+end
+
+module Fedipub::Server; end
+
 class Fedipub::Server::ActivityPolicy < ::Fedipub::FedipubPolicy
   def outbox?; end
 end
 
 class Fedipub::Server::ActivityResource < ::Fedipub::Server::BaseResource
+  def activitypub_object(entity); end
   def include_addressing?; end
   def include_context?; end
   def serialize_object(entity, action: T.unsafe(nil)); end
@@ -1617,38 +2466,11 @@ Fedipub::Server::ActorResource::FEP_844E_CONTEXT = T.let(T.unsafe(nil), String)
 Fedipub::Server::ActorResource::IMPLEMENTS = T.let(T.unsafe(nil), Array)
 class Fedipub::Server::ActorTombstoneResource < ::Fedipub::Server::BaseResource; end
 
-class Fedipub::Server::ActorsController < ::Fedipub::ServerController
-  include ::Fedipub::Server::RenderCollections
-
-  def featured; end
-  def featured_tags; end
-  def followers; end
-  def following; end
-  def liked; end
-  def show; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc; end
-  def application_actor_show?; end
-  def set_actor; end
-
-  class << self
-    private
-
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
+class Fedipub::Server::ApprovalStampPolicy < ::Fedipub::FedipubPolicy
+  def show?; end
 end
+
+class Fedipub::Server::ApprovalStampResource < ::Fedipub::Server::BaseResource; end
 
 class Fedipub::Server::BaseResource
   include ::Alba::Resource
@@ -1666,65 +2488,6 @@ end
 
 class Fedipub::Server::FollowingPolicy < ::Fedipub::FedipubPolicy; end
 class Fedipub::Server::FollowingResource < ::Fedipub::Server::BaseResource; end
-
-class Fedipub::Server::FollowingsController < ::Fedipub::ServerController
-  def show; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc; end
-  def set_following; end
-
-  class << self
-    private
-
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
-end
-
-module Fedipub::Server::InboxPayload
-  extend ::ActiveSupport::Concern
-
-  private
-
-  def compact_payload(payload); end
-  def payload_from_params; end
-  def supported_inbox_content_type?; end
-  def validate_payload(hash); end
-end
-
-class Fedipub::Server::NodeinfoController < ::Fedipub::ServerController
-  def index; end
-  def show; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc; end
-
-  class << self
-    private
-
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
-end
 
 class Fedipub::Server::NodeinfoIndexPayload < ::Struct
   def application_actor_href; end
@@ -1804,112 +2567,6 @@ end
 
 class Fedipub::Server::PublishableTombstoneResource < ::Fedipub::Server::BaseResource; end
 
-class Fedipub::Server::PublishedController < ::Fedipub::ServerController
-  def show; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc; end
-  def publishable_config; end
-  def type_scope; end
-  def url_param; end
-
-  class << self
-    private
-
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
-end
-
-module Fedipub::Server::RenderCollections
-  extend ::ActiveSupport::Concern
-
-  private
-
-  def collection_page_payload(actor:, pagy:, paged:, url_helper:); end
-  def collection_summary_payload(actor:, pagy:, url_helper:); end
-  def render_collection(actor:, collection:, url_helper:, &items_block); end
-  def url_for_collection(url_helper, actor, **params); end
-end
-
-class Fedipub::Server::SharedInboxController < ::Fedipub::ServerController
-  include ::Fedipub::Server::VerifySignature
-  include ::Fedipub::Server::InboxPayload
-
-  def create; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc; end
-  def validate_content_type!; end
-
-  class << self
-    private
-
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
-end
-
-module Fedipub::Server::VerifySignature
-  extend ::ActiveSupport::Concern
-
-  private
-
-  def actor_match?(payload); end
-  def body_digest(digest_name); end
-  def content_digest_match?(header); end
-  def digest_match?(header); end
-  def extract_payload_actor; end
-  def log_signature_failure(error); end
-  def verify_body_digest!; end
-  def verify_http_signature!; end
-end
-
-Fedipub::Server::VerifySignature::CONTENT_DIGEST_ALGORITHMS = T.let(T.unsafe(nil), Hash)
-Fedipub::Server::VerifySignature::DIGEST_CHECKS = T.let(T.unsafe(nil), Hash)
-
-class Fedipub::Server::WebFingerController < ::Fedipub::ServerController
-  def find; end
-  def host_meta; end
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc; end
-  def username; end
-
-  class << self
-    private
-
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-  end
-end
-
 class Fedipub::Server::WebFingerPayload < ::Struct
   def profile_href; end
   def profile_href=(_); end
@@ -1935,73 +2592,6 @@ class Fedipub::Server::WebFingerResource < ::Fedipub::Server::BaseResource
   private
 
   def service_link(href); end
-end
-
-class Fedipub::ServerController < ::ActionController::Base
-  include ::Pagy::Method
-  include ::Pundit::Authorization
-  include ::Fedipub::ServerHelper
-
-  private
-
-  def _layout(lookup_context, formats, keys); end
-  def _layout_from_proc; end
-  def error_fallback(exception, fallback_message, status); end
-  def error_gone(exception = T.unsafe(nil)); end
-  def error_not_found(exception = T.unsafe(nil)); end
-  def log_signature_failure(error, **details); end
-  def render_serialized(resource_class, object, content_type:, status: T.unsafe(nil), location: T.unsafe(nil), params: T.unsafe(nil)); end
-  def verify_request_signature!; end
-
-  class << self
-    def _routes; end
-    def require_signature?; end
-
-    private
-
-    def __class_attr___callbacks; end
-    def __class_attr___callbacks=(new_value); end
-    def __class_attr__helper_methods; end
-    def __class_attr__helper_methods=(new_value); end
-    def __class_attr__wrapper_options; end
-    def __class_attr__wrapper_options=(new_value); end
-    def __class_attr_config; end
-    def __class_attr_config=(new_value); end
-    def __class_attr_helpers_path; end
-    def __class_attr_helpers_path=(new_value); end
-    def __class_attr_middleware_stack; end
-    def __class_attr_middleware_stack=(new_value); end
-    def __class_attr_rescue_handlers; end
-    def __class_attr_rescue_handlers=(new_value); end
-  end
-end
-
-module Fedipub::ServerController::HelperMethods
-  include ::Turbo::DriveHelper
-  include ::Turbo::FramesHelper
-  include ::Turbo::IncludesHelper
-  include ::Turbo::StreamsHelper
-  include ::ActionView::Helpers::CaptureHelper
-  include ::ActionView::Helpers::OutputSafetyHelper
-  include ::ActionView::Helpers::TagHelper
-  include ::Turbo::Streams::ActionHelper
-  include ::ActionText::ContentHelper
-  include ::ActionText::TagHelper
-  include ::Lexxy::TagHelper
-  include ::Importmap::ImportmapTagsHelper
-  include ::DeviseI18n::ViewHelpers
-  include ::ActionController::Base::HelperMethods
-  include ::Fedipub::ServerHelper
-  include ::Pundit::Helper
-
-  def policy(*, **, &); end
-  def pundit_policy_scope(*, **, &); end
-  def pundit_user(*, **, &); end
-end
-
-module Fedipub::ServerHelper
-  def remote_follow_url; end
-  def set_json_ld_context(json, additional: T.unsafe(nil)); end
 end
 
 # pkg:gem/fedipub#lib/fedipub/delivery_errors.rb:18
@@ -2054,17 +2644,19 @@ end
 # pkg:gem/fedipub#lib/fedipub/utils/actor.rb:8
 Fedipub::Utils::Actor::COMPUTED_ATTRIBUTES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/fedipub#lib/fedipub/utils/context.rb:6
-module Fedipub::Utils::Context
-  class << self
-    # pkg:gem/fedipub#lib/fedipub/utils/context.rb:9
-    sig do
-      params(
-        additional: T.nilable(T.any(::String, T::Array[::String]))
-      ).returns(T.any(::String, T::Array[::String]))
-    end
-    def generate(additional: T.unsafe(nil)); end
-  end
+# pkg:gem/fedipub#lib/fedipub/utils/context.rb:5
+class Fedipub::Utils::Context
+  # @rbs @urls: Array[String]
+  # @rbs @object: Hash[Symbol | String, untyped]
+  #
+  # pkg:gem/fedipub#lib/fedipub/utils/context.rb:9
+  def initialize; end
+
+  # pkg:gem/fedipub#lib/fedipub/utils/context.rb:29
+  def data; end
+
+  # pkg:gem/fedipub#lib/fedipub/utils/context.rb:14
+  def merge!(additions); end
 end
 
 # pkg:gem/fedipub#lib/fedipub/utils/host.rb:6
@@ -2111,7 +2703,7 @@ class Fedipub::Utils::JsonRequest
 
   # Makes a GET request signed by +from+ (the application actor by default), following redirects
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:57
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:45
   def get(url:, params: T.unsafe(nil), headers: T.unsafe(nil), from: T.unsafe(nil)); end
 
   # Makes a GET request and returns a +Hash+ from the parsed body
@@ -2128,32 +2720,32 @@ class Fedipub::Utils::JsonRequest
   # @raise [Faraday::Error] when the server cannot be reached
   # @raise [JSON::ParserError] when the response body is not valid JSON
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:49
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:37
   def get_json(url, params: T.unsafe(nil), headers: T.unsafe(nil), expected_status: T.unsafe(nil), from: T.unsafe(nil)); end
 
   # Makes a POST request, signed by +from+ when given. Redirects are not followed.
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:62
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:50
   def post(url:, message:, headers: T.unsafe(nil), from: T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:96
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:84
   def build_request(method:, url:, params: T.unsafe(nil), headers: T.unsafe(nil), message: T.unsafe(nil)); end
 
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:112
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:100
   def connection; end
 
   # Follows redirects for GETs only, signing the request again for each new target: signatures cover the target URI.
   # POSTs are not redirected, so an activity is never replayed to a target we did not choose.
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:70
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:58
   def execute_request(method:, url:, params: T.unsafe(nil), headers: T.unsafe(nil), message: T.unsafe(nil), from: T.unsafe(nil)); end
 
   # Sends with an RFC9421 signature, then retries once with a draft-cavage-12 signature (double-knocking)
   # on a freshly built request if we signed and got a 400 or 401.
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:87
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:75
   def send_request(method:, url:, params:, headers:, message:, from:); end
 
   class << self
@@ -2201,20 +2793,6 @@ Fedipub::Utils::JsonRequest::MAX_REDIRECTS = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:16
 Fedipub::Utils::JsonRequest::REDIRECT_STATUSES = T.let(T.unsafe(nil), Array)
-
-# The response did not match the expected status, or a collection resource was missing.
-#
-# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:25
-class Fedipub::Utils::JsonRequest::UnhandledResponseStatus < ::StandardError
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:30
-  def initialize(message = T.unsafe(nil), status: T.unsafe(nil)); end
-
-  # @return [Integer, nil] HTTP status, or nil when no response status was supplied (e.g. Collection)
-  #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:28
-  sig { returns(T.nilable(::Integer)) }
-  def status; end
-end
 
 # Methods to manipulate incoming objects
 #
@@ -2370,13 +2948,7 @@ Fediverse::Collection::DEFAULT_MAX_PAGES = T.let(T.unsafe(nil), Integer)
 # pkg:gem/fedipub#lib/fediverse/collection.rb:6
 Fediverse::Collection::PUBLIC = T.let(T.unsafe(nil), String)
 
-# pkg:gem/fedipub#lib/fediverse/collection.rb:47
-module Fediverse::Errors; end
-
-# pkg:gem/fedipub#lib/fediverse/collection.rb:48
-class Fediverse::Errors::NotACollection < ::StandardError; end
-
-# pkg:gem/fedipub#lib/fediverse/inbox/like_handler.rb:7
+# pkg:gem/fedipub#lib/fediverse/inbox.rb:21
 class Fediverse::Inbox
   class << self
     # Dispatches an incoming ActivityPub activity to the appropriate handler.
@@ -2389,9 +2961,10 @@ class Fediverse::Inbox
     # @return [true] when the activity was successfully handled
     # @return [:duplicate] when the activity has already been processed
     # @return [false] when no handler matched or verification failed
+    # @param actor_id [String, nil] Actor route parameter, absent for shared inbox delivery
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:40
-    def dispatch_request(payload); end
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:52
+    def dispatch_request(payload, actor_id: T.unsafe(nil)); end
 
     # Checks whether an incoming activity should be forwarded to local followers.
     # AP Section 7.1.2: forward when all conditions are met:
@@ -2401,7 +2974,7 @@ class Fediverse::Inbox
     #
     # @param payload [Hash] The activity payload that was just dispatched
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:86
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:98
     def maybe_forward(payload); end
 
     # Registers a handler for incoming data
@@ -2416,14 +2989,14 @@ class Fediverse::Inbox
     # @param klass [String] Class handling the incoming object
     # @param method [Symbol] Method in the class that will handle the object
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:24
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:35
     def register_handler(activity_type, object_type, klass, method); end
 
     private
 
     # Extracts local collection URLs from to/cc/audience addressing fields.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:179
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:191
     sig { params(payload: T::Hash[::String, T.untyped]).returns(T::Array[::String]) }
     def addressed_local_collections(payload); end
 
@@ -2431,7 +3004,7 @@ class Fediverse::Inbox
     # Only already stored entities are used: the record is a processing log and must not
     # fetch or persist distant objects (e.g. a boosted distant Note). Falls back to actor otherwise.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:208
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:220
     sig do
       params(
         payload: T::Hash[::String, T.untyped],
@@ -2443,19 +3016,19 @@ class Fediverse::Inbox
     # Returns merged handlers matching the given activity and object types,
     # including wildcard ('*') registrations.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:137
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:149
     def get_handlers(activity_type, object_type); end
 
     # Checks if a URL resolves to a local followers collection via route recognition.
     # AP Section 7.1.2: forwarding targets followers collections only, not following.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:186
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:198
     sig { params(url: ::String).returns(T::Boolean) }
     def local_collection_url?(url); end
 
     # Checks if a URL resolves to any local Fedipub resource via route recognition.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:195
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:207
     sig { params(url: ::String).returns(T::Boolean) }
     def local_object_reference?(url); end
 
@@ -2463,194 +3036,55 @@ class Fediverse::Inbox
     # Uses actor as fallback entity when the object is not already stored locally.
     # Failures here must not propagate since the activity was already handled successfully.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:101
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:113
     sig { params(payload: T::Hash[::String, T.untyped], dispatched_at: ::ActiveSupport::TimeWithZone).void }
     def record_processed_activity(payload, dispatched_at); end
 
     # Returns true if to/cc/audience addresses a collection owned by this server.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:158
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:170
     sig { params(payload: T::Hash[::String, T.untyped]).returns(T::Boolean) }
     def references_local_collection?(payload); end
 
     # Returns true if inReplyTo, object, target, or tag references an object owned by this server.
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:164
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:176
     sig { params(payload: T::Hash[::String, T.untyped]).returns(T::Boolean) }
     def references_local_object?(payload); end
 
     # Compares host and port of two URLs for same-origin verification (AP Section 7.3).
     #
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:146
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:158
     sig { params(actor_url: T.nilable(::String), object_url: T.nilable(::String)).returns(T::Boolean) }
     def same_origin?(actor_url, object_url); end
 
-    # pkg:gem/fedipub#lib/fediverse/inbox.rb:222
+    # pkg:gem/fedipub#lib/fediverse/inbox.rb:234
     sig { params(activity: ::Fedipub::Activity, payload: T::Hash[::String, T.untyped]).void }
     def update_processed_activity!(activity, payload); end
-  end
-end
-
-# pkg:gem/fedipub#lib/fediverse/inbox/announce_handler.rb:8
-module Fediverse::Inbox::AnnounceHandler
-  class << self
-    # pkg:gem/fedipub#lib/fediverse/inbox/announce_handler.rb:10
-    def handle_announce(activity); end
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/announce_handler.rb:17
-    def handle_undo_announce(activity); end
-
-    private
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/announce_handler.rb:29
-    def dispatch_callback(entity, callback_name, actor); end
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/announce_handler.rb:37
-    def resolve_target_entity(object); end
-  end
-end
-
-# pkg:gem/fedipub#lib/fediverse/inbox/block_handler.rb:6
-module Fediverse::Inbox::BlockHandler
-  class << self
-    # pkg:gem/fedipub#lib/fediverse/inbox/block_handler.rb:9
-    def handle_block(activity); end
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/block_handler.rb:23
-    def handle_undo_block(activity); end
-  end
-end
-
-# pkg:gem/fedipub#lib/fediverse/inbox/delete_handler.rb:8
-module Fediverse::Inbox::DeleteHandler
-  class << self
-    # Early-dispatch path invoked from Inbox.dispatch_request before dereferencing.
-    # Handles the Delete case where the target object may already be gone remotely.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/delete_handler.rb:13
-    sig { params(payload: T::Hash[::String, T.untyped]).returns(T.nilable(::Object)) }
-    def dispatch_delete_request(payload); end
-
-    # Triggers on_fedipub_delete_requested callback on the matching local object.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/delete_handler.rb:23
-    sig { params(activity: T::Hash[::String, T.untyped]).void }
-    def handle_delete_request(activity); end
-
-    # Triggers on_fedipub_undelete_requested callback when an Undo+Delete is received.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/delete_handler.rb:32
-    sig { params(activity: T::Hash[::String, T.untyped]).void }
-    def handle_undelete_request(activity); end
-  end
-end
-
-# pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:8
-module Fediverse::Inbox::FollowHandler
-  class << self
-    # Marks a pending Following as accepted when the target actor confirms.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:38
-    sig { params(activity: T::Hash[::String, T.untyped]).returns(T.nilable(::Fedipub::Activity)) }
-    def handle_accept_follow_request(activity); end
-
-    # Creates a Following record from an incoming Follow activity.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:13
-    sig { params(activity: T::Hash[::String, T.untyped]).returns(::Fedipub::Following) }
-    def handle_create_follow_request(activity); end
-
-    # Destroys a pending Following when the target actor rejects the request.
-    # AP Section 7.7: MUST NOT add to Following collection on Reject.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:87
-    sig { params(activity: T::Hash[::String, T.untyped]).returns(T.nilable(::Fedipub::Following)) }
-    def handle_reject_follow_request(activity); end
-
-    # Destroys a Following record when the follower undoes their Follow.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:72
-    sig { params(activity: T::Hash[::String, T.untyped]).returns(T.nilable(::Fedipub::Following)) }
-    def handle_undo_follow_request(activity); end
-
-    private
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:139
-    sig do
-      params(
-        target_actor: ::Fedipub::Actor,
-        following: ::Fedipub::Following,
-        follow_activity: T.nilable(::Fedipub::Activity)
-      ).void
-    end
-    def dispatch_followed_callback(target_actor, following, follow_activity); end
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:124
-    sig do
-      params(
-        actor: ::Fedipub::Actor,
-        target_actor: ::Fedipub::Actor,
-        activity: T::Hash[::String, T.untyped]
-      ).returns(T.nilable(::Fedipub::Activity))
-    end
-    def inbound_follow_activity(actor:, target_actor:, activity:); end
-
-    # Re-sends an Accept Activity when a Follow is received for an already-accepted Following
-    # under a new activity id. De-duplication in dispatch_request ensures this path is only
-    # reached for genuinely new inbound Follow activities.
-    #
-    # pkg:gem/fedipub#lib/fediverse/inbox/follow_handler.rb:108
-    sig { params(following: ::Fedipub::Following, follow_activity: T.nilable(::Fedipub::Activity)).void }
-    def resend_accept_for_duplicate_follow(following, follow_activity); end
-  end
-end
-
-# pkg:gem/fedipub#lib/fediverse/inbox/like_handler.rb:8
-module Fediverse::Inbox::LikeHandler
-  class << self
-    # pkg:gem/fedipub#lib/fediverse/inbox/like_handler.rb:10
-    def handle_like(activity); end
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/like_handler.rb:17
-    def handle_undo_like(activity); end
-
-    private
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/like_handler.rb:29
-    def dispatch_callback(entity, callback_name, actor); end
-
-    # pkg:gem/fedipub#lib/fediverse/inbox/like_handler.rb:37
-    def resolve_target_entity(object); end
   end
 end
 
 # pkg:gem/fedipub#lib/fediverse/node_info.rb:5
 class Fediverse::NodeInfo
   class << self
-    # pkg:gem/fedipub#lib/fediverse/node_info.rb:15
+    # pkg:gem/fedipub#lib/fediverse/node_info.rb:13
     sig { params(domain: ::String).returns(T::Hash[::Symbol, ::Object]) }
     def fetch(domain); end
 
     private
 
-    # pkg:gem/fedipub#lib/fediverse/node_info.rb:34
+    # pkg:gem/fedipub#lib/fediverse/node_info.rb:32
     sig { params(domain: ::String).returns(::String) }
     def base_url(domain); end
 
-    # pkg:gem/fedipub#lib/fediverse/node_info.rb:40
+    # pkg:gem/fedipub#lib/fediverse/node_info.rb:38
     sig { params(domain: ::String).returns(::String) }
     def nodeinfo_url(domain); end
   end
 end
 
-# pkg:gem/fedipub#lib/fediverse/node_info.rb:8
-Fediverse::NodeInfo::NODEINFO_SCHEMA_RELS = T.let(T.unsafe(nil), Array)
-
-# pkg:gem/fedipub#lib/fediverse/node_info.rb:7
-class Fediverse::NodeInfo::NoActivityPubError < ::StandardError; end
-
 # pkg:gem/fedipub#lib/fediverse/node_info.rb:6
-class Fediverse::NodeInfo::NotFoundError < ::StandardError; end
+Fediverse::NodeInfo::NODEINFO_SCHEMA_RELS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/fedipub#lib/fediverse/notifier.rb:7
 class Fediverse::Notifier
@@ -2810,55 +3244,52 @@ module Fediverse::Signature
   class << self
     # Whether the request carries a body that the signature must cover
     #
-    # pkg:gem/fedipub#lib/fediverse/signature.rb:81
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:79
     def body?(request); end
 
     # Finds (or fetches) the actor owning a key id
     #
-    # @raise [BadSignature] when the actor can't be retrieved or has no public key
+    # @raise [Fedipub::Errors::BadSignature] when the actor can't be retrieved or has no public key
     #
-    # pkg:gem/fedipub#lib/fediverse/signature.rb:45
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:43
     def find_sender(key_id); end
 
     # Re-fetches a remote sender whose cached data is stale, so a rotated key can be picked up.
     # The sender is touched even when nothing changed, so failing requests can't trigger a fetch every time.
     #
     # @return [Boolean] true if the sender was refreshed and verification is worth retrying
-    # @raise [BadSignature] when the refresh fails or the signer answers 410 Gone
+    # @raise [Fedipub::Errors::BadSignature] when the refresh fails or the signer answers 410 Gone
     #
-    # pkg:gem/fedipub#lib/fediverse/signature.rb:62
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:60
     def refresh_stale_sender!(sender); end
 
     # Errors that can happen while fetching a remote signer; they mean the signature can't be verified.
     # (A method rather than a constant, so this file can be required before Rails is loaded.)
     #
-    # pkg:gem/fedipub#lib/fediverse/signature.rb:8
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:6
     def sender_fetch_errors; end
 
-    # pkg:gem/fedipub#lib/fediverse/signature.rb:12
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:10
     def sign(sender:, request:, legacy_signature: T.unsafe(nil)); end
 
     # Verifies the request's signature, if it has one.
     #
     # @return [true] when the signature is valid, or when the request is unsigned and signatures are optional
-    # @raise [BadSignature] when the signature is invalid, missing while required, or its signer cannot be fetched
+    # @raise [Fedipub::Errors::BadSignature] when the signature is invalid, missing while required, or its signer cannot be fetched
     #
-    # pkg:gem/fedipub#lib/fediverse/signature.rb:24
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:22
     def verify!(request:, require_signature: T.unsafe(nil)); end
 
     # Verifies the request's signature (RFC9421 first, then draft-cavage-12) and returns the actor whose
     # key was used to verify it, so callers never have to parse the key id again.
     #
     # @return [Fedipub::Actor, nil] the signer, or nil when the request is unsigned
-    # @raise [BadSignature] when the signature is invalid or its signer cannot be fetched
+    # @raise [Fedipub::Errors::BadSignature] when the signature is invalid or its signer cannot be fetched
     #
-    # pkg:gem/fedipub#lib/fediverse/signature.rb:36
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:34
     def verify_sender!(request:); end
   end
 end
-
-# pkg:gem/fedipub#lib/fediverse/signature.rb:3
-class Fediverse::Signature::BadSignature < ::StandardError; end
 
 # pkg:gem/fedipub#lib/fediverse/signature/draft_cavage12.rb:5
 class Fediverse::Signature::DraftCavage12
@@ -2867,7 +3298,7 @@ class Fediverse::Signature::DraftCavage12
     def sign(sender:, request:); end
 
     # @return [Fedipub::Actor, false] the signer, or false if the request has no draft-cavage-12 signature
-    # @raise [Fediverse::Signature::BadSignature] when the signature is invalid
+    # @raise [Fedipub::Errors::BadSignature] when the signature is invalid
     #
     # pkg:gem/fedipub#lib/fediverse/signature/draft_cavage12.rb:33
     def verify!(request:); end
@@ -2917,7 +3348,7 @@ class Fediverse::Signature::Rfc9421
     # Verifies each signature label in turn and returns the sender of the first valid one.
     #
     # @return [Fedipub::Actor, false] the signer, or false if the request has no RFC9421 signature
-    # @raise [Fediverse::Signature::BadSignature] when no signature label is valid
+    # @raise [Fedipub::Errors::BadSignature] when no signature label is valid
     #
     # pkg:gem/fedipub#lib/fediverse/signature/rfc9421.rb:32
     def verify!(request:); end

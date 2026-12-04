@@ -123,7 +123,7 @@ class LikeTest < ActiveSupport::TestCase
     }
 
     assert_difference("Like.count", 1) do
-      Fediverse::Inbox::LikeHandler.handle_like(activity)
+      Fedipub::ActivityHandlers::LikeHandler.perform(activity)
     end
 
     assert_predicate @remote_actor.reload.likees_count, :positive?
@@ -140,7 +140,7 @@ class LikeTest < ActiveSupport::TestCase
     }
 
     assert_no_difference("Fedipub::Activity.where(action: 'Like', actor: @remote_actor).count") do
-      Fediverse::Inbox::LikeHandler.handle_like(activity)
+      Fedipub::ActivityHandlers::LikeHandler.perform(activity)
     end
   end
 
