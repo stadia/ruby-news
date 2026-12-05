@@ -6,6 +6,7 @@ use leptos::prelude::*;
 
 use crate::api::{self, encode_component};
 use crate::components::article_card::ArticleCard;
+use crate::components::google_search::GoogleSearch;
 use crate::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use crate::components::pagination::Pagination;
 use crate::components::search_tabs::{SearchSource, SearchTabs};
@@ -34,8 +35,11 @@ pub fn ArticleSearch(
                 let source = source.get();
                 view! {
                     <SearchTabs search source />
-                    // Google 결과 영역은 Task 5에서 채운다. 이 탭에서는 검색 API를 부르지 않는다.
-                    {(source == SearchSource::RubyNews).then(|| view! { <RubyNewsResults search page /> })}
+                    // Google 탭은 검색 API를 부르지 않고 Google 프로그래밍 검색을 띄운다.
+                    {match source {
+                        SearchSource::RubyNews => view! { <RubyNewsResults search page /> }.into_any(),
+                        SearchSource::Google => view! { <GoogleSearch query=search.get() /> }.into_any(),
+                    }}
                 }
             }}
         </section>

@@ -11,6 +11,7 @@ use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
 use news_spa::components::flash_messages::FlashMessages;
+use news_spa::components::google_search::{ENGINE_ID, GoogleSearch};
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
@@ -1770,8 +1771,8 @@ async fn flash_messages_stay_when_only_the_hash_changes() {
 }
 
 /// 전역 `fetch`를 가로채 `routes`(API 경로+쿼리 → JSON 본문)로 답한다. 없는 경로는 404.
-/// 돌려준 배열에 요청 경로가 쌓인다. 끝나면 `restore_fetch`로 되돌린다.
-fn mock_fetch(routes: &[(&str, String)]) -> js_sys::Array {
+/// 요청 경로가 `log`에 쌓이고, 돌려준 값이 사라질 때(테스트가 패닉해도) 진짜 `fetch`로 되돌린다.
+fn mock_fetch(routes: &[(&str, String)]) -> FetchMock {
     let table = js_sys::Map::new();
     for (path, body) in routes {
         table.set(&(*path).into(), &body.as_str().into());
@@ -1795,15 +1796,35 @@ fn mock_fetch(routes: &[(&str, String)]) -> js_sys::Array {
     )
     .call2(&wasm_bindgen::JsValue::NULL, &table, &log)
     .unwrap();
-    log
+    FetchMock { log }
 }
 
-fn restore_fetch() {
-    js_sys::eval("globalThis.fetch = globalThis.__realFetch ?? globalThis.fetch").unwrap();
+struct FetchMock {
+    log: js_sys::Array,
 }
 
-fn logged(log: &js_sys::Array) -> Vec<String> {
-    log.iter().filter_map(|v| v.as_string()).collect()
+impl Drop for FetchMock {
+    fn drop(&mut self) {
+        js_sys::eval("globalThis.fetch = globalThis.__realFetch ?? globalThis.fetch").unwrap();
+    }
+}
+
+fn logged(mock: &FetchMock) -> Vec<String> {
+    mock.log.iter().filter_map(|v| v.as_string()).collect()
+}
+
+/// 라우팅으로 바꾼 주소를 테스트가 끝날 때(패닉해도) `/`로 되돌린다.
+struct RestoreUrl;
+
+impl Drop for RestoreUrl {
+    fn drop(&mut self) {
+        web_sys::window()
+            .unwrap()
+            .history()
+            .unwrap()
+            .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/"))
+            .unwrap();
+    }
 }
 
 /// 조건이 맞을 때까지 타이머 틱을 기다린다(가짜 fetch의 Promise와 리소스 갱신이 끝나도록).
@@ -1868,7 +1889,6 @@ async fn article_search_orders_heading_tabs_count_and_cards_like_rails() {
             .is_some()
     })
     .await;
-    restore_fetch();
 
     let html = container.inner_html();
     let at = |needle: &str| {
@@ -1913,7 +1933,6 @@ async fn article_search_suggests_other_terms_without_results() {
     )]);
     let container = render_search("zzz", SearchSource::RubyNews, 1);
     wait_until(|| container.inner_html().contains("검색 결과가 없습니다.")).await;
-    restore_fetch();
 
     assert!(
         container
@@ -1950,7 +1969,6 @@ async fn article_search_paginates_with_the_url_page() {
             .is_some()
     })
     .await;
-    restore_fetch();
 
     let hrefs: Vec<(String, String)> = {
         let links = container
@@ -1996,6 +2014,13 @@ fn pagination_renders_nothing_for_a_single_page() {
 async fn article_search_google_tab_does_not_call_the_search_api() {
     let log = mock_fetch(&[]);
     let container = render_search("rails", SearchSource::Google, 1);
+    assert!(
+        container
+            .inner_html()
+            .contains("Google 프로그래밍 검색에서 관련 결과를 찾습니다.")
+    );
+    assert!(shown(&container, "[role=status]"));
+    assert!(!shown(&container, "[role=alert]"));
     wait_until(|| {
         container
             .query_selector("[role=tablist]")
@@ -2004,7 +2029,6 @@ async fn article_search_google_tab_does_not_call_the_search_api() {
     })
     .await;
     leptos::task::tick().await;
-    restore_fetch();
 
     let google = container
         .query_selector("[role=tab][aria-current=page]")
@@ -2016,11 +2040,57 @@ async fn article_search_google_tab_does_not_call_the_search_api() {
             .iter()
             .all(|path| !path.contains("/articles/search"))
     );
+    assert!(container.query_selector("#articlesList").unwrap().is_none());
+}
+
+/// 요소가 있고 `hidden`이 아니면 참.
+fn shown(container: &web_sys::HtmlElement, selector: &str) -> bool {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .is_some_and(|element| !element.has_attribute("hidden"))
+}
+
+fn google_scripts() -> web_sys::NodeList {
+    document()
+        .query_selector_all("head script#google-programmable-search-script")
+        .unwrap()
+}
+
+/// 스크립트가 제때 뜨지 않으면(`window.google` 없음) 로딩 문구를 내리고 오류 문구를 보인다.
+#[wasm_bindgen_test]
+async fn google_search_shows_the_error_when_loading_times_out() {
+    let window = web_sys::window().unwrap();
+    js_sys::Reflect::delete_property(&window, &"google".into()).unwrap();
+    let container = render(|| view! { <GoogleSearch query="rails".to_string() timeout_ms=10 /> });
+    wait_until(|| shown(&container, "[role=alert]")).await;
+    assert!(!shown(&container, "[role=status]"));
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "Google 검색 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
+    );
+}
+
+/// 두 번 렌더해도 CSE 스크립트는 `head`에 하나만 생긴다.
+#[wasm_bindgen_test]
+async fn google_search_injects_the_script_once() {
+    render(|| view! { <GoogleSearch query="a".to_string() /> });
+    render(|| view! { <GoogleSearch query="b".to_string() /> });
+    wait_until(|| google_scripts().length() > 0).await;
+    leptos::task::tick().await;
+    let scripts = google_scripts();
+    assert_eq!(scripts.length(), 1);
+    let script: web_sys::Element = scripts.item(0).unwrap().unchecked_into();
+    assert_eq!(
+        script.get_attribute("src").unwrap(),
+        format!("https://cse.google.com/cse.js?cx={ENGINE_ID}")
+    );
 }
 
 /// 라우터로 검색어가 바뀌면 이전 결과를 버리고 새 검색어로 다시 요청한다.
 #[wasm_bindgen_test]
 async fn articles_index_refetches_when_the_search_query_changes() {
+    let _url = RestoreUrl;
     let log = mock_fetch(&[
         (
             "/api/v1/articles/search?q=alpha&page=1",
@@ -2060,7 +2130,6 @@ async fn articles_index_refetches_when_the_search_query_changes() {
 
     click("#go-beta");
     wait_until(|| container.inner_html().contains("0개의 글이 있습니다 beta")).await;
-    restore_fetch();
     assert!(
         container
             .query_selector("#articlesList article")
@@ -2074,6 +2143,7 @@ async fn articles_index_refetches_when_the_search_query_changes() {
 /// 헤더 검색은 전체 페이지를 다시 읽지 않고 클라이언트 라우팅으로 이동한다.
 #[wasm_bindgen_test]
 async fn site_header_search_routes_on_the_client() {
+    let _url = RestoreUrl;
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
