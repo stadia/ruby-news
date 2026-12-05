@@ -156,7 +156,7 @@ pub struct ErrorBody {
     pub url_messages: Vec<String>,
 }
 
-/// `POST /articles` 응답. `status`는 `created`(201) 또는 `exists`(200)다.
+/// `POST /api/v1/articles` 응답. `status`는 `created`(201) 또는 `exists`(200)다.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct SubmittedArticle {
     pub slug: String,

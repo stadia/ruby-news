@@ -816,22 +816,24 @@ RSpec.describe 'API V1 Articles', type: :request do
 
     def messages = response.parsed_body['messages']
 
-    it '겹친 기사에 slug가 없으면 id를 slug 자리에 준다' do
+    it '겹친 기사에 slug가 없으면 id를 slug 자리에 주고 좋아요·잡을 만들지 않는다' do
       existing = articles(:ruby_article)
       existing.update_columns(slug: nil)
       allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
 
-      submit existing.url
+      expect { submit existing.url }.not_to change(Like, :count)
+      expect(ArticleJob).not_to have_been_enqueued
 
       expect(response.parsed_body).to eq('slug' => existing.id.to_s, 'status' => 'exists')
       get "/api/v1/articles/#{existing.id}"
       expect(response).to have_http_status(:ok)
     end
 
-    it '폐기된 기사와 겹치면 discarded_url 문구로 422다' do
+    it '폐기된 기사와 겹치면 좋아요·잡 없이 discarded_url 문구로 422다' do
       allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
 
-      submit articles(:deleted_article).url
+      expect { submit articles(:deleted_article).url }.not_to change(Like, :count)
+      expect(ArticleJob).not_to have_been_enqueued
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.discarded_url') ])
@@ -846,10 +848,11 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.submit_conflict') ])
     end
 
-    it '저장 결과가 :discarded면 discarded_url 문구로 422다' do
+    it '저장 결과가 :discarded면 좋아요·잡 없이 discarded_url 문구로 422다' do
       allow(Articles::Submission).to receive(:save_submitted).and_return(:discarded)
 
-      submit 'https://example.com/show-hn'
+      expect { submit 'https://example.com/show-hn' }.not_to change(Like, :count)
+      expect(ArticleJob).not_to have_been_enqueued
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.discarded_url') ])
@@ -885,11 +888,21 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(response.parsed_body['error']).to eq('parameter_missing')
     end
 
-    it 'url이 문자열이 아니어도 500이 아니다' do
+    it 'url이 숫자·불리언 스칼라면 500 대신 422다' do
       [ 123, true ].each do |url|
         post '/api/v1/articles', params: { article: { url: } }.to_json, headers: json_headers
 
-        expect(response.status).to be_in([ 400, 422 ])
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['error']).to eq('validation_failed')
+      end
+    end
+
+    it 'url이 배열·해시면 500 대신 400이다' do
+      [ [ 'x' ], { a: 1 } ].each do |url|
+        post '/api/v1/articles', params: { article: { url: } }.to_json, headers: json_headers
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body['error']).to eq('parameter_missing')
       end
     end
 

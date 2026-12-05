@@ -95,7 +95,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   end
 
   def create
-    # 문자열이 아닌 url도 500 대신 모델 검증(422)으로 보낸다.
+    # 스칼라 url(숫자·불리언 등)은 500 대신 모델 검증(422)으로 보낸다(배열·해시는 params.expect에서 400).
     url = article_params[:url].to_s.strip
     article = Article.new(url:, origin_url: url, user: User.first_bot)
 

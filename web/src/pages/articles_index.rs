@@ -11,15 +11,16 @@ use crate::pages::article_search::ArticleSearch;
 /// Rails `Articles::SearchTerm::MAX_LENGTH`.
 const SEARCH_TERM_MAX_LENGTH: usize = 100;
 
-/// Rails 검색어 정규화와 같다: 앞뒤 공백을 지우고 100자로 자른 뒤, 비면 `None`.
-/// Ruby `strip`처럼 ASCII 공백·NUL·수직 탭만 지운다(U+3000 같은 유니코드 공백은 남긴다).
+/// Rails 검색어 정규화와 같다: 앞뒤 공백을 지우고 100자로 자른 뒤, 공백뿐이면 `None`.
+/// Ruby `strip`처럼 ASCII 공백·NUL·수직 탭만 지우되, 남은 문자가 유니코드 공백(U+3000·NBSP 등)뿐이면
+/// 서버의 ActiveSupport `.presence`와 같이 `None`으로 본다.
 pub fn normalize_search(search: Option<&str>) -> Option<String> {
     let term: String = search?
         .trim_matches(|c: char| c.is_ascii_whitespace() || c == '\0' || c == '\x0b')
         .chars()
         .take(SEARCH_TERM_MAX_LENGTH)
         .collect();
-    (!term.is_empty()).then_some(term)
+    (!term.chars().all(char::is_whitespace)).then_some(term)
 }
 
 /// 1 이상의 정수가 아니면 1.
@@ -67,6 +68,8 @@ mod tests {
     #[test]
     fn strips_only_ruby_strip_whitespace() {
         assert_eq!(normalize_search(Some("\0")), None);
+        assert_eq!(normalize_search(Some("\u{3000}")), None);
+        assert_eq!(normalize_search(Some("\u{a0}")), None);
         assert_eq!(normalize_search(Some("\x0b rails\0")), Some("rails".into()));
         assert_eq!(
             normalize_search(Some("\u{3000}rails\u{3000}")),
