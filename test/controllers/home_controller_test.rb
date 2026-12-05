@@ -3,24 +3,12 @@
 require "test_helper"
 
 class HomeControllerTest < ActionDispatch::IntegrationTest
-  test "rollback target HomeController#index returns 200 when routed" do
-    routes = Rails.application.routes
-    routes.disable_clear_and_finalize = true
-    routes.draw { get "/_home_index_rollback_smoke", to: "home#index" }
-
-    get "/_home_index_rollback_smoke"
-
-    assert_response :success
-  ensure
-    routes.disable_clear_and_finalize = false
-    Rails.application.reload_routes!
-  end
-
   test "GET about returns 200 with introduction content" do
     get about_path
 
     assert_response :success
     assert_select "h1", text: /Ruby-News 소개/
+    refute_match(/"@type":\s*"WebSite"/, response.body)
   end
 
   test "GET privacy policy returns 200 with privacy content" do

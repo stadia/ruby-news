@@ -13,8 +13,6 @@ class ApplicationController < ActionController::Base
   application_layout = ->(controller) { controller.request.format.turbo_stream? ? false : Components::Layout } #: ^(ApplicationController) -> (singleton(Components::Layout) | false)
   layout application_layout
 
-  before_action :set_web_site_schema
-
   unless Rails.env.production?
     around_action :n_plus_one_detection
 
@@ -32,12 +30,6 @@ class ApplicationController < ActionController::Base
   end
 
   private
-
-  def set_web_site_schema
-    return unless request.path == "/"
-
-    @web_site = WebSiteSchema.for(base_url: request.base_url)
-  end
 
   # CSRF 면제는 실제 JSON Content-Type의 쓰기 요청에만 적용해야 한다. Rails는 `if:`와 `only:`를
   # OR로 평가해 HTML POST까지 통째로 면제되므로, 하나의 술어 안에서 AND로

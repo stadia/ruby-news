@@ -3,7 +3,7 @@
 # rbs_inline: enabled
 
 module Articles
-  # 기사 목록 페이지(home/index, articles/index·tagged·others)가 공유하는
+  # 검색 결과 목록(articles/index 뷰)과 SPA 홈 셸 meta가 공유하는
   # schema.org ItemList payload 빌더. 뷰는 렌더만 담당하고 payload 구성은
   # 여기서 한다.
   module ItemListSchema

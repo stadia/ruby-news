@@ -81,12 +81,12 @@ module SpaMeta
   end
 
   # 홈 셸은 히어로 preload와 ItemList를 위해 응답할 때 홈 기사를 조회한다(/api/v1/home과 같은 HomeFeed).
-  # WebSite·발행 주체·ItemList는 extra_json_ld로만 내보낸다(ivar로 옮기면 셸에 두 번 찍힌다).
+  # WebSite·발행 주체·ItemList는 extra_json_ld로만 내보낸다(Layout::StructuredData는 news_article·breadcrumbs ivar만 렌더한다).
   #: () -> SpaMeta::Page
   def spa_home_meta
     featured = HomeFeed.featured
     articles = featured + HomeFeed.latest(excluding: featured.map(&:id))
-    schemas = [ WebSiteSchema.for(base_url: request.base_url), HomeController.publisher_schema(Hosts.locale_for_host(request.host)) ]
+    schemas = [ WebSiteSchema.for(base_url: request.base_url), PublisherSchema.for(Hosts.locale_for_host(request.host)) ]
     extra_json_ld = schemas.map { |o| { "@context" => "https://schema.org" }.merge(o.to_json_struct) }
     if articles.any?
       extra_json_ld << Articles::ItemListSchema.payload(name: t("home.index.item_list_name"), urls: articles.map { article_url(it) }).to_h
@@ -141,7 +141,7 @@ module SpaMeta
   def spa_news_article_schema(article, title:, description:, og_image:, og_article:)
     # publisher(발행 주체)는 쿠키·사용자 로케일이 아니라 실제 요청 호스트로
     # 결정한다. in_language는 실제 렌더 콘텐츠 언어이므로 I18n.locale을 쓴다.
-    publisher = HomeController.publisher_schema(Hosts.locale_for_host(request.host))
+    publisher = PublisherSchema.for(Hosts.locale_for_host(request.host))
     attrs = {
       headline: title,
       description:,

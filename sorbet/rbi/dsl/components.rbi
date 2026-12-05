@@ -22,7 +22,7 @@ module Components
   def Pagination(*args, **kwargs, &block); end
 
   sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def RecentCommentsSidebar(*args, **kwargs, &block); end
+  def RecentBlogPostsSidebar(*args, **kwargs, &block); end
 
   sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
   def TagsSidebar(*args, **kwargs, &block); end
@@ -47,7 +47,7 @@ module Components
     def Pagination(*args, **kwargs, &block); end
 
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def RecentCommentsSidebar(*args, **kwargs, &block); end
+    def RecentBlogPostsSidebar(*args, **kwargs, &block); end
 
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
     def TagsSidebar(*args, **kwargs, &block); end
@@ -77,7 +77,7 @@ class Components::Pagination
   include Components
 end
 
-class Components::RecentCommentsSidebar
+class Components::RecentBlogPostsSidebar
   include Components
 end
 
