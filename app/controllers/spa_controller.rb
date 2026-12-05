@@ -2,15 +2,14 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
   include WebOnlyFormats
 
-  skip_before_action :authenticate_user!
-  # 기사 등록 셸은 로그인 전용이다. 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
-  before_action :authenticate_user!, if: :intake_page?
+  # 기사 등록 셸만 로그인 전용이다. 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
+  skip_before_action :authenticate_user!, unless: :intake_page?
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -57,8 +56,8 @@ class SpaController < ApplicationController
     flash_messages = SpaFlash.messages(flash)
     flash_pending = flash.any?
     flash.discard
-    # head 내용은 사용자와 무관하다. 홈과 검색 셸만 캐시한다(검색 셸은 응답마다 검색을 돌린다). 다른 SPA 경로는 아직 범위 밖이다.
-    cacheable_page! if !flash_pending && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
+    # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸만 캐시한다. 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
+    cacheable_page! if !flash_pending && !@spa_meta_degraded && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
     assign_spa_meta(page)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image, flash_messages:)
     head_html = render_to_string(head, layout: false)

@@ -189,15 +189,12 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
-      response '400', '잘못된 요청 파라미터' do
+      response '400', 'article 매개변수 없음' do
         schema type: :object,
-               properties: {
-                 error: { type: :string, enum: %w[parameter_missing] },
-                 parameter: { type: :string }
-               },
+               properties: { error: { type: :string, enum: %w[parameter_missing] }, parameter: { type: :string } },
                required: %w[error parameter]
 
-        let(:payload) { { article: 'x' } }
+        let(:payload) { { link: 'https://example.com/no-wrapper' } }
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'article')
@@ -743,6 +740,12 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
     end
 
+    it 'q가 배열이면 검색어가 아니라 400이다' do
+      get '/api/v1/articles/search', params: { q: [ 'ruby' ] }
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
+    end
+
     it 'HybridSearch 순서를 그대로 따른다' do
       a, b, c = articles(:ruby_article), articles(:korean_content_article), articles(:youtube_ruby_talk)
       c.update_columns(title_ko: '루비콘프 키노트') # 검색 후보는 확인된(title_ko 있는) 기사만이다.
@@ -817,22 +820,24 @@ RSpec.describe 'API V1 Articles', type: :request do
 
     def messages = response.parsed_body['messages']
 
-    it '겹친 기사에 slug가 없으면 id를 slug 자리에 준다' do
+    it '겹친 기사에 slug가 없으면 id를 slug 자리에 주고 좋아요·잡을 만들지 않는다' do
       existing = articles(:ruby_article)
       existing.update_columns(slug: nil)
       allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
 
-      submit existing.url
+      expect { submit existing.url }.not_to change(Like, :count)
+      expect(ArticleJob).not_to have_been_enqueued
 
       expect(response.parsed_body).to eq('slug' => existing.id.to_s, 'status' => 'exists')
       get "/api/v1/articles/#{existing.id}"
       expect(response).to have_http_status(:ok)
     end
 
-    it '폐기된 기사와 겹치면 discarded_url 문구로 422다' do
+    it '폐기된 기사와 겹치면 좋아요·잡 없이 discarded_url 문구로 422다' do
       allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
 
-      submit articles(:deleted_article).url
+      expect { submit articles(:deleted_article).url }.not_to change(Like, :count)
+      expect(ArticleJob).not_to have_been_enqueued
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.discarded_url') ])
@@ -847,10 +852,11 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.submit_conflict') ])
     end
 
-    it '저장 결과가 :discarded면 discarded_url 문구로 422다' do
+    it '저장 결과가 :discarded면 좋아요·잡 없이 discarded_url 문구로 422다' do
       allow(Articles::Submission).to receive(:save_submitted).and_return(:discarded)
 
-      submit 'https://example.com/show-hn'
+      expect { submit 'https://example.com/show-hn' }.not_to change(Like, :count)
+      expect(ArticleJob).not_to have_been_enqueued
 
       expect(response).to have_http_status(:unprocessable_content)
       expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.discarded_url') ])
@@ -869,11 +875,39 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(messages.join).not_to include(Article.human_attribute_name(:origin_url))
     end
 
-    it 'url이 문자열이 아닌 숫자여도 500 대신 422다' do
-      submit 123
+    it '내부 네트워크 주소는 요청하지 않고 422다' do
+      allow(SafeHttp).to receive(:fetch)
+
+      expect { submit 'http://169.254.169.254/latest/meta-data' }.not_to change(Article, :count)
 
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body['error']).to eq('validation_failed')
+      expect(SafeHttp).not_to have_received(:fetch)
+      expect(messages.join).to include('URL')
+    end
+
+    it 'article이 객체가 아니면 400이다' do
+      post '/api/v1/articles', params: { article: 'x' }.to_json, headers: json_headers
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['error']).to eq('parameter_missing')
+    end
+
+    it 'url이 숫자·불리언 스칼라면 500 대신 422다' do
+      [ 123, true ].each do |url|
+        post '/api/v1/articles', params: { article: { url: } }.to_json, headers: json_headers
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['error']).to eq('validation_failed')
+      end
+    end
+
+    it 'url이 배열·해시면 500 대신 400이다' do
+      [ [ 'x' ], { a: 1 } ].each do |url|
+        post '/api/v1/articles', params: { article: { url: } }.to_json, headers: json_headers
+
+        expect(response).to have_http_status(:bad_request)
+        expect(response.parsed_body['error']).to eq('parameter_missing')
+      end
     end
 
     it '비로그인이면 401이다' do
@@ -926,19 +960,29 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         expect(response).to have_http_status(:too_many_requests)
         expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
-        # HTML 등록 화면(ArticlesController)과 같은 카운터를 쓴다.
+        # scope "articles"는 지운 HTML 등록과 공유하던 카운터 이름이다. 바꾸면 진행 중인 카운터가 초기화된다.
         expect(keys.uniq).to contain_exactly("rate-limit:articles:#{users(:john).id}", 'rate-limit:articles:global:all')
       end
 
-      it '전역 한도를 넘으면 회원별 한도 이내여도 429다' do
-        allow(Rails.cache).to receive(:increment) do |key, *|
-          key.include?(':global:') ? RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT + 1 : 1
+      it '여러 회원 합산이 전체 상한에 이르면 다음 회원의 요청은 429다' do
+        limit = RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT
+        # 회원별 한도(시간당 5건) 아래로 나눠 보내 전체 상한만 걸리게 한다.
+        limit.times do |index|
+          sign_in rate_limit_user(index / 4) if (index % 4).zero?
+          submit articles(:ruby_article).url
+          expect(response).to have_http_status(:ok)
         end
 
+        sign_in users(:jane)
         submit articles(:ruby_article).url
 
         expect(response).to have_http_status(:too_many_requests)
-        expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
+        expect(response.parsed_body['error']).to eq('rate_limited')
+      end
+
+      def rate_limit_user(index)
+        User.create!(email: "global-limit-#{index}@example.com", username: "global_limit_#{index}", name: "Global #{index}",
+                     password: 'password123', confirmed_at: Time.current)
       end
 
       it '관리자는 면제한다' do

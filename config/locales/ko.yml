@@ -46,28 +46,11 @@ ko:
       back_to_lookup: 팔로우 검색으로 돌아가기
       visit_profile: 프로필 방문 →
   articles:
-    create:
-      already_exists: 이미 등록된 글입니다.
-      success: 글이 성공적으로 등록되었습니다.
     default_summary: 새로운 Ruby 관련 글이 올라왔습니다.
-    form:
-      errors_heading: "%{count}건의 오류로 인해 글을 저장할 수 없습니다:"
-      submit: 등록
     index:
-      count: "%{count}개의 글이 있습니다"
-      google:
-        description: Google 프로그래밍 검색에서 관련 결과를 찾습니다.
-        error: Google 검색 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.
-        loading: Google 검색 결과를 불러오는 중입니다.
       heading: 지난 글들
       item_list_name: Ruby-News 지난 글 모음
-      no_results: 검색 결과가 없습니다.
-      search_source: 검색 소스
-      tabs:
-        google: Google
-        ruby_news: Ruby-News
       title: 지난 글 모음 | Ruby-News
-      try_searching: '다른 검색어를 시도해보세요:'
     markdown:
       body_heading: 본문
       conclusion_heading: 결론
@@ -77,10 +60,6 @@ ko:
       source_url: 원문 URL
       summary_heading: 요약
     new:
-      back_to_list: 목록으로 돌아가기
-      badge: Article Intake
-      heading: 새 글 등록
-      subtitle: URL을 입력하면 수집과 요약 처리를 시작합니다.
       title: 새 글 등록
     others:
       title: 그 밖의 뉴스 | Ruby-News
@@ -345,8 +324,6 @@ ko:
       enable: 설정
       later: 나중에 하기
       title: 알림 설정
-  recent_blog_posts_sidebar:
-    heading: 최신 블로그 글
   remember_me: 로그인 상태 유지
   sessions:
     new:
@@ -365,9 +342,6 @@ ko:
     oauth:
       error: 'OAuth 에러: %{message}'
       success: OAuth 인증 성공! Access token이 저장되었습니다.
-  tags_sidebar:
-    empty: 표시할 태그가 없습니다.
-    heading: 태그
   users:
     edit:
       blog_link: 블로그 글 관리

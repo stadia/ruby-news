@@ -108,10 +108,13 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     ids = insert_search_candidates(count: 20)
 
     Articles::HybridSearch.stub(:run, ids) do
-      get "/articles", params: { search: "ruby", page: "abc" }
+      # SPA parse_page와 같은 규칙이다: "2abc"·" 2"·"0"·u32를 넘는 수는 모두 1페이지다.
+      [ "abc", "2abc", " 2", "0", "4294967296" ].each do |page|
+        get "/articles", params: { search: "ruby", page: }
 
-      assert_response :success
-      assert_equal 15, item_list_json_ld["itemListElement"].size
+        assert_response :success
+        assert_equal ids.first(15).map { article_url(Article.find(it)) }, item_list_json_ld["itemListElement"].pluck("url"), page
+      end
 
       get "/articles", params: { search: "ruby", page: 999 }
 
@@ -148,6 +151,38 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "배열 검색어는 검색어가 아니라 일반 목록 셸이다" do
+    Articles::HybridSearch.stub(:run, ->(**) { flunk "배열 검색어로 검색을 돌리지 않는다" }) do
+      get "/articles", params: { search: [ "ruby" ] }
+    end
+
+    assert_response :success
+    assert_nil item_list_json_ld
+  end
+
+  test "검색이 DB 오류로 실패해도 ItemList 없는 셸을 내고 공개 캐시하지 않는다" do
+    Articles::HybridSearch.stub(:run, ->(**) { raise ActiveRecord::StatementInvalid, "canceling statement due to statement timeout" }) do
+      get "/articles", params: { search: "ruby" }
+    end
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    assert_nil item_list_json_ld
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "flash가 있는 검색 셸은 공개 캐시하지 않는다" do
+    sign_in_as users(:john)
+    delete user_registration_path
+
+    Articles::HybridSearch.stub(:run, []) do
+      get "/articles", params: { search: "ruby" }
+    end
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
   test "비로그인 검색 셸은 공개 캐시하고 로그인 검색 셸은 공개 캐시하지 않는다" do
     Articles::HybridSearch.stub(:run, []) do
       get "/articles", params: { search: "ruby" }
@@ -155,6 +190,11 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
       assert_includes response.body, "news-spa-test.js"
       assert_includes response.headers["Cache-Control"], "public"
       assert_includes response.headers["Cache-Control"], "max-age=300"
+      assert_nil response.headers["Set-Cookie"]
+
+      get "/articles", params: { search: "ruby", source: "google" }
+
+      assert_includes response.headers["Cache-Control"], "public"
 
       sign_in_as users(:john)
       get "/articles", params: { search: "ruby" }
@@ -406,7 +446,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  # Rails 검색 화면도 ItemList를 내므로 셸 응답인지 먼저 확인한다.
+  # ItemList가 셸 응답에서 나왔는지 먼저 확인한다.
   def item_list_json_ld
     assert_includes response.body, "news-spa-test.js"
     css_select(%(script[type="application/ld+json"])).map { JSON.parse(it.text) }.find { it["@type"] == "ItemList" }

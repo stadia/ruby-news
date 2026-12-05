@@ -34,6 +34,15 @@ module GeneratedPathHelpersModule
   def api_v1_article_like_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_article_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_article_post_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_article_posts_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_articles_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -49,10 +58,19 @@ module GeneratedPathHelpersModule
   def api_v1_feed_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_home_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_meta_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_post_boost_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_post_like_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_sidebar_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def article_boost_path(*args); end
@@ -193,6 +211,9 @@ module GeneratedPathHelpersModule
   def mark_unrelated_madmin_article_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def markdown_api_v1_article_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def mission_control_jobs_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -266,6 +287,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def post_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def posts_api_v1_article_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def posts_path(*args); end
@@ -352,6 +376,9 @@ module GeneratedPathHelpersModule
   def rails_representation_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def rails_resend_inbound_emails_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def rails_sendgrid_inbound_emails_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -394,7 +421,10 @@ module GeneratedPathHelpersModule
   def rswag_ui_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def ruby_llm_monitoring_path(*args); end
+  def search_api_v1_articles_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def similar_api_v1_article_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def slack_events_path(*args); end

@@ -40,7 +40,7 @@ RSpec.describe 'API V1 Sidebar', type: :request do
   path '/api/v1/sidebar' do
     get '목록 화면 사이드바' do
       tags 'Sidebar'
-      description '기사 목록 화면(/articles, /others, /tag/{keyword})의 사이드바 데이터입니다. Rails 목록 화면의 태그·최근 블로그 글 사이드바와 같은 값입니다.'
+      description '기사 목록 화면(/articles, /others, /tag/{keyword})의 사이드바 데이터입니다. 태그·최근 블로그 글 목록을 반환합니다.'
       produces 'application/json'
       security [ {} ]
 

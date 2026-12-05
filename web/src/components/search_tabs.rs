@@ -1,4 +1,4 @@
-//! 검색 소스 탭(Ruby-News·Google). Rails `Components::Articles::SearchTabs`와 같은 마크업이다.
+//! 검색 소스 탭(Ruby-News·Google). 예전 Rails 검색 탭 컴포넌트(지금은 삭제됨)의 마크업을 옮겼다.
 
 use std::sync::Arc;
 

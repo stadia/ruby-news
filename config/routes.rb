@@ -85,26 +85,26 @@ Rails.application.routes.draw do
   # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
-  # 홈(/)과 기사 목록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
+  # 홈(/)과 기사 목록·검색·등록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
   # - 홈과 기사 목록은 검색어가 있어도 셸이다. 검색 결과 화면은 SPA가 그린다.
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
-  # - .md 응답(articles#show)은 Rails가 계속 맡는다.
+  # - Rails에 남는 기사 화면은 .md 응답(articles#show)뿐이다. 등록은 POST /api/v1/articles가 맡는다.
   # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시한다. 셸은 로그인한 사용자에게만 응답한다(SpaController).
   # - `id: /[^\/.]+/` 제약으로 점이 든 확장자 경로(.md·.html·.json)는 모두 `articles#show`로 보내고,
   #   `Accept: text/markdown` 헤더 요청은 람다 제약으로 `articles#show`로 넘긴다.
-  # - articles 관련 라우트는 아래 `resources :articles`가 헬퍼 이름을 이미 만들므로 `as: nil`로 두고,
-  #   `others_path`·`tag_path`는 이 블록만 정의하므로 `as: :others`·`as: :tag`를 유지한다.
+  # - `articles_path`·`new_article_path`·`others_path`·`tag_path`는 이 블록이 정의한다(`as:`).
+  #   `article_path`는 아래 `resources :articles`가 만들므로 상세 라우트는 `as: nil`로 둔다.
   # - spa_page는 SpaMeta가 경로를 기사 화면 이름으로 해석하도록 넘기는 값이다.
   root "spa#show", defaults: { spa_page: "home" }
-  get "articles/new", to: "spa#show", format: false, defaults: { spa_page: "new" }, as: nil
-  get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
+  get "articles/new", to: "spa#show", format: false, defaults: { spa_page: "new" }, as: :new_article
+  get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: :articles
   # 기존 기사 상세는 확장자뿐 아니라 Accept에 따른 Markdown 협상도 지원한다.
   constraints(->(request) { request.format != Mime[:md] }) do
     get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
   end
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
   get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: :tag
-  resources :articles, only: %i[index show new create] do
+  resources :articles, only: %i[show] do
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
   end

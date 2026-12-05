@@ -7,7 +7,9 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   include RateLimiting
 
   skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown comments]
-  # 한도는 RateLimiting 상수를 공유한다. scope를 맞춰 HTML 경로와 카운터를 공유한다.
+  # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
+  # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다. 한도 값은 RateLimiting 상수다.
+  # scope "articles"는 지운 HTML 등록과 카운터를 공유하던 값이다. 바꾸면 진행 중인 카운터가 초기화된다.
   rate_limit to: RateLimiting::ARTICLE_CREATE_USER_LIMIT, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
   rate_limit to: RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
 
@@ -17,7 +19,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     render json: serialize_collection(@articles, @pagy, scope)
   end
 
-  # 후보와 순서는 Rails 검색 화면과 같은 Articles::Search.index_html을 쓴다(관련도 순, 페이지 번호).
+  # 후보와 순서는 SPA 검색 셸의 ItemList(SpaMeta)와 같은 Articles::Search.index_html을 쓴다(관련도 순, 페이지 번호).
   # Pagy는 범위 밖 page에 빈 결과를 준다(raise_range_error 기본값 꺼짐).
   def search
     term = Articles::SearchTerm.normalize(params[:q])
@@ -91,8 +93,8 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     }
   end
 
-  # 저장 분기와 오류 치환은 Articles::Submission 규칙을 따른다.
   def create
+    # 스칼라 url(숫자·불리언 등)은 500 대신 모델 검증(422)으로 보낸다(배열·해시는 params.expect에서 400).
     url = article_params[:url].to_s.strip
     article = Article.new(url:, origin_url: url, user: User.first_bot)
 
@@ -129,6 +131,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   private
     #: () -> ActionController::Parameters
     def article_params
+      # article이 객체가 아니면 ParameterMissing → BaseController가 400으로 답한다.
       params.expect(article: [ :url ])
     end
 

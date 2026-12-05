@@ -22,6 +22,8 @@ module SpaMeta
   # 셸 <head>의 <link rel="preload" as="image"> 값. SPA 히어로 <img>와 같은 srcset·sizes다.
   PreloadImage = Data.define(:srcset, :sizes)
   HERO_SIZES = "(min-width: 1024px) 66vw, 100vw"
+  # SPA는 page를 u32로 읽는다.
+  SEARCH_PAGE_MAX = 4_294_967_295
 
   private
 
@@ -90,17 +92,33 @@ module SpaMeta
   end
 
   # 검색 셸의 Ruby-News 탭은 그 페이지 검색 결과를 ItemList로 낸다(/api/v1/articles/search와 같은 Articles::Search).
-  # page는 pagy처럼 정수로 읽고 1 미만은 1페이지다. 범위 밖 페이지와 결과 0건은 ItemList를 내지 않는다.
+  # 범위 밖 페이지와 결과 0건은 ItemList를 내지 않는다.
+  # ItemList는 부가 정보라 검색이 DB 오류로 실패해도 셸은 내보낸다(SPA가 오류와 재시도를 보여 준다).
+  # 그 셸은 @spa_meta_degraded로 표시해 공개 캐시하지 않는다.
   #: (String? search, untyped page) -> SpaMeta::Page
   def spa_index_meta(search, page)
     meta = spa_listing_meta(t("articles.index.title"))
     return meta if search.nil? || params[:source] == "google"
 
-    page = [ page.to_s.to_i, 1 ].max
-    articles = Articles::Search.index_html(search:, pagy: ->(rel) { pagy(:offset, rel, page:) }).articles
+    page = spa_search_page(page)
+    articles = begin
+      Articles::Search.index_html(search:, pagy: ->(rel) { pagy(:offset, rel, page:) }).articles
+    rescue ActiveRecord::ActiveRecordError => e
+      Rails.error.report(e, handled: true)
+      @spa_meta_degraded = true
+      return meta
+    end
     return meta if articles.empty?
 
     meta.with(extra_json_ld: [ Articles::ItemListSchema.payload(name: t("articles.index.item_list_name"), urls: articles.map { article_url(it) }).to_h ])
+  end
+
+  # SPA parse_page와 같은 규칙: u32 범위의 1 이상 10진 정수 문자열만 페이지로 읽고 나머지는 1이다.
+  # 두 쪽이 다르면 셸 ItemList와 화면이 서로 다른 페이지가 된다(예: "2abc").
+  #: (untyped raw) -> Integer
+  def spa_search_page(raw)
+    page = raw.is_a?(String) && raw.match?(/\A\+?\d+\z/) ? raw.to_i : 1
+    page.between?(1, SEARCH_PAGE_MAX) ? page : 1
   end
 
   # 홈 셸은 히어로 preload와 ItemList를 위해 응답할 때 홈 기사를 조회한다(/api/v1/home과 같은 HomeFeed).

@@ -12,36 +12,12 @@ module Components::Articles
   sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
   def ArticleUser(*args, **kwargs, &block); end
 
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def Form(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def GoogleSearch(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def SearchSuggestion(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def SearchTabs(*args, **kwargs, &block); end
-
   class << self
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
     def Article(*args, **kwargs, &block); end
 
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
     def ArticleUser(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def Form(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def GoogleSearch(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def SearchSuggestion(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def SearchTabs(*args, **kwargs, &block); end
   end
 end
 
@@ -50,21 +26,5 @@ class Components::Articles::Article
 end
 
 class Components::Articles::ArticleUser
-  include Components::Articles
-end
-
-class Components::Articles::Form
-  include Components::Articles
-end
-
-class Components::Articles::GoogleSearch
-  include Components::Articles
-end
-
-class Components::Articles::SearchSuggestion
-  include Components::Articles
-end
-
-class Components::Articles::SearchTabs
   include Components::Articles
 end

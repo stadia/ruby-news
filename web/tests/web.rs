@@ -11,7 +11,7 @@ use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
 use news_spa::components::flash_messages::{Flash, FlashMessages};
-use news_spa::components::google_search::{ENGINE_ID, GoogleSearch};
+use news_spa::components::google_search::{GoogleSearch, reset_loader_for_tests};
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
@@ -107,8 +107,8 @@ fn google_scripts() -> web_sys::NodeList {
 
 /// Google CSE 테스트 격리. 시작과 끝(패닉 포함)에 `window.google`·`__gcse`를 지운다.
 ///
-/// CSE 스크립트는 `src`를 `data-src`로 옮긴 뒤 붙여 네트워크 요청·`onload`·`onerror`가 일어나지 않게 한다.
-/// 그래서 공유 로드 Promise는 끝까지 풀리지 않고(타임아웃 경로가 결정적), 스크립트도 head에 남는다.
+/// CSE 스크립트는 `src`를 `data-src`로 옮긴 뒤 붙여 네트워크 요청·`onload`·`onerror`가 저절로 일어나지 않게 한다.
+/// 붙인 횟수는 `__cseAppends`에 센다. 앞 테스트가 남긴 공유 로드와 스크립트는 시작할 때 지운다.
 fn cse_sandbox() -> CseSandbox {
     js_sys::eval(
         r#"
@@ -119,6 +119,7 @@ fn cse_sandbox() -> CseSandbox {
                 if (child.id === "google-programmable-search-script" && child.hasAttribute("src")) {
                     child.dataset.src = child.getAttribute("src");
                     child.removeAttribute("src");
+                    globalThis.__cseAppends = (globalThis.__cseAppends || 0) + 1;
                 }
                 return append.call(this, child);
             };
@@ -126,8 +127,25 @@ fn cse_sandbox() -> CseSandbox {
         "#,
     )
     .unwrap();
+    reset_loader_for_tests();
     CseSandbox::clear();
     CseSandbox
+}
+
+/// head의 CSE 스크립트에 `error`를 보낸다(브라우저가 로드에 실패한 것처럼).
+fn fail_google_script() {
+    js_sys::eval(
+        r#"document.getElementById("google-programmable-search-script")?.dispatchEvent(new Event("error"))"#,
+    )
+    .unwrap();
+}
+
+/// 샌드박스를 연 뒤 CSE 스크립트를 붙인 횟수.
+fn google_script_appends() -> u32 {
+    js_sys::eval("globalThis.__cseAppends || 0")
+        .unwrap()
+        .as_f64()
+        .unwrap() as u32
 }
 
 struct CseSandbox;
@@ -135,7 +153,7 @@ struct CseSandbox;
 impl CseSandbox {
     fn clear() {
         js_sys::eval(
-            "delete globalThis.google; delete globalThis.__gcse; delete globalThis.__cseDiv",
+            "delete globalThis.google; delete globalThis.__gcse; delete globalThis.__cseDiv; globalThis.__cseAppends = 0",
         )
         .unwrap();
     }
@@ -1877,6 +1895,11 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
             const url = new URL(typeof input === "string" ? input : input.url, location.href);
             const key = url.pathname + url.search;
             log.push(key);
+            // 쓰기 요청 모양 단언용: "METHOD 경로 본문"을 비동기로 남긴다.
+            if (typeof input !== "string") {
+                const method = input.method;
+                input.clone().text().then((body) => (globalThis.__fetchRequests ??= []).push(`${method} ${key} ${body}`));
+            }
             const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
             if (status === 0) return new Promise(() => {});
             return Promise.resolve(new Response(body, {
@@ -1888,8 +1911,19 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
     )
     .call2(&wasm_bindgen::JsValue::NULL, &table, &log)
     .unwrap();
+    js_sys::eval("globalThis.__fetchRequests = []").unwrap();
     FetchMock { log }
 }
+
+/// `mock_fetch_status`가 받은 요청의 "METHOD 경로 본문" 목록.
+fn fetch_requests() -> Vec<String> {
+    js_sys::Array::from(&js_sys::eval("globalThis.__fetchRequests ?? []").unwrap())
+        .iter()
+        .filter_map(|v| v.as_string())
+        .collect()
+}
+
+const ARTICLE_POST: &str = r#"POST /api/v1/articles {"article":{"url":"https://example.com/a"}}"#;
 
 struct FetchMock {
     log: js_sys::Array,
@@ -2010,7 +2044,7 @@ async fn article_search_orders_heading_tabs_count_and_cards_like_rails() {
     // 결과가 한 페이지면 페이지 이동이 없다.
     assert!(
         container
-            .query_selector("nav[aria-label=pagination]")
+            .query_selector("nav[aria-label=\"페이지 이동\"]")
             .unwrap()
             .is_none()
     );
@@ -2056,7 +2090,7 @@ async fn article_search_paginates_with_the_url_page() {
     let container = render_search("rails", SearchSource::RubyNews, 2);
     wait_until(|| {
         container
-            .query_selector("nav[aria-label=pagination]")
+            .query_selector("nav[aria-label=\"페이지 이동\"]")
             .unwrap()
             .is_some()
     })
@@ -2064,7 +2098,7 @@ async fn article_search_paginates_with_the_url_page() {
 
     let hrefs: Vec<(String, String)> = {
         let links = container
-            .query_selector_all("nav[aria-label=pagination] a")
+            .query_selector_all("nav[aria-label=\"페이지 이동\"] a")
             .unwrap();
         (0..links.length())
             .map(|i| {
@@ -2080,13 +2114,13 @@ async fn article_search_paginates_with_the_url_page() {
     assert_eq!(
         hrefs,
         vec![
-            ("First".to_string(), href(1)),
-            ("Prev".to_string(), href(1)),
+            ("처음".to_string(), href(1)),
+            ("이전".to_string(), href(1)),
             ("1".to_string(), href(1)),
             ("2".to_string(), href(2)),
             ("3".to_string(), href(3)),
-            ("Next".to_string(), href(3)),
-            ("Last".to_string(), href(3)),
+            ("다음".to_string(), href(3)),
+            ("마지막".to_string(), href(3)),
         ]
     );
     let current = container
@@ -2150,7 +2184,7 @@ async fn google_search_shows_the_error_when_loading_times_out() {
     );
 }
 
-/// 두 번 렌더해도 CSE 스크립트는 `head`에 하나만 생긴다.
+/// 두 번 렌더해도 CSE 스크립트는 한 번만 붙인다(공유 로드 Promise).
 #[wasm_bindgen_test]
 async fn google_search_injects_the_script_once() {
     let _cse = cse_sandbox();
@@ -2158,16 +2192,53 @@ async fn google_search_injects_the_script_once() {
     render(|| view! { <GoogleSearch query="b".to_string() /> });
     wait_until(|| google_scripts().length() > 0).await;
     leptos::task::tick().await;
+    assert_eq!(google_script_appends(), 1);
     let scripts = google_scripts();
     assert_eq!(scripts.length(), 1);
     let script: web_sys::Element = scripts.item(0).unwrap().unchecked_into();
     assert_eq!(
         script.get_attribute("data-src").unwrap(),
-        format!("https://cse.google.com/cse.js?cx={ENGINE_ID}")
+        "https://cse.google.com/cse.js?cx=119e8b7b7b2f64488"
     );
     assert!(script.has_attribute("async"));
     // 테스트에서는 실제 요청을 보내지 않는다.
     assert!(!script.has_attribute("src"));
+}
+
+/// 스크립트 로드가 실패하면 오류를 보이고, 다음 렌더는 스크립트를 다시 붙인다.
+#[wasm_bindgen_test]
+async fn google_search_retries_after_the_script_fails_to_load() {
+    let _cse = cse_sandbox();
+    let container = render(|| view! { <GoogleSearch query="a".to_string() /> });
+    wait_until(|| google_scripts().length() > 0).await;
+
+    fail_google_script();
+    wait_until(|| shown(&container, "[role=alert]")).await;
+    assert_eq!(google_scripts().length(), 0);
+
+    render(|| view! { <GoogleSearch query="b".to_string() /> });
+    wait_until(|| google_scripts().length() > 0).await;
+    assert_eq!(google_script_appends(), 2);
+}
+
+/// 스크립트가 로드를 마치면(`__gcse.callback`) 결과 영역을 그리고 검색어를 실행한다.
+#[wasm_bindgen_test]
+async fn google_search_renders_after_the_script_calls_back() {
+    let cse = cse_sandbox();
+    let container = render(|| view! { <GoogleSearch query="rails".to_string() /> });
+    wait_until(|| google_scripts().length() > 0).await;
+    assert!(shown(&container, "[role=status]"));
+
+    let calls = cse.install_fake();
+    js_sys::eval("globalThis.__gcse.callback()").unwrap();
+    wait_until(|| !shown(&container, "[role=status]")).await;
+    assert!(!shown(&container, "[role=alert]"));
+    let calls: Vec<String> = calls.iter().filter_map(|v| v.as_string()).collect();
+    assert_eq!(
+        calls.last().map(String::as_str),
+        Some("execute|rails"),
+        "{calls:?}"
+    );
 }
 
 /// CSE가 이미 떠 있으면 바로 결과 영역을 그리고 검색어를 실행한다.
@@ -2496,7 +2567,7 @@ async fn article_new_shows_rate_limit_message() {
 #[wasm_bindgen_test]
 async fn article_new_disables_submit_while_sending() {
     let _url = go_to_article_new();
-    let _fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
+    let fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
 
@@ -2509,6 +2580,19 @@ async fn article_new_disables_submit_while_sending() {
             .has_attribute("disabled")
     })
     .await;
+
+    // 비활성 버튼을 건너뛴 제출(Enter 키 등)도 pending 가드가 두 번째 요청을 막는다.
+    let form = container.query_selector("form").unwrap().unwrap();
+    js_sys::Function::new_with_args(
+        "form",
+        r#"form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &form)
+    .unwrap();
+    wait_until(|| !fetch_requests().is_empty()).await;
+    leptos::task::tick().await;
+    assert_eq!(logged(&fetch), ["/api/v1/articles"]);
+    assert_eq!(fetch_requests(), [ARTICLE_POST]);
 }
 
 async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) {
@@ -2526,6 +2610,8 @@ async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) 
 
     assert_eq!(text(&container, "[role=status]"), message);
     assert_eq!(logged(&fetch), ["/api/v1/articles"]);
+    wait_until(|| !fetch_requests().is_empty()).await;
+    assert_eq!(fetch_requests(), [ARTICLE_POST]);
 }
 
 #[wasm_bindgen_test]

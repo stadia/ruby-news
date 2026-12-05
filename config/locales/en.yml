@@ -46,28 +46,11 @@ en:
       back_to_lookup: Back to Find & Follow
       visit_profile: Visit profile →
   articles:
-    create:
-      already_exists: Article already exists.
-      success: Article was successfully created.
     default_summary: A new Ruby-related article has been posted.
-    form:
-      errors_heading: 'Could not save the article due to %{count} error(s):'
-      submit: Submit
     index:
-      count: "%{count} articles"
-      google:
-        description: Find related results with Google Programmable Search.
-        error: Google search results could not be loaded. Please try again later.
-        loading: Loading Google search results.
       heading: Past Articles
       item_list_name: Ruby-News Past Articles
-      no_results: No results found.
-      search_source: Search source
-      tabs:
-        google: Google
-        ruby_news: Ruby-News
       title: Past Articles | Ruby-News
-      try_searching: 'Try searching for:'
     markdown:
       body_heading: Body
       conclusion_heading: Conclusion
@@ -77,10 +60,6 @@ en:
       source_url: Source URL
       summary_heading: Summary
     new:
-      back_to_list: Back to list
-      badge: Article Intake
-      heading: Submit Article
-      subtitle: Enter a URL to start collecting and summarizing.
       title: Submit Article
     others:
       title: Other News | Ruby-News
@@ -331,8 +310,6 @@ en:
       enable: Enable
       later: Maybe later
       title: Notification Settings
-  recent_blog_posts_sidebar:
-    heading: Latest blog posts
   remember_me: Remember me
   sessions:
     new:
@@ -351,9 +328,6 @@ en:
     oauth:
       error: 'OAuth error: %{message}'
       success: OAuth authentication successful! Access token has been saved.
-  tags_sidebar:
-    empty: No tags to display.
-    heading: Tags
   users:
     edit:
       blog_link: Manage blog posts
