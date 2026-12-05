@@ -178,6 +178,15 @@ RSpec.describe 'API V1 Home', type: :request do
       )
     end
 
+    it '댓글 발췌는 HTML 엔티티를 문자로 풀어 낸다' do
+      add_comment(articles(:ruby_article), body: '<p>a && b "q" &lt;tag&gt;</p>')
+
+      get '/api/v1/home'
+
+      excerpt = response.parsed_body['recent_comments'].first['excerpt']
+      expect(excerpt).to eq('a && b "q" <tag>')
+    end
+
     it '대표·최신 기사가 없으면 빈 배열이다' do
       Article.update_all(deleted_at: Time.current)
 

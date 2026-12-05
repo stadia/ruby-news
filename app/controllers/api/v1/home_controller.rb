@@ -32,15 +32,14 @@ class Api::V1::HomeController < Api::V1::BaseController
   # 링크는 백엔드 고유 경로라 SPA가 만들지 않고 계약 필드로 받는다.
   #: (Post) -> Hash[Symbol, untyped]
   def comment_json(comment)
-    article = comment.article
     {
       id: comment.id,
-      excerpt: ActionController::Base.helpers.strip_tags(comment.body.to_s).squish.truncate(80),
+      excerpt: CGI.unescapeHTML(ActionController::Base.helpers.strip_tags(comment.body.to_s)).squish.truncate(80),
       created_at: comment.created_at,
       author_name: comment.author_name,
       author_host: comment.author_host,
       author_avatar_url: comment.user&.avatar_url || comment.fedipub_actor&.extensions&.dig("icon", "url"),
-      article_url: (article_path(article) if article)
+      article_url: article_path(comment.article)
     }
   end
 end

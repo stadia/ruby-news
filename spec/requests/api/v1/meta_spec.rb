@@ -115,6 +115,28 @@ RSpec.describe 'API V1 Meta', type: :request do
       )
     end
 
+    it '/ 의 preload srcset은 홈 API 대표 기사 첫 번째의 card·hero URL과 같다' do
+      article = Article.find(HomeFeed.featured.first.id)
+      article.thumbnail.attach(io: Rails.root.join('public/apple-touch-icon.png').open, filename: 'hero.png', content_type: 'image/png')
+
+      get '/api/v1/home'
+      hero = response.parsed_body['featured'].first
+      get '/api/v1/meta', params: { path: '/' }
+
+      expect(response.parsed_body['preload_image']).to eq(
+        'srcset' => "#{hero['thumbnail_card_url']} 600w, #{hero['thumbnail_url']} 1200w",
+        'sizes' => '(min-width: 1024px) 66vw, 100vw'
+      )
+    end
+
+    it '/ 는 기사가 없으면 ItemList 없이 WebSite·NewsMediaOrganization만 낸다' do
+      Article.update_all(deleted_at: Time.current)
+
+      get '/api/v1/meta', params: { path: '/' }
+
+      expect(response.parsed_body['json_ld'].map { |j| j['@type'] }).to contain_exactly('WebSite', 'NewsMediaOrganization')
+    end
+
     it '/others 는 200' do
       get '/api/v1/meta', params: { path: '/others' }
       expect(response).to have_http_status(:ok)
