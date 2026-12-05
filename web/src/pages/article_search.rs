@@ -1,4 +1,4 @@
-//! 검색 화면(`/articles?search=…`). Rails `Views::Articles::Index`의 검색 구성(제목 → 탭 → 결과)을 따른다.
+//! 검색 화면(`/articles?search=…`). 예전 Rails 목록 화면(지금은 삭제됨)의 검색 구성(제목 → 탭 → 결과)을 옮겼다.
 
 use std::sync::Arc;
 

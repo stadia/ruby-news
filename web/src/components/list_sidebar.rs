@@ -1,4 +1,4 @@
-//! 목록 화면 사이드바. Rails `Components::TagsSidebar`·`Components::RecentBlogPostsSidebar`와 같은 마크업이다.
+//! 목록 화면 사이드바. 예전 Rails 사이드바 컴포넌트(태그·최근 블로그 글, 지금은 삭제됨)의 마크업을 옮겼다.
 
 use std::sync::Arc;
 

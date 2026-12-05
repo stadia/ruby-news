@@ -1,4 +1,4 @@
-//! 기사 등록 화면. Rails `Views::Articles::New`·`Components::Articles::Form`과 같은 구성·클래스다.
+//! 기사 등록 화면. 예전 Rails 등록 화면과 폼(지금은 삭제됨)의 구성·클래스를 옮겼다.
 //! RubyUI 버튼·링크의 h-10(40px)은 터치 영역 기준(44px)에 맞춰 min-h-11로 둔다.
 
 use std::sync::Arc;

@@ -1,4 +1,4 @@
-//! 검색 화면 Google 탭. Rails `Components::Articles::GoogleSearch`와 `google_search_controller.js`를 옮겼다.
+//! 검색 화면 Google 탭. 예전 Rails Google 검색 컴포넌트와 Stimulus 컨트롤러(지금은 삭제됨)를 옮겼다.
 
 use std::cell::{Cell, RefCell};
 use std::sync::Arc;

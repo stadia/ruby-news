@@ -342,9 +342,6 @@ ko:
     oauth:
       error: 'OAuth 에러: %{message}'
       success: OAuth 인증 성공! Access token이 저장되었습니다.
-  tags_sidebar:
-    empty: 표시할 태그가 없습니다.
-    heading: 태그
   users:
     edit:
       blog_link: 블로그 글 관리

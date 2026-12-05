@@ -838,6 +838,16 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(messages.join).not_to include(Article.human_attribute_name(:origin_url))
     end
 
+    it '내부 네트워크 주소는 요청하지 않고 422다' do
+      allow(SafeHttp).to receive(:fetch)
+
+      expect { submit 'http://169.254.169.254/latest/meta-data' }.not_to change(Article, :count)
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(SafeHttp).not_to have_received(:fetch)
+      expect(messages.join).to include('URL')
+    end
+
     it '비로그인이면 401이다' do
       sign_out users(:john)
       submit 'https://example.com/anonymous'
@@ -888,8 +898,29 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         expect(response).to have_http_status(:too_many_requests)
         expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
-        # HTML 등록 화면(ArticlesController)과 같은 카운터를 쓴다.
+        # scope "articles"는 지운 HTML 등록과 공유하던 카운터 이름이다. 바꾸면 진행 중인 카운터가 초기화된다.
         expect(keys.uniq).to contain_exactly("rate-limit:articles:#{users(:john).id}", 'rate-limit:articles:global:all')
+      end
+
+      it '여러 회원 합산이 전체 상한에 이르면 다음 회원의 요청은 429다' do
+        limit = Api::V1::ArticlesController::GLOBAL_CREATE_LIMIT
+        # 회원별 한도(시간당 5건) 아래로 나눠 보내 전체 상한만 걸리게 한다.
+        limit.times do |index|
+          sign_in rate_limit_user(index / 4) if (index % 4).zero?
+          submit articles(:ruby_article).url
+          expect(response).to have_http_status(:ok)
+        end
+
+        sign_in users(:jane)
+        submit articles(:ruby_article).url
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.parsed_body['error']).to eq('rate_limited')
+      end
+
+      def rate_limit_user(index)
+        User.create!(email: "global-limit-#{index}@example.com", username: "global_limit_#{index}", name: "Global #{index}",
+                     password: 'password123', confirmed_at: Time.current)
       end
 
       it '관리자는 면제한다' do

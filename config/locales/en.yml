@@ -328,9 +328,6 @@ en:
     oauth:
       error: 'OAuth error: %{message}'
       success: OAuth authentication successful! Access token has been saved.
-  tags_sidebar:
-    empty: No tags to display.
-    heading: Tags
   users:
     edit:
       blog_link: Manage blog posts

@@ -328,9 +328,6 @@ ja:
     oauth:
       error: 'OAuthエラー: %{message}'
       success: OAuth認証に成功しました！アクセストークンが保存されました。
-  tags_sidebar:
-    empty: 表示するタグがありません。
-    heading: タグ
   users:
     edit:
       blog_link: ブログ記事の管理

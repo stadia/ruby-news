@@ -22,9 +22,6 @@ module Components
   def Pagination(*args, **kwargs, &block); end
 
   sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def TagsSidebar(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
   def UserAvatar(*args, **kwargs, &block); end
 
   class << self
@@ -42,9 +39,6 @@ module Components
 
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
     def Pagination(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def TagsSidebar(*args, **kwargs, &block); end
 
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
     def UserAvatar(*args, **kwargs, &block); end
@@ -68,10 +62,6 @@ class Components::LoginRequired
 end
 
 class Components::Pagination
-  include Components
-end
-
-class Components::TagsSidebar
   include Components
 end
 
