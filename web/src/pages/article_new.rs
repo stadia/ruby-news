@@ -22,7 +22,8 @@ fn form_errors(error: ApiError, generic: String) -> (Vec<String>, Vec<String>) {
         ApiError::Invalid {
             messages,
             url_messages,
-        } => (messages, url_messages),
+        } if !messages.is_empty() => (messages, url_messages),
+        ApiError::Invalid { url_messages, .. } => (vec![generic], url_messages),
         ApiError::RateLimited(message) => (vec![message], Vec::new()),
         _ => (vec![generic], Vec::new()),
     }
@@ -160,6 +161,16 @@ mod tests {
                 generic()
             ),
             (vec!["a".to_string()], vec!["b".to_string()])
+        );
+        assert_eq!(
+            form_errors(
+                ApiError::Invalid {
+                    messages: vec![],
+                    url_messages: vec!["b".into()]
+                },
+                generic()
+            ),
+            (vec!["오류".to_string()], vec!["b".to_string()])
         );
         assert_eq!(
             form_errors(ApiError::RateLimited("잠시 후".into()), generic()),

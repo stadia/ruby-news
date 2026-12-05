@@ -547,7 +547,10 @@ mod tests {
             ("comments.submit_uncertain", true, true)
         );
         assert_eq!(
-            classify_submit_error(&ApiError::Status(422, Some("validation_failed".into()))),
+            classify_submit_error(&ApiError::Invalid {
+                messages: vec!["a".into()],
+                url_messages: vec![]
+            }),
             ("comments.submit_failed", false, false)
         );
     }

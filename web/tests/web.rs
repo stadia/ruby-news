@@ -941,13 +941,13 @@ fn has(container: &web_sys::HtmlElement, selector: &str) -> bool {
 fn account_menu_shows_server_links_for_logged_in_user() {
     let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
     let container = account_container(AccountState::User(account));
-    for href in [
-        "/feed",
-        "/articles/new",
-        "/@john",
-        "/account/edit",
-        "/logout",
-    ] {
+    // 글 등록은 SPA 화면이라 클라이언트 라우팅으로 연다.
+    let new_article = container
+        .query_selector(r#"a[href="/articles/new"]"#)
+        .unwrap()
+        .expect("/articles/new link");
+    assert_eq!(new_article.get_attribute("rel"), None);
+    for href in ["/feed", "/@john", "/account/edit", "/logout"] {
         let link = container
             .query_selector(&format!(r#"a[href="{href}"]"#))
             .unwrap()
