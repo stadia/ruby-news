@@ -150,6 +150,12 @@ class Post < ApplicationRecord
     user&.full_name || fedipub_actor&.username || "익명"
   end
 
+  # user의 업로드 아바타를 우선하고, 없으면 actor의 icon URL로 폴백한다. 둘 다 없으면 nil.
+  #: () -> String?
+  def author_avatar_url
+    user&.avatar_url || fedipub_actor&.extensions&.dig("icon", "url")
+  end
+
   #: () -> String?
   def author_host
     return if user_id.present?

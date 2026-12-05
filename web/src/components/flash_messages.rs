@@ -51,10 +51,12 @@ fn role(kind: &str) -> &'static str {
 pub fn FlashMessages() -> impl IntoView {
     let messages = RwSignal::new(read_flash());
     let location = use_location();
-    let initial_path = location.pathname.get_untracked();
-    // Rails에서 flash가 다음 화면에 없는 것처럼, 클라이언트 라우트가 바뀌면 사라진다.
+    let page = move || (location.pathname.get(), location.search.get());
+    let initial_page = untrack(page);
+    // Rails에서 flash가 다음 화면에 없는 것처럼, 클라이언트 이동(경로나 쿼리)이 있으면 사라진다.
+    // 해시만 바뀌는 건 같은 화면 안의 이동이라 그대로 둔다.
     Effect::new(move |_| {
-        if location.pathname.get() != initial_path && !messages.read_untracked().is_empty() {
+        if page() != initial_page && !messages.read_untracked().is_empty() {
             messages.set(Vec::new());
         }
     });

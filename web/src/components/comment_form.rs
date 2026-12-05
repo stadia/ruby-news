@@ -45,8 +45,8 @@ impl CommentActions {
         let deleting_id = RwSignal::new(None);
         let delete_failed_id = RwSignal::new(None);
 
-        let encoded_slug = api::encode_component(&slug);
-        let reply_path = format!("/articles/{encoded_slug}/posts");
+        let posts_path = api::article_path(&slug, "/posts");
+        let reply_path = posts_path.clone();
         let reply_api_base = api_base.clone();
         let reply_action = Action::new_local(move |(parent_id, body): &(u64, String)| {
             let (api_base, path) = (reply_api_base.clone(), reply_path.clone());
@@ -61,7 +61,7 @@ impl CommentActions {
 
         let delete_action = Action::new_local(move |id: &u64| {
             let id = *id;
-            let path = format!("/articles/{encoded_slug}/posts/{id}");
+            let path = format!("{posts_path}/{id}");
             let api_base = api_base.clone();
             async move {
                 (
@@ -244,7 +244,7 @@ fn submit_root_action(
 ) -> Action<String, Result<CreatedComment, ApiError>> {
     let config = expect_context::<Arc<Config>>();
     let actions = expect_context::<CommentActions>();
-    let path = format!("/articles/{}/posts", api::encode_component(&actions.slug));
+    let path = api::article_path(&actions.slug, "/posts");
     let api_base = config.api_base.clone();
     let action = Action::new_local(move |body: &String| {
         let (api_base, path) = (api_base.clone(), path.clone());

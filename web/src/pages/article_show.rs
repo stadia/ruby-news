@@ -6,7 +6,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 use leptos_router::hooks::use_params_map;
 
-use crate::api::{self, ApiError, encode_component};
+use crate::api::{self, ApiError, article_path};
 use crate::components::article_header::ArticleHeader;
 use crate::components::article_summary::ArticleSummary;
 use crate::components::comment_form::{CommentActions, CommentForm};
@@ -17,11 +17,6 @@ use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::not_found::NotFound;
 use crate::types::{Article, ArticleDetail, ArticleEnvelope, Comments, SimilarArticles};
-
-/// 기사 API 경로(`api_base` 기준). `suffix`는 `/posts`·`/markdown` 같은 하위 경로다.
-pub fn article_path(slug: &str, suffix: &str) -> String {
-    format!("/articles/{}{suffix}", encode_component(slug))
-}
 
 #[component]
 pub fn ArticleShow() -> impl IntoView {
@@ -246,23 +241,5 @@ fn CommentsSection(slug: String) -> impl IntoView {
                 </div>
             </div>
         </section>
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn builds_article_api_paths() {
-        assert_eq!(article_path("ruby-3-4", ""), "/articles/ruby-3-4");
-        assert_eq!(
-            article_path("ruby-3-4", "/posts"),
-            "/articles/ruby-3-4/posts"
-        );
-        assert_eq!(
-            article_path("ruby-3-4", "/markdown"),
-            "/articles/ruby-3-4/markdown"
-        );
     }
 }

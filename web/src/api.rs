@@ -41,7 +41,7 @@ pub fn api_url(api_base: &str, path: &str) -> String {
     format!("{}{}", api_base.trim_end_matches('/'), path)
 }
 
-/// URL 쿼리 값으로 쓰도록 비예약 문자(RFC 3986) 외를 퍼센트 인코딩한다.
+/// URL 경로 세그먼트와 쿼리 값으로 쓰도록 비예약 문자(RFC 3986) 외를 퍼센트 인코딩한다.
 pub fn encode_component(value: &str) -> String {
     value
         .bytes()
@@ -52,6 +52,11 @@ pub fn encode_component(value: &str) -> String {
             _ => format!("%{b:02X}"),
         })
         .collect()
+}
+
+/// 기사 경로. `suffix`가 빈 문자열이면 SPA 화면 링크(`/articles/:slug`), `/posts`·`/markdown` 등이면 `api_base` 뒤에 붙는 API 하위 경로다.
+pub fn article_path(slug: &str, suffix: &str) -> String {
+    format!("/articles/{}{suffix}", encode_component(slug))
 }
 
 /// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
@@ -168,6 +173,23 @@ async fn fetch_json<T: DeserializeOwned>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn builds_article_paths() {
+        assert_eq!(article_path("ruby-3-4", ""), "/articles/ruby-3-4");
+        assert_eq!(
+            article_path("ruby-3-4", "/posts"),
+            "/articles/ruby-3-4/posts"
+        );
+        assert_eq!(
+            article_path("ruby-3-4", "/markdown"),
+            "/articles/ruby-3-4/markdown"
+        );
+        assert_eq!(
+            article_path("루비 3", ""),
+            "/articles/%EB%A3%A8%EB%B9%84%203"
+        );
+    }
 
     #[test]
     fn maps_status_codes_to_errors() {

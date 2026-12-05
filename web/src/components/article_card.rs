@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::api::encode_component;
+use crate::api::article_path;
 use crate::components::icon::{CHAT_BUBBLE_LEFT_ELLIPSIS, Icon, USER};
 use crate::components::like_boost_buttons::{Reactions, is_http_url};
 use crate::components::ui::{Badge, BadgeSize, Separator};
@@ -100,7 +100,7 @@ pub fn CardMeta(article: Article, class: &'static str) -> impl IntoView {
 
 #[component]
 pub fn ArticleCard(article: Article, #[prop(optional)] size: CardSize) -> impl IntoView {
-    let href = format!("/articles/{}", encode_component(&article.slug));
+    let href = article_path(&article.slug, "");
     let summary = article.summary_key.clone().unwrap_or_default();
     let classes = size.classes();
     let host = article.host.clone().unwrap_or_default();
