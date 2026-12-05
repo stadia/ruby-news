@@ -973,6 +973,12 @@ fn site_footer_renders_configured_links_like_rails() {
         .unwrap();
     assert_eq!(terms.get_attribute("rel").as_deref(), Some("external"));
     assert!(terms.get_attribute("target").is_none());
+    // 홈(/)은 SPA 경로라 router가 클라이언트에서 이동한다.
+    let home = container
+        .query_selector(r#"footer a[href="/"]"#)
+        .unwrap()
+        .expect("home link");
+    assert!(home.get_attribute("rel").is_none());
     for link in [mastodon, rss, terms] {
         assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
     }
