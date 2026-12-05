@@ -51,8 +51,12 @@ class SpaController < ApplicationController
     page = spa_meta_for(request.path)
     raise ActionController::RoutingError, request.path unless page
 
+    # 셸은 flash를 그리지 않으므로 남겨 두면 엉뚱한 다음 Rails 화면에 뜬다. 지우고, flash가 있던 응답은
+    # 공개 캐시하지 않아야(세션도 skip하지 않아야) 삭제가 세션에 반영된다. 검사는 discard보다 먼저 한다.
+    flash_pending = flash.any?
+    flash.discard
     # head 내용은 사용자와 무관하다. 다른 SPA 경로의 셸 캐시는 아직 범위 밖이다.
-    cacheable_page! if params[:spa_page] == "home"
+    cacheable_page! if params[:spa_page] == "home" && !flash_pending
     assign_spa_meta(page)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image)
     head_html = render_to_string(head, layout: false)

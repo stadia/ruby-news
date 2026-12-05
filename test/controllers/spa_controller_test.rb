@@ -174,6 +174,39 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_select "title", I18n.t("home.index.title")
   end
 
+  test "홈 셸은 남은 flash를 지워 다음 Rails 화면에 나타나지 않게 한다" do
+    sign_in_as users(:john)
+    delete user_registration_path
+
+    assert_redirected_to root_path
+
+    get root_path
+
+    assert_response :success
+
+    get about_path
+
+    assert_response :success
+    assert_empty flash
+    refute_includes response.body, "계정이 삭제되었습니다."
+  end
+
+  test "flash가 있는 홈 셸은 공개 캐시하지 않는다" do
+    sign_in_as users(:john)
+    delete user_registration_path
+
+    get root_path
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "flash가 없는 비로그인 홈 셸은 공개 캐시한다" do
+    get root_path
+
+    assert_includes response.headers["Cache-Control"], "public"
+  end
+
   test "검색어가 붙은 루트도 홈 셸이다" do
     get "/", params: { search: "ruby" }
 
