@@ -213,7 +213,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   test "spa-flash meta는 따옴표·꺾쇠·앰퍼샌드를 속성 이스케이프하고 JSON으로 원문을 복원한다" do
     original = %(<b>"a" & 'b'</b>)
 
-    SpaFlash.stub(:messages, [ { type: "alert", message: original } ]) do
+    SpaFlash.stub(:messages, [ SpaFlash::Message.new(type: "alert", message: original) ]) do
       get root_path
     end
 
@@ -229,7 +229,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     flash_hash[:warning] = "주의"
 
     assert_equal(
-      [ { type: "alert", message: "첫째, 둘째" }, { type: "warning", message: "주의" } ],
+      [ SpaFlash::Message.new(type: "alert", message: "첫째, 둘째"), SpaFlash::Message.new(type: "warning", message: "주의") ],
       SpaFlash.messages(flash_hash)
     )
   end
@@ -244,10 +244,12 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.headers["Cache-Control"].to_s, "public"
   end
 
-  test "flash가 없는 비로그인 홈 셸은 공개 캐시한다" do
+  test "flash가 없는 비로그인 홈 셸은 Set-Cookie 없이 공개 캐시한다" do
     get root_path
 
     assert_includes response.headers["Cache-Control"], "public"
+    assert_includes response.headers["Cache-Control"], "max-age=300"
+    assert_nil response.headers["Set-Cookie"]
   end
 
   test "검색어가 붙은 루트도 홈 셸이다" do
@@ -286,13 +288,6 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select %(link[rel="preload"][as="image"]), count: 0
-  end
-
-  test "비로그인 루트 셸은 공개 캐시한다" do
-    get root_path
-
-    assert_includes response.headers["Cache-Control"], "public"
-    assert_includes response.headers["Cache-Control"], "max-age=300"
   end
 
   test "로그인 루트 셸은 공개 캐시하지 않는다" do

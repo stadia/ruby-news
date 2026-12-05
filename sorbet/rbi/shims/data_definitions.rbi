@@ -220,3 +220,13 @@ module SpaMeta
     def sizes; end
   end
 end
+
+module SpaFlash
+  class Message
+    sig { returns(String) }
+    def type; end
+
+    sig { returns(String) }
+    def message; end
+  end
+end

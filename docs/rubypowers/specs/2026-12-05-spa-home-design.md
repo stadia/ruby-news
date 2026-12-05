@@ -99,7 +99,7 @@
 **라우트**
 - `root "home#index"`를 SPA 블록 안의 `root "spa#show", defaults: { spa_page: "home" }`(이름 `root` 유지)로 바꾼다. `root_path`·`root_url` 호출부가 그대로 동작해야 한다.
 - `/`의 비-HTML 요청(`Accept: application/json` 등)은 지금처럼 406이다(`SpaController`의 `WebOnlyFormats`).
-- `HomeController#index` 액션과 `Views::Home::Index`는 이 PR에서 남겨 두되 라우트에서 빠진다. 롤백은 `root`를 `home#index`로 되돌리는 한 줄이다. 후속 PR에서 지운다.
+- `HomeController#index` 액션과 `Views::Home::Index`는 이 PR에서 남겨 두되 라우트에서 빠진다. `root`를 `home#index`로 되돌리면 직접 진입만 Phlex로 돌아가는 부분 롤백이며(이미 열린 SPA 내부 링크는 홈 `Route` 유지), 전체 롤백은 PR revert로 한다. 후속 PR에서 지운다.
 
 **meta (`SpaMeta`)**
 - `spa_page_action`이 `"home"`을 돌려주고, `spa_meta_for`에 `when "home"` 분기를 추가한다. 제목은 `home.index.title`, 설명은 `layout.default_description`, `og_type: "website"`.

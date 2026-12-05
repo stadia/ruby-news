@@ -7,7 +7,11 @@ module HomeRecentArticles
   HOST = 'recent.example'
 
   def fill_home_with_recent_articles(count: 10)
-    Article.update_all(created_at: 3.days.ago)
+    # 픽스처 기사 created_at이 동률이면 HomeFeed.latest의 limit(9)가 DB 물리 순서에 따라 달라진다.
+    # slug 순으로 차이를 두어 환경과 무관하게 같은 기사가 뽑히게 한다.
+    Article.order(:slug).each_with_index do |article, index|
+      article.update_columns(created_at: 3.days.ago - index.minutes)
+    end
     now = Time.current
     user_id = User.first.id
     Article.insert_all!(Array.new(count) do |i|

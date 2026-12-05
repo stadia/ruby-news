@@ -45,7 +45,7 @@ pub fn RecentCommentsSidebar(comments: Vec<RecentComment>) -> impl IntoView {
                         {comment.author_host.map(|host| view! { <span class="shrink-0 text-xs text-content-muted">{host}</span> })}
                     </div>
                     // 서버가 태그를 걷어 낸 텍스트다. HTML이 아니라 텍스트 노드로 그린다.
-                    <p class="mb-2 line-clamp-2 text-sm text-content-muted">{comment.excerpt}</p>
+                    <p class="mb-2 line-clamp-2 text-sm text-content-secondary">{comment.excerpt}</p>
                     <div class="flex items-center justify-between text-xs text-content-muted">
                         <span class="flex items-center gap-1">
                             <Icon path=CLOCK class="size-3" />

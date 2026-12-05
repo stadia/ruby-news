@@ -43,7 +43,7 @@ class Components::RecentCommentsSidebar < Components::Base
         end
       end
 
-      p(class: "text-sm text-content-muted mb-2 line-clamp-2") do
+      p(class: "text-sm text-content-secondary mb-2 line-clamp-2") do
         plain truncate(view_context.strip_tags(comment.body.to_s).squish, length: 80)
       end
 
