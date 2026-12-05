@@ -7,80 +7,6 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_respond_to Articles::Search, :index_html
   end
 
-  test "GET index delegates Ruby-News result composition to Articles::Search" do
-    calls = []
-    original_index_html = Articles::Search.method(:index_html)
-
-    Articles::Search.stub(:index_html, lambda { |**arguments|
-      calls << arguments
-      original_index_html.call(**arguments)
-    }) do
-      get articles_path, params: { search: "  Ruby  " }
-    end
-
-    assert_response :success
-    assert_equal 1, calls.size
-    assert_equal "Ruby", calls.first[:search]
-    assert_respond_to calls.first[:pagy], :call
-  end
-
-  test "GET index renders search tabs only when search has a value" do
-    get articles_path, params: { search: "  Ruby  " }
-
-    assert_response :success
-    assert_select "[role='tablist']"
-    assert_select "a[role='tab'][href='#{articles_path(source: "ruby_news", search: "Ruby")}'][aria-selected='true'][aria-current='page']",
-      text: I18n.t("articles.index.tabs.ruby_news")
-    assert_select "a[role='tab'][href='#{articles_path(source: "google", search: "Ruby")}'][aria-selected='false']",
-      text: I18n.t("articles.index.tabs.google")
-    assert_select "[data-controller='google-search']", count: 0
-    assert_select "#articlesList"
-  end
-
-  test "GET index with Google source renders search mount with correct attributes" do
-    get articles_path, params: { source: "google", search: "  Ruby on Rails  " }
-
-    assert_response :success
-    assert_select "[data-controller='google-search'][data-google-search-engine-id-value='119e8b7b7b2f64488'][data-google-search-query-value='Ruby on Rails']"
-    assert_select "[data-google-search-error-message-value='#{I18n.t("articles.index.google.error")}']"
-    assert_select "[data-google-search-target='loading']", text: I18n.t("articles.index.google.loading")
-    assert_select "[data-google-search-target='container']"
-    assert_select "[data-google-search-target='error'][hidden]"
-    assert_select "[data-controller='google-search'] script[src]", count: 0
-  end
-
-  test "GET index with Google source shows correct tab state and hides article content" do
-    get articles_path, params: { source: "google", search: "  Ruby on Rails  " }
-
-    assert_response :success
-    assert_select "a[role='tab'][href='#{articles_path(source: "ruby_news", search: "Ruby on Rails")}'][aria-selected='false']",
-      text: I18n.t("articles.index.tabs.ruby_news")
-    assert_select "a[role='tab'][href='#{articles_path(source: "google", search: "Ruby on Rails")}'][aria-selected='true'][aria-current='page']",
-      text: I18n.t("articles.index.tabs.google")
-    assert_select "#articlesList", count: 0
-    assert_select "script[type='application/ld+json']", count: 0
-  end
-
-  test "GET index treats unknown source as Ruby-News" do
-    get articles_path, params: { source: "unknown", search: "Ruby" }
-
-    assert_response :success
-    assert_select "a[role='tab'][aria-selected='true'][aria-current='page']", text: I18n.t("articles.index.tabs.ruby_news")
-    assert_select "[data-controller='google-search']", count: 0
-    assert_select "#articlesList"
-  end
-
-  test "GET index skips article like and sidebar tag queries for Google source" do
-    sql_queries = capture_sql_queries do
-      get articles_path, params: { source: "google", search: "Ruby" }
-    end
-
-    assert_response :success
-    assert_empty sql_queries.grep(/FROM "articles"/)
-    assert_empty sql_queries.grep(/FROM "likes"/)
-    assert_empty sql_queries.grep(/FROM "tags"/)
-  end
-
   test "GET show exposes article metadata and readable structured data" do
     article = articles(:ruby_article)
     article.tag_list.add("ruby")
@@ -609,20 +535,5 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
   def structured_data(type)
     response.parsed_body.css("script[type='application/ld+json']").map { |script| JSON.parse(script.text) }
       .find { |schema| schema["@type"] == type }
-  end
-
-  def capture_sql_queries
-    queries = []
-    callback = lambda do |_name, _start, _finish, _id, payload|
-      next if payload[:name] == "SCHEMA"
-
-      queries << payload[:sql] if payload[:sql]
-    end
-
-    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
-      yield
-    end
-
-    queries
   end
 end

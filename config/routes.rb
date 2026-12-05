@@ -86,9 +86,9 @@ Rails.application.routes.draw do
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
   # 홈(/)과 기사 목록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
-  # - 홈은 검색어가 있어도 셸이다(`search` 제약 밖).
+  # - 홈과 기사 목록은 검색어가 있어도 셸이다. 검색 결과 화면은 SPA가 그린다.
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
-  # - 검색어가 있는 목록(articles#index)과 .md 응답(articles#show)은 Rails가 계속 맡는다.
+  # - .md 응답(articles#show)은 Rails가 계속 맡는다.
   # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시한다.
   # - `id: /[^\/.]+/` 제약으로 점이 든 확장자 경로(.md·.html·.json)는 모두 `articles#show`로 보내고,
   #   `Accept: text/markdown` 헤더 요청은 람다 제약으로 `articles#show`로 넘긴다.
@@ -97,9 +97,7 @@ Rails.application.routes.draw do
   # - spa_page는 SpaMeta가 경로를 기사 화면 이름으로 해석하도록 넘기는 값이다.
   root "spa#show", defaults: { spa_page: "home" }
   get "articles/new", to: "articles#new", as: nil
-  constraints(->(request) { request.query_parameters["search"].blank? }) do
-    get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
-  end
+  get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
   # 기존 기사 상세는 확장자뿐 아니라 Accept에 따른 Markdown 협상도 지원한다.
   constraints(->(request) { request.format != Mime[:md] }) do
     get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
