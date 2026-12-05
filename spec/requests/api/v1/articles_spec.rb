@@ -740,6 +740,12 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
     end
 
+    it 'q가 배열이면 검색어가 아니라 400이다' do
+      get '/api/v1/articles/search', params: { q: [ 'ruby' ] }
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
+    end
+
     it 'HybridSearch 순서를 그대로 따른다' do
       a, b, c = articles(:ruby_article), articles(:korean_content_article), articles(:youtube_ruby_talk)
       c.update_columns(title_ko: '루비콘프 키노트') # 검색 후보는 확인된(title_ko 있는) 기사만이다.

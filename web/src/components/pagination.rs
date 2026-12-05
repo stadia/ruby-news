@@ -1,9 +1,13 @@
-//! 검색 결과 페이지 이동. Rails `Components::Pagination`(RubyUI Pagination)과 같은 마크업이다.
+//! 검색 결과 페이지 이동. Rails `Components::Pagination`(RubyUI Pagination)의 구조와 순서를 따른다.
+//! 문구는 로케일로 옮겼고, 좁은 화면 이름(`sr-only`)·비활성(`aria-disabled`)·터치 영역은 Rails와 다르다.
+
+use std::sync::Arc;
 
 use leptos::prelude::*;
 
 use crate::api::encode_component;
 use crate::components::icon::Icon;
+use crate::i18n::I18n;
 
 const CHEVRON_LEFT: &str = "M15.75 19.5 8.25 12l7.5-7.5";
 const CHEVRON_RIGHT: &str = "m8.25 4.5 7.5 7.5-7.5 7.5";
@@ -20,7 +24,7 @@ const OUTLINE: &str =
 /// Rails `Components::Pagination#page_window`: 현재−1부터 3칸, 끝에 닿으면 앞으로 민다.
 pub fn page_window(current: u32, last: u32) -> (u32, u32) {
     let start = current.saturating_sub(1).max(1);
-    let end = (start + 2).min(last);
+    let end = start.saturating_add(2).min(last);
     (end.saturating_sub(2).max(1), end)
 }
 
@@ -46,7 +50,7 @@ fn item(href: Option<String>, active: bool, extra: &str, children: AnyView) -> i
     }
 }
 
-fn ellipsis() -> impl IntoView {
+fn ellipsis(label: String) -> impl IntoView {
     view! {
         <li>
             <span aria-hidden="true" class="flex h-9 w-9 items-center justify-center">
@@ -55,7 +59,7 @@ fn ellipsis() -> impl IntoView {
                     <circle cx="19" cy="12" r="1"></circle>
                     <circle cx="5" cy="12" r="1"></circle>
                 </svg>
-                <span class="sr-only">"More pages"</span>
+                <span class="sr-only">{label}</span>
             </span>
         </li>
     }
@@ -66,6 +70,8 @@ pub fn Pagination(search: String, page: u32, pages: u32) -> impl IntoView {
     if pages <= 1 {
         return ().into_any();
     }
+    let i18n = expect_context::<Arc<I18n>>();
+    let more = i18n.t("pagination.more_pages");
     let (start, end) = page_window(page, pages);
     let href = |target: u32| Some(page_href(&search, target));
     // 범위를 넘은 페이지에서도 이전은 마지막 페이지를 가리킨다.
@@ -76,16 +82,16 @@ pub fn Pagination(search: String, page: u32, pages: u32) -> impl IntoView {
         .collect_view();
     view! {
         <div class="pagy mt-auto">
-            <nav aria-label="pagination" role="navigation" class="mx-auto flex w-full justify-center bg-surface rounded-xl p-2 md:p-3 border border-border-strong">
+            <nav aria-label=i18n.t("pagination.aria_label") class="mx-auto flex w-full justify-center bg-surface rounded-xl p-2 md:p-3 border border-border-strong">
                 <ul class="flex flex-row items-center gap-1">
-                    {item(href(1), false, "hidden sm:inline-flex", view! { <Icon path=CHEVRON_DOUBLE_LEFT class="h-4 w-4 mr-1" />"First" }.into_any())}
+                    {item(href(1), false, "hidden sm:inline-flex", view! { <Icon path=CHEVRON_DOUBLE_LEFT class="h-4 w-4 mr-1" />{i18n.t("pagination.first")} }.into_any())}
                     // Rails는 좁은 화면에서 글자를 display:none으로 숨겨 링크 이름이 사라진다. sr-only로 이름을 남긴다.
-                    {item(prev, false, "", view! { <Icon path=CHEVRON_LEFT class="h-4 w-4 sm:mr-1" /><span class="sr-only sm:not-sr-only">"Prev"</span> }.into_any())}
-                    {(start > 1).then(ellipsis)}
+                    {item(prev, false, "", view! { <Icon path=CHEVRON_LEFT class="h-4 w-4 sm:mr-1" /><span class="sr-only sm:not-sr-only">{i18n.t("pagination.prev")}</span> }.into_any())}
+                    {(start > 1).then(|| ellipsis(more.clone()))}
                     {numbers}
-                    {(end < pages).then(ellipsis)}
-                    {item(next, false, "", view! { <span class="sr-only sm:not-sr-only">"Next"</span><Icon path=CHEVRON_RIGHT class="h-4 w-4 sm:ml-1" /> }.into_any())}
-                    {item(href(pages), false, "hidden sm:inline-flex", view! { "Last"<Icon path=CHEVRON_DOUBLE_RIGHT class="h-4 w-4 ml-1" /> }.into_any())}
+                    {(end < pages).then(|| ellipsis(more.clone()))}
+                    {item(next, false, "", view! { <span class="sr-only sm:not-sr-only">{i18n.t("pagination.next")}</span><Icon path=CHEVRON_RIGHT class="h-4 w-4 sm:ml-1" /> }.into_any())}
+                    {item(href(pages), false, "hidden sm:inline-flex", view! { {i18n.t("pagination.last")}<Icon path=CHEVRON_DOUBLE_RIGHT class="h-4 w-4 ml-1" /> }.into_any())}
                 </ul>
             </nav>
         </div>
@@ -103,6 +109,7 @@ mod tests {
         assert_eq!(page_window(5, 10), (4, 6));
         assert_eq!(page_window(10, 10), (8, 10));
         assert_eq!(page_window(1, 2), (1, 2));
+        assert_eq!(page_window(u32::MAX, u32::MAX), (u32::MAX - 2, u32::MAX));
     }
 
     #[test]

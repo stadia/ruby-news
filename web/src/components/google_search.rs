@@ -12,7 +12,7 @@ use wasm_bindgen_futures::JsFuture;
 use crate::api::encode_component;
 use crate::i18n::I18n;
 
-pub const ENGINE_ID: &str = "119e8b7b7b2f64488";
+const ENGINE_ID: &str = "119e8b7b7b2f64488";
 const SCRIPT_ID: &str = "google-programmable-search-script";
 const GNAME_PREFIX: &str = "ruby-news-programming-search";
 
@@ -101,6 +101,14 @@ fn forget_failed_load(failed: &Promise) {
         LOADING.set(None);
         remove_script();
     }
+}
+
+/// 테스트 격리용: 공유 로드와 스크립트를 잊는다. 앞 테스트의 로드가 성공(풀린 Promise)했거나
+/// 끝나지 않은 채 남으면, 다음 테스트가 `window.google` 없이 그 Promise를 재사용하게 된다.
+#[doc(hidden)]
+pub fn reset_loader_for_tests() {
+    LOADING.set(None);
+    remove_script();
 }
 
 fn render_results(container: &JsValue, gname: &str, query: &str) -> Result<(), JsValue> {

@@ -57,8 +57,8 @@ class SpaController < ApplicationController
     flash_messages = SpaFlash.messages(flash)
     flash_pending = flash.any?
     flash.discard
-    # head 내용은 사용자와 무관하다. 홈과 검색 셸만 캐시한다(검색 셸은 응답마다 검색을 돌린다). 다른 SPA 경로는 아직 범위 밖이다.
-    cacheable_page! if !flash_pending && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
+    # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸만 캐시한다. 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
+    cacheable_page! if !flash_pending && !@spa_meta_degraded && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
     assign_spa_meta(page)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image, flash_messages:)
     head_html = render_to_string(head, layout: false)
