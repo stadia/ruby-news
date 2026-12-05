@@ -81,7 +81,7 @@ module SpaMeta
   end
 
   # 홈 셸은 히어로 preload와 ItemList를 위해 응답할 때 홈 기사를 조회한다(/api/v1/home과 같은 HomeFeed).
-  # WebSite·발행 주체·ItemList는 extra_json_ld로만 내보낸다(ivar로 옮기면 셸에 두 번 찍힌다).
+  # WebSite·발행 주체·ItemList는 extra_json_ld로만 내보낸다(Layout::StructuredData는 news_article·breadcrumbs ivar만 렌더한다).
   #: () -> SpaMeta::Page
   def spa_home_meta
     featured = HomeFeed.featured

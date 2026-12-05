@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 홈(/) 화면 데이터. 선정 규칙은 Phlex 홈과 같은 HomeFeed를 쓴다.
+# 홈(/) 화면 데이터. 선정 규칙은 홈 셸 meta(SpaMeta#spa_home_meta)와 같은 HomeFeed를 쓴다.
 # HTTP 캐시 헤더는 의도적으로 붙이지 않는다(기존 기사 API와 동일):
 # 비로그인 응답에 공개 캐시를 걸면 로그인 직후에도 브라우저 캐시의 liked=false 응답이 나올 수 있다.
 class Api::V1::HomeController < Api::V1::BaseController

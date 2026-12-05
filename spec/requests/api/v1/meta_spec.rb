@@ -174,6 +174,13 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response.parsed_body['robots']).to eq('noindex, follow')
     end
 
+    it '.jp 호스트에서 / 는 .jp 발행 주체 url을 낸다' do
+      host! 'ruby-news.jp'
+      get '/api/v1/meta', params: { path: '/' }
+      org = response.parsed_body['json_ld'].find { |j| j['@type'] == 'NewsMediaOrganization' }
+      expect(org['url']).to eq('https://ruby-news.jp')
+    end
+
     it '잘못된 인코딩·제어문자 path는 500이 아니라 404' do
       %w[/articles/%FF /tag/%E3%81 /tag/%00x].each do |p|
         get '/api/v1/meta', params: { path: p }

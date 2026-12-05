@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 홈(/)의 대표 기사·최신 기사·최근 댓글 선정 규칙. Phlex 홈과 홈 API가 함께 쓴다.
+# 홈(/)의 대표 기사·최신 기사·최근 댓글 선정 규칙. 홈 API(Api::V1::HomeController)와 홈 셸 meta(SpaMeta)가 함께 쓴다.
 module HomeFeed
   FEATURED_LIMIT = 3
   LATEST_MIN = 9

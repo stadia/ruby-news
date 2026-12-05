@@ -8,6 +8,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "h1", text: /Ruby-News 소개/
+    refute_match(/"@type":\s*"WebSite"/, response.body)
   end
 
   test "GET privacy policy returns 200 with privacy content" do
