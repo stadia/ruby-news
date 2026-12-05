@@ -189,6 +189,21 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
+      response '400', '잘못된 요청 파라미터' do
+        schema type: :object,
+               properties: {
+                 error: { type: :string, enum: %w[parameter_missing] },
+                 parameter: { type: :string }
+               },
+               required: %w[error parameter]
+
+        let(:payload) { { article: 'x' } }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'article')
+        end
+      end
+
       response '401', '인증 실패' do
         let(:Authorization) { nil }
         let(:payload) { { article: { url: 'https://example.com/anonymous' } } }
@@ -751,11 +766,15 @@ RSpec.describe 'API V1 Articles', type: :request do
         expect(body.slice('count', 'page', 'pages')).to eq('count' => 20, 'page' => 2, 'pages' => 2)
       end
 
-      it '범위를 넘는 페이지는 빈 articles와 실제 pages를 준다' do
+      it '범위를 넘는 페이지는 빈 articles와 실제 pages를 주고 suggestions는 비운다' do
+        allow(Articles::Search).to receive(:suggest)
+
         get '/api/v1/articles/search', params: { q: 'ruby', page: 999 }
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body['articles']).to eq([])
         expect(response.parsed_body['pages']).to eq(2)
+        expect(response.parsed_body['suggestions']).to eq([])
+        expect(Articles::Search).not_to have_received(:suggest)
       end
 
       it '0이나 숫자가 아닌 page는 1페이지다' do
@@ -838,6 +857,13 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(messages.join).not_to include(Article.human_attribute_name(:origin_url))
     end
 
+    it 'url이 문자열이 아닌 숫자여도 500 대신 422다' do
+      submit 123
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['error']).to eq('validation_failed')
+    end
+
     it '비로그인이면 401이다' do
       sign_out users(:john)
       submit 'https://example.com/anonymous'
@@ -890,6 +916,17 @@ RSpec.describe 'API V1 Articles', type: :request do
         expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
         # HTML 등록 화면(ArticlesController)과 같은 카운터를 쓴다.
         expect(keys.uniq).to contain_exactly("rate-limit:articles:#{users(:john).id}", 'rate-limit:articles:global:all')
+      end
+
+      it '전역 한도를 넘으면 회원별 한도 이내여도 429다' do
+        allow(Rails.cache).to receive(:increment) do |key, *|
+          key.include?(':global:') ? RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT + 1 : 1
+        end
+
+        submit articles(:ruby_article).url
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
       end
 
       it '관리자는 면제한다' do

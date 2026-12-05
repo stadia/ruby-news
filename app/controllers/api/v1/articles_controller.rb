@@ -7,9 +7,9 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   include RateLimiting
 
   skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown comments]
-  # 한도는 HTML 등록(ArticlesController)과 같다. scope를 맞춰 전환 기간에도 두 경로가 카운터를 공유한다.
-  rate_limit to: 5, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
-  rate_limit to: ArticlesController::GLOBAL_CREATE_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
+  # 한도는 RateLimiting 상수를 공유한다. scope를 맞춰 HTML 경로와 카운터를 공유한다.
+  rate_limit to: RateLimiting::ARTICLE_CREATE_USER_LIMIT, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
+  rate_limit to: RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
 
   def index
     scope = Articles::Query.index_json
@@ -91,9 +91,9 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     }
   end
 
-  # 분기와 오류 치환은 ArticlesController#create와 같다(HTML 쪽은 SPA 전환 뒤 지운다).
+  # 저장 분기와 오류 치환은 Articles::Submission 규칙을 따른다.
   def create
-    url = article_params[:url]&.strip
+    url = article_params[:url].to_s.strip
     article = Article.new(url:, origin_url: url, user: User.first_bot)
 
     case Articles::Submission.save_submitted(article, user_id: current_user.id)
@@ -128,7 +128,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   private
     #: () -> ActionController::Parameters
     def article_params
-      params.require(:article).permit(:url)
+      params.expect(article: [ :url ])
     end
 
     #: (Article article) -> void
