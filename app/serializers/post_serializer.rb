@@ -18,8 +18,9 @@ class PostSerializer
     params[:boosted_ids]&.include?(post.id) || false
   end
 
+  # Components::Posts::PostCard#author_name과 같은 규칙(HTML 화면과 SPA가 같은 이름을 보인다).
   attribute :author_name do |post|
-    post.author_name
+    post.user&.name || post.fedipub_actor&.name || I18n.t("posts.post_card.unknown_author")
   end
 
   attribute :author_host do |post|
@@ -93,7 +94,7 @@ class PostSerializer
 
   attribute :article do |post|
     article = post.article
-    { slug: article.slug, title: article.display_title.presence || article.title } if article
+    { slug: article.slug, title: article.display_title } if article
   end
 
   attribute :owned do |post|

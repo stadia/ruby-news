@@ -46,11 +46,12 @@ RSpec.describe 'Posts', type: :request do
           expect(body['can_reply']).to be(true)
           expect(body['root']).to include('id' => root.id, 'depth' => 0, 'permalink' => "/posts/#{root.slug}",
                                           'author_username' => 'john', 'author_actor_path' => nil,
+                                          'author_name' => '존 도',
                                           'liked' => false, 'boosted' => false, 'owned' => false)
           expect(body['replies'].pluck('id')).to eq([ remote_reply.id, later.id ])
           remote = body['replies'].first
           expect(remote).to include('author_username' => nil, 'author_actor_path' => "/actors/#{remote_actor.id}",
-                                    'author_name' => remote_reply.author_name,
+                                    'author_name' => '원격 작성자',
                                     'author_address' => '@remote_writer@remote.example',
                                     'parent_id' => root.id, 'parent_author_name' => users(:john).name)
           expect(body['replies'].all? { |r| r['owned'] == false && r['liked'] == false }).to be(true)
