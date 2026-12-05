@@ -19,6 +19,19 @@ class ArticlesControllerHtmlTest < ActionController::TestCase
     assert_redirected_to article_path(article)
   end
 
+  # 등록 화면은 SPA 셸이 응답하게 바뀌는 중이다(Task 7). 라우트에서 빠진 Rails 화면은 컨트롤러 직접 호출로 유지한다.
+  test "GET new renders intake form for authenticated user" do
+    sign_in(users(:john))
+
+    get :new
+
+    assert_response :success
+    assert_select "h1", text: "새 글 등록"
+    assert_select "form[action='#{articles_path}']"
+    assert_select "input[name='article[url]']"
+    assert_select "a[href='#{articles_path}']", text: "목록으로 돌아가기"
+  end
+
   test "GET index lists recent blog posts above tags" do
     get :index
 

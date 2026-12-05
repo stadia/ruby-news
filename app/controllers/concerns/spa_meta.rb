@@ -47,7 +47,7 @@ module SpaMeta
     when "home" then spa_home_meta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_index_meta(search, page)
-    when "others" then spa_listing_meta(t("articles.others.title"))
+    when "new", "others" then spa_titled_meta(action)
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
     end
   end
@@ -72,6 +72,12 @@ module SpaMeta
     @og_article = page.og_article
     @news_article = page.news_article
     @breadcrumbs = page.breadcrumbs
+  end
+
+  # 제목만 다른 정적 화면(등록·others).
+  #: (String action) -> SpaMeta::Page
+  def spa_titled_meta(action)
+    spa_listing_meta(action == "new" ? t("articles.new.title") : t("articles.others.title"))
   end
 
   #: (String title) -> SpaMeta::Page

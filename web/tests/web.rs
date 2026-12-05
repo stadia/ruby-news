@@ -10,7 +10,7 @@ use news_spa::components::article_summary::ArticleSummary;
 use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
-use news_spa::components::flash_messages::FlashMessages;
+use news_spa::components::flash_messages::{Flash, FlashMessages};
 use news_spa::components::google_search::{ENGINE_ID, GoogleSearch};
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
@@ -24,6 +24,7 @@ use news_spa::components::site_header::{
 };
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
+use news_spa::pages::article_new::ArticleNew;
 use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
@@ -940,13 +941,13 @@ fn has(container: &web_sys::HtmlElement, selector: &str) -> bool {
 fn account_menu_shows_server_links_for_logged_in_user() {
     let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
     let container = account_container(AccountState::User(account));
-    for href in [
-        "/feed",
-        "/articles/new",
-        "/@john",
-        "/account/edit",
-        "/logout",
-    ] {
+    // 글 등록은 SPA 화면이라 클라이언트 라우팅으로 연다.
+    let new_article = container
+        .query_selector(r#"a[href="/articles/new"]"#)
+        .unwrap()
+        .expect("/articles/new link");
+    assert_eq!(new_article.get_attribute("rel"), None);
+    for href in ["/feed", "/@john", "/account/edit", "/logout"] {
         let link = container
             .query_selector(&format!(r#"a[href="{href}"]"#))
             .unwrap()
@@ -1853,9 +1854,19 @@ async fn flash_messages_stay_when_only_the_hash_changes() {
 /// 전역 `fetch`를 가로채 `routes`(API 경로+쿼리 → JSON 본문)로 답한다. 없는 경로는 404.
 /// 요청 경로가 `log`에 쌓이고, 돌려준 값이 사라질 때(테스트가 패닉해도) 진짜 `fetch`로 되돌린다.
 fn mock_fetch(routes: &[(&str, String)]) -> FetchMock {
+    let routes: Vec<_> = routes
+        .iter()
+        .map(|(path, body)| (*path, 200, body.clone()))
+        .collect();
+    mock_fetch_status(&routes)
+}
+
+/// `mock_fetch`와 같되 경로마다 상태 코드를 정한다. 상태 0은 응답하지 않는다(전송 중 상태 확인용).
+fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
     let table = js_sys::Map::new();
-    for (path, body) in routes {
-        table.set(&(*path).into(), &body.as_str().into());
+    for (path, status, body) in routes {
+        let entry = js_sys::Array::of2(&(*status).into(), &body.as_str().into());
+        table.set(&(*path).into(), &entry);
     }
     let log = js_sys::Array::new();
     js_sys::Function::new_with_args(
@@ -1866,9 +1877,10 @@ fn mock_fetch(routes: &[(&str, String)]) -> FetchMock {
             const url = new URL(typeof input === "string" ? input : input.url, location.href);
             const key = url.pathname + url.search;
             log.push(key);
-            const body = table.get(key);
-            return Promise.resolve(new Response(body ?? '{"error":"not_found"}', {
-                status: body === undefined ? 404 : 200,
+            const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
+            if (status === 0) return new Promise(() => {});
+            return Promise.resolve(new Response(body, {
+                status,
                 headers: { "Content-Type": "application/json" },
             }));
         };
@@ -2265,4 +2277,273 @@ async fn site_header_search_routes_on_the_client() {
     let location = web_sys::window().unwrap().location();
     wait_until(|| location.search().unwrap_or_default() == "?search=ruby").await;
     assert_eq!(location.pathname().unwrap(), "/articles");
+}
+
+#[component]
+fn PushFlash() -> impl IntoView {
+    let flash = expect_context::<Flash>();
+    view! {
+        <button id="flash-push" on:click=move |_| flash.push("notice", "등록했습니다".into())>
+            "push"
+        </button>
+    }
+}
+
+#[wasm_bindgen_test]
+async fn pushed_flash_survives_the_first_navigation_only() {
+    let _url = RestoreUrl;
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <PushFlash />
+                <button id="go-one" on:click=|_| leptos_router::hooks::use_navigate()("/spa-flash-one", Default::default())>"1"</button>
+                <button id="go-two" on:click=|_| leptos_router::hooks::use_navigate()("/spa-flash-two", Default::default())>"2"</button>
+            </leptos_router::components::Router>
+        }
+    });
+    let click = |id: &str| {
+        let button: web_sys::HtmlElement = container
+            .query_selector(id)
+            .unwrap()
+            .unwrap()
+            .unchecked_into();
+        button.click();
+    };
+    let status = || {
+        container
+            .query_selector("[role=status]")
+            .unwrap()
+            .and_then(|e| e.text_content())
+    };
+
+    click("#flash-push");
+    click("#go-one");
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/spa-flash-one").await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(status().as_deref(), Some("등록했습니다"));
+
+    click("#go-two");
+    wait_until(|| location.pathname().unwrap() == "/spa-flash-two").await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(status(), None);
+}
+
+/// 셸과 같이 FlashMessages 옆에 등록 화면을 두고, 이동 뒤 기사 경로를 비운 화면으로 받는다.
+fn render_article_new() -> web_sys::HtmlElement {
+    render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <leptos_router::components::Routes fallback=|| ()>
+                    <leptos_router::components::Route path=leptos_router::path!("/articles/new") view=ArticleNew />
+                    <leptos_router::components::Route path=leptos_router::path!("/articles/:slug") view=|| view! { <p id="show-page">"show"</p> } />
+                </leptos_router::components::Routes>
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+fn go_to_article_new() -> RestoreUrl {
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles/new"))
+        .unwrap();
+    RestoreUrl
+}
+
+fn submit_url(container: &web_sys::HtmlElement, url: &str) {
+    let input = container
+        .query_selector("input#article_url")
+        .unwrap()
+        .unwrap();
+    js_sys::Reflect::set(&input, &"value".into(), &url.into()).unwrap();
+    input
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    let submit: web_sys::HtmlElement = container
+        .query_selector("form button[type=submit]")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    submit.click();
+}
+
+/// Rails `Views::Articles::New` 순서: 배지 → 제목 → 부제 → 폼(라벨·입력·제출) → 목록 링크.
+#[wasm_bindgen_test]
+async fn article_new_orders_badge_heading_form_and_back_link_like_rails() {
+    let _url = go_to_article_new();
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    let html = container.inner_html();
+    let positions: Vec<usize> = [
+        "Article Intake",
+        "<h1",
+        "URL을 입력하면 수집과 요약 처리를 시작합니다.",
+        "<form",
+        "for=\"article_url\"",
+        "id=\"article_url\"",
+        "type=\"submit\"",
+        "href=\"/articles\"",
+    ]
+    .iter()
+    .map(|needle| {
+        html.find(needle)
+            .unwrap_or_else(|| panic!("{needle} missing"))
+    })
+    .collect();
+    assert!(positions.windows(2).all(|w| w[0] < w[1]), "{positions:?}");
+    assert_eq!(text(&container, "h1"), "새 글 등록");
+    assert_eq!(text(&container, "label[for=article_url]"), "URL");
+    assert_eq!(text(&container, "form button[type=submit]"), "등록");
+    assert_eq!(text(&container, "a[href='/articles']"), "목록으로 돌아가기");
+    assert!(
+        container
+            .query_selector("#error_explanation")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
+async fn article_new_shows_validation_errors() {
+    let _url = go_to_article_new();
+    let _fetch = mock_fetch_status(&[(
+        "/api/v1/articles",
+        422,
+        r#"{"error":"validation_failed","messages":["URL 형식이 올바르지 않습니다","이미 폐기된 글입니다"],"url_messages":["형식이 올바르지 않습니다"]}"#.into(),
+    )]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "nope");
+    wait_until(|| {
+        container
+            .query_selector("#error_explanation")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert_eq!(
+        text(&container, "#error_explanation h2"),
+        "2건의 오류로 인해 글을 저장할 수 없습니다:"
+    );
+    let items: Vec<String> = (0..2)
+        .map(|i| {
+            container
+                .query_selector_all("#error_explanation li")
+                .unwrap()
+                .item(i)
+                .unwrap()
+                .text_content()
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        items,
+        ["URL 형식이 올바르지 않습니다", "이미 폐기된 글입니다"]
+    );
+    let input = container
+        .query_selector("input#article_url")
+        .unwrap()
+        .unwrap();
+    assert!(has_class(&input, "border-danger-text"));
+    assert!(!has_class(&input, "border-input"));
+    assert_eq!(
+        text(&container, "input#article_url + p"),
+        "형식이 올바르지 않습니다"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn article_new_shows_rate_limit_message() {
+    let _url = go_to_article_new();
+    let _fetch = mock_fetch_status(&[(
+        "/api/v1/articles",
+        429,
+        r#"{"error":"rate_limited","message":"잠시 후 다시 시도하세요"}"#.into(),
+    )]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "https://example.com/a");
+    wait_until(|| {
+        container
+            .query_selector("#error_explanation")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert_eq!(
+        text(&container, "#error_explanation li"),
+        "잠시 후 다시 시도하세요"
+    );
+    let input = container
+        .query_selector("input#article_url")
+        .unwrap()
+        .unwrap();
+    assert!(has_class(&input, "border-input"));
+}
+
+#[wasm_bindgen_test]
+async fn article_new_disables_submit_while_sending() {
+    let _url = go_to_article_new();
+    let _fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "https://example.com/a");
+    wait_until(|| {
+        container
+            .query_selector("form button[type=submit]")
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    })
+    .await;
+}
+
+async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) {
+    let _url = go_to_article_new();
+    let fetch = mock_fetch_status(&[("/api/v1/articles", status, body.into())]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "https://example.com/a");
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/articles/ruby-3-4").await;
+    wait_until(|| container.query_selector("#show-page").unwrap().is_some()).await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert_eq!(text(&container, "[role=status]"), message);
+    assert_eq!(logged(&fetch), ["/api/v1/articles"]);
+}
+
+#[wasm_bindgen_test]
+async fn article_new_moves_to_the_created_article_with_flash() {
+    assert_submit_moves_with_flash(
+        201,
+        r#"{"slug":"ruby-3-4","status":"created"}"#,
+        "글이 성공적으로 등록되었습니다.",
+    )
+    .await;
+}
+
+#[wasm_bindgen_test]
+async fn article_new_moves_to_the_existing_article_with_flash() {
+    assert_submit_moves_with_flash(
+        200,
+        r#"{"slug":"ruby-3-4","status":"exists"}"#,
+        "이미 등록된 글입니다.",
+    )
+    .await;
 }
