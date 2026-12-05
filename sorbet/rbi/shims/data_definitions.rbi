@@ -47,7 +47,7 @@ module Articles
 
   module Search
     class IndexResult
-      sig { returns(Pagy) }
+      sig { returns(Pagy::Offset) }
       def pagy; end
 
       sig { returns(T::Array[Article]) }

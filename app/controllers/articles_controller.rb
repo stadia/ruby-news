@@ -20,8 +20,6 @@ class ArticlesController < ApplicationController
 
   include Pagy::Method
 
-  SEARCH_TERM_MAX_LENGTH = 100
-
   # GET /articles
   def index
     cacheable_page!
@@ -153,6 +151,6 @@ class ArticlesController < ApplicationController
     end
 
     def normalized_search_term
-      params[:search].to_s.strip.first(SEARCH_TERM_MAX_LENGTH).presence
+      Articles::SearchTerm.normalize(params[:search])
     end
 end

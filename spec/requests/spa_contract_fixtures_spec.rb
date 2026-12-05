@@ -66,6 +66,9 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     Article.find_by!(slug: 'recent-article-0').thumbnail.attach(io: StringIO.new(png), filename: 'home.png', content_type: 'image/png')
     capture 'home', '/api/v1/home'
     capture 'articles_index', '/api/v1/articles'
+    # 결과가 1건 이상이어야 suggestions가 항상 []로 모양이 고정된다.
+    allow(Articles::HybridSearch).to receive(:run).and_return([ article.id ])
+    capture 'articles_search', '/api/v1/articles/search?q=Ruby', operation: '/api/v1/articles/search'
     capture 'article_show', "/api/v1/articles/#{article.slug}", operation: '/api/v1/articles/{slug}'
     capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
     capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'

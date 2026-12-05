@@ -81,14 +81,9 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles' do
     get '기사 목록 조회' do
       tags 'Articles'
-      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 검색어가 없으면 홈에 먼저 노출되는 최근 관련 기사(최근 24시간 내 글, 9개 미만이면 최근 9개)를 제외합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
+      description '확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 홈에 먼저 노출되는 최근 관련 기사(최근 24시간 내 글, 9개 미만이면 최근 9개)를 제외합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
-      parameter name: :search,
-                in: :query,
-                type: :string,
-                required: false,
-                description: '검색 키워드 (제목/내용 기반 풀텍스트 검색)'
       page_parameter
 
       response '200', '기사 목록 반환 성공' do
@@ -99,7 +94,6 @@ RSpec.describe 'API V1 Articles', type: :request do
                },
                required: %w[articles pagination]
 
-        let(:search) { nil }
         before { fill_home_with_recent_articles }
 
         run_test! do |response|
@@ -112,6 +106,50 @@ RSpec.describe 'API V1 Articles', type: :request do
           # SPA는 시각 문자열의 벽시계 값을 그대로 보이므로(I18n::format_time_short) 서버 시간대(+09:00)가 계약이다.
           expect(item['published_at']).to end_with('+09:00')
           expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.where.not(host: HomeRecentArticles::HOST).count)
+        end
+      end
+    end
+  end
+
+  path '/api/v1/articles/search' do
+    get '기사 검색' do
+      tags 'Articles'
+      description '하이브리드 검색으로 관련도 순 기사를 페이지 번호로 반환합니다. 검색어는 앞뒤 공백을 다듬고 100자로 자릅니다. 결과가 없을 때만 suggestions에 비슷한 기사 제목을 담습니다. 범위를 넘는 페이지는 빈 articles와 실제 pages를 반환합니다.'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
+      parameter name: :q, in: :query, schema: { type: :string }, required: true, description: '검색어'
+      parameter name: :page, in: :query, schema: { type: :integer }, required: false, description: '페이지 번호(1부터, 없으면 1)'
+
+      response '200', '검색 결과 반환 성공' do
+        schema type: :object,
+               properties: {
+                 articles: { type: :array, items: article_schema },
+                 count: { type: :integer, description: '검색 후보 전체 수' },
+                 page: { type: :integer },
+                 pages: { type: :integer },
+                 suggestions: { type: :array, items: { type: :string }, description: '결과가 없을 때의 추천 검색어(기사 제목)' }
+               },
+               required: %w[articles count page pages suggestions]
+
+        let(:q) { 'ruby' }
+        before { allow(Articles::HybridSearch).to receive(:run).and_return([ articles(:ruby_article).id ]) }
+
+        run_test! do |response|
+          body = response.parsed_body
+          expect(body['articles'].pluck('slug')).to eq([ articles(:ruby_article).slug ])
+          expect(body.slice('count', 'page', 'pages', 'suggestions')).to eq('count' => 1, 'page' => 1, 'pages' => 1, 'suggestions' => [])
+        end
+      end
+
+      response '400', '검색어 없음' do
+        schema type: :object,
+               properties: { error: { type: :string }, parameter: { type: :string } },
+               required: %w[error parameter]
+
+        let(:q) { '   ' }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
         end
       end
     end
@@ -482,11 +520,13 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(item.fetch('summary_key')).to eq([ '문자열 핵심 요약' ])
     end
 
-    it '검색 결과의 count는 검색 필터를 따른다' do
-      get '/api/v1/articles', params: { search: '검색에일치하는기사가없음' }
-      expect(response).to have_http_status(:ok)
-      expect(response.parsed_body.fetch('pagination').fetch('count')).to eq(0)
+    it 'search 파라미터는 무시한다' do
+      get '/api/v1/articles'
+      plain = response.parsed_body
+      get '/api/v1/articles', params: { search: 'ruby' }
+      expect(response.parsed_body).to eq(plain)
     end
+
     it '.jp 호스트에서는 목록의 핵심 항목과 표시 제목도 일본어 번역을 쓴다' do
       articles(:ruby_article).update_columns(summary_key_ja: [ '日本語の要点' ], title_ja: '日本語タイトル')
       host! 'ruby-news.jp'
@@ -494,16 +534,6 @@ RSpec.describe 'API V1 Articles', type: :request do
       item = response.parsed_body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
       expect(item['summary_key']).to eq([ '日本語の要点' ])
       expect(item['display_title']).to eq('日本語タイトル')
-    end
-
-    it '검색 후보가 있으면 count에 해당 기사만 포함한다' do
-      article = articles(:ruby_article)
-      allow(Articles::HybridSearch).to receive(:run).and_return([ article.id ])
-
-      get '/api/v1/articles', params: { search: 'ruby' }
-
-      expect(response.parsed_body.fetch('pagination').fetch('count')).to eq(1)
-      expect(response.parsed_body.fetch('articles').pluck('slug')).to eq([ article.slug ])
     end
 
     it '사이트가 없으면 작성자 이름은 기사 호스트로 폴백한다' do
@@ -587,6 +617,70 @@ RSpec.describe 'API V1 Articles', type: :request do
       post "/api/v1/articles/#{slug}/like", params: '{}', headers: { 'Content-Type' => 'application/json' }
       get "/api/v1/articles/#{slug}"
       expect(response.parsed_body['article']['liked']).to be(true)
+    end
+  end
+
+  describe '검색 API 추가 케이스' do
+    it 'q가 없으면 400이다' do
+      get '/api/v1/articles/search'
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
+    end
+
+    it 'HybridSearch 순서를 그대로 따른다' do
+      a, b, c = articles(:ruby_article), articles(:korean_content_article), articles(:youtube_ruby_talk)
+      c.update_columns(title_ko: '루비콘프 키노트') # 검색 후보는 확인된(title_ko 있는) 기사만이다.
+      allow(Articles::HybridSearch).to receive(:run).and_return([ c.id, a.id, b.id ])
+
+      get '/api/v1/articles/search', params: { q: 'ruby' }
+
+      expect(response.parsed_body['articles'].pluck('slug')).to eq([ c.slug, a.slug, b.slug ])
+    end
+
+    context '후보가 20개일 때' do
+      before do
+        fill_home_with_recent_articles(count: 20)
+        allow(Articles::HybridSearch).to receive(:run).and_return(Article.where(host: HomeRecentArticles::HOST).order(:id).ids)
+      end
+
+      it '2페이지에 5건을 준다' do
+        get '/api/v1/articles/search', params: { q: 'ruby', page: 2 }
+        body = response.parsed_body
+        expect(body['articles'].size).to eq(5)
+        expect(body.slice('count', 'page', 'pages')).to eq('count' => 20, 'page' => 2, 'pages' => 2)
+      end
+
+      it '범위를 넘는 페이지는 빈 articles와 실제 pages를 준다' do
+        get '/api/v1/articles/search', params: { q: 'ruby', page: 999 }
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['articles']).to eq([])
+        expect(response.parsed_body['pages']).to eq(2)
+      end
+
+      it '0이나 숫자가 아닌 page는 1페이지다' do
+        %w[0 abc].each do |page|
+          get '/api/v1/articles/search', params: { q: 'ruby', page: }
+          expect(response.parsed_body['page']).to eq(1)
+          expect(response.parsed_body['articles'].size).to eq(15)
+        end
+      end
+    end
+
+    it '결과가 없으면 suggest 값을 suggestions로 준다' do
+      allow(Articles::HybridSearch).to receive(:run).and_return([])
+      allow(Articles::Search).to receive(:suggest).and_return([ '루비 3.4' ])
+
+      get '/api/v1/articles/search', params: { q: 'rubby' }
+
+      expect(response.parsed_body.slice('articles', 'suggestions')).to eq('articles' => [], 'suggestions' => [ '루비 3.4' ])
+    end
+
+    it '비로그인 응답의 liked와 boosted는 false다' do
+      allow(Articles::HybridSearch).to receive(:run).and_return([ articles(:ruby_article).id ])
+
+      get '/api/v1/articles/search', params: { q: 'ruby' }
+
+      expect(response.parsed_body['articles'].first.values_at('liked', 'boosted')).to eq([ false, false ])
     end
   end
 end

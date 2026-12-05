@@ -52,6 +52,16 @@ pub struct ArticlesPage {
     pub pagination: Pagination,
 }
 
+/// 검색 API(`/articles/search`) 응답. 페이지 번호 방식이다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct SearchPage {
+    pub articles: Vec<Article>,
+    pub count: u32,
+    pub page: u32,
+    pub pages: u32,
+    pub suggestions: Vec<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ArticleEnvelope {
     pub article: ArticleDetail,

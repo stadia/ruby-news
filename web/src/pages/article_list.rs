@@ -16,7 +16,7 @@ use crate::types::{Article, ArticlesPage, Sidebar};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub enum ListSource {
-    Index { search: Option<String> },
+    Index,
     Others,
     Tag(String),
 }
@@ -25,14 +25,7 @@ impl ListSource {
     /// 계약의 목록 엔드포인트 경로. `page`는 이전 응답의 `pagination.next_page` 값이다.
     pub fn path(&self, page: Option<&str>) -> String {
         let (base, mut query) = match self {
-            Self::Index { search } => (
-                "/articles".to_string(),
-                search
-                    .iter()
-                    .filter(|s| !s.is_empty())
-                    .map(|s| format!("search={}", encode_component(s)))
-                    .collect::<Vec<_>>(),
-            ),
+            Self::Index => ("/articles".to_string(), Vec::new()),
             Self::Others => ("/articles/others".to_string(), Vec::new()),
             Self::Tag(keyword) => (
                 format!("/articles/tag/{}", encode_component(keyword)),
@@ -101,7 +94,7 @@ pub fn ArticleList(
     });
     provide_context(SidebarData(sidebar));
     // Rails처럼 지난 글은 제목이 전체 폭, 나머지는 제목이 목록 칸 안에 있다.
-    let full_width_heading = move || matches!(source.get(), ListSource::Index { .. });
+    let full_width_heading = move || matches!(source.get(), ListSource::Index);
     let h1 = move || {
         view! { <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1> }
     };
@@ -206,13 +199,9 @@ fn ListResults(source: ListSource) -> impl IntoView {
                                 <button type="button" class="min-h-11 text-link" on:click=move |_| first.refetch()>{retry.clone()}</button>
                             }.into_any(),
                             Ok(page) => {
-                                let search = match &source {
-                                    ListSource::Index { search } => search.as_deref(),
-                                    _ => None,
-                                };
                                 view! {
                                     <p class="mb-8 text-lg text-content-secondary">
-                                        {count_text(&i18n, page.pagination.count, search)}
+                                        {count_text(&i18n, page.pagination.count, None)}
                                     </p>
                                     {let current_tag = source.current_tag();
                                     move || {
@@ -267,21 +256,8 @@ mod tests {
 
     #[test]
     fn builds_list_paths_with_encoded_query() {
-        assert_eq!(ListSource::Index { search: None }.path(None), "/articles");
-        assert_eq!(
-            ListSource::Index {
-                search: Some("rails 8".into())
-            }
-            .path(Some("c1")),
-            "/articles?search=rails%208&page=c1"
-        );
-        assert_eq!(
-            ListSource::Index {
-                search: Some(String::new())
-            }
-            .path(None),
-            "/articles"
-        );
+        assert_eq!(ListSource::Index.path(None), "/articles");
+        assert_eq!(ListSource::Index.path(Some("c1")), "/articles?page=c1");
         assert_eq!(
             ListSource::Others.path(Some("x")),
             "/articles/others?page=x"
@@ -294,14 +270,7 @@ mod tests {
 
     #[test]
     fn current_tag_returns_keyword_only_for_tag_source() {
-        assert_eq!(ListSource::Index { search: None }.current_tag(), None);
-        assert_eq!(
-            ListSource::Index {
-                search: Some("rails".into())
-            }
-            .current_tag(),
-            None
-        );
+        assert_eq!(ListSource::Index.current_tag(), None);
         assert_eq!(ListSource::Others.current_tag(), None);
         assert_eq!(
             ListSource::Tag("rails".into()).current_tag(),

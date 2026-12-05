@@ -5,12 +5,32 @@
 class Api::V1::ArticlesController < Api::V1::BaseController
   include Pagy::Method
 
-  skip_before_action :authenticate_user!, only: %i[index others tag show similar markdown comments]
+  skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown comments]
 
   def index
-    scope = Articles::Query.index_json(params[:search])
+    scope = Articles::Query.index_json
     @pagy, @articles = pagy(:keyset, scope)
     render json: serialize_collection(@articles, @pagy, scope)
+  end
+
+  # 후보와 순서는 Rails 검색 화면과 같은 Articles::Search.index_html을 쓴다(관련도 순, 페이지 번호).
+  # Pagy는 범위 밖 page에 빈 결과를 준다(raise_range_error 기본값 꺼짐).
+  def search
+    term = Articles::SearchTerm.normalize(params[:q])
+    raise ActionController::ParameterMissing, :q if term.nil?
+
+    result = Articles::Search.index_html(search: term, pagy: ->(relation) { pagy(:offset, relation) })
+    articles = result.articles
+    render json: {
+      articles: ArticleSerializer.new(articles, params: {
+        liked_ids: liked_article_ids(articles),
+        boosted_ids: boosted_article_ids(articles)
+      }).serializable_hash,
+      count: result.pagy.count,
+      page: result.pagy.page,
+      pages: result.pagy.pages,
+      suggestions: result.suggestions
+    }
   end
 
   def others

@@ -11,7 +11,7 @@ module Articles
     IndexResult = Data.define(:pagy, :articles, :suggestions)
 
     class << self
-      #: (search: String?, pagy: ^(ActiveRecord::Relation) -> [Pagy, Array[Article]]) -> IndexResult
+      #: (search: String?, pagy: ^(ActiveRecord::Relation) -> [Pagy::Offset, Array[Article]]) -> IndexResult
       def index_html(search:, pagy:)
         pagy_result, articles = pagy.call(Articles::Query.index_html(search))
         # to_a로 미리 로드: empty? 검사(COUNT)와 이후 map(&:id)·뷰 렌더링(SELECT)의

@@ -483,20 +483,13 @@ paths:
       summary: 기사 목록 조회
       tags:
       - Articles
-      description: 확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 검색어가 없으면 홈에 먼저 노출되는 최근
-        관련 기사(최근 24시간 내 글, 9개 미만이면 최근 9개)를 제외합니다. 로그인 상태면 liked/boosted가 사용자 기준으로
-        채워진다.
+      description: 확인된(confirmed) 기사 목록을 페이지네이션과 함께 반환합니다. 홈에 먼저 노출되는 최근 관련 기사(최근
+        24시간 내 글, 9개 미만이면 최근 9개)를 제외합니다. 로그인 상태면 liked/boosted가 사용자 기준으로 채워진다.
       security:
       - cookie_auth: []
       - bearer_auth: []
       - {}
       parameters:
-      - name: search
-        in: query
-        required: false
-        description: 검색 키워드 (제목/내용 기반 풀텍스트 검색)
-        schema:
-          type: string
       - name: page
         in: query
         schema:
@@ -607,6 +600,145 @@ paths:
                 required:
                 - articles
                 - pagination
+  "/api/v1/articles/search":
+    get:
+      summary: 기사 검색
+      tags:
+      - Articles
+      description: 하이브리드 검색으로 관련도 순 기사를 페이지 번호로 반환합니다. 검색어는 앞뒤 공백을 다듬고 100자로 자릅니다.
+        결과가 없을 때만 suggestions에 비슷한 기사 제목을 담습니다. 범위를 넘는 페이지는 빈 articles와 실제 pages를
+        반환합니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: q
+        in: query
+        schema:
+          type: string
+        required: true
+        description: 검색어
+      - name: page
+        in: query
+        schema:
+          type: integer
+        required: false
+        description: 페이지 번호(1부터, 없으면 1)
+      responses:
+        '200':
+          description: 검색 결과 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  articles:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        title_ko:
+                          type: string
+                          nullable: true
+                        display_title:
+                          type: string
+                          description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                        author_name:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 이름(사이트가 없으면 호스트)
+                        author_url:
+                          type: string
+                          nullable: true
+                          description: 출처 사이트 주소. http(s)일 때만 값이 있다
+                        url:
+                          type: string
+                        host:
+                          type: string
+                        is_related:
+                          type: boolean
+                        likers_count:
+                          type: integer
+                        posts_count:
+                          type: integer
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        summary_key:
+                          type: array
+                          nullable: true
+                          items:
+                            type: string
+                          description: 현재 로케일의 핵심 항목(번역이 없으면 한국어)
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        liked:
+                          type: boolean
+                        boosted:
+                          type: boolean
+                        boosts_count:
+                          type: integer
+                      required:
+                      - slug
+                      - title
+                      - display_title
+                      - url
+                      - host
+                      - is_related
+                      - likers_count
+                      - posts_count
+                      - created_at
+                      - updated_at
+                      - tags
+                      - liked
+                      - boosted
+                      - boosts_count
+                  count:
+                    type: integer
+                    description: 검색 후보 전체 수
+                  page:
+                    type: integer
+                  pages:
+                    type: integer
+                  suggestions:
+                    type: array
+                    items:
+                      type: string
+                    description: 결과가 없을 때의 추천 검색어(기사 제목)
+                required:
+                - articles
+                - count
+                - page
+                - pages
+                - suggestions
+        '400':
+          description: 검색어 없음
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  parameter:
+                    type: string
+                required:
+                - error
+                - parameter
   "/api/v1/articles/others":
     get:
       summary: 기타 기사 조회

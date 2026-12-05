@@ -1,0 +1,31 @@
+{
+  "articles": [
+    {
+      "slug": "ruby-3-4-features",
+      "title": "Ruby 3.4 새로운 기능들",
+      "title_ko": "Ruby 3.4의 놀라운 새 기능들",
+      "url": "https://rubyweekly.com/ruby-3-4-features",
+      "host": "rubyweekly.com",
+      "is_related": true,
+      "likers_count": 0,
+      "posts_count": 2,
+      "published_at": "2026-11-29T12:00:00.000+09:00",
+      "created_at": "2026-12-02T19:31:05.405+09:00",
+      "updated_at": "2026-12-05T19:31:05.358+09:00",
+      "display_title": "Ruby 3.4의 놀라운 새 기능들",
+      "author_name": "Ruby Weekly",
+      "author_url": "https://rubyweekly.com",
+      "summary_key": [
+        "Ruby 3.4의 주요 개선사항"
+      ],
+      "tags": [],
+      "liked": false,
+      "boosted": false,
+      "boosts_count": 0
+    }
+  ],
+  "count": 1,
+  "page": 1,
+  "pages": 1,
+  "suggestions": []
+}

@@ -49,6 +49,7 @@ Rails.application.routes.draw do
 
       resources :articles, only: %i[index show] do
         collection do
+          get :search
           get :others
           get "tag/:keyword", action: :tag, as: :tag, format: false, constraints: { keyword: /[^\/]+/ }
         end
