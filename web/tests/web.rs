@@ -14,14 +14,18 @@ use news_spa::components::flash_messages::FlashMessages;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
+use news_spa::components::pagination::Pagination;
 use news_spa::components::recent_comments_sidebar::RecentCommentsSidebar;
+use news_spa::components::search_tabs::SearchSource;
 use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
+use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
+use news_spa::pages::articles_index::ArticlesIndex;
 use news_spa::pages::home::HomeBody;
 use news_spa::types::{
     Account, ArticleEnvelope, ArticlesPage, Comments, FeaturedArticle, HomeFeed, RecentComment,
@@ -105,14 +109,7 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
         let control = search.query_selector(selector).unwrap().unwrap();
         assert!(has_class(&control, "min-h-11"), "{selector}");
     }
-    let options = web_sys::SubmitEventInit::new();
-    options.set_bubbles(true);
-    options.set_cancelable(true);
-    let submit = web_sys::SubmitEvent::new_with_event_init_dict("submit", &options).unwrap();
-    assert!(
-        search.dispatch_event(&submit).unwrap(),
-        "검색은 브라우저의 기본 GET 제출을 사용한다"
-    );
+    // 제출은 클라이언트 라우팅이다(site_header_search_routes_on_the_client).
 
     let toggle: web_sys::HtmlElement = container
         .query_selector("button[aria-controls=site-menu]")
@@ -1770,4 +1767,332 @@ async fn flash_messages_stay_when_only_the_hash_changes() {
         status.text_content().as_deref(),
         Some("해시 이동에는 유지됩니다")
     );
+}
+
+/// 전역 `fetch`를 가로채 `routes`(API 경로+쿼리 → JSON 본문)로 답한다. 없는 경로는 404.
+/// 돌려준 배열에 요청 경로가 쌓인다. 끝나면 `restore_fetch`로 되돌린다.
+fn mock_fetch(routes: &[(&str, String)]) -> js_sys::Array {
+    let table = js_sys::Map::new();
+    for (path, body) in routes {
+        table.set(&(*path).into(), &body.as_str().into());
+    }
+    let log = js_sys::Array::new();
+    js_sys::Function::new_with_args(
+        "table, log",
+        r#"
+        globalThis.__realFetch ??= globalThis.fetch;
+        globalThis.fetch = (input) => {
+            const url = new URL(typeof input === "string" ? input : input.url, location.href);
+            const key = url.pathname + url.search;
+            log.push(key);
+            const body = table.get(key);
+            return Promise.resolve(new Response(body ?? '{"error":"not_found"}', {
+                status: body === undefined ? 404 : 200,
+                headers: { "Content-Type": "application/json" },
+            }));
+        };
+        "#,
+    )
+    .call2(&wasm_bindgen::JsValue::NULL, &table, &log)
+    .unwrap();
+    log
+}
+
+fn restore_fetch() {
+    js_sys::eval("globalThis.fetch = globalThis.__realFetch ?? globalThis.fetch").unwrap();
+}
+
+fn logged(log: &js_sys::Array) -> Vec<String> {
+    log.iter().filter_map(|v| v.as_string()).collect()
+}
+
+/// 조건이 맞을 때까지 타이머 틱을 기다린다(가짜 fetch의 Promise와 리소스 갱신이 끝나도록).
+async fn wait_until(mut ready: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if ready() {
+            return;
+        }
+        let promise = js_sys::Promise::new(&mut |resolve, _| {
+            web_sys::window()
+                .unwrap()
+                .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 5)
+                .unwrap();
+        });
+        wasm_bindgen_futures::JsFuture::from(promise).await.unwrap();
+    }
+    panic!("condition not met in time");
+}
+
+fn search_json(articles: bool, count: u32, page: u32, pages: u32, suggestions: &[&str]) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/articles_search.json")).unwrap();
+    if !articles {
+        value["articles"] = serde_json::json!([]);
+    }
+    value["count"] = count.into();
+    value["page"] = page.into();
+    value["pages"] = pages.into();
+    value["suggestions"] = serde_json::json!(suggestions);
+    value.to_string()
+}
+
+fn render_search(search: &str, source: SearchSource, page: u32) -> web_sys::HtmlElement {
+    let search = search.to_string();
+    render(move || {
+        view! {
+            <leptos_router::components::Router>
+                <ArticleSearch search source page />
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+/// Rails 검색 화면 순서: 제목 → 탭 → 건수+검색어 → 카드.
+#[wasm_bindgen_test]
+async fn article_search_orders_heading_tabs_count_and_cards_like_rails() {
+    let log = mock_fetch(&[
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").to_string(),
+        ),
+        (
+            "/api/v1/articles/search?q=rails&page=1",
+            search_json(true, 1, 1, 1, &[]),
+        ),
+    ]);
+    let container = render_search("rails", SearchSource::RubyNews, 1);
+    wait_until(|| {
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+    restore_fetch();
+
+    let html = container.inner_html();
+    let at = |needle: &str| {
+        html.find(needle)
+            .unwrap_or_else(|| panic!("{needle} missing"))
+    };
+    assert!(at("<h1") < at("role=\"tablist\""));
+    assert!(at("role=\"tablist\"") < at("1개의 글이 있습니다 rails"));
+    assert!(at("1개의 글이 있습니다 rails") < at("<article"));
+    assert_eq!(text(&container, "h1"), "지난 글들");
+
+    let tabs = container.query_selector_all("[role=tab]").unwrap();
+    assert_eq!(tabs.length(), 2);
+    let ruby: web_sys::Element = tabs.item(0).unwrap().unchecked_into();
+    let google: web_sys::Element = tabs.item(1).unwrap().unchecked_into();
+    assert_eq!(ruby.get_attribute("aria-current").as_deref(), Some("page"));
+    assert_eq!(ruby.get_attribute("aria-selected").as_deref(), Some("true"));
+    assert_eq!(
+        ruby.get_attribute("href").as_deref(),
+        Some("/articles?search=rails&source=ruby_news")
+    );
+    assert!(google.get_attribute("aria-current").is_none());
+    assert_eq!(
+        google.get_attribute("href").as_deref(),
+        Some("/articles?search=rails&source=google")
+    );
+    // 결과가 한 페이지면 페이지 이동이 없다.
+    assert!(
+        container
+            .query_selector("nav[aria-label=pagination]")
+            .unwrap()
+            .is_none()
+    );
+    assert!(logged(&log).contains(&"/api/v1/articles/search?q=rails&page=1".to_string()));
+}
+
+#[wasm_bindgen_test]
+async fn article_search_suggests_other_terms_without_results() {
+    let _log = mock_fetch(&[(
+        "/api/v1/articles/search?q=zzz&page=1",
+        search_json(false, 0, 1, 1, &["ruby", "rails"]),
+    )]);
+    let container = render_search("zzz", SearchSource::RubyNews, 1);
+    wait_until(|| container.inner_html().contains("검색 결과가 없습니다.")).await;
+    restore_fetch();
+
+    assert!(
+        container
+            .inner_html()
+            .contains("다른 검색어를 시도해보세요:")
+    );
+    for term in ["ruby", "rails"] {
+        let link = container
+            .query_selector(&format!("a[href=\"/articles?search={term}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{term} suggestion missing"));
+        assert_eq!(link.text_content().unwrap(), term);
+    }
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_none()
+    );
+}
+
+/// 현재 페이지는 응답이 아니라 URL 값(2)을 따른다.
+#[wasm_bindgen_test]
+async fn article_search_paginates_with_the_url_page() {
+    let _log = mock_fetch(&[(
+        "/api/v1/articles/search?q=rails&page=2",
+        search_json(true, 40, 1, 3, &[]),
+    )]);
+    let container = render_search("rails", SearchSource::RubyNews, 2);
+    wait_until(|| {
+        container
+            .query_selector("nav[aria-label=pagination]")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+    restore_fetch();
+
+    let hrefs: Vec<(String, String)> = {
+        let links = container
+            .query_selector_all("nav[aria-label=pagination] a")
+            .unwrap();
+        (0..links.length())
+            .map(|i| {
+                let a: web_sys::Element = links.item(i).unwrap().unchecked_into();
+                (
+                    a.text_content().unwrap(),
+                    a.get_attribute("href").unwrap_or_default(),
+                )
+            })
+            .collect()
+    };
+    let href = |page: u32| format!("/articles?search=rails&page={page}");
+    assert_eq!(
+        hrefs,
+        vec![
+            ("First".to_string(), href(1)),
+            ("Prev".to_string(), href(1)),
+            ("1".to_string(), href(1)),
+            ("2".to_string(), href(2)),
+            ("3".to_string(), href(3)),
+            ("Next".to_string(), href(3)),
+            ("Last".to_string(), href(3)),
+        ]
+    );
+    let current = container
+        .query_selector("[aria-current=page]:not([role=tab])")
+        .unwrap()
+        .unwrap();
+    assert_eq!(current.text_content().unwrap(), "2");
+}
+
+#[wasm_bindgen_test]
+fn pagination_renders_nothing_for_a_single_page() {
+    let container = render(|| view! { <Pagination search="rails".to_string() page=1 pages=1 /> });
+    assert!(container.query_selector("nav, a").unwrap().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn article_search_google_tab_does_not_call_the_search_api() {
+    let log = mock_fetch(&[]);
+    let container = render_search("rails", SearchSource::Google, 1);
+    wait_until(|| {
+        container
+            .query_selector("[role=tablist]")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+    leptos::task::tick().await;
+    restore_fetch();
+
+    let google = container
+        .query_selector("[role=tab][aria-current=page]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(google.text_content().unwrap(), "Google");
+    assert!(
+        logged(&log)
+            .iter()
+            .all(|path| !path.contains("/articles/search"))
+    );
+}
+
+/// 라우터로 검색어가 바뀌면 이전 결과를 버리고 새 검색어로 다시 요청한다.
+#[wasm_bindgen_test]
+async fn articles_index_refetches_when_the_search_query_changes() {
+    let log = mock_fetch(&[
+        (
+            "/api/v1/articles/search?q=alpha&page=1",
+            search_json(true, 1, 1, 1, &[]),
+        ),
+        (
+            "/api/v1/articles/search?q=beta&page=1",
+            search_json(false, 0, 1, 1, &["gamma"]),
+        ),
+    ]);
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-alpha" on:click=|_| leptos_router::hooks::use_navigate()("/articles?search=alpha", Default::default())>"a"</button>
+                <button id="go-beta" on:click=|_| leptos_router::hooks::use_navigate()("/articles?search=beta", Default::default())>"b"</button>
+                <ArticlesIndex />
+            </leptos_router::components::Router>
+        }
+    });
+    let click = |id: &str| {
+        let button: web_sys::HtmlElement = container
+            .query_selector(id)
+            .unwrap()
+            .unwrap()
+            .unchecked_into();
+        button.click();
+    };
+
+    click("#go-alpha");
+    wait_until(|| container.inner_html().contains("1개의 글이 있습니다 alpha")).await;
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_some()
+    );
+
+    click("#go-beta");
+    wait_until(|| container.inner_html().contains("0개의 글이 있습니다 beta")).await;
+    restore_fetch();
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_none()
+    );
+    assert!(!container.inner_html().contains("1개의 글이 있습니다 alpha"));
+    assert!(logged(&log).contains(&"/api/v1/articles/search?q=beta&page=1".to_string()));
+}
+
+/// 헤더 검색은 전체 페이지를 다시 읽지 않고 클라이언트 라우팅으로 이동한다.
+#[wasm_bindgen_test]
+async fn site_header_search_routes_on_the_client() {
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+    let input = container
+        .query_selector("input[name=search]")
+        .unwrap()
+        .unwrap();
+    js_sys::Reflect::set(&input, &"value".into(), &"ruby".into()).unwrap();
+    let submit: web_sys::HtmlElement = container
+        .query_selector("form[role=search] button[type=submit]")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    submit.click();
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.search().unwrap_or_default() == "?search=ruby").await;
+    assert_eq!(location.pathname().unwrap(), "/articles");
 }

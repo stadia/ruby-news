@@ -1,4 +1,5 @@
 pub mod article_list;
+pub mod article_search;
 pub mod article_show;
 pub mod articles_index;
 pub mod articles_others;

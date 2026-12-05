@@ -6,7 +6,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use leptos_router::components::A;
+use leptos_router::components::{A, Form};
 use leptos_router::hooks::{use_location, use_query_map};
 use wasm_bindgen::JsCast;
 
@@ -44,8 +44,8 @@ fn SearchForm() -> impl IntoView {
     let placeholder = i18n.t("search.placeholder");
     let submit = i18n.t("search.submit");
     view! {
-        // 검색 탭과 제안을 제공하는 Rails 화면으로 브라우저가 직접 이동한다.
-        <form action="/articles" method="get" role="search" aria-label=form_label class="flex items-center gap-2">
+        // 검색 화면도 SPA라 전체 페이지를 다시 읽지 않고 클라이언트 라우팅으로 `/articles?search=…`에 간다.
+        <Form method="get" action="/articles" attr:role="search" attr:aria-label=form_label attr:class="flex items-center gap-2">
             <input
                 type="search"
                 name="search"
@@ -60,7 +60,7 @@ fn SearchForm() -> impl IntoView {
             >
                 {submit}
             </button>
-        </form>
+        </Form>
     }
 }
 
