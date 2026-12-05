@@ -233,8 +233,7 @@ pub fn SiteHeader() -> impl IntoView {
     view! {
         <nav aria-label=nav_label class="bg-surface border-b border-border-strong border-t-4 border-t-brand">
             <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between p-4 md:flex-nowrap">
-                // 홈은 아직 SPA가 대체하지 않은 서버 화면이다.
-                <a href="/" rel="external" class="group flex min-h-11 min-w-11 items-center md:min-w-fit">{brand}</a>
+                <A href="/" attr:class="group flex min-h-11 min-w-11 items-center md:min-w-fit">{brand}</A>
                 <button
                     type="button"
                     class=format!("{ICON_BUTTON} md:hidden")
@@ -246,7 +245,7 @@ pub fn SiteHeader() -> impl IntoView {
                     {move || if open.get() { view! { <Icon path=X_MARK class="size-5" /> } } else { view! { <Icon path=BARS_3 class="size-5" /> } }}
                 </button>
                 <ul id="site-menu" class=move || menu_class(open.get(), locale)>
-                    <li><a href="/" rel="external" class=NAV_LINK>{home}</a></li>
+                    <li><A href="/" attr:class=NAV_LINK>{home}</A></li>
                     <li><A href="/articles" attr:class=NAV_LINK>{past}</A></li>
                     <li><A href="/others" attr:class=NAV_LINK>{others}</A></li>
                     {move || view! { <AccountPrimaryLinks state=state() /> }}

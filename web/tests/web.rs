@@ -4,14 +4,17 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use news_spa::components::article_card::ArticleCard;
+use news_spa::components::article_card::{ArticleCard, CardSize};
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::article_summary::ArticleSummary;
 use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
+use news_spa::components::featured_articles::FeaturedArticles;
+use news_spa::components::flash_messages::FlashMessages;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
+use news_spa::components::recent_comments_sidebar::RecentCommentsSidebar;
 use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
@@ -19,7 +22,11 @@ use news_spa::components::site_header::{
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_show::SimilarCard;
-use news_spa::types::{Account, ArticleEnvelope, ArticlesPage, Comments, Sidebar, SimilarArticles};
+use news_spa::pages::home::HomeBody;
+use news_spa::types::{
+    Account, ArticleEnvelope, ArticlesPage, Comments, FeaturedArticle, HomeFeed, RecentComment,
+    Sidebar, SimilarArticles,
+};
 use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
@@ -967,6 +974,12 @@ fn site_footer_renders_configured_links_like_rails() {
         .unwrap();
     assert_eq!(terms.get_attribute("rel").as_deref(), Some("external"));
     assert!(terms.get_attribute("target").is_none());
+    // 홈(/)은 SPA 경로라 router가 클라이언트에서 이동한다.
+    let home = container
+        .query_selector(r#"footer a[href="/"]"#)
+        .unwrap()
+        .expect("home link");
+    assert!(home.get_attribute("rel").is_none());
     for link in [mastodon, rss, terms] {
         assert!(has_class(&link, "min-h-11") && has_class(&link, "min-w-11"));
     }
@@ -1255,4 +1268,439 @@ fn article_summary_keeps_speakable_id_escapes_text_and_hides_empty_key_box() {
     assert!(all_text.contains("<script>alert(1)</script>"));
     assert!(all_text.contains("<b>결론</b>"));
     assert_eq!(text(&container, "h2"), "성능 향상");
+}
+
+fn home_feed() -> HomeFeed {
+    serde_json::from_str(include_str!("../contract/home.json")).unwrap()
+}
+
+/// 히어로·작은 카드 모두 썸네일을 가진 대표 기사 3개.
+fn featured_with_thumbnails() -> Vec<FeaturedArticle> {
+    let mut featured = home_feed().featured;
+    for (index, article) in featured.iter_mut().enumerate() {
+        article.thumbnail_url = Some(format!("/h{index}.png"));
+        article.thumbnail_card_url = Some(format!("/c{index}.png"));
+    }
+    featured
+}
+
+#[wasm_bindgen_test]
+fn featured_hero_image_uses_srcset_and_eager_loading() {
+    let featured = featured_with_thumbnails();
+    let container = render(move || view! { <FeaturedArticles articles=featured /> });
+
+    assert_eq!(text(&container, "section h2"), "주요 뉴스");
+    let img = container.query_selector("img").unwrap().unwrap();
+    assert_eq!(img.get_attribute("src").as_deref(), Some("/h0.png"));
+    assert_eq!(
+        img.get_attribute("srcset").as_deref(),
+        Some("/c0.png 600w, /h0.png 1200w")
+    );
+    assert_eq!(
+        img.get_attribute("sizes").as_deref(),
+        Some(news_spa::types::HERO_SIZES)
+    );
+    assert_eq!(img.get_attribute("loading").as_deref(), Some("eager"));
+    assert_eq!(img.get_attribute("decoding").as_deref(), Some("auto"));
+    assert_eq!(img.get_attribute("fetchpriority").as_deref(), Some("high"));
+    assert_eq!(img.get_attribute("alt").as_deref(), Some("최근 기사 0"));
+    assert!(has_class(&img, "aspect-video") && has_class(&img, "object-cover"));
+    // 썸네일은 상세 링크로 감싼다.
+    let link = img.parent_element().unwrap();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some("/articles/recent-article-0")
+    );
+    // 제목 링크와 중복되므로 보조기기·키보드 이동에서는 뺀다.
+    assert_eq!(link.get_attribute("aria-hidden").as_deref(), Some("true"));
+    assert_eq!(link.get_attribute("tabindex").as_deref(), Some("-1"));
+}
+
+#[wasm_bindgen_test]
+fn featured_hero_shows_original_title_and_at_most_three_summary_items() {
+    let mut featured = featured_with_thumbnails();
+    featured[0].base.summary_key = Some((1..=5).map(|n| format!("항목 {n}")).collect());
+    let container = render(move || view! { <FeaturedArticles articles=featured /> });
+
+    let hero = container.query_selector("article").unwrap().unwrap();
+    assert_eq!(
+        text(&container, "article h3 + p"),
+        "최근 글 0",
+        "원제는 표시 제목 아래"
+    );
+    let items = hero.query_selector_all("li > span.line-clamp-2").unwrap();
+    assert_eq!(items.length(), 3);
+}
+
+#[wasm_bindgen_test]
+fn featured_without_thumbnail_renders_card_without_img() {
+    let mut featured = featured_with_thumbnails();
+    featured.truncate(1);
+    featured[0].thumbnail_url = None;
+    featured[0].thumbnail_card_url = None;
+    let container = render(move || view! { <FeaturedArticles articles=featured /> });
+
+    assert!(container.query_selector("img").unwrap().is_none());
+    assert_eq!(text(&container, "article h3 a"), "최근 기사 0");
+}
+
+#[wasm_bindgen_test]
+fn featured_small_cards_are_lazy_and_have_no_summary() {
+    let mut featured = featured_with_thumbnails();
+    for article in &mut featured {
+        article.base.summary_key = Some(vec!["요약".to_string()]);
+    }
+    let container = render(move || view! { <FeaturedArticles articles=featured /> });
+
+    let cards = container.query_selector_all("article").unwrap();
+    assert_eq!(cards.length(), 3);
+    for index in 1..3 {
+        let card: web_sys::Element = cards.item(index).unwrap().unchecked_into();
+        let img = card.query_selector("img").unwrap().unwrap();
+        assert_eq!(
+            img.get_attribute("src").as_deref(),
+            Some(format!("/c{index}.png").as_str())
+        );
+        assert!(img.get_attribute("srcset").is_none());
+        assert_eq!(img.get_attribute("loading").as_deref(), Some("lazy"));
+        assert_eq!(img.get_attribute("decoding").as_deref(), Some("async"));
+        assert_eq!(img.get_attribute("fetchpriority").as_deref(), Some("auto"));
+        assert!(card.query_selector("ul").unwrap().is_none());
+        // 메타 줄: 좋아요·부스트 버튼.
+        assert_eq!(
+            card.query_selector_all("button[aria-pressed]")
+                .unwrap()
+                .length(),
+            2
+        );
+    }
+    let hero: web_sys::Element = cards.item(0).unwrap().unchecked_into();
+    assert!(hero.query_selector("ul").unwrap().is_some());
+}
+
+#[wasm_bindgen_test]
+fn featured_empty_renders_nothing() {
+    let container = render(|| view! { <FeaturedArticles articles=Vec::new() /> });
+    // 빈 자리 표시 주석 외에는 요소가 없다.
+    assert_eq!(container.children().length(), 0);
+    assert_eq!(container.text_content().unwrap_or_default(), "");
+}
+
+#[wasm_bindgen_test]
+fn home_card_size_uses_home_classes() {
+    let article = ruby_article();
+    let list = render({
+        let article = article.clone();
+        move || view! { <ArticleCard article /> }
+    });
+    let home = render(move || view! { <ArticleCard article size=CardSize::Home /> });
+
+    let card = home.query_selector("article").unwrap().unwrap();
+    assert!(has_class(&card, "p-6") && !has_class(&card, "p-3"));
+    let title = home.query_selector("h3").unwrap().unwrap();
+    for class in ["text-xl", "font-bold", "leading-tight", "mb-2"] {
+        assert!(has_class(&title, class), "{class}");
+    }
+    let subtitle = home.query_selector("h3 + p").unwrap().unwrap();
+    assert!(has_class(&subtitle, "text-lg") && has_class(&subtitle, "font-medium"));
+    let summary = home.query_selector("div.space-y-2").unwrap().unwrap();
+    assert!(has_class(&summary, "text-base") && has_class(&summary, "mb-6"));
+    let meta = home.query_selector("div.z-10").unwrap().unwrap();
+    assert!(has_class(&meta, "text-sm") && has_class(&meta, "text-content-secondary"));
+
+    // 목록 크기는 그대로다.
+    let card = list.query_selector("article").unwrap().unwrap();
+    assert!(has_class(&card, "p-3") && has_class(&card, "md:p-6"));
+    let title = list.query_selector("h2").unwrap().unwrap();
+    assert!(has_class(&title, "font-semibold") && list.query_selector("h3").unwrap().is_none());
+    let meta = list.query_selector("div.z-10").unwrap().unwrap();
+    assert!(has_class(&meta, "text-xs") && has_class(&meta, "text-content-muted"));
+}
+
+fn recent_comments() -> Vec<RecentComment> {
+    home_feed().recent_comments
+}
+
+#[wasm_bindgen_test]
+fn recent_comment_card_shows_excerpt_time_and_article_link() {
+    let mut comments = recent_comments();
+    comments[0].excerpt = "Tom &amp; <b>Jerry</b>".to_string();
+    comments[0].author_host = Some("mastodon.social".to_string());
+    comments[0].created_at = js_sys::Date::new(&(js_sys::Date::now() - 5.0 * 60_000.0).into())
+        .to_iso_string()
+        .into();
+    let container = render(move || {
+        view! {
+            <leptos_router::components::Router>
+                <RecentCommentsSidebar comments />
+            </leptos_router::components::Router>
+        }
+    });
+
+    let aside = container
+        .query_selector("aside.recent-comments-sidebar")
+        .unwrap()
+        .unwrap();
+    assert_eq!(text(&container, "aside h3"), "최근 댓글");
+    let card = aside
+        .query_selector("div.space-y-3 > div")
+        .unwrap()
+        .unwrap();
+    let excerpt = card.query_selector("p.line-clamp-2").unwrap().unwrap();
+    // 텍스트 노드로 그려 태그와 엔티티가 그대로 보인다.
+    assert_eq!(
+        excerpt.text_content().as_deref(),
+        Some("Tom &amp; <b>Jerry</b>")
+    );
+    assert!(excerpt.query_selector("b").unwrap().is_none());
+    let card_text = card.text_content().unwrap();
+    assert!(card_text.contains("제인 스미스"));
+    assert!(card_text.contains("mastodon.social"));
+    assert!(card_text.contains("5분"), "{card_text}");
+    let link = card.query_selector("a").unwrap().unwrap();
+    assert_eq!(
+        link.get_attribute("href").as_deref(),
+        Some("/articles/ruby-3-4-features")
+    );
+    assert!(link.text_content().unwrap().contains("원문 보기"));
+    assert!(has_class(&link, "min-h-11"));
+}
+
+#[wasm_bindgen_test]
+fn recent_comment_without_article_has_no_link() {
+    let mut comments = recent_comments();
+    comments.truncate(1);
+    comments[0].article_url = None;
+    let container = render(move || {
+        view! {
+            <leptos_router::components::Router>
+                <RecentCommentsSidebar comments />
+            </leptos_router::components::Router>
+        }
+    });
+
+    assert!(container.query_selector("a").unwrap().is_none());
+    // 아바타가 없으면 이름 첫 글자.
+    assert_eq!(text(&container, "span[aria-hidden=true]"), "제");
+}
+
+#[wasm_bindgen_test]
+fn recent_comments_empty_renders_nothing() {
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <RecentCommentsSidebar comments=Vec::new() />
+            </leptos_router::components::Router>
+        }
+    });
+    assert!(container.query_selector("aside").unwrap().is_none());
+}
+
+fn sidebar_fixture() -> Sidebar {
+    serde_json::from_str(include_str!("../contract/sidebar.json")).unwrap()
+}
+
+fn render_home(feed: HomeFeed, sidebar: Option<Sidebar>) -> web_sys::HtmlElement {
+    render(move || {
+        view! {
+            <leptos_router::components::Router>
+                <HomeBody feed sidebar=Signal::stored(sidebar) />
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+/// 서버 순서: h1, 대표, 모바일 활동 블록, 최신 뉴스, 더 보기 / 데스크톱 사이드바(블로그, 댓글, 태그).
+#[wasm_bindgen_test]
+fn home_orders_sections_like_rails() {
+    let container = render_home(home_feed(), Some(sidebar_fixture()));
+    let html = container.inner_html();
+    let at = |needle: &str| {
+        html.find(needle)
+            .unwrap_or_else(|| panic!("{needle} missing"))
+    };
+    let mobile = at("mb-6 space-y-6 lg:hidden");
+    let latest = at("id=\"articlesList\"");
+    let desktop = at("hidden w-72 shrink-0 space-y-6 lg:block");
+    assert!(mobile < latest && latest < desktop);
+    let h1 = container.query_selector("h1").unwrap().unwrap();
+    assert!(has_class(&h1, "sr-only"));
+    assert_eq!(
+        h1.text_content().unwrap(),
+        "Ruby·Rails 개발자를 위한 한국어 AI 뉴스"
+    );
+
+    let sidebar = container
+        .query_selector("div.lg\\:block.w-72")
+        .unwrap()
+        .expect("desktop sidebar");
+    let sidebar_html = sidebar.inner_html();
+    let blog = sidebar_html
+        .find("최근 블로그")
+        .or_else(|| sidebar_html.find("블로그"));
+    let comments = sidebar_html.find("최근 댓글");
+    let tags = sidebar_html.find("태그");
+    assert!(blog.unwrap() < comments.unwrap() && comments.unwrap() < tags.unwrap());
+
+    let cards = container
+        .query_selector_all("#articlesList article")
+        .unwrap()
+        .length();
+    assert_eq!(cards as usize, home_feed().articles.len());
+    let more = container
+        .query_selector("a[href=\"/articles\"]")
+        .unwrap()
+        .expect("more link");
+    assert_eq!(more.text_content().unwrap(), "지난 글 더 보기→");
+    assert!(more.get_attribute("rel").is_none());
+}
+
+#[wasm_bindgen_test]
+fn home_mobile_block_shows_one_blog_and_one_comment() {
+    let mut sidebar = sidebar_fixture();
+    let post = sidebar.recent_blog_posts[0].clone();
+    sidebar.recent_blog_posts.push(post);
+    assert!(home_feed().recent_comments.len() >= 2);
+    let container = render_home(home_feed(), Some(sidebar));
+    let mobile = container
+        .query_selector("div.lg\\:hidden.mb-6")
+        .unwrap()
+        .expect("mobile block");
+    assert_eq!(mobile.query_selector_all("h3").unwrap().length(), 2);
+    // 블로그 1개 + 댓글 1개
+    assert_eq!(mobile.query_selector_all("time").unwrap().length(), 2);
+    let desktop = container
+        .query_selector("div.lg\\:block.w-72")
+        .unwrap()
+        .unwrap();
+    // 블로그 2개 + 댓글 2개
+    assert_eq!(desktop.query_selector_all("time").unwrap().length(), 4);
+}
+
+#[wasm_bindgen_test]
+fn home_hides_more_link_without_articles() {
+    let mut feed = home_feed();
+    feed.articles.clear();
+    let container = render_home(feed, Some(sidebar_fixture()));
+    assert!(
+        container
+            .query_selector("a[href=\"/articles\"]")
+            .unwrap()
+            .is_none()
+    );
+    assert!(container.query_selector("#articlesList").unwrap().is_some());
+}
+
+#[wasm_bindgen_test]
+fn home_renders_body_when_sidebar_fails() {
+    let container = render_home(home_feed(), None);
+    assert!(container.query_selector("h1").unwrap().is_some());
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_some()
+    );
+    // 댓글은 /home 응답이라 사이드바 실패와 무관하게 남는다. 태그는 /sidebar에서만 온다.
+    assert!(container.query_selector("time").unwrap().is_some());
+    assert!(!container.inner_html().contains("태그"));
+}
+
+#[wasm_bindgen_test]
+fn site_header_home_links_are_client_routed() {
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+    let links = container.query_selector_all("a[href=\"/\"]").unwrap();
+    assert_eq!(links.length(), 2);
+    for index in 0..links.length() {
+        let link: web_sys::Element = links.item(index).unwrap().unchecked_into();
+        assert!(link.get_attribute("rel").is_none());
+    }
+}
+
+fn set_flash_meta(content: &str) -> web_sys::Element {
+    let meta = document().create_element("meta").unwrap();
+    meta.set_attribute("name", "spa-flash").unwrap();
+    meta.set_attribute("content", content).unwrap();
+    document().head().unwrap().append_child(&meta).unwrap();
+    meta
+}
+
+fn render_flash() -> web_sys::HtmlElement {
+    render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <button
+                    id="flash-next"
+                    on:click=move |_| {
+                        leptos_router::hooks::use_navigate()("/spa-flash-next", Default::default());
+                    }
+                >
+                    "next"
+                </button>
+                <leptos_router::components::Routes fallback=|| ()>
+                    <leptos_router::components::Route
+                        path=leptos_router::path!("/spa-flash-next")
+                        view=|| ()
+                    />
+                </leptos_router::components::Routes>
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_render_roles_and_plain_text() {
+    let meta = set_flash_meta(
+        r#"[{"type":"notice","message":"저장했습니다"},{"type":"alert","message":"<b>실패</b>"}]"#,
+    );
+    let container = render_flash();
+    meta.remove();
+
+    let status = container.query_selector("[role=status]").unwrap().unwrap();
+    assert_eq!(status.text_content().as_deref(), Some("저장했습니다"));
+    assert!(has_class(&status, "mb-5") && has_class(&status, "text-success-text"));
+    let alert = container.query_selector("[role=alert]").unwrap().unwrap();
+    assert_eq!(alert.text_content().as_deref(), Some("<b>실패</b>"));
+    assert!(
+        alert.query_selector("b").unwrap().is_none(),
+        "메시지는 텍스트 노드로만 그린다"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_render_nothing_without_meta() {
+    let container = render_flash();
+
+    assert!(
+        container
+            .query_selector("[role=status], [role=alert]")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_disappear_when_the_client_route_changes() {
+    let meta = set_flash_meta(r#"[{"type":"notice","message":"곧 사라집니다"}]"#);
+    let container = render_flash();
+    meta.remove();
+    assert!(container.query_selector("[role=status]").unwrap().is_some());
+
+    let next: web_sys::HtmlElement = container
+        .query_selector("#flash-next")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    next.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert!(container.query_selector("[role=status]").unwrap().is_none());
 }

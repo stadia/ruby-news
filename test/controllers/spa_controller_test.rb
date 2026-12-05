@@ -166,6 +166,144 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "루트는 홈 셸을 응답한다" do
+    get root_path
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    assert_select "title", I18n.t("home.index.title")
+  end
+
+  test "홈 셸은 남은 flash를 지워 다음 Rails 화면에 나타나지 않게 한다" do
+    sign_in_as users(:john)
+    delete user_registration_path
+
+    assert_redirected_to root_path
+
+    get root_path
+
+    assert_response :success
+
+    get about_path
+
+    assert_response :success
+    assert_empty flash
+    refute_includes response.body, "계정이 삭제되었습니다."
+  end
+
+  test "flash가 있으면 셸 head에 spa-flash meta로 내린다" do
+    sign_in_as users(:john)
+    delete user_registration_path
+
+    get root_path
+
+    assert_response :success
+    content = css_select(%(head meta[name="spa-flash"])).sole["content"]
+
+    assert_equal [ { "type" => "notice", "message" => "계정이 삭제되었습니다." } ], JSON.parse(content)
+  end
+
+  test "flash가 없으면 spa-flash meta를 내지 않는다" do
+    get root_path
+
+    assert_response :success
+    assert_select %(meta[name="spa-flash"]), count: 0
+  end
+
+  test "spa-flash meta는 따옴표·꺾쇠·앰퍼샌드를 속성 이스케이프하고 JSON으로 원문을 복원한다" do
+    original = %(<b>"a" & 'b'</b>)
+
+    SpaFlash.stub(:messages, [ SpaFlash::Message.new(type: "alert", message: original) ]) do
+      get root_path
+    end
+
+    assert_response :success
+    assert_equal [ { "type" => "alert", "message" => original } ], JSON.parse(css_select(%(meta[name="spa-flash"])).sole["content"])
+    refute_includes response.body, "<b>"
+  end
+
+  test "Array 메시지는 쉼표로 잇고 빈 메시지는 뺀다" do
+    flash_hash = ActionDispatch::Flash::FlashHash.new
+    flash_hash[:alert] = %w[첫째 둘째]
+    flash_hash[:notice] = ""
+    flash_hash[:warning] = "주의"
+
+    assert_equal(
+      [ SpaFlash::Message.new(type: "alert", message: "첫째, 둘째"), SpaFlash::Message.new(type: "warning", message: "주의") ],
+      SpaFlash.messages(flash_hash)
+    )
+  end
+
+  test "flash가 있는 홈 셸은 공개 캐시하지 않는다" do
+    sign_in_as users(:john)
+    delete user_registration_path
+
+    get root_path
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "flash가 없는 비로그인 홈 셸은 Set-Cookie 없이 공개 캐시한다" do
+    get root_path
+
+    assert_includes response.headers["Cache-Control"], "public"
+    assert_includes response.headers["Cache-Control"], "max-age=300"
+    assert_nil response.headers["Set-Cookie"]
+  end
+
+  test "검색어가 붙은 루트도 홈 셸이다" do
+    get "/", params: { search: "ruby" }
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+  end
+
+  test "루트 셸은 WebSite·NewsMediaOrganization·ItemList JSON-LD를 한 번씩 낸다" do
+    get root_path
+
+    assert_response :success
+    assert_equal 1, response.body.scan(/"@type":\s*"WebSite"/).size
+    assert_equal 1, response.body.scan(/"@type":\s*"NewsMediaOrganization"/).size
+    assert_equal 1, response.body.scan(/"@type":\s*"ItemList"/).size
+    assert_match(/"@type":\s*"SearchAction"/, response.body)
+    assert_includes response.body, "search_term_string"
+  end
+
+  test "대표 기사 썸네일이 있으면 히어로 preload 링크를 낸다" do
+    article = Article.find(HomeFeed.featured.first.id) # without_toast로 읽은 레코드는 저장할 수 없다
+    article.thumbnail.attach(io: Rails.root.join("public/apple-touch-icon.png").open, filename: "hero.png", content_type: "image/png")
+
+    get root_path
+
+    assert_response :success
+    link = css_select(%(link[rel="preload"][as="image"][fetchpriority="high"])).sole
+
+    assert_match(/\A\S+ 600w, \S+ 1200w\z/, link["imagesrcset"])
+    assert_equal "(min-width: 1024px) 66vw, 100vw", link["imagesizes"]
+  end
+
+  test "썸네일이 없으면 preload 링크가 없다" do
+    get root_path
+
+    assert_response :success
+    assert_select %(link[rel="preload"][as="image"]), count: 0
+  end
+
+  test "로그인 루트 셸은 공개 캐시하지 않는다" do
+    sign_in_as users(:john)
+    get root_path
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "루트 JSON 요청은 406이다" do
+    get root_path, as: :json
+
+    assert_response :not_acceptable
+  end
+
   # config.x(Configuration::Custom)의 미설정 키는 nil이 아니라 빈 OrderedOptions(truthy)를 돌려준다.
   # 테스트 밖(development·production)에서 기본 public 경로로 떨어지는지 고정한다.
   test "셸 경로 설정이 없으면 public/spa-assets/index.html을 쓴다" do

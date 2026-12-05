@@ -2,13 +2,15 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 기사 경로에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
   include WebOnlyFormats
 
   skip_before_action :authenticate_user!
+  # 홈의 WebSite 스키마는 SpaMeta::Page#extra_json_ld가 낸다.
+  skip_before_action :set_web_site_schema
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -49,8 +51,16 @@ class SpaController < ApplicationController
     page = spa_meta_for(request.path)
     raise ActionController::RoutingError, request.path unless page
 
+    # flash는 meta로 SPA에 넘기고(상단 알림), 남겨 두면 엉뚱한 다음 Rails 화면에 뜨므로 지운다.
+    # flash가 있던 응답은 공개 캐시하지 않아야(세션도 skip하지 않아야) 삭제가 세션에 반영된다. 추출은 discard보다 먼저 한다.
+    flash_messages = SpaFlash.messages(flash)
+    flash_pending = flash.any?
+    flash.discard
+    # head 내용은 사용자와 무관하다. 다른 SPA 경로의 셸 캐시는 아직 범위 밖이다.
+    cacheable_page! if params[:spa_page] == "home" && !flash_pending
     assign_spa_meta(page)
-    head_html = render_to_string(Views::Spa::Head.new(title: page.title), layout: false)
+    head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image, flash_messages:)
+    head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.
       .sub(HEAD_MARKER) { head_html }

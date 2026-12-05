@@ -17,7 +17,7 @@ class WebOnlyFormatsTest < ActionDispatch::IntegrationTest
 
   def html_only_paths
     {
-      "home#index" => "/",
+      "spa#show (home)" => "/",
       "home#about" => "/about",
       "home#terms" => "/terms",
       "home#privacy_policy" => "/privacy-policy",

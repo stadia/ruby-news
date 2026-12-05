@@ -2,8 +2,6 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-require "schema_dot_org/web_site"
-
 class ApplicationController < ActionController::Base
   include LocaleSwitcher
 
@@ -38,15 +36,7 @@ class ApplicationController < ActionController::Base
   def set_web_site_schema
     return unless request.path == "/"
 
-    base = request.base_url
-    @web_site = SchemaDotOrg::WebSite.new(
-      name: t("layout.site_name"),
-      url: base,
-      potential_action: SchemaDotOrg::SearchAction.new(
-        target: "#{base}/articles?search={search_term_string}",
-        query_input: "required name=search_term_string"
-      )
-    )
+    @web_site = WebSiteSchema.for(base_url: request.base_url)
   end
 
   # CSRF 면제는 실제 JSON Content-Type의 쓰기 요청에만 적용해야 한다. Rails는 `if:`와 `only:`를

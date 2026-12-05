@@ -32,14 +32,13 @@ class HomeController < ApplicationController
 
   def index
     cacheable_page!
-    scope = article_scope
 
-    @featured_articles = build_featured_articles(scope)
-    @articles = build_recent_articles(scope, excluded_ids: @featured_articles.map(&:id))
+    @featured_articles = HomeFeed.featured
+    @articles = HomeFeed.latest(excluding: @featured_articles.map(&:id))
     @liked_article_ids = liked_article_ids_for(@articles, @featured_articles)
     @boosted_article_ids = boosted_article_ids_for(@articles, @featured_articles)
     @news_media_organization = self.class.publisher_schema(Hosts.locale_for_host(request.host))
-    @recent_comments = recent_comments
+    @recent_comments = HomeFeed.recent_comments
     @recent_blog_posts = Post.recent_published_blogs
     @sidebar_tags = sidebar_tags
     render Views::Home::Index.new(
@@ -124,48 +123,6 @@ class HomeController < ApplicationController
   # robots.txt 템플릿(%{sitemap} 자리표시자). 호스트별 Sitemap 만 치환한다.
   ROBOTS_TXT = Rails.root.join("app/views/home/robots.txt").read.freeze
 
-  def article_scope
-    Article.includes(:user, :site).with_attached_thumbnail.kept.confirmed.related
-  end
-
-  def build_featured_articles(scope)
-    featured_scope = scope.without_toast.where(created_at: 48.hours.ago...)
-    featured_articles = primary_featured_articles(featured_scope)
-
-    if featured_articles.size < 3
-      featured_articles.concat(fallback_featured_articles(featured_scope, featured_articles))
-    end
-
-    featured_articles.sort_by { [ -it.likers_count, -it.boosters_count, -it.posts_count, -it.published_at.to_i, -it.created_at.to_i ] }
-  end
-
-  def primary_featured_articles(featured_scope)
-    featured_scope
-      .where("likers_count > ? OR posts_count > ? OR boosters_count > ?", 0, 0, 0)
-      .order(likers_count: :desc, posts_count: :desc, boosters_count: :desc, created_at: :desc)
-      .limit(3)
-      .to_a
-  end
-
-  def fallback_featured_articles(featured_scope, featured_articles)
-    featured_scope
-      .where.not(id: featured_articles.map(&:id))
-      .order(published_at: :desc, created_at: :desc)
-      .limit(3 - featured_articles.size)
-      .to_a
-  end
-
-  def build_recent_articles(scope, excluded_ids:)
-    remaining_scope = scope.where.not(id: excluded_ids)
-    articles = if remaining_scope.where(created_at: 24.hours.ago...).count < 9
-      remaining_scope.without_toast.order(created_at: :desc).limit(9)
-    else
-      remaining_scope.without_toast.where(created_at: 24.hours.ago...).order(created_at: :desc)
-    end
-
-    articles.sort_by { -it.published_at.to_i }
-  end
-
   def liked_article_ids_for(articles, featured_articles)
     Like.liked_ids_for(
       liker: current_user,
@@ -180,15 +137,6 @@ class HomeController < ApplicationController
       boostable_type: "Article",
       boostable_ids: (articles + featured_articles).map(&:id)
     )
-  end
-
-  def recent_comments
-    Post.comments.kept
-      .joins(:article)
-      .preload(:article, :fedipub_actor, user: { avatar_attachment: :blob })
-      .where(article: { deleted_at: nil })
-      .order(created_at: :desc)
-      .limit(10)
   end
 
   def sidebar_tags

@@ -1,0 +1,111 @@
+{
+  "lang": "ko",
+  "title": "Ruby-News | 루비·Rails 개발자를 위한 AI 뉴스",
+  "description": "최신 Ruby, Rails 관련 뉴스와 트렌드를 한곳에서 만나보세요",
+  "keywords": null,
+  "robots": "index, follow",
+  "canonical": "http://www.example.com/",
+  "og": {
+    "type": "website",
+    "image": null
+  },
+  "json_ld": [
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Ruby-News | 루비 AI 뉴스",
+      "url": "http://www.example.com",
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": "http://www.example.com/articles?search={search_term_string}",
+        "query-input": "required name=search_term_string"
+      }
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "NewsMediaOrganization",
+      "name": "Ruby-News",
+      "url": "https://ruby-news.dev",
+      "logo": "https://ruby-news.dev/icon.png",
+      "sameAs": [
+        "https://ruby-news.dev/@bot",
+        "https://ruby.social/@news_kr",
+        "https://x.com/rubynewskr"
+      ],
+      "masthead": "https://ruby-news.dev/about"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      "name": "Ruby-News 최신 뉴스",
+      "itemListOrder": "https://schema.org/ItemListOrderDescending",
+      "numberOfItems": 12,
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "url": "http://www.example.com/articles/recent-article-0"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "url": "http://www.example.com/articles/recent-article-1"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "url": "http://www.example.com/articles/recent-article-2"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "url": "http://www.example.com/articles/recent-article-3"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "url": "http://www.example.com/articles/recent-article-4"
+        },
+        {
+          "@type": "ListItem",
+          "position": 6,
+          "url": "http://www.example.com/articles/recent-article-5"
+        },
+        {
+          "@type": "ListItem",
+          "position": 7,
+          "url": "http://www.example.com/articles/recent-article-6"
+        },
+        {
+          "@type": "ListItem",
+          "position": 8,
+          "url": "http://www.example.com/articles/recent-article-7"
+        },
+        {
+          "@type": "ListItem",
+          "position": 9,
+          "url": "http://www.example.com/articles/recent-article-8"
+        },
+        {
+          "@type": "ListItem",
+          "position": 10,
+          "url": "http://www.example.com/articles/recent-article-9"
+        },
+        {
+          "@type": "ListItem",
+          "position": 11,
+          "url": "http://www.example.com/articles/rails-8-0-release"
+        },
+        {
+          "@type": "ListItem",
+          "position": 12,
+          "url": "http://www.example.com/articles/ruby-3-4-features"
+        }
+      ]
+    }
+  ],
+  "preload_image": {
+    "srcset": "/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NDgxLCJwdXIiOiJibG9iX2lkIn19--d1e73912bdf36f6d0dd214744c39bb6d66624c2f/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzYwMCwzMzhdfSwicHVyIjoidmFyaWF0aW9uIn19--33ec4fc226ad2c085bd1b6e588cb8c85cb077da7/home.png 600w, /rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NDgxLCJwdXIiOiJibG9iX2lkIn19--d1e73912bdf36f6d0dd214744c39bb6d66624c2f/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzEyMDAsNjc1XX0sInB1ciI6InZhcmlhdGlvbiJ9fQ==--67cb7efb281aa1816eb8a2bf1a0966e552c5baab/home.png 1200w",
+    "sizes": "(min-width: 1024px) 66vw, 100vw"
+  }
+}

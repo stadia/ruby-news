@@ -62,6 +62,9 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     Post.create!(body: '<p>답글</p>', user: users(:jane), article:, post_type: :comment, parent: root)
 
     fill_home_with_recent_articles
+    # 홈 대표 기사는 가장 최근 글이라 새로 만든 글 중 하나에 썸네일을 붙여 hero·card URL이 나오게 한다.
+    Article.find_by!(slug: 'recent-article-0').thumbnail.attach(io: StringIO.new(png), filename: 'home.png', content_type: 'image/png')
+    capture 'home', '/api/v1/home'
     capture 'articles_index', '/api/v1/articles'
     capture 'article_show', "/api/v1/articles/#{article.slug}", operation: '/api/v1/articles/{slug}'
     capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
@@ -70,6 +73,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
                  status: :published, published_at: Time.zone.parse('2026-11-29 12:00'), slug: 'lf-published')
     capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
+    # 홈 대표 기사(recent-article-0)에 썸네일이 있어 preload_image가 채워진다.
+    capture 'meta_home', '/api/v1/meta?path=/', operation: '/api/v1/meta'
     # id와 시각이 재생성마다 바뀌지 않게 고정한다.
     users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }

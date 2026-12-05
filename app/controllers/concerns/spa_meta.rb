@@ -14,8 +14,12 @@ require "schema_dot_org/creative_work"
 module SpaMeta
   Page = Data.define(
     :title, :description, :keywords, :robots_noindex,
-    :og_type, :og_image, :og_article, :news_article, :breadcrumbs
+    :og_type, :og_image, :og_article, :news_article, :breadcrumbs,
+    :extra_json_ld, :preload_image
   )
+  # 셸 <head>의 <link rel="preload" as="image"> 값. SPA 히어로 <img>와 같은 srcset·sizes다.
+  PreloadImage = Data.define(:srcset, :sizes)
+  HERO_SIZES = "(min-width: 1024px) 66vw, 100vw"
 
   private
 
@@ -37,6 +41,7 @@ module SpaMeta
     return if [ id, keyword ].compact.any? { |v| !v.valid_encoding? || v.match?(/[[:cntrl:]]/) }
 
     case action
+    when "home" then spa_home_meta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_listing_meta(t("articles.index.title"))
     when "others" then spa_listing_meta(t("articles.others.title"))
@@ -70,8 +75,33 @@ module SpaMeta
   def spa_listing_meta(title)
     Page.new(
       title:, description: t("layout.default_description"), keywords: nil, robots_noindex: false,
-      og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil
+      og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil,
+      extra_json_ld: [], preload_image: nil
     )
+  end
+
+  # 홈 셸은 히어로 preload와 ItemList를 위해 응답할 때 홈 기사를 조회한다(/api/v1/home과 같은 HomeFeed).
+  # WebSite·발행 주체·ItemList는 extra_json_ld로만 내보낸다(ivar로 옮기면 셸에 두 번 찍힌다).
+  #: () -> SpaMeta::Page
+  def spa_home_meta
+    featured = HomeFeed.featured
+    articles = featured + HomeFeed.latest(excluding: featured.map(&:id))
+    schemas = [ WebSiteSchema.for(base_url: request.base_url), HomeController.publisher_schema(Hosts.locale_for_host(request.host)) ]
+    extra_json_ld = schemas.map { |o| { "@context" => "https://schema.org" }.merge(o.to_json_struct) }
+    if articles.any?
+      extra_json_ld << Articles::ItemListSchema.payload(name: t("home.index.item_list_name"), urls: articles.map { article_url(it) }).to_h
+    end
+
+    spa_listing_meta(t("home.index.title")).with(extra_json_ld:, preload_image: spa_hero_preload(featured.first))
+  end
+
+  #: (Article? article) -> SpaMeta::PreloadImage?
+  def spa_hero_preload(article)
+    thumbnail = article&.thumbnail
+    return unless thumbnail&.attached?
+
+    card, hero = %i[card hero].map { Thumbnails.variant_url(thumbnail, it) }
+    PreloadImage.new(srcset: "#{card} 600w, #{hero} 1200w", sizes: HERO_SIZES)
   end
 
   #: (Article article) -> SpaMeta::Page
@@ -101,7 +131,9 @@ module SpaMeta
         { name: t("layout.nav.home"), url: root_url },
         { name: t("articles.index.heading"), url: articles_url },
         { name: title }
-      ])
+      ]),
+      extra_json_ld: [],
+      preload_image: nil
     )
   end
 

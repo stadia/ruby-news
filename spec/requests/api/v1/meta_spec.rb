@@ -11,7 +11,8 @@ RSpec.describe 'API V1 Meta', type: :request do
       description <<~DESC
         SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
         셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
-        지원하는 경로: /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        preload_image는 홈(/)의 대표 기사 첫 번째에 썸네일이 있을 때만 값이 있고, 셸은 이를 <link rel="preload" as="image">로 렌더링합니다.
         path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
       DESC
       produces 'application/json'
@@ -38,9 +39,18 @@ RSpec.describe 'API V1 Meta', type: :request do
                    },
                    required: %w[type]
                  },
-                 json_ld: { type: :array, items: { type: :object } }
+                 json_ld: { type: :array, items: { type: :object } },
+                 preload_image: {
+                   type: :object,
+                   nullable: true,
+                   properties: {
+                     srcset: { type: :string },
+                     sizes: { type: :string }
+                   },
+                   required: %w[srcset sizes]
+                 }
                },
-               required: %w[lang title robots canonical og json_ld]
+               required: %w[lang title robots canonical og json_ld preload_image]
 
         let(:path) { '/articles/ruby-3-4-features' }
         run_test! do |response|
@@ -50,6 +60,19 @@ RSpec.describe 'API V1 Meta', type: :request do
           expect(body['canonical']).to end_with('/articles/ruby-3-4-features')
           expect(body['json_ld'].map { |j| j['@type'] }).to include('NewsArticle', 'BreadcrumbList')
           expect(body['json_ld']).to all(include('@context' => 'https://schema.org'))
+          expect(body['preload_image']).to be_nil
+        end
+      end
+
+      response '200', '메타데이터 반환 성공' do
+        let(:path) { '/' }
+        run_test! do |response|
+          body = JSON.parse(response.body)
+          expect(body['title']).to eq(I18n.t('home.index.title'))
+          expect(body['og']['type']).to eq('website')
+          expect(body['json_ld'].map { |j| j['@type'] }).to contain_exactly('WebSite', 'NewsMediaOrganization', 'ItemList')
+          expect(body['json_ld']).to all(include('@context' => 'https://schema.org'))
+          expect(body).to include('preload_image' => nil)
         end
       end
 
@@ -81,6 +104,37 @@ RSpec.describe 'API V1 Meta', type: :request do
       get '/api/v1/meta', params: { path: '/tag/ruby' }
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['title']).to include('ruby')
+    end
+
+    it '/ 는 대표 기사 썸네일이 있으면 preload_image를 준다' do
+      article = Article.find(HomeFeed.featured.first.id)
+      article.thumbnail.attach(io: Rails.root.join('public/apple-touch-icon.png').open, filename: 'hero.png', content_type: 'image/png')
+      get '/api/v1/meta', params: { path: '/' }
+      expect(response.parsed_body['preload_image']).to match(
+        'srcset' => / 600w, \S+ 1200w\z/, 'sizes' => '(min-width: 1024px) 66vw, 100vw'
+      )
+    end
+
+    it '/ 의 preload srcset은 홈 API 대표 기사 첫 번째의 card·hero URL과 같다' do
+      article = Article.find(HomeFeed.featured.first.id)
+      article.thumbnail.attach(io: Rails.root.join('public/apple-touch-icon.png').open, filename: 'hero.png', content_type: 'image/png')
+
+      get '/api/v1/home'
+      hero = response.parsed_body['featured'].first
+      get '/api/v1/meta', params: { path: '/' }
+
+      expect(response.parsed_body['preload_image']).to eq(
+        'srcset' => "#{hero['thumbnail_card_url']} 600w, #{hero['thumbnail_url']} 1200w",
+        'sizes' => '(min-width: 1024px) 66vw, 100vw'
+      )
+    end
+
+    it '/ 는 기사가 없으면 ItemList 없이 WebSite·NewsMediaOrganization만 낸다' do
+      Article.update_all(deleted_at: Time.current)
+
+      get '/api/v1/meta', params: { path: '/' }
+
+      expect(response.parsed_body['json_ld'].map { |j| j['@type'] }).to contain_exactly('WebSite', 'NewsMediaOrganization')
     end
 
     it '/others 는 200' do

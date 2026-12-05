@@ -11,10 +11,10 @@ use crate::i18n::I18n;
 use crate::types::SidebarBlogPost;
 
 /// `RubyUI::Card`에 사이드바 호출부 class를 합친 결과(tailwind_merge 후).
-const CARD: &str = "rounded-lg border border-border-strong bg-surface text-content shadow transition-colors hover:border-border-muted";
+pub(crate) const CARD: &str = "rounded-lg border border-border-strong bg-surface text-content shadow transition-colors hover:border-border-muted";
 /// DESIGN.md "Visible focus styles".
-const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
-const HEADING: &str = "mb-4 flex items-center gap-2 text-lg font-semibold text-content";
+pub(crate) const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+pub(crate) const HEADING: &str = "mb-4 flex items-center gap-2 text-lg font-semibold text-content";
 
 #[component]
 pub fn TagsSidebar(tags: Vec<String>, current_tag: Option<String>) -> impl IntoView {

@@ -82,5 +82,6 @@
         }
       ]
     }
-  ]
+  ],
+  "preload_image": null
 }

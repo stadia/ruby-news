@@ -9,6 +9,10 @@
 
 :root {
     --radius: 0.625rem;
+    /* Rails application.css와 같은 값. 알림의 틴트·링 배경에 쓴다. */
+    --warning: oklch(0.769 0.165 70);
+    --success: oklch(0.648 0.175 132);
+    --destructive: var(--semantic-danger-solid);
 }
 
 /* 시맨틱 토큰 → Tailwind 유틸리티 이름. Rails의 app/assets/tailwind/application.css와 같은 이름을 쓴다(DESIGN.md §11). */
@@ -20,6 +24,9 @@
     --radius-2xl: calc(var(--radius) + 14px);
 
     /* 상태 색(success/warning)은 배경·링 전용이다. 글자와 아이콘은 -text 토큰을 쓴다. */
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+    --color-destructive: var(--destructive);
     --color-success-text: var(--semantic-success-text);
     --color-warning-text: var(--semantic-warning-text);
 

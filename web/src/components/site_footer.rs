@@ -156,7 +156,7 @@ pub fn SiteFooter() -> impl IntoView {
                 <ul class=LINK_LIST>{social}</ul>
                 <span class="text-sm text-content-secondary text-center">
                     "© " {year}
-                    <a href="/" rel="external" class="hover:underline hover:text-content transition-colors duration-200">{site_name}</a>
+                    <a href="/" class="hover:underline hover:text-content transition-colors duration-200">{site_name}</a>
                     ". All Rights Reserved."
                 </span>
                 <ul class=LINK_LIST>{legal}</ul>
