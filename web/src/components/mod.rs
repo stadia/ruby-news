@@ -4,6 +4,7 @@ pub mod article_summary;
 pub mod comment_form;
 pub mod comment_tree;
 pub mod featured_articles;
+pub mod flash_messages;
 pub mod icon;
 pub mod like_boost_buttons;
 pub mod list_sidebar;

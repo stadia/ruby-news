@@ -7,11 +7,12 @@
 class Views::Spa::Head < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
-  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?) -> void
-  def initialize(title:, extra_json_ld:, preload_image:)
+  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?, ?flash_messages: Array[Hash[Symbol, String]]) -> void
+  def initialize(title:, extra_json_ld:, preload_image:, flash_messages: [])
     @title = title
     @extra_json_ld = extra_json_ld
     @preload_image = preload_image
+    @flash_messages = flash_messages
   end
 
   def view_template
@@ -19,6 +20,8 @@ class Views::Spa::Head < Views::Base
     if (preload = @preload_image)
       link(rel: "preload", as: "image", imagesrcset: preload.srcset, imagesizes: preload.sizes, fetchpriority: "high")
     end
+    # 속성 값은 Phlex가 이스케이프한다. SPA가 읽어 상단 알림으로 그린다.
+    meta(name: "spa-flash", content: JSON.generate(@flash_messages)) if @flash_messages.any?
     render Components::Layout::MetaTags.new(viewport: false)
     render Components::Layout::StructuredData.new
     @extra_json_ld.each do |json_ld|

@@ -10,6 +10,7 @@ use news_spa::components::article_summary::ArticleSummary;
 use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
+use news_spa::components::flash_messages::FlashMessages;
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
@@ -1620,4 +1621,86 @@ fn site_header_home_links_are_client_routed() {
         let link: web_sys::Element = links.item(index).unwrap().unchecked_into();
         assert!(link.get_attribute("rel").is_none());
     }
+}
+
+fn set_flash_meta(content: &str) -> web_sys::Element {
+    let meta = document().create_element("meta").unwrap();
+    meta.set_attribute("name", "spa-flash").unwrap();
+    meta.set_attribute("content", content).unwrap();
+    document().head().unwrap().append_child(&meta).unwrap();
+    meta
+}
+
+fn render_flash() -> web_sys::HtmlElement {
+    render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <button
+                    id="flash-next"
+                    on:click=move |_| {
+                        leptos_router::hooks::use_navigate()("/spa-flash-next", Default::default());
+                    }
+                >
+                    "next"
+                </button>
+                <leptos_router::components::Routes fallback=|| ()>
+                    <leptos_router::components::Route
+                        path=leptos_router::path!("/spa-flash-next")
+                        view=|| ()
+                    />
+                </leptos_router::components::Routes>
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_render_roles_and_plain_text() {
+    let meta = set_flash_meta(
+        r#"[{"type":"notice","message":"저장했습니다"},{"type":"alert","message":"<b>실패</b>"}]"#,
+    );
+    let container = render_flash();
+    meta.remove();
+
+    let status = container.query_selector("[role=status]").unwrap().unwrap();
+    assert_eq!(status.text_content().as_deref(), Some("저장했습니다"));
+    assert!(has_class(&status, "mb-5") && has_class(&status, "text-success-text"));
+    let alert = container.query_selector("[role=alert]").unwrap().unwrap();
+    assert_eq!(alert.text_content().as_deref(), Some("<b>실패</b>"));
+    assert!(
+        alert.query_selector("b").unwrap().is_none(),
+        "메시지는 텍스트 노드로만 그린다"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_render_nothing_without_meta() {
+    let container = render_flash();
+
+    assert!(
+        container
+            .query_selector("[role=status], [role=alert]")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_disappear_when_the_client_route_changes() {
+    let meta = set_flash_meta(r#"[{"type":"notice","message":"곧 사라집니다"}]"#);
+    let container = render_flash();
+    meta.remove();
+    assert!(container.query_selector("[role=status]").unwrap().is_some());
+
+    let next: web_sys::HtmlElement = container
+        .query_selector("#flash-next")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    next.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert!(container.query_selector("[role=status]").unwrap().is_none());
 }

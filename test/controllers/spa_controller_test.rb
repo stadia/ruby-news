@@ -191,6 +191,49 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "계정이 삭제되었습니다."
   end
 
+  test "flash가 있으면 셸 head에 spa-flash meta로 내린다" do
+    sign_in_as users(:john)
+    delete user_registration_path
+
+    get root_path
+
+    assert_response :success
+    content = css_select(%(head meta[name="spa-flash"])).sole["content"]
+
+    assert_equal [ { "type" => "notice", "message" => "계정이 삭제되었습니다." } ], JSON.parse(content)
+  end
+
+  test "flash가 없으면 spa-flash meta를 내지 않는다" do
+    get root_path
+
+    assert_response :success
+    assert_select %(meta[name="spa-flash"]), count: 0
+  end
+
+  test "spa-flash meta는 따옴표·꺾쇠·앰퍼샌드를 속성 이스케이프하고 JSON으로 원문을 복원한다" do
+    original = %(<b>"a" & 'b'</b>)
+
+    SpaFlash.stub(:messages, [ { type: "alert", message: original } ]) do
+      get root_path
+    end
+
+    assert_response :success
+    assert_equal [ { "type" => "alert", "message" => original } ], JSON.parse(css_select(%(meta[name="spa-flash"])).sole["content"])
+    refute_includes response.body, "<b>"
+  end
+
+  test "Array 메시지는 쉼표로 잇고 빈 메시지는 뺀다" do
+    flash_hash = ActionDispatch::Flash::FlashHash.new
+    flash_hash[:alert] = %w[첫째 둘째]
+    flash_hash[:notice] = ""
+    flash_hash[:warning] = "주의"
+
+    assert_equal(
+      [ { type: "alert", message: "첫째, 둘째" }, { type: "warning", message: "주의" } ],
+      SpaFlash.messages(flash_hash)
+    )
+  end
+
   test "flash가 있는 홈 셸은 공개 캐시하지 않는다" do
     sign_in_as users(:john)
     delete user_registration_path

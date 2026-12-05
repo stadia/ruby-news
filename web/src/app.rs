@@ -8,6 +8,7 @@ use leptos_router::hooks::use_url;
 use leptos_router::path;
 use wasm_bindgen::JsCast;
 
+use crate::components::flash_messages::FlashMessages;
 use crate::components::site_footer::SiteFooter;
 use crate::components::site_header::SiteHeader;
 use crate::config::Config;
@@ -91,6 +92,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             <FocusOnNavigation />
             // max-w-350(1400px)·px-4·py-8은 Rails 레이아웃 main(`container` 1400px + px-4 py-8)과 같다.
             <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-350 grow px-4 py-8">
+                <FlashMessages />
                 <Routes fallback>
                     <Route path=path!("/") view=Home />
                     <Route path=path!("/articles") view=ArticlesIndex />
