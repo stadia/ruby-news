@@ -1304,6 +1304,9 @@ fn featured_hero_image_uses_srcset_and_eager_loading() {
         link.get_attribute("href").as_deref(),
         Some("/articles/recent-article-0")
     );
+    // 제목 링크와 중복되므로 보조기기·키보드 이동에서는 뺀다.
+    assert_eq!(link.get_attribute("aria-hidden").as_deref(), Some("true"));
+    assert_eq!(link.get_attribute("tabindex").as_deref(), Some("-1"));
 }
 
 #[wasm_bindgen_test]

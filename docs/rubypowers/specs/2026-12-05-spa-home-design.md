@@ -36,7 +36,7 @@
 `HomeController#index`:
 
 - **대표 기사(featured)**: `kept.confirmed.related.without_toast`, 최근 48시간. 먼저 `likers_count > 0 OR posts_count > 0 OR boosters_count > 0`인 기사를 좋아요·댓글·부스트·생성 시각 내림차순으로 3개 고른다. 모자라면 같은 48시간 범위에서 나머지를 `published_at`·`created_at` 내림차순으로 채운다. 마지막에 `[-likers, -boosters, -posts, -published_at, -created_at]`으로 정렬한다.
-- **최신 기사(articles)**: 대표 기사를 뺀 같은 기본 범위. 최근 24시간 기사가 9개 미만이면 최신 9개(`created_at desc`), 9개 이상이면 24시간 전체. 마지막에 `published_at` 내림차순 정렬. 개수는 `without_toast` 없이 세고, 조회할 때만 `without_toast`를 붙인다(이 비대칭도 그대로 옮긴다).
+- **최신 기사(articles)**: 대표 기사를 뺀 같은 기본 범위. 최근 24시간 기사가 9개 미만이면 최신 9개(`created_at desc`), 9개 이상이면 24시간 전체. 마지막에 `published_at` 내림차순 정렬. 개수는 `without_toast` 없이 세고, 조회할 때만 `without_toast`를 붙인다(이 비대칭도 그대로 옮긴다). `without_toast`는 SELECT 컬럼(body, summary_body, embedding)만 줄이고 행은 거르지 않는다.
 - liked/boosted id는 로그인 사용자 기준으로 대표+최신 기사 전체에 대해 한 번씩 조회한다.
 - **최근 댓글**: `Post.comments.kept`, 기사가 삭제되지 않은 것, 최신 10개. 작성자 아바타·이름·호스트, 본문 앞 80자(태그 제거), 상대 시각, 기사 링크.
 - **최근 블로그 글**: `Post.recent_published_blogs`. **태그**: `Tag.for_sidebar`.
