@@ -70,34 +70,124 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "검색어가 있는 목록은 기존 Rails 화면이 맡는다" do
-    get "/articles", params: { search: "ruby" }
-
-    assert_response :success
-    refute_includes response.body, "news-spa-test.js"
-  end
-
-  test "빈 검색어는 셸을, 비어 있지 않은 배열 검색 매개변수는 Rails 화면을 반환한다" do
-    [ "", "  " ].each do |search|
-      get "/articles", params: { search: }
-
-      assert_response :success
-      assert_includes response.body, "news-spa-test.js"
+  test "검색어가 있는 목록도 SPA 셸이 응답한다" do
+    Articles::HybridSearch.stub(:run, []) do
+      get "/articles", params: { search: "ruby" }
     end
 
-    get "/articles", params: { search: [ "ruby" ] }
-
     assert_response :success
-    refute_includes response.body, "news-spa-test.js"
+    assert_includes response.body, "news-spa-test.js"
+    refute_includes response.body, "<!--HEAD-->"
+    assert_select "title", I18n.t("articles.index.title")
   end
 
-  test "기사 등록 화면과 마크다운 응답은 기존 경로를 유지한다" do
+  test "검색 셸은 그 페이지 검색 결과로 ItemList JSON-LD를 낸다" do
+    ids = [ articles(:korean_content_article).id, articles(:ruby_article).id ]
+
+    Articles::HybridSearch.stub(:run, ids) do
+      get "/articles", params: { search: "ruby" }
+    end
+
+    item_list = item_list_json_ld
+
+    assert_equal I18n.t("articles.index.item_list_name"), item_list["name"]
+    assert_equal ids.map { article_url(Article.find(it)) }, item_list["itemListElement"].pluck("url")
+  end
+
+  test "검색 셸의 ItemList는 page 매개변수의 페이지 기사다" do
+    ids = insert_search_candidates(count: 20)
+
+    Articles::HybridSearch.stub(:run, ids) do
+      get "/articles", params: { search: "ruby", page: 2 }
+    end
+
+    assert_equal ids.last(5).map { article_url(Article.find(it)) }, item_list_json_ld["itemListElement"].pluck("url")
+  end
+
+  test "숫자가 아닌 page는 1페이지, 범위 밖 page는 ItemList가 없다" do
+    ids = insert_search_candidates(count: 20)
+
+    Articles::HybridSearch.stub(:run, ids) do
+      get "/articles", params: { search: "ruby", page: "abc" }
+
+      assert_response :success
+      assert_equal 15, item_list_json_ld["itemListElement"].size
+
+      get "/articles", params: { search: "ruby", page: 999 }
+
+      assert_response :success
+      assert_nil item_list_json_ld
+    end
+  end
+
+  test "Google 탭 검색 셸과 결과가 없는 검색 셸에는 ItemList가 없다" do
+    Articles::HybridSearch.stub(:run, ->(**) { flunk "Google 탭은 검색을 돌리지 않는다" }) do
+      get "/articles", params: { search: "ruby", source: "google" }
+    end
+
+    assert_response :success
+    assert_nil item_list_json_ld
+
+    Articles::HybridSearch.stub(:run, []) do
+      get "/articles", params: { search: "ruby" }
+    end
+
+    assert_response :success
+    assert_nil item_list_json_ld
+  end
+
+  test "공백뿐인 검색어는 일반 목록 셸이다" do
+    Articles::HybridSearch.stub(:run, ->(**) { flunk "빈 검색어는 검색을 돌리지 않는다" }) do
+      [ "", "  " ].each do |search|
+        get "/articles", params: { search: }
+
+        assert_response :success
+        assert_includes response.body, "news-spa-test.js"
+        assert_nil item_list_json_ld
+      end
+    end
+  end
+
+  test "비로그인 검색 셸은 공개 캐시하고 로그인 검색 셸은 공개 캐시하지 않는다" do
+    Articles::HybridSearch.stub(:run, []) do
+      get "/articles", params: { search: "ruby" }
+
+      assert_includes response.body, "news-spa-test.js"
+      assert_includes response.headers["Cache-Control"], "public"
+      assert_includes response.headers["Cache-Control"], "max-age=300"
+
+      sign_in_as users(:john)
+      get "/articles", params: { search: "ruby" }
+
+      refute_includes response.headers["Cache-Control"].to_s, "public"
+    end
+  end
+
+  test "검색어 없는 목록 셸은 공개 캐시하지 않는다" do
+    get "/articles"
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "로그인한 사용자의 기사 등록 경로는 SPA 셸을 공개 캐시 없이 응답한다" do
     sign_in_as users(:john)
     get "/articles/new"
 
     assert_response :success
-    refute_includes response.body, "news-spa-test.js"
+    assert_includes response.body, %(src="/spa-assets/news-spa-test.js")
+    assert_select "title", I18n.t("articles.new.title")
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
 
+  test "비로그인 기사 등록 경로는 로그인 화면으로 보내고 돌아올 경로를 저장한다" do
+    get "/articles/new"
+
+    assert_redirected_to new_user_session_path
+    assert_equal "/articles/new", session["user_return_to"]
+  end
+
+  test "기사 마크다운 응답은 기존 경로를 유지한다" do
     get "/articles/#{articles(:ruby_article).slug}.md"
 
     assert_response :success
@@ -312,5 +402,25 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     Rails.configuration.stub(:x, -> { unset }) do
       assert_equal Rails.public_path.join("spa-assets/index.html"), SpaController.shell_path
     end
+  end
+
+  private
+
+  # Rails 검색 화면도 ItemList를 내므로 셸 응답인지 먼저 확인한다.
+  def item_list_json_ld
+    assert_includes response.body, "news-spa-test.js"
+    css_select(%(script[type="application/ld+json"])).map { JSON.parse(it.text) }.find { it["@type"] == "ItemList" }
+  end
+
+  # 검색 후보(확인된 기사) count개를 만들어 id를 돌려준다.
+  def insert_search_candidates(count:)
+    now = Time.current
+    rows = Array.new(count) do |i|
+      url = "https://search.example/articles/#{i}"
+      { title: "검색 글 #{i}", title_ko: "검색 기사 #{i}", url:, origin_url: url, host: "search.example",
+        slug: "search-article-#{i}", published_at: now - i.minutes, is_related: true,
+        user_id: users(:john).id, created_at: now, updated_at: now }
+    end
+    Article.insert_all!(rows, returning: :id).rows.flatten
   end
 end

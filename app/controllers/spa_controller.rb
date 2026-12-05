@@ -9,6 +9,8 @@ class SpaController < ApplicationController
   include WebOnlyFormats
 
   skip_before_action :authenticate_user!
+  # 기사 등록 셸은 로그인 전용이다. 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
+  before_action :authenticate_user!, if: :intake_page?
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -46,7 +48,8 @@ class SpaController < ApplicationController
   end
 
   def show
-    page = spa_meta_for(request.path)
+    search = Articles::SearchTerm.normalize(params[:search])
+    page = spa_meta_for(request.path, search:, page: params[:page])
     raise ActionController::RoutingError, request.path unless page
 
     # flash는 meta로 SPA에 넘기고(상단 알림), 남겨 두면 엉뚱한 다음 Rails 화면에 뜨므로 지운다.
@@ -54,8 +57,8 @@ class SpaController < ApplicationController
     flash_messages = SpaFlash.messages(flash)
     flash_pending = flash.any?
     flash.discard
-    # head 내용은 사용자와 무관하다. 다른 SPA 경로의 셸 캐시는 아직 범위 밖이다.
-    cacheable_page! if params[:spa_page] == "home" && !flash_pending
+    # head 내용은 사용자와 무관하다. 홈과 검색 셸만 캐시한다(검색 셸은 응답마다 검색을 돌린다). 다른 SPA 경로는 아직 범위 밖이다.
+    cacheable_page! if !flash_pending && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
     assign_spa_meta(page)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image, flash_messages:)
     head_html = render_to_string(head, layout: false)
@@ -64,5 +67,12 @@ class SpaController < ApplicationController
       .sub(HEAD_MARKER) { head_html }
       .sub(LANG_ATTRIBUTE) { %(<html lang="#{I18n.locale}") }
     render html: html.html_safe, layout: false # rubocop:disable Rails/OutputSafety -- 빌드 산출물 + 서버 렌더링 조각
+  end
+
+  private
+
+  #: () -> bool
+  def intake_page?
+    params[:spa_page] == "new"
   end
 end

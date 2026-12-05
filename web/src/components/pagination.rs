@@ -1,0 +1,115 @@
+//! 검색 결과 페이지 이동. Rails `Components::Pagination`(RubyUI Pagination)과 같은 마크업이다.
+
+use leptos::prelude::*;
+
+use crate::api::encode_component;
+use crate::components::icon::Icon;
+
+const CHEVRON_LEFT: &str = "M15.75 19.5 8.25 12l7.5-7.5";
+const CHEVRON_RIGHT: &str = "m8.25 4.5 7.5 7.5-7.5 7.5";
+const CHEVRON_DOUBLE_LEFT: &str = "m18.75 4.5-7.5 7.5 7.5 7.5m-6-15L5.25 12l7.5 7.5";
+const CHEVRON_DOUBLE_RIGHT: &str = "m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7.5";
+
+// RubyUI::Button ghost/outline(md) 클래스. Rails 토큰(accent·background·ring)은 SPA 토큰으로 옮겼다.
+// 터치 기기는 44px, 마우스(pointer: fine)는 Rails와 같은 36px.
+const ITEM_BASE: &str = "whitespace-nowrap inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 h-9 text-sm min-h-11 min-w-11 pointer-fine:min-h-0 pointer-fine:min-w-0";
+const GHOST: &str = "hover:bg-surface-hover hover:text-content";
+const OUTLINE: &str =
+    "border border-input bg-app shadow-sm hover:bg-surface-hover hover:text-content";
+
+/// Rails `Components::Pagination#page_window`: 현재−1부터 3칸, 끝에 닿으면 앞으로 민다.
+pub fn page_window(current: u32, last: u32) -> (u32, u32) {
+    let start = current.saturating_sub(1).max(1);
+    let end = (start + 2).min(last);
+    (end.saturating_sub(2).max(1), end)
+}
+
+/// 검색 화면 링크(`source`는 붙이지 않는다).
+pub fn page_href(search: &str, page: u32) -> String {
+    format!("/articles?search={}&page={page}", encode_component(search))
+}
+
+/// `href`가 없으면 비활성 항목(포커스되지 않는 `a`)이다.
+fn item(href: Option<String>, active: bool, extra: &str, children: AnyView) -> impl IntoView {
+    let variant = if active { OUTLINE } else { GHOST };
+    view! {
+        <li>
+            <a
+                href=href.clone()
+                aria-disabled=href.is_none().then_some("true")
+                aria-current=active.then_some("page")
+                class=format!("{ITEM_BASE} {variant} {extra}")
+            >
+                {children}
+            </a>
+        </li>
+    }
+}
+
+fn ellipsis() -> impl IntoView {
+    view! {
+        <li>
+            <span aria-hidden="true" class="flex h-9 w-9 items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
+                    <circle cx="12" cy="12" r="1"></circle>
+                    <circle cx="19" cy="12" r="1"></circle>
+                    <circle cx="5" cy="12" r="1"></circle>
+                </svg>
+                <span class="sr-only">"More pages"</span>
+            </span>
+        </li>
+    }
+}
+
+#[component]
+pub fn Pagination(search: String, page: u32, pages: u32) -> impl IntoView {
+    if pages <= 1 {
+        return ().into_any();
+    }
+    let (start, end) = page_window(page, pages);
+    let href = |target: u32| Some(page_href(&search, target));
+    // 범위를 넘은 페이지에서도 이전은 마지막 페이지를 가리킨다.
+    let prev = (page > 1).then(|| (page - 1).min(pages)).and_then(href);
+    let next = (page < pages).then(|| page + 1).and_then(href);
+    let numbers = (start..=end)
+        .map(|n| item(href(n), n == page, "", view! { {n.to_string()} }.into_any()))
+        .collect_view();
+    view! {
+        <div class="pagy mt-auto">
+            <nav aria-label="pagination" role="navigation" class="mx-auto flex w-full justify-center bg-surface rounded-xl p-2 md:p-3 border border-border-strong">
+                <ul class="flex flex-row items-center gap-1">
+                    {item(href(1), false, "hidden sm:inline-flex", view! { <Icon path=CHEVRON_DOUBLE_LEFT class="h-4 w-4 mr-1" />"First" }.into_any())}
+                    // Rails는 좁은 화면에서 글자를 display:none으로 숨겨 링크 이름이 사라진다. sr-only로 이름을 남긴다.
+                    {item(prev, false, "", view! { <Icon path=CHEVRON_LEFT class="h-4 w-4 sm:mr-1" /><span class="sr-only sm:not-sr-only">"Prev"</span> }.into_any())}
+                    {(start > 1).then(ellipsis)}
+                    {numbers}
+                    {(end < pages).then(ellipsis)}
+                    {item(next, false, "", view! { <span class="sr-only sm:not-sr-only">"Next"</span><Icon path=CHEVRON_RIGHT class="h-4 w-4 sm:ml-1" /> }.into_any())}
+                    {item(href(pages), false, "hidden sm:inline-flex", view! { "Last"<Icon path=CHEVRON_DOUBLE_RIGHT class="h-4 w-4 ml-1" /> }.into_any())}
+                </ul>
+            </nav>
+        </div>
+    }
+    .into_any()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn page_window_matches_rails() {
+        assert_eq!(page_window(1, 10), (1, 3));
+        assert_eq!(page_window(5, 10), (4, 6));
+        assert_eq!(page_window(10, 10), (8, 10));
+        assert_eq!(page_window(1, 2), (1, 2));
+    }
+
+    #[test]
+    fn page_href_encodes_search_without_source() {
+        assert_eq!(
+            page_href("루비 3", 2),
+            "/articles?search=%EB%A3%A8%EB%B9%84%203&page=2"
+        );
+    }
+}

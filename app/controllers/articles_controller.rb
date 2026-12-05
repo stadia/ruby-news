@@ -12,15 +12,12 @@ class ArticlesController < ApplicationController
   skip_before_action :authenticate_user!, only: %i[ index show ]
 
   before_action :set_article, only: %i[ show ]
-  # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
-  # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다.
-  GLOBAL_CREATE_LIMIT = 30
-  rate_limit to: 5, within: 1.hour, by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
+  # 기사 등록은 요약·임베딩 LLM 비용이 든다. 상수는 RateLimiting에 두고 API 컨트롤러와 공유한다.
+  GLOBAL_CREATE_LIMIT = RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT
+  rate_limit to: RateLimiting::ARTICLE_CREATE_USER_LIMIT, within: 1.hour, by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
   rate_limit to: GLOBAL_CREATE_LIMIT, within: 1.hour, by: -> { "all" }, with: :render_rate_limit_error, unless: :rate_limit_exempt?, name: "global", only: :create
 
   include Pagy::Method
-
-  SEARCH_TERM_MAX_LENGTH = 100
 
   # GET /articles
   def index
@@ -153,6 +150,6 @@ class ArticlesController < ApplicationController
     end
 
     def normalized_search_term
-      params[:search].to_s.strip.first(SEARCH_TERM_MAX_LENGTH).presence
+      Articles::SearchTerm.normalize(params[:search])
     end
 end

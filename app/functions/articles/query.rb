@@ -16,9 +16,7 @@ module Articles
                      .order(published_at: :desc)
       end
 
-      def index_json(search = nil)
-        return json_candidate_scope(search) if search.present?
-
+      def index_json
         # HTML 목록(index_html)처럼 홈에 먼저 나오는 최근 관련 기사를 뺀다.
         related_scope.where.not(id: excluded_related_article_ids(base_scope.related))
                      .order(published_at: :desc, id: :desc)
@@ -38,17 +36,7 @@ module Articles
         base_scope.related.includes(*DEFAULT_INCLUDES).without_toast
       end
 
-      JSON_SEARCH_LIMIT = 50
       PAGE_FACTOR = 5
-
-      # API(JSON) 검색: 하이브리드로 관련 기사 후보 id 집합만 구한다.
-      # keyset 페이지네이션을 위해 빈 결과도 같은 정렬을 유지한다.
-      def json_candidate_scope(search)
-        ids = Articles::HybridSearch.run(query: search, limit: JSON_SEARCH_LIMIT)
-
-        base_scope.where(id: ids).includes(*DEFAULT_INCLUDES).without_toast
-                .order(published_at: :desc, id: :desc)
-      end
 
       def html_candidate_scope(search)
         page_size = Pagy::DEFAULT[:items] || 10

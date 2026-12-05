@@ -2,8 +2,8 @@
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
 use news_spa::types::{
-    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, HomeFeed, Meta, Sidebar,
-    SimilarArticles,
+    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, HomeFeed, Meta, SearchPage,
+    Sidebar, SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -16,6 +16,14 @@ fn articles_index_fixture() {
     assert!(!page.articles.is_empty());
     assert_eq!(page.pagination.next_page, None);
     assert_eq!(page.pagination.count, page.articles.len() as u32);
+}
+
+#[test]
+fn articles_search_fixture() {
+    let page: SearchPage = fixture(include_str!("../contract/articles_search.json"));
+    assert_eq!(page.articles.len(), 1);
+    assert_eq!((page.count, page.page, page.pages), (1, 1, 1));
+    assert!(page.suggestions.is_empty());
 }
 
 #[test]

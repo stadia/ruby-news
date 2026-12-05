@@ -1,3 +1,7 @@
+# typed: false
+# frozen_string_literal: true
+# rbs_inline: enabled
+
 # FriendlyId Global Configuration
 #
 # Use this to set up shared configuration options for your entire application.
@@ -17,7 +21,7 @@ FriendlyId.defaults do |config|
   config.use :reserved
 
   config.reserved_words = %w[new edit index session login logout users admin
-    stylesheets assets javascripts images]
+    stylesheets assets javascripts images search others]
 
   # This adds an option to treat reserved words as conflicts rather than exceptions.
   # When there is no good candidate, a UUID will be appended, matching the existing

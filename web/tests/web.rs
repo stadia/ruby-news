@@ -10,18 +10,24 @@ use news_spa::components::article_summary::ArticleSummary;
 use news_spa::components::comment_form::{CommentActions, CommentForm};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
-use news_spa::components::flash_messages::FlashMessages;
+use news_spa::components::flash_messages::{Flash, FlashMessages};
+use news_spa::components::google_search::{ENGINE_ID, GoogleSearch};
 use news_spa::components::like_boost_buttons::Reactions;
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
+use news_spa::components::pagination::Pagination;
 use news_spa::components::recent_comments_sidebar::RecentCommentsSidebar;
+use news_spa::components::search_tabs::SearchSource;
 use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
+use news_spa::pages::article_new::ArticleNew;
+use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
+use news_spa::pages::articles_index::ArticlesIndex;
 use news_spa::pages::home::HomeBody;
 use news_spa::types::{
     Account, ArticleEnvelope, ArticlesPage, Comments, FeaturedArticle, HomeFeed, RecentComment,
@@ -85,6 +91,86 @@ fn text(container: &web_sys::HtmlElement, selector: &str) -> String {
         .unwrap_or_default()
 }
 
+/// 요소가 있고 `hidden`이 아니면 참.
+fn shown(container: &web_sys::HtmlElement, selector: &str) -> bool {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .is_some_and(|element| !element.has_attribute("hidden"))
+}
+
+fn google_scripts() -> web_sys::NodeList {
+    document()
+        .query_selector_all("head script#google-programmable-search-script")
+        .unwrap()
+}
+
+/// Google CSE 테스트 격리. 시작과 끝(패닉 포함)에 `window.google`·`__gcse`를 지운다.
+///
+/// CSE 스크립트는 `src`를 `data-src`로 옮긴 뒤 붙여 네트워크 요청·`onload`·`onerror`가 일어나지 않게 한다.
+/// 그래서 공유 로드 Promise는 끝까지 풀리지 않고(타임아웃 경로가 결정적), 스크립트도 head에 남는다.
+fn cse_sandbox() -> CseSandbox {
+    js_sys::eval(
+        r#"
+        if (!globalThis.__cseNetworkBlocked) {
+            globalThis.__cseNetworkBlocked = true;
+            const append = Node.prototype.appendChild;
+            Node.prototype.appendChild = function (child) {
+                if (child.id === "google-programmable-search-script" && child.hasAttribute("src")) {
+                    child.dataset.src = child.getAttribute("src");
+                    child.removeAttribute("src");
+                }
+                return append.call(this, child);
+            };
+        }
+        "#,
+    )
+    .unwrap();
+    CseSandbox::clear();
+    CseSandbox
+}
+
+struct CseSandbox;
+
+impl CseSandbox {
+    fn clear() {
+        js_sys::eval(
+            "delete globalThis.google; delete globalThis.__gcse; delete globalThis.__cseDiv",
+        )
+        .unwrap();
+    }
+
+    /// 이미 로드된 CSE를 흉내 낸다. 돌려준 배열에 `render`·`getElement`·`execute` 호출이 쌓인다.
+    fn install_fake(&self) -> js_sys::Array {
+        js_sys::eval(
+            r#"
+            (() => {
+                const calls = [];
+                globalThis.google = { search: { cse: { element: {
+                    render(o) {
+                        globalThis.__cseDiv = o.div;
+                        calls.push(["render", o.div.tagName, o.tag, o.gname, o.attributes.linkTarget].join("|"));
+                    },
+                    getElement(gname) {
+                        calls.push("getElement|" + gname);
+                        return { execute(q) { calls.push("execute|" + q); }, cleanup() {} };
+                    },
+                } } } };
+                return calls;
+            })()
+            "#,
+        )
+        .unwrap()
+        .unchecked_into()
+    }
+}
+
+impl Drop for CseSandbox {
+    fn drop(&mut self) {
+        Self::clear();
+    }
+}
+
 // 클릭 후 속성 갱신은 렌더 이펙트가 다음 틱에 반영하므로 매번 기다린다.
 #[wasm_bindgen_test]
 async fn site_header_collapses_menu_behind_toggle_on_mobile() {
@@ -105,14 +191,7 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
         let control = search.query_selector(selector).unwrap().unwrap();
         assert!(has_class(&control, "min-h-11"), "{selector}");
     }
-    let options = web_sys::SubmitEventInit::new();
-    options.set_bubbles(true);
-    options.set_cancelable(true);
-    let submit = web_sys::SubmitEvent::new_with_event_init_dict("submit", &options).unwrap();
-    assert!(
-        search.dispatch_event(&submit).unwrap(),
-        "검색은 브라우저의 기본 GET 제출을 사용한다"
-    );
+    // 제출은 클라이언트 라우팅이다(site_header_search_routes_on_the_client).
 
     let toggle: web_sys::HtmlElement = container
         .query_selector("button[aria-controls=site-menu]")
@@ -862,13 +941,13 @@ fn has(container: &web_sys::HtmlElement, selector: &str) -> bool {
 fn account_menu_shows_server_links_for_logged_in_user() {
     let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
     let container = account_container(AccountState::User(account));
-    for href in [
-        "/feed",
-        "/articles/new",
-        "/@john",
-        "/account/edit",
-        "/logout",
-    ] {
+    // 글 등록은 SPA 화면이라 클라이언트 라우팅으로 연다.
+    let new_article = container
+        .query_selector(r#"a[href="/articles/new"]"#)
+        .unwrap()
+        .expect("/articles/new link");
+    assert_eq!(new_article.get_attribute("rel"), None);
+    for href in ["/feed", "/@john", "/account/edit", "/logout"] {
         let link = container
             .query_selector(&format!(r#"a[href="{href}"]"#))
             .unwrap()
@@ -1770,4 +1849,766 @@ async fn flash_messages_stay_when_only_the_hash_changes() {
         status.text_content().as_deref(),
         Some("해시 이동에는 유지됩니다")
     );
+}
+
+/// 전역 `fetch`를 가로채 `routes`(API 경로+쿼리 → JSON 본문)로 답한다. 없는 경로는 404.
+/// 요청 경로가 `log`에 쌓이고, 돌려준 값이 사라질 때(테스트가 패닉해도) 진짜 `fetch`로 되돌린다.
+fn mock_fetch(routes: &[(&str, String)]) -> FetchMock {
+    let routes: Vec<_> = routes
+        .iter()
+        .map(|(path, body)| (*path, 200, body.clone()))
+        .collect();
+    mock_fetch_status(&routes)
+}
+
+/// `mock_fetch`와 같되 경로마다 상태 코드를 정한다. 상태 0은 응답하지 않는다(전송 중 상태 확인용).
+fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
+    let table = js_sys::Map::new();
+    for (path, status, body) in routes {
+        let entry = js_sys::Array::of2(&(*status).into(), &body.as_str().into());
+        table.set(&(*path).into(), &entry);
+    }
+    let log = js_sys::Array::new();
+    js_sys::Function::new_with_args(
+        "table, log",
+        r#"
+        globalThis.__realFetch ??= globalThis.fetch;
+        globalThis.fetch = (input) => {
+            const url = new URL(typeof input === "string" ? input : input.url, location.href);
+            const key = url.pathname + url.search;
+            log.push(key);
+            const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
+            if (status === 0) return new Promise(() => {});
+            return Promise.resolve(new Response(body, {
+                status,
+                headers: { "Content-Type": "application/json" },
+            }));
+        };
+        "#,
+    )
+    .call2(&wasm_bindgen::JsValue::NULL, &table, &log)
+    .unwrap();
+    FetchMock { log }
+}
+
+struct FetchMock {
+    log: js_sys::Array,
+}
+
+impl Drop for FetchMock {
+    fn drop(&mut self) {
+        js_sys::eval("globalThis.fetch = globalThis.__realFetch ?? globalThis.fetch").unwrap();
+    }
+}
+
+fn logged(mock: &FetchMock) -> Vec<String> {
+    mock.log.iter().filter_map(|v| v.as_string()).collect()
+}
+
+/// 라우팅으로 바꾼 주소를 테스트가 끝날 때(패닉해도) `/`로 되돌린다.
+struct RestoreUrl;
+
+impl Drop for RestoreUrl {
+    fn drop(&mut self) {
+        web_sys::window()
+            .unwrap()
+            .history()
+            .unwrap()
+            .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/"))
+            .unwrap();
+    }
+}
+
+/// 조건이 맞을 때까지 타이머 틱을 기다린다(가짜 fetch의 Promise와 리소스 갱신이 끝나도록).
+async fn wait_until(mut ready: impl FnMut() -> bool) {
+    for _ in 0..200 {
+        if ready() {
+            return;
+        }
+        let promise = js_sys::Promise::new(&mut |resolve, _| {
+            web_sys::window()
+                .unwrap()
+                .set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, 5)
+                .unwrap();
+        });
+        wasm_bindgen_futures::JsFuture::from(promise).await.unwrap();
+    }
+    panic!("condition not met in time");
+}
+
+fn search_json(articles: bool, count: u32, page: u32, pages: u32, suggestions: &[&str]) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/articles_search.json")).unwrap();
+    if !articles {
+        value["articles"] = serde_json::json!([]);
+    }
+    value["count"] = count.into();
+    value["page"] = page.into();
+    value["pages"] = pages.into();
+    value["suggestions"] = serde_json::json!(suggestions);
+    value.to_string()
+}
+
+fn render_search(search: &str, source: SearchSource, page: u32) -> web_sys::HtmlElement {
+    let search = search.to_string();
+    render(move || {
+        view! {
+            <leptos_router::components::Router>
+                <ArticleSearch search source page />
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+/// Rails 검색 화면 순서: 제목 → 탭 → 건수+검색어 → 카드.
+#[wasm_bindgen_test]
+async fn article_search_orders_heading_tabs_count_and_cards_like_rails() {
+    let log = mock_fetch(&[
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").to_string(),
+        ),
+        (
+            "/api/v1/articles/search?q=rails&page=1",
+            search_json(true, 1, 1, 1, &[]),
+        ),
+    ]);
+    let container = render_search("rails", SearchSource::RubyNews, 1);
+    wait_until(|| {
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    let html = container.inner_html();
+    let at = |needle: &str| {
+        html.find(needle)
+            .unwrap_or_else(|| panic!("{needle} missing"))
+    };
+    assert!(at("<h1") < at("role=\"tablist\""));
+    assert!(at("role=\"tablist\"") < at("1개의 글이 있습니다 rails"));
+    assert!(at("1개의 글이 있습니다 rails") < at("<article"));
+    assert_eq!(text(&container, "h1"), "지난 글들");
+
+    let tabs = container.query_selector_all("[role=tab]").unwrap();
+    assert_eq!(tabs.length(), 2);
+    let ruby: web_sys::Element = tabs.item(0).unwrap().unchecked_into();
+    let google: web_sys::Element = tabs.item(1).unwrap().unchecked_into();
+    assert_eq!(ruby.get_attribute("aria-current").as_deref(), Some("page"));
+    assert_eq!(ruby.get_attribute("aria-selected").as_deref(), Some("true"));
+    assert_eq!(
+        ruby.get_attribute("href").as_deref(),
+        Some("/articles?search=rails&source=ruby_news")
+    );
+    assert!(google.get_attribute("aria-current").is_none());
+    assert_eq!(
+        google.get_attribute("href").as_deref(),
+        Some("/articles?search=rails&source=google")
+    );
+    // 결과가 한 페이지면 페이지 이동이 없다.
+    assert!(
+        container
+            .query_selector("nav[aria-label=pagination]")
+            .unwrap()
+            .is_none()
+    );
+    assert!(logged(&log).contains(&"/api/v1/articles/search?q=rails&page=1".to_string()));
+}
+
+#[wasm_bindgen_test]
+async fn article_search_suggests_other_terms_without_results() {
+    let _log = mock_fetch(&[(
+        "/api/v1/articles/search?q=zzz&page=1",
+        search_json(false, 0, 1, 1, &["ruby", "rails"]),
+    )]);
+    let container = render_search("zzz", SearchSource::RubyNews, 1);
+    wait_until(|| container.inner_html().contains("검색 결과가 없습니다.")).await;
+
+    assert!(
+        container
+            .inner_html()
+            .contains("다른 검색어를 시도해보세요:")
+    );
+    for term in ["ruby", "rails"] {
+        let link = container
+            .query_selector(&format!("a[href=\"/articles?search={term}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{term} suggestion missing"));
+        assert_eq!(link.text_content().unwrap(), term);
+    }
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_none()
+    );
+}
+
+/// 현재 페이지는 응답이 아니라 URL 값(2)을 따른다.
+#[wasm_bindgen_test]
+async fn article_search_paginates_with_the_url_page() {
+    let _log = mock_fetch(&[(
+        "/api/v1/articles/search?q=rails&page=2",
+        search_json(true, 40, 1, 3, &[]),
+    )]);
+    let container = render_search("rails", SearchSource::RubyNews, 2);
+    wait_until(|| {
+        container
+            .query_selector("nav[aria-label=pagination]")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    let hrefs: Vec<(String, String)> = {
+        let links = container
+            .query_selector_all("nav[aria-label=pagination] a")
+            .unwrap();
+        (0..links.length())
+            .map(|i| {
+                let a: web_sys::Element = links.item(i).unwrap().unchecked_into();
+                (
+                    a.text_content().unwrap(),
+                    a.get_attribute("href").unwrap_or_default(),
+                )
+            })
+            .collect()
+    };
+    let href = |page: u32| format!("/articles?search=rails&page={page}");
+    assert_eq!(
+        hrefs,
+        vec![
+            ("First".to_string(), href(1)),
+            ("Prev".to_string(), href(1)),
+            ("1".to_string(), href(1)),
+            ("2".to_string(), href(2)),
+            ("3".to_string(), href(3)),
+            ("Next".to_string(), href(3)),
+            ("Last".to_string(), href(3)),
+        ]
+    );
+    let current = container
+        .query_selector("[aria-current=page]:not([role=tab])")
+        .unwrap()
+        .unwrap();
+    assert_eq!(current.text_content().unwrap(), "2");
+}
+
+#[wasm_bindgen_test]
+fn pagination_renders_nothing_for_a_single_page() {
+    let container = render(|| view! { <Pagination search="rails".to_string() page=1 pages=1 /> });
+    assert!(container.query_selector("nav, a").unwrap().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn article_search_google_tab_does_not_call_the_search_api() {
+    let _cse = cse_sandbox();
+    let log = mock_fetch(&[]);
+    let container = render_search("rails", SearchSource::Google, 1);
+    assert!(
+        container
+            .inner_html()
+            .contains("Google 프로그래밍 검색에서 관련 결과를 찾습니다.")
+    );
+    assert!(shown(&container, "[role=status]"));
+    assert!(!shown(&container, "[role=alert]"));
+    wait_until(|| {
+        container
+            .query_selector("[role=tablist]")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+    leptos::task::tick().await;
+
+    let google = container
+        .query_selector("[role=tab][aria-current=page]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(google.text_content().unwrap(), "Google");
+    assert!(
+        logged(&log)
+            .iter()
+            .all(|path| !path.contains("/articles/search"))
+    );
+    assert!(container.query_selector("#articlesList").unwrap().is_none());
+}
+
+/// 스크립트가 제때 뜨지 않으면(`window.google` 없음) 로딩 문구를 내리고 오류 문구를 보인다.
+#[wasm_bindgen_test]
+async fn google_search_shows_the_error_when_loading_times_out() {
+    let _cse = cse_sandbox();
+    let container = render(|| view! { <GoogleSearch query="rails".to_string() timeout_ms=10 /> });
+    assert!(shown(&container, "[role=status]"));
+    wait_until(|| shown(&container, "[role=alert]")).await;
+    assert!(!shown(&container, "[role=status]"));
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "Google 검색 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요."
+    );
+}
+
+/// 두 번 렌더해도 CSE 스크립트는 `head`에 하나만 생긴다.
+#[wasm_bindgen_test]
+async fn google_search_injects_the_script_once() {
+    let _cse = cse_sandbox();
+    render(|| view! { <GoogleSearch query="a".to_string() /> });
+    render(|| view! { <GoogleSearch query="b".to_string() /> });
+    wait_until(|| google_scripts().length() > 0).await;
+    leptos::task::tick().await;
+    let scripts = google_scripts();
+    assert_eq!(scripts.length(), 1);
+    let script: web_sys::Element = scripts.item(0).unwrap().unchecked_into();
+    assert_eq!(
+        script.get_attribute("data-src").unwrap(),
+        format!("https://cse.google.com/cse.js?cx={ENGINE_ID}")
+    );
+    assert!(script.has_attribute("async"));
+    // 테스트에서는 실제 요청을 보내지 않는다.
+    assert!(!script.has_attribute("src"));
+}
+
+/// CSE가 이미 떠 있으면 바로 결과 영역을 그리고 검색어를 실행한다.
+#[wasm_bindgen_test]
+async fn google_search_renders_results_when_cse_is_loaded() {
+    let cse = cse_sandbox();
+    let calls = cse.install_fake();
+    let container = render(|| view! { <GoogleSearch query="rails".to_string() /> });
+    wait_until(|| !shown(&container, "[role=status]")).await;
+    assert!(!shown(&container, "[role=alert]"));
+
+    let calls: Vec<String> = calls.iter().filter_map(|v| v.as_string()).collect();
+    assert_eq!(calls.len(), 3, "{calls:?}");
+    let render_call: Vec<&str> = calls[0].split('|').collect();
+    assert_eq!(render_call[0], "render");
+    assert_eq!(render_call[1], "DIV");
+    assert_eq!(render_call[2], "searchresults-only");
+    let gname = render_call[3];
+    assert!(
+        gname.starts_with("ruby-news-programming-search-"),
+        "{gname}"
+    );
+    assert_eq!(render_call[4], "_blank");
+    assert_eq!(calls[1], format!("getElement|{gname}"));
+    assert_eq!(calls[2], "execute|rails");
+    let div: web_sys::Node = js_sys::Reflect::get(&web_sys::window().unwrap(), &"__cseDiv".into())
+        .unwrap()
+        .unchecked_into();
+    assert!(container.contains(Some(&div)));
+}
+
+/// 라우터로 검색어가 바뀌면 이전 결과를 버리고 새 검색어로 다시 요청한다.
+#[wasm_bindgen_test]
+async fn articles_index_refetches_when_the_search_query_changes() {
+    let _url = RestoreUrl;
+    let log = mock_fetch(&[
+        (
+            "/api/v1/articles/search?q=alpha&page=1",
+            search_json(true, 1, 1, 1, &[]),
+        ),
+        (
+            "/api/v1/articles/search?q=beta&page=1",
+            search_json(false, 0, 1, 1, &["gamma"]),
+        ),
+    ]);
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-alpha" on:click=|_| leptos_router::hooks::use_navigate()("/articles?search=alpha", Default::default())>"a"</button>
+                <button id="go-beta" on:click=|_| leptos_router::hooks::use_navigate()("/articles?search=beta", Default::default())>"b"</button>
+                <ArticlesIndex />
+            </leptos_router::components::Router>
+        }
+    });
+    let click = |id: &str| {
+        let button: web_sys::HtmlElement = container
+            .query_selector(id)
+            .unwrap()
+            .unwrap()
+            .unchecked_into();
+        button.click();
+    };
+
+    click("#go-alpha");
+    wait_until(|| container.inner_html().contains("1개의 글이 있습니다 alpha")).await;
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_some()
+    );
+
+    click("#go-beta");
+    wait_until(|| container.inner_html().contains("0개의 글이 있습니다 beta")).await;
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_none()
+    );
+    assert!(!container.inner_html().contains("1개의 글이 있습니다 alpha"));
+    assert!(logged(&log).contains(&"/api/v1/articles/search?q=beta&page=1".to_string()));
+}
+
+/// 헤더 검색은 전체 페이지를 다시 읽지 않고 클라이언트 라우팅으로 이동한다.
+#[wasm_bindgen_test]
+async fn site_header_search_routes_on_the_client() {
+    let _url = RestoreUrl;
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+    let input = container
+        .query_selector("input[name=search]")
+        .unwrap()
+        .unwrap();
+    js_sys::Reflect::set(&input, &"value".into(), &"ruby".into()).unwrap();
+    let submit: web_sys::HtmlElement = container
+        .query_selector("form[role=search] button[type=submit]")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    submit.click();
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.search().unwrap_or_default() == "?search=ruby").await;
+    assert_eq!(location.pathname().unwrap(), "/articles");
+}
+
+#[component]
+fn PushFlash() -> impl IntoView {
+    let flash = expect_context::<Flash>();
+    view! {
+        <button id="flash-push" on:click=move |_| flash.push("notice", "등록했습니다".into())>
+            "push"
+        </button>
+    }
+}
+
+#[wasm_bindgen_test]
+async fn pushed_flash_survives_the_first_navigation_only() {
+    let _url = RestoreUrl;
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <PushFlash />
+                <button id="go-one" on:click=|_| leptos_router::hooks::use_navigate()("/spa-flash-one", Default::default())>"1"</button>
+                <button id="go-two" on:click=|_| leptos_router::hooks::use_navigate()("/spa-flash-two", Default::default())>"2"</button>
+            </leptos_router::components::Router>
+        }
+    });
+    let click = |id: &str| {
+        let button: web_sys::HtmlElement = container
+            .query_selector(id)
+            .unwrap()
+            .unwrap()
+            .unchecked_into();
+        button.click();
+    };
+    let status = || {
+        container
+            .query_selector("[role=status]")
+            .unwrap()
+            .and_then(|e| e.text_content())
+    };
+
+    click("#flash-push");
+    click("#go-one");
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/spa-flash-one").await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(status().as_deref(), Some("등록했습니다"));
+
+    click("#go-two");
+    wait_until(|| location.pathname().unwrap() == "/spa-flash-two").await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(status(), None);
+}
+
+/// 셸과 같이 FlashMessages 옆에 등록 화면을 두고, 이동 뒤 기사 경로를 비운 화면으로 받는다.
+fn render_article_new() -> web_sys::HtmlElement {
+    render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <leptos_router::components::Routes fallback=|| ()>
+                    <leptos_router::components::Route path=leptos_router::path!("/articles/new") view=ArticleNew />
+                    <leptos_router::components::Route path=leptos_router::path!("/articles/:slug") view=|| view! { <p id="show-page">"show"</p> } />
+                </leptos_router::components::Routes>
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+fn go_to_article_new() -> RestoreUrl {
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles/new"))
+        .unwrap();
+    RestoreUrl
+}
+
+fn submit_url(container: &web_sys::HtmlElement, url: &str) {
+    let input = container
+        .query_selector("input#article_url")
+        .unwrap()
+        .unwrap();
+    js_sys::Reflect::set(&input, &"value".into(), &url.into()).unwrap();
+    input
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+    let submit: web_sys::HtmlElement = container
+        .query_selector("form button[type=submit]")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    submit.click();
+}
+
+/// Rails `Views::Articles::New` 순서: 배지 → 제목 → 부제 → 폼(라벨·입력·제출) → 목록 링크.
+#[wasm_bindgen_test]
+async fn article_new_orders_badge_heading_form_and_back_link_like_rails() {
+    let _url = go_to_article_new();
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    let html = container.inner_html();
+    let positions: Vec<usize> = [
+        "Article Intake",
+        "<h1",
+        "URL을 입력하면 수집과 요약 처리를 시작합니다.",
+        "<form",
+        "for=\"article_url\"",
+        "id=\"article_url\"",
+        "type=\"submit\"",
+        "href=\"/articles\"",
+    ]
+    .iter()
+    .map(|needle| {
+        html.find(needle)
+            .unwrap_or_else(|| panic!("{needle} missing"))
+    })
+    .collect();
+    assert!(positions.windows(2).all(|w| w[0] < w[1]), "{positions:?}");
+    assert_eq!(text(&container, "h1"), "새 글 등록");
+    assert_eq!(text(&container, "label[for=article_url]"), "URL");
+    assert_eq!(text(&container, "form button[type=submit]"), "등록");
+    assert_eq!(text(&container, "a[href='/articles']"), "목록으로 돌아가기");
+    assert!(
+        container
+            .query_selector("#error_explanation")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[wasm_bindgen_test]
+async fn article_new_shows_validation_errors() {
+    let _url = go_to_article_new();
+    let _fetch = mock_fetch_status(&[(
+        "/api/v1/articles",
+        422,
+        r#"{"error":"validation_failed","messages":["URL 형식이 올바르지 않습니다","이미 폐기된 글입니다"],"url_messages":["형식이 올바르지 않습니다"]}"#.into(),
+    )]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "nope");
+    wait_until(|| {
+        container
+            .query_selector("#error_explanation")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert_eq!(
+        text(&container, "#error_explanation h2"),
+        "2건의 오류로 인해 글을 저장할 수 없습니다:"
+    );
+    let items: Vec<String> = (0..2)
+        .map(|i| {
+            container
+                .query_selector_all("#error_explanation li")
+                .unwrap()
+                .item(i)
+                .unwrap()
+                .text_content()
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        items,
+        ["URL 형식이 올바르지 않습니다", "이미 폐기된 글입니다"]
+    );
+    let input = container
+        .query_selector("input#article_url")
+        .unwrap()
+        .unwrap();
+    assert!(has_class(&input, "border-danger-text"));
+    assert!(!has_class(&input, "border-input"));
+    assert_eq!(
+        text(&container, "input#article_url + p"),
+        "형식이 올바르지 않습니다"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn article_new_shows_rate_limit_message() {
+    let _url = go_to_article_new();
+    let _fetch = mock_fetch_status(&[(
+        "/api/v1/articles",
+        429,
+        r#"{"error":"rate_limited","message":"잠시 후 다시 시도하세요"}"#.into(),
+    )]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "https://example.com/a");
+    wait_until(|| {
+        container
+            .query_selector("#error_explanation")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert_eq!(
+        text(&container, "#error_explanation li"),
+        "잠시 후 다시 시도하세요"
+    );
+    let input = container
+        .query_selector("input#article_url")
+        .unwrap()
+        .unwrap();
+    assert!(has_class(&input, "border-input"));
+}
+
+#[wasm_bindgen_test]
+async fn article_new_disables_submit_while_sending() {
+    let _url = go_to_article_new();
+    let _fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "https://example.com/a");
+    wait_until(|| {
+        container
+            .query_selector("form button[type=submit]")
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    })
+    .await;
+}
+
+async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) {
+    let _url = go_to_article_new();
+    let fetch = mock_fetch_status(&[("/api/v1/articles", status, body.into())]);
+    let container = render_article_new();
+    wait_until(|| container.query_selector("form").unwrap().is_some()).await;
+
+    submit_url(&container, "https://example.com/a");
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/articles/ruby-3-4").await;
+    wait_until(|| container.query_selector("#show-page").unwrap().is_some()).await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert_eq!(text(&container, "[role=status]"), message);
+    assert_eq!(logged(&fetch), ["/api/v1/articles"]);
+}
+
+#[wasm_bindgen_test]
+async fn article_new_moves_to_the_created_article_with_flash() {
+    assert_submit_moves_with_flash(
+        201,
+        r#"{"slug":"ruby-3-4","status":"created"}"#,
+        "글이 성공적으로 등록되었습니다.",
+    )
+    .await;
+}
+
+#[wasm_bindgen_test]
+async fn article_new_moves_to_the_existing_article_with_flash() {
+    assert_submit_moves_with_flash(
+        200,
+        r#"{"slug":"ruby-3-4","status":"exists"}"#,
+        "이미 등록된 글입니다.",
+    )
+    .await;
+}
+
+/// 검색어만 바뀌어도(같은 `/articles`) 셸이 낸 이전 검색 결과 ItemList를 지우고, 다른 JSON-LD는 남긴다.
+#[wasm_bindgen_test]
+async fn meta_sync_drops_the_item_list_when_the_query_changes() {
+    let _url = RestoreUrl;
+    let window = web_sys::window().unwrap();
+    window
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles?search=a"))
+        .unwrap();
+    let head = document().head().unwrap();
+    let tags: Vec<web_sys::Element> = [
+        ("link", None),
+        (
+            "script",
+            Some(r#"{"@type":"ItemList","itemListElement":[]}"#),
+        ),
+        ("script", Some(r#"{"@type":"WebSite"}"#)),
+    ]
+    .into_iter()
+    .map(|(name, json)| {
+        let tag = document().create_element(name).unwrap();
+        match json {
+            Some(json) => {
+                tag.set_attribute("type", "application/ld+json").unwrap();
+                tag.set_text_content(Some(json));
+            }
+            // 서버가 채운 head처럼 canonical이 있으면 첫 화면에서 /meta를 부르지 않는다.
+            None => tag.set_attribute("rel", "canonical").unwrap(),
+        }
+        head.append_child(&tag).unwrap();
+        tag
+    })
+    .collect();
+    let item_list = || {
+        head.query_selector_all("script[type='application/ld+json']")
+            .unwrap()
+            .length()
+    };
+
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-b" on:click=|_| leptos_router::hooks::use_navigate()("/articles?search=b", Default::default())>"b"</button>
+                <news_spa::meta::MetaSync />
+            </leptos_router::components::Router>
+        }
+    });
+    leptos::task::tick().await;
+    assert_eq!(item_list(), 2);
+
+    let button: web_sys::HtmlElement = container
+        .query_selector("#go-b")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    button.click();
+    wait_until(|| item_list() == 1).await;
+    assert!(!head.inner_html().contains("ItemList"));
+    assert!(head.inner_html().contains("WebSite"));
+    for tag in tags {
+        tag.remove();
+    }
 }
