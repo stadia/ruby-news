@@ -1621,6 +1621,216 @@ paths:
                     type: string
                 required:
                 - error
+  "/api/v1/home":
+    get:
+      summary: 홈 화면 데이터
+      tags:
+      - Home
+      description: 홈(/)의 대표 기사, 대표 기사를 뺀 최신 기사, 최근 댓글을 한 번에 반환합니다. 로그인 상태면 liked/boosted가
+        사용자 기준으로 채워진다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      responses:
+        '200':
+          description: 홈 데이터 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  featured:
+                    type: array
+                    description: 대표 기사(최대 3개). 기사 목록 필드에 hero·card 썸네일 URL을 더한다.
+                    items:
+                      type: object
+                      properties:
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        title_ko:
+                          type: string
+                          nullable: true
+                        display_title:
+                          type: string
+                        author_name:
+                          type: string
+                          nullable: true
+                        author_url:
+                          type: string
+                          nullable: true
+                        url:
+                          type: string
+                        host:
+                          type: string
+                        is_related:
+                          type: boolean
+                        likers_count:
+                          type: integer
+                        posts_count:
+                          type: integer
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        summary_key:
+                          type: array
+                          nullable: true
+                          items:
+                            type: string
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        liked:
+                          type: boolean
+                        boosted:
+                          type: boolean
+                        boosts_count:
+                          type: integer
+                        thumbnail_url:
+                          type: string
+                          nullable: true
+                          description: hero 변형(1200x675) URL
+                        thumbnail_card_url:
+                          type: string
+                          nullable: true
+                          description: card 변형(600x338) URL. srcset용
+                      required:
+                      - slug
+                      - title
+                      - display_title
+                      - url
+                      - host
+                      - is_related
+                      - likers_count
+                      - posts_count
+                      - created_at
+                      - updated_at
+                      - tags
+                      - liked
+                      - boosted
+                      - boosts_count
+                      - thumbnail_url
+                      - thumbnail_card_url
+                  articles:
+                    type: array
+                    description: 대표 기사를 뺀 최신 기사
+                    items:
+                      type: object
+                      properties:
+                        slug:
+                          type: string
+                        title:
+                          type: string
+                        title_ko:
+                          type: string
+                          nullable: true
+                        display_title:
+                          type: string
+                        author_name:
+                          type: string
+                          nullable: true
+                        author_url:
+                          type: string
+                          nullable: true
+                        url:
+                          type: string
+                        host:
+                          type: string
+                        is_related:
+                          type: boolean
+                        likers_count:
+                          type: integer
+                        posts_count:
+                          type: integer
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        summary_key:
+                          type: array
+                          nullable: true
+                          items:
+                            type: string
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        liked:
+                          type: boolean
+                        boosted:
+                          type: boolean
+                        boosts_count:
+                          type: integer
+                      required:
+                      - slug
+                      - title
+                      - display_title
+                      - url
+                      - host
+                      - is_related
+                      - likers_count
+                      - posts_count
+                      - created_at
+                      - updated_at
+                      - tags
+                      - liked
+                      - boosted
+                      - boosts_count
+                  recent_comments:
+                    type: array
+                    description: 삭제되지 않은 기사에 달린 최신 댓글(최대 10개)
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        excerpt:
+                          type: string
+                          description: 태그를 뺀 본문 앞 80자
+                        created_at:
+                          type: string
+                          format: date-time
+                        author_name:
+                          type: string
+                          nullable: true
+                        author_host:
+                          type: string
+                          nullable: true
+                        author_avatar_url:
+                          type: string
+                          nullable: true
+                        article_url:
+                          type: string
+                          nullable: true
+                          description: 댓글이 달린 기사 경로(같은 출처 상대 경로)
+                      required:
+                      - id
+                      - excerpt
+                      - created_at
+                      - author_name
+                      - author_host
+                      - author_avatar_url
+                      - article_url
+                required:
+                - featured
+                - articles
+                - recent_comments
   "/api/v1/articles/{article_id}/like":
     post:
       summary: 기사 좋아요

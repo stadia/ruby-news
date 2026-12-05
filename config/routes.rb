@@ -42,6 +42,7 @@ Rails.application.routes.draw do
       resource :account, only: %i[show], controller: :account
 
       get "feed", to: "feed#show", as: :feed
+      get "home", to: "home#show", as: :home
       get "meta", to: "meta#show", as: :meta
       get "sidebar", to: "sidebar#show", as: :sidebar
 

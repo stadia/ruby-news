@@ -62,6 +62,9 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     Post.create!(body: '<p>답글</p>', user: users(:jane), article:, post_type: :comment, parent: root)
 
     fill_home_with_recent_articles
+    # 홈 대표 기사는 가장 최근 글이라 새로 만든 글 중 하나에 썸네일을 붙여 hero·card URL이 나오게 한다.
+    Article.find_by!(slug: 'recent-article-0').thumbnail.attach(io: StringIO.new(png), filename: 'home.png', content_type: 'image/png')
+    capture 'home', '/api/v1/home'
     capture 'articles_index', '/api/v1/articles'
     capture 'article_show', "/api/v1/articles/#{article.slug}", operation: '/api/v1/articles/{slug}'
     capture 'article_similar', "/api/v1/articles/#{article.slug}/similar", operation: '/api/v1/articles/{slug}/similar'
