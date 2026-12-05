@@ -3,7 +3,7 @@
 # rbs_inline: enabled
 
 module Articles
-  # 검색어 정규화. Rails 검색 화면과 검색 API가 같은 규칙을 쓴다.
+  # 검색어 정규화. SPA 검색 셸(SpaMeta)과 검색 API가 같은 규칙을 쓴다.
   module SearchTerm
     MAX_LENGTH = 100
 

@@ -406,7 +406,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  # Rails 검색 화면도 ItemList를 내므로 셸 응답인지 먼저 확인한다.
+  # ItemList가 셸 응답에서 나왔는지 먼저 확인한다.
   def item_list_json_ld
     assert_includes response.body, "news-spa-test.js"
     css_select(%(script[type="application/ld+json"])).map { JSON.parse(it.text) }.find { it["@type"] == "ItemList" }

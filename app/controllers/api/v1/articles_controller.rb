@@ -7,9 +7,12 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   include RateLimiting
 
   skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown comments]
-  # 한도는 HTML 등록(ArticlesController)과 같다. scope를 맞춰 전환 기간에도 두 경로가 카운터를 공유한다.
+  # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
+  # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다.
+  # scope "articles"는 지운 HTML 등록과 카운터를 공유하던 값이다. 바꾸면 진행 중인 카운터가 초기화된다.
+  GLOBAL_CREATE_LIMIT = 30
   rate_limit to: 5, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
-  rate_limit to: ArticlesController::GLOBAL_CREATE_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
+  rate_limit to: GLOBAL_CREATE_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
 
   def index
     scope = Articles::Query.index_json
@@ -17,7 +20,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     render json: serialize_collection(@articles, @pagy, scope)
   end
 
-  # 후보와 순서는 Rails 검색 화면과 같은 Articles::Search.index_html을 쓴다(관련도 순, 페이지 번호).
+  # 후보와 순서는 SPA 검색 셸의 ItemList(SpaMeta)와 같은 Articles::Search.index_html을 쓴다(관련도 순, 페이지 번호).
   # Pagy는 범위 밖 page에 빈 결과를 준다(raise_range_error 기본값 꺼짐).
   def search
     term = Articles::SearchTerm.normalize(params[:q])
@@ -91,7 +94,6 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     }
   end
 
-  # 분기와 오류 치환은 ArticlesController#create와 같다(HTML 쪽은 SPA 전환 뒤 지운다).
   def create
     url = article_params[:url]&.strip
     article = Article.new(url:, origin_url: url, user: User.first_bot)

@@ -2,8 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 기사 목록 화면의 사이드바(태그, 최근 블로그 글). Rails 목록 화면의
-# Components::TagsSidebar·RecentBlogPostsSidebar와 같은 데이터다.
+# SPA 기사 목록 화면의 사이드바(태그, 최근 블로그 글) 데이터.
 class Api::V1::SidebarController < Api::V1::BaseController
   skip_before_action :authenticate_user!
 

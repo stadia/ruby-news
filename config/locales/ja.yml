@@ -46,28 +46,11 @@ ja:
       back_to_lookup: フォロー検索に戻る
       visit_profile: プロフィールを開く →
   articles:
-    create:
-      already_exists: すでに登録されている記事です。
-      success: 記事が正常に登録されました。
     default_summary: 新しいRuby関連の記事が投稿されました。
-    form:
-      errors_heading: "%{count}件のエラーにより記事を保存できませんでした:"
-      submit: 登録
     index:
-      count: "%{count}件の記事があります"
-      google:
-        description: Google プログラマブル検索で関連する結果を探します。
-        error: Google 検索結果を読み込めませんでした。しばらくしてからもう一度お試しください。
-        loading: Google 検索結果を読み込んでいます。
       heading: 過去の記事
       item_list_name: Ruby-News 過去の記事
-      no_results: 検索結果がありません。
-      search_source: 検索ソース
-      tabs:
-        google: Google
-        ruby_news: Ruby-News
       title: 過去の記事 | Ruby-News
-      try_searching: '他のキーワードをお試しください:'
     markdown:
       body_heading: 本文
       conclusion_heading: まとめ
@@ -77,10 +60,6 @@ ja:
       source_url: 元記事URL
       summary_heading: 要約
     new:
-      back_to_list: 一覧に戻る
-      badge: Article Intake
-      heading: 新規記事を登録
-      subtitle: URLを入力すると収集と要約処理を開始します。
       title: 新規記事を登録
     others:
       title: その他のニュース | Ruby-News
@@ -331,8 +310,6 @@ ja:
       enable: オンにする
       later: あとで
       title: 通知設定
-  recent_blog_posts_sidebar:
-    heading: 最新ブログ記事
   remember_me: ログイン状態を保持する
   sessions:
     new:
