@@ -38,6 +38,23 @@ fn clear_page_tags(head: &HtmlHeadElement) {
     }
 }
 
+/// 셸이 낸 검색 결과 ItemList JSON-LD를 지운다. 경로가 같아도 쿼리(검색어·페이지·탭)가 바뀌면 맞지 않는다.
+/// `/meta` 계약은 검색을 돌리지 않아 ItemList를 다시 내지 않는다.
+fn remove_item_lists(head: &HtmlHeadElement) {
+    let Ok(scripts) = head.query_selector_all("script[type='application/ld+json']") else {
+        return;
+    };
+    for index in 0..scripts.length() {
+        if let Some(script) = scripts.item(index)
+            && script
+                .text_content()
+                .is_some_and(|json| json.contains("ItemList"))
+        {
+            let _ = head.remove_child(&script);
+        }
+    }
+}
+
 /// `/meta` 실패 시 쓸 canonical. 쿼리·프래그먼트는 빼고 현재 경로만 쓴다(셸 서빙 쪽과 같은 규칙).
 pub fn fallback_canonical(origin: &str, pathname: &str) -> String {
     format!("{origin}{pathname}")
@@ -194,6 +211,15 @@ pub fn MetaSync() -> impl IntoView {
             requested.set(Some(path.clone()));
         }
         path
+    });
+    Effect::new(move |previous: Option<String>| {
+        let query = location.search.get();
+        if previous.is_some_and(|previous| previous != query)
+            && let Some(head) = document().head()
+        {
+            remove_item_lists(&head);
+        }
+        query
     });
     Effect::new(move |previous: Option<(String, String)>| {
         let (mut last_path, mut referrer) =

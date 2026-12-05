@@ -8,11 +8,10 @@ class Api::V1::ArticlesController < Api::V1::BaseController
 
   skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown comments]
   # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
-  # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다.
+  # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다. 한도 값은 RateLimiting 상수다.
   # scope "articles"는 지운 HTML 등록과 카운터를 공유하던 값이다. 바꾸면 진행 중인 카운터가 초기화된다.
-  GLOBAL_CREATE_LIMIT = 30
-  rate_limit to: 5, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
-  rate_limit to: GLOBAL_CREATE_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
+  rate_limit to: RateLimiting::ARTICLE_CREATE_USER_LIMIT, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
+  rate_limit to: RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
 
   def index
     scope = Articles::Query.index_json

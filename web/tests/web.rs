@@ -2633,3 +2633,68 @@ async fn article_new_moves_to_the_existing_article_with_flash() {
     )
     .await;
 }
+
+/// 검색어만 바뀌어도(같은 `/articles`) 셸이 낸 이전 검색 결과 ItemList를 지우고, 다른 JSON-LD는 남긴다.
+#[wasm_bindgen_test]
+async fn meta_sync_drops_the_item_list_when_the_query_changes() {
+    let _url = RestoreUrl;
+    let window = web_sys::window().unwrap();
+    window
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles?search=a"))
+        .unwrap();
+    let head = document().head().unwrap();
+    let tags: Vec<web_sys::Element> = [
+        ("link", None),
+        (
+            "script",
+            Some(r#"{"@type":"ItemList","itemListElement":[]}"#),
+        ),
+        ("script", Some(r#"{"@type":"WebSite"}"#)),
+    ]
+    .into_iter()
+    .map(|(name, json)| {
+        let tag = document().create_element(name).unwrap();
+        match json {
+            Some(json) => {
+                tag.set_attribute("type", "application/ld+json").unwrap();
+                tag.set_text_content(Some(json));
+            }
+            // 서버가 채운 head처럼 canonical이 있으면 첫 화면에서 /meta를 부르지 않는다.
+            None => tag.set_attribute("rel", "canonical").unwrap(),
+        }
+        head.append_child(&tag).unwrap();
+        tag
+    })
+    .collect();
+    let item_list = || {
+        head.query_selector_all("script[type='application/ld+json']")
+            .unwrap()
+            .length()
+    };
+
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-b" on:click=|_| leptos_router::hooks::use_navigate()("/articles?search=b", Default::default())>"b"</button>
+                <news_spa::meta::MetaSync />
+            </leptos_router::components::Router>
+        }
+    });
+    leptos::task::tick().await;
+    assert_eq!(item_list(), 2);
+
+    let button: web_sys::HtmlElement = container
+        .query_selector("#go-b")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    button.click();
+    wait_until(|| item_list() == 1).await;
+    assert!(!head.inner_html().contains("ItemList"));
+    assert!(head.inner_html().contains("WebSite"));
+    for tag in tags {
+        tag.remove();
+    }
+}

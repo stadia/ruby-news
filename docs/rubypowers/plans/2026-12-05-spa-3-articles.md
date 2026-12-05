@@ -101,7 +101,7 @@
 - [ ] **Step 3: 구현**
   - `ArticlesController#create`와 `respond_with_existing_article`의 분기·오류 치환을 API 컨트롤러로 옮긴다(HTML 쪽은 Task 8에서 지운다. 그때까지 두 곳에 같은 분기가 있다).
   - `include RateLimiting`, 두 `rate_limit` 선언(`only: :create`). `with:`는 429 JSON을 내는 private 메서드로, 문구는 `I18n.t("posts.rate_limit_exceeded")`. HTML 컨트롤러와 카운터를 공유하게 할 수 있으면(Rails `rate_limit`의 `scope:` 지원 여부 확인) 같은 scope를 준다. 없으면 그대로 두고 커밋 메시지에 "전환 기간에는 카운터가 컨트롤러별"이라고 적는다.
-  - `article_params`는 `params.require(:article).permit(:url)`(없으면 기존 `ParameterMissing` 400).
+  - `article_params`는 `params.expect(article: [:url])`다. `article`이 없거나 객체가 아니면 `ParameterMissing` 400이다(`require(...).permit`은 `article: "x"`에서 500). url은 `.to_s.strip`으로 읽어 문자열이 아닌 값도 모델 검증 422로 보낸다.
 - [ ] **Step 4: swaggerize 후 통과 확인** — rspec, `srb tc`, `rubocop`, `bin/packwerk check`
 - [ ] **Step 5: 커밋** — `feat(api): 기사 등록 API를 만든다`
 - [ ] **Step 6 (PR1 마무리)**: 전체 rspec → rails test → quality, push, PR 생성(본문에 수치·스택 위치).

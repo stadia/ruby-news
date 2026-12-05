@@ -8,6 +8,11 @@
 module RateLimiting
   extend ActiveSupport::Concern
 
+  # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
+  # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다.
+  ARTICLE_CREATE_USER_LIMIT = 5
+  ARTICLE_CREATE_GLOBAL_LIMIT = 30
+
   private
 
   # IP는 Cloudflare 엣지 주소라 여러 회원이 한도를 나눠 쓰게 되므로 회원 ID로 센다.

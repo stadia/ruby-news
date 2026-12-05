@@ -127,7 +127,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
-      parameter name: :payload, in: :body, schema: {
+      parameter name: :payload, in: :body, required: true, schema: {
         type: :object,
         properties: {
           article: { type: :object, properties: { url: { type: :string } }, required: %w[url] }
@@ -769,11 +769,15 @@ RSpec.describe 'API V1 Articles', type: :request do
         expect(body.slice('count', 'page', 'pages')).to eq('count' => 20, 'page' => 2, 'pages' => 2)
       end
 
-      it '범위를 넘는 페이지는 빈 articles와 실제 pages를 준다' do
+      it '범위를 넘는 페이지는 빈 articles와 실제 pages를 주고 suggestions는 비운다' do
+        allow(Articles::Search).to receive(:suggest)
+
         get '/api/v1/articles/search', params: { q: 'ruby', page: 999 }
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body['articles']).to eq([])
         expect(response.parsed_body['pages']).to eq(2)
+        expect(response.parsed_body['suggestions']).to eq([])
+        expect(Articles::Search).not_to have_received(:suggest)
       end
 
       it '0이나 숫자가 아닌 page는 1페이지다' do
@@ -961,7 +965,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       end
 
       it '여러 회원 합산이 전체 상한에 이르면 다음 회원의 요청은 429다' do
-        limit = Api::V1::ArticlesController::GLOBAL_CREATE_LIMIT
+        limit = RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT
         # 회원별 한도(시간당 5건) 아래로 나눠 보내 전체 상한만 걸리게 한다.
         limit.times do |index|
           sign_in rate_limit_user(index / 4) if (index % 4).zero?

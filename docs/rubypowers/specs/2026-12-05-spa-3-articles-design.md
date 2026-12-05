@@ -110,7 +110,7 @@
   - `201 { "slug": "…", "status": "created" }`: 등록자가 좋아요하고 `ArticleJob`을 큐에 넣는다(지금과 같다).
   - `200 { "slug": "…", "status": "exists" }`: 살아 있는 기존 기사.
   - `422 { "error": "validation_failed", "messages": [...], "url_messages": [...] }`
-    - `messages`는 base 오류의 full message다(폐기·부분 중복·충돌). `url_messages`는 url 필드 오류다.
+    - `messages`는 base 오류와 url 필드 오류를 포함한 모든 full message다(폐기·부분 중복·충돌 문구 포함). `url_messages`는 url 필드 오류다.
     - 문구는 서버 로케일로 만든다(프로젝트 원칙: API 로케일은 서버가 고른다). 기존 댓글 API의 `validation_failed` 형식을 넓힌 것이다.
   - 분기 로직(`Articles::Submission` 결과 해석, 오류 치환)은 지금 컨트롤러의 것을 옮기고 HTML 컨트롤러에서는 지운다.
 
