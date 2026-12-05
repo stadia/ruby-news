@@ -34,6 +34,15 @@ module GeneratedUrlHelpersModule
   def api_v1_article_like_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_article_post_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_article_posts_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_article_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_articles_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -49,10 +58,19 @@ module GeneratedUrlHelpersModule
   def api_v1_feed_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_home_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_meta_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_post_boost_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_post_like_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_sidebar_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def article_boost_url(*args); end
@@ -193,6 +211,9 @@ module GeneratedUrlHelpersModule
   def mark_unrelated_madmin_article_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def markdown_api_v1_article_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def mission_control_jobs_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -266,6 +287,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def post_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def posts_api_v1_article_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def posts_url(*args); end
@@ -352,6 +376,9 @@ module GeneratedUrlHelpersModule
   def rails_representation_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def rails_resend_inbound_emails_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def rails_sendgrid_inbound_emails_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -394,7 +421,10 @@ module GeneratedUrlHelpersModule
   def rswag_ui_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def ruby_llm_monitoring_url(*args); end
+  def search_api_v1_articles_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def similar_api_v1_article_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def slack_events_url(*args); end

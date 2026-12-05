@@ -95,7 +95,8 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   end
 
   def create
-    url = article_params[:url]&.strip
+    # 문자열이 아닌 url도 500 대신 모델 검증(422)으로 보낸다.
+    url = article_params[:url].to_s.strip
     article = Article.new(url:, origin_url: url, user: User.first_bot)
 
     case Articles::Submission.save_submitted(article, user_id: current_user.id)
@@ -130,7 +131,8 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   private
     #: () -> ActionController::Parameters
     def article_params
-      params.require(:article).permit(:url)
+      # article이 객체가 아니면 ParameterMissing → BaseController가 400으로 답한다.
+      params.expect(article: [ :url ])
     end
 
     #: (Article article) -> void

@@ -670,6 +670,22 @@ paths:
                 - error
                 - messages
                 - url_messages
+        '400':
+          description: article 매개변수 없음
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                    - parameter_missing
+                  parameter:
+                    type: string
+                required:
+                - error
+                - parameter
         '401':
           description: 인증 실패
         '429':

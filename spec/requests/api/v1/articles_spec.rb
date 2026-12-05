@@ -189,6 +189,18 @@ RSpec.describe 'API V1 Articles', type: :request do
         end
       end
 
+      response '400', 'article 매개변수 없음' do
+        schema type: :object,
+               properties: { error: { type: :string, enum: %w[parameter_missing] }, parameter: { type: :string } },
+               required: %w[error parameter]
+
+        let(:payload) { { link: 'https://example.com/no-wrapper' } }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'article')
+        end
+      end
+
       response '401', '인증 실패' do
         let(:Authorization) { nil }
         let(:payload) { { article: { url: 'https://example.com/anonymous' } } }
@@ -846,6 +858,21 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(response).to have_http_status(:unprocessable_content)
       expect(SafeHttp).not_to have_received(:fetch)
       expect(messages.join).to include('URL')
+    end
+
+    it 'article이 객체가 아니면 400이다' do
+      post '/api/v1/articles', params: { article: 'x' }.to_json, headers: json_headers
+
+      expect(response).to have_http_status(:bad_request)
+      expect(response.parsed_body['error']).to eq('parameter_missing')
+    end
+
+    it 'url이 문자열이 아니어도 500이 아니다' do
+      [ 123, true ].each do |url|
+        post '/api/v1/articles', params: { article: { url: } }.to_json, headers: json_headers
+
+        expect(response.status).to be_in([ 400, 422 ])
+      end
     end
 
     it '비로그인이면 401이다' do

@@ -12,9 +12,10 @@ use crate::pages::article_search::ArticleSearch;
 const SEARCH_TERM_MAX_LENGTH: usize = 100;
 
 /// Rails 검색어 정규화와 같다: 앞뒤 공백을 지우고 100자로 자른 뒤, 비면 `None`.
+/// Ruby `strip`처럼 ASCII 공백·NUL·수직 탭만 지운다(U+3000 같은 유니코드 공백은 남긴다).
 pub fn normalize_search(search: Option<&str>) -> Option<String> {
     let term: String = search?
-        .trim()
+        .trim_matches(|c: char| c.is_ascii_whitespace() || c == '\0' || c == '\x0b')
         .chars()
         .take(SEARCH_TERM_MAX_LENGTH)
         .collect();
@@ -61,6 +62,16 @@ mod tests {
         assert_eq!(normalize_search(Some(" rails ")), Some("rails".into()));
         let long = "가".repeat(150);
         assert_eq!(normalize_search(Some(&long)).unwrap().chars().count(), 100);
+    }
+
+    #[test]
+    fn strips_only_ruby_strip_whitespace() {
+        assert_eq!(normalize_search(Some("\0")), None);
+        assert_eq!(normalize_search(Some("\x0b rails\0")), Some("rails".into()));
+        assert_eq!(
+            normalize_search(Some("\u{3000}rails\u{3000}")),
+            Some("\u{3000}rails\u{3000}".into())
+        );
     }
 
     #[test]

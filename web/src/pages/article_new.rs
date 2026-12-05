@@ -13,8 +13,8 @@ use crate::i18n::I18n;
 use crate::types::SubmittedArticle;
 
 const INPUT: &str = "block shadow-sm rounded-md border px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:border-transparent transition-colors duration-200";
-const SUBMIT: &str = "whitespace-nowrap items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring px-4 py-2 min-h-11 text-base shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground inline-block font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
-const BACK_LINK: &str = "whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring min-h-11 text-base shadow inline-flex items-center justify-center rounded-xl px-4 py-2.5 border border-border-muted bg-surface/80 hover:bg-surface-hover text-content font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
+const SUBMIT: &str = "whitespace-nowrap items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand px-4 py-2 min-h-11 text-base shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground inline-block font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
+const BACK_LINK: &str = "whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand min-h-11 text-base shadow inline-flex items-center justify-center rounded-xl px-4 py-2.5 border border-border-muted bg-surface/80 hover:bg-surface-hover text-content font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
 
 /// 실패 응답을 (오류 상자 문구, URL 입력 아래 문구)로 나눈다. 서버 문구가 없으면 일반 오류 문구를 쓴다.
 fn form_errors(error: ApiError, generic: String) -> (Vec<String>, Vec<String>) {
@@ -96,7 +96,7 @@ pub fn ArticleNew() -> impl IntoView {
                 </h1>
                 <p class="mt-2 text-content-secondary/80 text-sm sm:text-base">{i18n.t("articles.new.subtitle")}</p>
             </div>
-            <div class="border text-card-foreground relative overflow-hidden rounded-2xl border-border-strong/70 bg-app/70 shadow-2xl p-5 sm:p-7 lg:p-8 backdrop-blur-sm">
+            <div class="border text-content relative overflow-hidden rounded-2xl border-border-strong/70 bg-app/70 shadow-2xl p-5 sm:p-7 lg:p-8 backdrop-blur-sm">
                 // Rails의 rgba(16,185,129,0.16) 원형 그라데이션을 success 토큰으로 옮겼다.
                 <div class="pointer-events-none absolute inset-0 bg-radial-[circle_at_top_right] from-success/16 to-transparent to-42%"></div>
                 <div class="relative">
