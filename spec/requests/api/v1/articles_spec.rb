@@ -816,6 +816,18 @@ RSpec.describe 'API V1 Articles', type: :request do
 
     def messages = response.parsed_body['messages']
 
+    it '겹친 기사에 slug가 없으면 id를 slug 자리에 준다' do
+      existing = articles(:ruby_article)
+      existing.update_columns(slug: nil)
+      allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
+
+      submit existing.url
+
+      expect(response.parsed_body).to eq('slug' => existing.id.to_s, 'status' => 'exists')
+      get "/api/v1/articles/#{existing.id}"
+      expect(response).to have_http_status(:ok)
+    end
+
     it '폐기된 기사와 겹치면 discarded_url 문구로 422다' do
       allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
 

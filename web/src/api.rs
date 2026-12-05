@@ -23,7 +23,8 @@ pub enum ApiError {
 }
 
 impl ApiError {
-    /// 실패 응답을 계약의 `{ "error": "<code>" }` 형식으로 해석한다.
+    /// 실패 응답을 해석한다. 계약의 `{ "error": "<code>" }`에 더해 422 `validation_failed`의
+    /// `messages`·`url_messages`와 429의 `message`를 읽는다.
     pub fn from_response(status: u16, body: &str) -> Self {
         match status {
             401 => Self::Unauthorized,
@@ -94,7 +95,13 @@ pub fn redirect_to_login(login_url: &str) {
 }
 
 pub async fn get<T: DeserializeOwned>(api_base: &str, path: &str) -> Result<T, ApiError> {
-    send_request(Request::get(&api_url(api_base, path)), path, None).await
+    send_request(
+        Request::get(&api_url(api_base, path)),
+        path,
+        None,
+        DEFAULT_TIMEOUT_MS,
+    )
+    .await
 }
 
 /// 쿠키 쓰기는 기존 API가 지원하는 JSON 요청으로 보낸다.
@@ -112,6 +119,7 @@ pub async fn send<T: DeserializeOwned>(
         builder.header("Content-Type", "application/json"),
         path,
         None,
+        DEFAULT_TIMEOUT_MS,
     )
     .await
 }
@@ -122,22 +130,39 @@ pub async fn send_json<T: DeserializeOwned, B: Serialize>(
     path: &str,
     body: &B,
 ) -> Result<T, ApiError> {
+    send_json_with_timeout(api_base, path, body, DEFAULT_TIMEOUT_MS).await
+}
+
+/// 서버가 요청 안에서 오래 일하는 쓰기(기사 등록의 원문 가져오기 등)는 타임아웃을 따로 준다.
+pub async fn send_json_with_timeout<T: DeserializeOwned, B: Serialize>(
+    api_base: &str,
+    path: &str,
+    body: &B,
+    timeout_ms: u32,
+) -> Result<T, ApiError> {
     let body = serde_json::to_string(body).map_err(|e| ApiError::Decode(e.to_string()))?;
     let builder =
         Request::post(&api_url(api_base, path)).header("Content-Type", "application/json");
-    send_request(builder, path, Some(body)).await
+    send_request(builder, path, Some(body), timeout_ms).await
 }
 
+const DEFAULT_TIMEOUT_MS: u32 = 15_000;
+
 pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
-    builder.abort_signal(Some(&web_sys::AbortSignal::timeout_with_u32(15_000)))
+    with_timeout_ms(builder, DEFAULT_TIMEOUT_MS)
+}
+
+fn with_timeout_ms(builder: RequestBuilder, timeout_ms: u32) -> RequestBuilder {
+    builder.abort_signal(Some(&web_sys::AbortSignal::timeout_with_u32(timeout_ms)))
 }
 
 async fn send_request<T: DeserializeOwned>(
     builder: RequestBuilder,
     path: &str,
     body: Option<String>,
+    timeout_ms: u32,
 ) -> Result<T, ApiError> {
-    let result = fetch_json(builder, body).await;
+    let result = fetch_json(builder, body, timeout_ms).await;
     if let Err(error) = &result
         && !matches!(error, ApiError::NotFound | ApiError::Unauthorized)
     {
@@ -150,8 +175,9 @@ async fn send_request<T: DeserializeOwned>(
 async fn fetch_json<T: DeserializeOwned>(
     builder: RequestBuilder,
     body: Option<String>,
+    timeout_ms: u32,
 ) -> Result<T, ApiError> {
-    let builder = with_timeout(builder).header("Accept", "application/json");
+    let builder = with_timeout_ms(builder, timeout_ms).header("Accept", "application/json");
     let sent = match body {
         Some(body) => {
             builder

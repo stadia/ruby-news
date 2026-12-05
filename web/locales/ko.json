@@ -35,6 +35,8 @@
   "articles.new.back_to_list": "목록으로 돌아가기",
   "articles.form.submit": "등록",
   "articles.form.errors_heading": "%{count}건의 오류로 인해 글을 저장할 수 없습니다:",
+  "articles.form.submit_failed": "글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  "articles.form.submit_uncertain": "등록 결과를 확인하지 못했습니다. 이미 등록됐을 수 있으니 같은 URL을 다시 제출하면 등록된 글로 이동합니다.",
   "articles.create.success": "글이 성공적으로 등록되었습니다.",
   "articles.create.already_exists": "이미 등록된 글입니다.",
   "activerecord.attributes.article.url": "URL",

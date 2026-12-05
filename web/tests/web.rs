@@ -1895,6 +1895,11 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
             const url = new URL(typeof input === "string" ? input : input.url, location.href);
             const key = url.pathname + url.search;
             log.push(key);
+            // 쓰기 요청 모양 단언용: "METHOD 경로 본문"을 비동기로 남긴다.
+            if (typeof input !== "string") {
+                const method = input.method;
+                input.clone().text().then((body) => (globalThis.__fetchRequests ??= []).push(`${method} ${key} ${body}`));
+            }
             const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
             if (status === 0) return new Promise(() => {});
             return Promise.resolve(new Response(body, {
@@ -1906,8 +1911,19 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
     )
     .call2(&wasm_bindgen::JsValue::NULL, &table, &log)
     .unwrap();
+    js_sys::eval("globalThis.__fetchRequests = []").unwrap();
     FetchMock { log }
 }
+
+/// `mock_fetch_status`가 받은 요청의 "METHOD 경로 본문" 목록.
+fn fetch_requests() -> Vec<String> {
+    js_sys::Array::from(&js_sys::eval("globalThis.__fetchRequests ?? []").unwrap())
+        .iter()
+        .filter_map(|v| v.as_string())
+        .collect()
+}
+
+const ARTICLE_POST: &str = r#"POST /api/v1/articles {"article":{"url":"https://example.com/a"}}"#;
 
 struct FetchMock {
     log: js_sys::Array,
@@ -2551,7 +2567,7 @@ async fn article_new_shows_rate_limit_message() {
 #[wasm_bindgen_test]
 async fn article_new_disables_submit_while_sending() {
     let _url = go_to_article_new();
-    let _fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
+    let fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
 
@@ -2564,6 +2580,19 @@ async fn article_new_disables_submit_while_sending() {
             .has_attribute("disabled")
     })
     .await;
+
+    // 비활성 버튼을 건너뛴 제출(Enter 키 등)도 pending 가드가 두 번째 요청을 막는다.
+    let form = container.query_selector("form").unwrap().unwrap();
+    js_sys::Function::new_with_args(
+        "form",
+        r#"form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &form)
+    .unwrap();
+    wait_until(|| !fetch_requests().is_empty()).await;
+    leptos::task::tick().await;
+    assert_eq!(logged(&fetch), ["/api/v1/articles"]);
+    assert_eq!(fetch_requests(), [ARTICLE_POST]);
 }
 
 async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) {
@@ -2581,6 +2610,8 @@ async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) 
 
     assert_eq!(text(&container, "[role=status]"), message);
     assert_eq!(logged(&fetch), ["/api/v1/articles"]);
+    wait_until(|| !fetch_requests().is_empty()).await;
+    assert_eq!(fetch_requests(), [ARTICLE_POST]);
 }
 
 #[wasm_bindgen_test]

@@ -35,6 +35,8 @@
   "articles.new.back_to_list": "一覧に戻る",
   "articles.form.submit": "登録",
   "articles.form.errors_heading": "%{count}件のエラーにより記事を保存できませんでした:",
+  "articles.form.submit_failed": "記事を登録できませんでした。しばらくしてからもう一度お試しください。",
+  "articles.form.submit_uncertain": "登録結果を確認できませんでした。すでに登録されている可能性があります。同じURLをもう一度送信すると登録済みの記事に移動します。",
   "articles.create.success": "記事が正常に登録されました。",
   "articles.create.already_exists": "すでに登録されている記事です。",
   "activerecord.attributes.article.url": "URL",

@@ -53,7 +53,8 @@ fn role(kind: &str) -> &'static str {
 pub struct Flash(RwSignal<Vec<(FlashMessage, bool)>>);
 
 impl Flash {
-    /// 등록 뒤 이동처럼 push 직후 화면을 바꾸는 경우를 위해, push 뒤 첫 경로·쿼리 변경까지는 남긴다.
+    /// 등록 뒤 이동처럼 push 직후 화면을 바꾸는 경우를 위해, push한 알림은 첫 경로·쿼리 변경 뒤에도 남고
+    /// 그다음 변경에서 사라진다.
     pub fn push(&self, kind: &str, message: String) {
         let flash = FlashMessage {
             kind: kind.to_string(),
