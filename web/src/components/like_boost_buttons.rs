@@ -21,11 +21,11 @@ pub enum Reaction {
 
 impl Reaction {
     pub fn path(self, slug: &str) -> String {
-        let segment = match self {
-            Self::Like => "like",
-            Self::Boost => "boost",
+        let suffix = match self {
+            Self::Like => "/like",
+            Self::Boost => "/boost",
         };
-        api::article_path(slug, &format!("/{segment}"))
+        api::article_path(slug, suffix)
     }
 
     /// 켜져 있으면 지우고(DELETE), 꺼져 있으면 만든다(POST).

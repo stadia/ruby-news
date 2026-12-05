@@ -261,9 +261,21 @@ class PostTest < ActiveSupport::TestCase
     assert_equal "익명", post.author_name
   end
 
-  test "author_avatar_url은 user의 avatar_url을 우선한다" do
+  test "author_avatar_url은 user와 actor가 모두 있으면 user의 avatar_url을 우선한다" do
+    actor = @remote_post.fedipub_actor
+    actor.extensions = { "icon" => { "url" => "https://remote.example/icon.png" } }
+
     @user.stub(:avatar_url, "https://example.com/me.png") do
-      assert_equal "https://example.com/me.png", Post.new(user: @user).author_avatar_url
+      assert_equal "https://example.com/me.png", Post.new(user: @user, fedipub_actor: actor).author_avatar_url
+    end
+  end
+
+  test "author_avatar_url은 user의 avatar_url이 nil이면 actor의 icon url로 폴백한다" do
+    actor = @remote_post.fedipub_actor
+    actor.extensions = { "icon" => { "url" => "https://remote.example/icon.png" } }
+
+    @user.stub(:avatar_url, nil) do
+      assert_equal "https://remote.example/icon.png", Post.new(user: @user, fedipub_actor: actor).author_avatar_url
     end
   end
 
@@ -272,6 +284,17 @@ class PostTest < ActiveSupport::TestCase
     actor.extensions = { "icon" => { "url" => "https://remote.example/icon.png" } }
 
     assert_equal "https://remote.example/icon.png", Post.new(fedipub_actor: actor).author_avatar_url
+  end
+
+  test "author_avatar_url은 actor의 extensions가 없거나 icon 키가 없으면 nil이다" do
+    actor = @remote_post.fedipub_actor
+    actor.extensions = nil
+
+    assert_nil Post.new(fedipub_actor: actor).author_avatar_url
+
+    actor.extensions = {}
+
+    assert_nil Post.new(fedipub_actor: actor).author_avatar_url
   end
 
   test "author_avatar_url은 user도 actor도 없으면 nil이다" do

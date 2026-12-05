@@ -1653,6 +1653,22 @@ fn render_flash() -> web_sys::HtmlElement {
                 >
                     "query"
                 </button>
+                <button
+                    id="flash-hash"
+                    on:click=move |_| {
+                        let location = leptos_router::hooks::use_location();
+                        let path = location.pathname.get_untracked();
+                        let search = location.search.get_untracked();
+                        let prefix = if search.is_empty() {
+                            path
+                        } else {
+                            format!("{path}?{search}")
+                        };
+                        leptos_router::hooks::use_navigate()(&format!("{prefix}#anchor"), Default::default());
+                    }
+                >
+                    "hash"
+                </button>
                 <leptos_router::components::Routes fallback=|| ()>
                     <leptos_router::components::Route
                         path=leptos_router::path!("/spa-flash-next")
@@ -1731,4 +1747,27 @@ async fn flash_messages_disappear_when_only_the_query_changes() {
     leptos::task::tick().await;
 
     assert!(container.query_selector("[role=status]").unwrap().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_stay_when_only_the_hash_changes() {
+    let meta = set_flash_meta(r#"[{"type":"notice","message":"해시 이동에는 유지됩니다"}]"#);
+    let container = render_flash();
+    meta.remove();
+    assert!(container.query_selector("[role=status]").unwrap().is_some());
+
+    let hash: web_sys::HtmlElement = container
+        .query_selector("#flash-hash")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    hash.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    let status = container.query_selector("[role=status]").unwrap().unwrap();
+    assert_eq!(
+        status.text_content().as_deref(),
+        Some("해시 이동에는 유지됩니다")
+    );
 }

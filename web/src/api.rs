@@ -41,7 +41,7 @@ pub fn api_url(api_base: &str, path: &str) -> String {
     format!("{}{}", api_base.trim_end_matches('/'), path)
 }
 
-/// URL 쿼리 값으로 쓰도록 비예약 문자(RFC 3986) 외를 퍼센트 인코딩한다.
+/// URL 경로 세그먼트와 쿼리 값으로 쓰도록 비예약 문자(RFC 3986) 외를 퍼센트 인코딩한다.
 pub fn encode_component(value: &str) -> String {
     value
         .bytes()
@@ -54,7 +54,7 @@ pub fn encode_component(value: &str) -> String {
         .collect()
 }
 
-/// 기사 경로. 화면 링크와 API 경로(`api_base` 기준)가 같은 모양이다. `suffix`는 `/posts`·`/markdown` 같은 하위 경로다.
+/// 기사 경로. `suffix`가 빈 문자열이면 SPA 화면 링크(`/articles/:slug`), `/posts`·`/markdown` 등이면 `api_base` 뒤에 붙는 API 하위 경로다.
 pub fn article_path(slug: &str, suffix: &str) -> String {
     format!("/articles/{}{suffix}", encode_component(slug))
 }
@@ -180,6 +180,10 @@ mod tests {
         assert_eq!(
             article_path("ruby-3-4", "/posts"),
             "/articles/ruby-3-4/posts"
+        );
+        assert_eq!(
+            article_path("ruby-3-4", "/markdown"),
+            "/articles/ruby-3-4/markdown"
         );
         assert_eq!(
             article_path("루비 3", ""),
