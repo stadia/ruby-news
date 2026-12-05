@@ -83,7 +83,9 @@ Rails.application.routes.draw do
   # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
-  # 기사 목록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠다.
+  # 홈(/)과 기사 목록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 기사 화면은 지웠다.
+  # - 홈 롤백: `root`를 `home#index`로 되돌린다(HomeController#index·Views::Home::Index는 아직 남아 있다).
+  # - 홈은 검색어가 있어도 셸이다(`search` 제약 밖).
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
   # - 검색어가 있는 목록(articles#index)과 .md 응답(articles#show)은 Rails가 계속 맡는다.
   # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시한다.
@@ -92,6 +94,7 @@ Rails.application.routes.draw do
   # - articles 관련 라우트는 아래 `resources :articles`가 헬퍼 이름을 이미 만들므로 `as: nil`로 두고,
   #   `others_path`·`tag_path`는 이 블록만 정의하므로 `as: :others`·`as: :tag`를 유지한다.
   # - spa_page는 SpaMeta가 경로를 기사 화면 이름으로 해석하도록 넘기는 값이다.
+  root "spa#show", defaults: { spa_page: "home" }
   get "articles/new", to: "articles#new", as: nil
   constraints(->(request) { request.query_parameters["search"].blank? }) do
     get "articles", to: "spa#show", format: false, defaults: { spa_page: "index" }, as: nil
@@ -114,9 +117,6 @@ Rails.application.routes.draw do
   # Render dynamic PWA files from app/views/pwa/* (remember to link manifest in application.html.erb)
   get "manifest" => "rails/pwa#manifest", as: :pwa_manifest
   get "service-worker" => "rails/pwa#service_worker", as: :pwa_service_worker
-
-  # Defines the root path route ("/")
-  root "home#index"
 
   # 관용 경로 /sitemap.xml → 요청 호스트의 로케일별 사이트맵 인덱스로 301 리다이렉트.
   # 사이트맵은 도메인별로 분리 생성되므로(.dev=ko, .jp=ja) 호스트에 맞는 경로로 보낸다.

@@ -28,7 +28,8 @@ class Api::V1::MetaController < Api::V1::BaseController
       canonical: "#{request.base_url}#{path}",
       og: { type: page.og_type, image: page.og_image }.merge(page.og_article || {}),
       # to_json_struct에는 @context가 없어 단독으로 유효하도록 붙인다(HTML의 to_s 출력과 동일).
-      json_ld: [ page.news_article, page.breadcrumbs ].compact.map { |o| JSON_LD_CONTEXT.merge(o.to_json_struct) }
+      json_ld: [ page.news_article, page.breadcrumbs ].compact.map { |o| JSON_LD_CONTEXT.merge(o.to_json_struct) } + page.extra_json_ld,
+      preload_image: page.preload_image&.to_h
     }
   end
 end

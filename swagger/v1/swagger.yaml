@@ -2029,7 +2029,8 @@ paths:
       description: |
         SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
         셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
-        지원하는 경로: /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        preload_image는 홈(/)의 대표 기사 첫 번째에 썸네일이 있을 때만 값이 있고, 셸은 이를 <link rel="preload" as="image">로 렌더링합니다.
         path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
       security:
       - cookie_auth: []
@@ -2093,6 +2094,17 @@ paths:
                     type: array
                     items:
                       type: object
+                  preload_image:
+                    type: object
+                    nullable: true
+                    properties:
+                      srcset:
+                        type: string
+                      sizes:
+                        type: string
+                    required:
+                    - srcset
+                    - sizes
                 required:
                 - lang
                 - title
@@ -2100,6 +2112,7 @@ paths:
                 - canonical
                 - og
                 - json_ld
+                - preload_image
         '400':
           description: path 누락
           content:

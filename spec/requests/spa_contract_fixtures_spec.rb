@@ -73,6 +73,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
                  status: :published, published_at: Time.zone.parse('2026-11-29 12:00'), slug: 'lf-published')
     capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
+    # 홈 대표 기사(recent-article-0)에 썸네일이 있어 preload_image가 채워진다.
+    capture 'meta_home', '/api/v1/meta?path=/', operation: '/api/v1/meta'
     # id와 시각이 재생성마다 바뀌지 않게 고정한다.
     users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }

@@ -9,6 +9,8 @@ class SpaController < ApplicationController
   include WebOnlyFormats
 
   skip_before_action :authenticate_user!
+  # 홈의 WebSite 스키마는 SpaMeta::Page#extra_json_ld가 낸다.
+  skip_before_action :set_web_site_schema
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -49,8 +51,11 @@ class SpaController < ApplicationController
     page = spa_meta_for(request.path)
     raise ActionController::RoutingError, request.path unless page
 
+    # head 내용은 사용자와 무관하다. 다른 SPA 경로의 셸 캐시는 아직 범위 밖이다.
+    cacheable_page! if params[:spa_page] == "home"
     assign_spa_meta(page)
-    head_html = render_to_string(Views::Spa::Head.new(title: page.title), layout: false)
+    head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image)
+    head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.
       .sub(HEAD_MARKER) { head_html }

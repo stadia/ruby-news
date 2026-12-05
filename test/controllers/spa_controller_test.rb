@@ -166,6 +166,73 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "루트는 홈 셸을 응답한다" do
+    get root_path
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    assert_select "title", I18n.t("home.index.title")
+  end
+
+  test "검색어가 붙은 루트도 홈 셸이다" do
+    get "/", params: { search: "ruby" }
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+  end
+
+  test "루트 셸은 WebSite·NewsMediaOrganization·ItemList JSON-LD를 한 번씩 낸다" do
+    get root_path
+
+    assert_response :success
+    assert_equal 1, response.body.scan(/"@type":\s*"WebSite"/).size
+    assert_equal 1, response.body.scan(/"@type":\s*"NewsMediaOrganization"/).size
+    assert_equal 1, response.body.scan(/"@type":\s*"ItemList"/).size
+    assert_match(/"@type":\s*"SearchAction"/, response.body)
+    assert_includes response.body, "search_term_string"
+  end
+
+  test "대표 기사 썸네일이 있으면 히어로 preload 링크를 낸다" do
+    article = Article.find(HomeFeed.featured.first.id) # without_toast로 읽은 레코드는 저장할 수 없다
+    article.thumbnail.attach(io: Rails.root.join("public/apple-touch-icon.png").open, filename: "hero.png", content_type: "image/png")
+
+    get root_path
+
+    assert_response :success
+    link = css_select(%(link[rel="preload"][as="image"][fetchpriority="high"])).sole
+
+    assert_match(/\A\S+ 600w, \S+ 1200w\z/, link["imagesrcset"])
+    assert_equal "(min-width: 1024px) 66vw, 100vw", link["imagesizes"]
+  end
+
+  test "썸네일이 없으면 preload 링크가 없다" do
+    get root_path
+
+    assert_response :success
+    assert_select %(link[rel="preload"][as="image"]), count: 0
+  end
+
+  test "비로그인 루트 셸은 공개 캐시한다" do
+    get root_path
+
+    assert_includes response.headers["Cache-Control"], "public"
+    assert_includes response.headers["Cache-Control"], "max-age=300"
+  end
+
+  test "로그인 루트 셸은 공개 캐시하지 않는다" do
+    sign_in_as users(:john)
+    get root_path
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "루트 JSON 요청은 406이다" do
+    get root_path, as: :json
+
+    assert_response :not_acceptable
+  end
+
   # config.x(Configuration::Custom)의 미설정 키는 nil이 아니라 빈 OrderedOptions(truthy)를 돌려준다.
   # 테스트 밖(development·production)에서 기본 public 경로로 떨어지는지 고정한다.
   test "셸 경로 설정이 없으면 public/spa-assets/index.html을 쓴다" do

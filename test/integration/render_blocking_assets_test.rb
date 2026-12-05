@@ -14,9 +14,9 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
   # production.rb와 같은 형태: ruby-news.jp만 same-origin, 나머지는 asset host.
   PRODUCTION_ASSET_HOST = ->(_source, request = nil) { request&.host == "ruby-news.jp" ? nil : "https://assets.example.test" }
 
-  def visit_root(host = nil)
+  def visit_layout_page(host = nil) # 루트는 SPA 셸이라 Rails 레이아웃을 쓰는 소개 페이지로 본다
     host!(host) if host
-    get root_path
+    get about_path
 
     assert_response :success
     Nokogiri::HTML(response.body).at("head").tap { assert it }
@@ -45,11 +45,11 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
   end
 
   test "렌더 차단 스타일시트는 tailwind와 lexxy 3종뿐이고 이 순서다" do
-    assert_equal STYLESHEETS, stylesheets(visit_root).map { asset_name(it) }
+    assert_equal STYLESHEETS, stylesheets(visit_layout_page).map { asset_name(it) }
   end
 
   test "앱 스타일시트는 모두 Turbo 리로드 대상으로 추적된다" do
-    head = visit_root
+    head = visit_layout_page
 
     head.css('link[rel="stylesheet"]').each do |link|
       href = link["href"]
@@ -61,7 +61,7 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
   end
 
   test "modulepreload는 정해진 모듈만 받는다" do
-    assert_equal MODULE_PRELOADS.sort, modulepreloads(visit_root).map { asset_name(it) }.sort
+    assert_equal MODULE_PRELOADS.sort, modulepreloads(visit_layout_page).map { asset_name(it) }.sort
   end
 
   test "레이아웃의 진입 모듈 목록은 controllers/index.js의 정적 import와 맞는다" do
@@ -76,7 +76,7 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
       [ %w[www.example.com ruby-news.jp], %w[ruby-news.jp www.example.com] ].each do |hosts|
         Rails.application.importmap.send(:clear_cache)
         hosts.each do |host|
-          head = visit_root(host)
+          head = visit_layout_page(host)
           imports = importmap_imports(head)
 
           Components::Layout::CONTROLLER_ENTRY_MODULES.each do |name|

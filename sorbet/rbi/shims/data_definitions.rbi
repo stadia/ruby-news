@@ -204,5 +204,19 @@ module SpaMeta
 
     sig { returns(T.untyped) }
     def breadcrumbs; end
+
+    sig { returns(T::Array[T::Hash[String, T.untyped]]) }
+    def extra_json_ld; end
+
+    sig { returns(T.nilable(SpaMeta::PreloadImage)) }
+    def preload_image; end
+  end
+
+  class PreloadImage
+    sig { returns(String) }
+    def srcset; end
+
+    sig { returns(String) }
+    def sizes; end
   end
 end
