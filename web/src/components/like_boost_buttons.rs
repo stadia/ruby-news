@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::api::{self, ApiError, Method, encode_component};
+use crate::api::{self, ApiError, Method};
 use crate::components::icon::{
     ARROWS_RIGHT_LEFT, ARROWS_RIGHT_LEFT_SOLID, HEART, HEART_SOLID, Icon,
 };
@@ -25,7 +25,7 @@ impl Reaction {
             Self::Like => "like",
             Self::Boost => "boost",
         };
-        format!("/articles/{}/{segment}", encode_component(slug))
+        api::article_path(slug, &format!("/{segment}"))
     }
 
     /// 켜져 있으면 지우고(DELETE), 꺼져 있으면 만든다(POST).

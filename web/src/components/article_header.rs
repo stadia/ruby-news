@@ -13,12 +13,7 @@ use crate::components::article_card::ArticleUser;
 use crate::components::icon::{ARROW_TOP_RIGHT_ON_SQUARE, CALENDAR, Icon, MARKDOWN, USER};
 use crate::components::like_boost_buttons::{Reactions, is_http_url};
 use crate::i18n::I18n;
-use crate::types::ArticleDetail;
-
-/// 카드(600w)·히어로(1200w) 변형으로 srcset을 만든다. 카드 변형이 없으면 srcset을 두지 않는다.
-pub fn thumbnail_srcset(card: Option<&str>, hero: &str) -> Option<String> {
-    card.map(|card| format!("{card} 600w, {hero} 1200w"))
-}
+use crate::types::{ArticleDetail, thumbnail_srcset};
 
 /// 응답이 마크다운일 때만 복사한다. 프록시·SPA 셸이 돌려준 HTML(200 text/html)을 걸러낸다.
 pub fn is_markdown(status_ok: bool, content_type: Option<&str>) -> bool {
@@ -209,15 +204,6 @@ pub fn ArticleHeader(article: ArticleDetail, markdown_url: String) -> impl IntoV
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn builds_srcset_from_card_and_hero_variants() {
-        assert_eq!(
-            thumbnail_srcset(Some("/c.png"), "/h.png").as_deref(),
-            Some("/c.png 600w, /h.png 1200w")
-        );
-        assert_eq!(thumbnail_srcset(None, "/h.png"), None);
-    }
 
     #[test]
     fn accepts_only_ok_markdown_responses() {

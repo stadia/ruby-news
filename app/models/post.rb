@@ -150,6 +150,12 @@ class Post < ApplicationRecord
     user&.full_name || fedipub_actor&.username || "익명"
   end
 
+  # 로컬 작성자는 업로드한 아바타, 원격 작성자는 ActivityPub actor의 icon이다.
+  #: () -> String?
+  def author_avatar_url
+    user&.avatar_url || fedipub_actor&.extensions&.dig("icon", "url")
+  end
+
   #: () -> String?
   def author_host
     return if user_id.present?

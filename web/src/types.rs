@@ -217,14 +217,18 @@ pub struct FeaturedArticle {
 /// 히어로 이미지가 차지하는 폭(데스크톱 2/3, 그 외 전체). meta preload의 `sizes`와 같다.
 pub const HERO_SIZES: &str = "(min-width: 1024px) 66vw, 100vw";
 
+/// 카드(600w)·히어로(1200w) 변형으로 srcset을 만든다. 카드 변형이 없으면 srcset을 두지 않는다.
+pub fn thumbnail_srcset(card: Option<&str>, hero: &str) -> Option<String> {
+    card.map(|card| format!("{card} 600w, {hero} 1200w"))
+}
+
 impl FeaturedArticle {
     /// 두 변형이 다 있을 때만 `srcset`을 만든다.
     pub fn hero_srcset(&self) -> Option<String> {
-        let (card, hero) = (
-            self.thumbnail_card_url.as_ref()?,
-            self.thumbnail_url.as_ref()?,
-        );
-        Some(format!("{card} 600w, {hero} 1200w"))
+        thumbnail_srcset(
+            self.thumbnail_card_url.as_deref(),
+            self.thumbnail_url.as_deref()?,
+        )
     }
 }
 
@@ -243,6 +247,15 @@ pub struct RecentComment {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn builds_srcset_from_card_and_hero_variants() {
+        assert_eq!(
+            thumbnail_srcset(Some("/c.png"), "/h.png").as_deref(),
+            Some("/c.png 600w, /h.png 1200w")
+        );
+        assert_eq!(thumbnail_srcset(None, "/h.png"), None);
+    }
 
     #[test]
     fn reads_like_and_boost_responses_as_one_state() {

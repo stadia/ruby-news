@@ -40,7 +40,7 @@ class Api::V1::HomeController < Api::V1::BaseController
       created_at: comment.created_at,
       author_name: comment.author_name,
       author_host: comment.author_host,
-      author_avatar_url: comment.user&.avatar_url || comment.fedipub_actor&.extensions&.dig("icon", "url"),
+      author_avatar_url: comment.author_avatar_url,
       article_url: article_path(comment.article)
     }
   end

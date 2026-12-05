@@ -54,6 +54,11 @@ pub fn encode_component(value: &str) -> String {
         .collect()
 }
 
+/// 기사 경로. 화면 링크와 API 경로(`api_base` 기준)가 같은 모양이다. `suffix`는 `/posts`·`/markdown` 같은 하위 경로다.
+pub fn article_path(slug: &str, suffix: &str) -> String {
+    format!("/articles/{}{suffix}", encode_component(slug))
+}
+
 /// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
 pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     let separator = if login_url.contains('?') { '&' } else { '?' };
@@ -168,6 +173,19 @@ async fn fetch_json<T: DeserializeOwned>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn builds_article_paths() {
+        assert_eq!(article_path("ruby-3-4", ""), "/articles/ruby-3-4");
+        assert_eq!(
+            article_path("ruby-3-4", "/posts"),
+            "/articles/ruby-3-4/posts"
+        );
+        assert_eq!(
+            article_path("루비 3", ""),
+            "/articles/%EB%A3%A8%EB%B9%84%203"
+        );
+    }
 
     #[test]
     fn maps_status_codes_to_errors() {

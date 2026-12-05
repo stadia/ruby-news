@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use crate::api::encode_component;
+use crate::api::article_path;
 use crate::components::article_card::CardMeta;
 use crate::components::ui::{Badge, BadgeSize};
 use crate::i18n::I18n;
@@ -30,7 +30,7 @@ fn thumbnail(article: &FeaturedArticle, kind: Thumbnail) -> Option<impl IntoView
     } else {
         article.thumbnail_card_url.clone()
     }?;
-    let href = format!("/articles/{}", encode_component(&article.base.slug));
+    let href = article_path(&article.base.slug, "");
     let srcset = hero.then(|| article.hero_srcset()).flatten();
     Some(view! {
         <a href=href class=THUMBNAIL_LINK tabindex="-1" aria-hidden="true">
@@ -49,7 +49,7 @@ fn thumbnail(article: &FeaturedArticle, kind: Thumbnail) -> Option<impl IntoView
 }
 
 fn title_block(article: &FeaturedArticle, hero: bool) -> impl IntoView + use<> {
-    let href = format!("/articles/{}", encode_component(&article.base.slug));
+    let href = article_path(&article.base.slug, "");
     let heading = if hero {
         "mb-2 text-2xl font-bold leading-tight"
     } else {
