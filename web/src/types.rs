@@ -111,6 +111,15 @@ pub struct Meta {
     pub og: Option<OpenGraph>,
     #[serde(default)]
     pub json_ld: Vec<serde_json::Value>,
+    /// 홈 LCP 이미지 preload용 srcset·sizes. 없으면 preload하지 않는다.
+    #[serde(default)]
+    pub preload_image: Option<PreloadImage>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct PreloadImage {
+    pub srcset: String,
+    pub sizes: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -187,6 +196,50 @@ pub struct SidebarAuthor {
     pub avatar_url: Option<String>,
 }
 
+/// `GET /api/v1/home`: 홈 화면의 주요 기사·최신 기사·최근 댓글.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct HomeFeed {
+    pub featured: Vec<FeaturedArticle>,
+    pub articles: Vec<Article>,
+    pub recent_comments: Vec<RecentComment>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FeaturedArticle {
+    #[serde(flatten)]
+    pub base: Article,
+    /// 히어로(1200w) 변형.
+    pub thumbnail_url: Option<String>,
+    /// 카드(600w) 변형.
+    pub thumbnail_card_url: Option<String>,
+}
+
+/// 히어로 이미지가 차지하는 폭(데스크톱 2/3, 그 외 전체). meta preload의 `sizes`와 같다.
+pub const HERO_SIZES: &str = "(min-width: 1024px) 66vw, 100vw";
+
+impl FeaturedArticle {
+    /// 두 변형이 다 있을 때만 `srcset`을 만든다.
+    pub fn hero_srcset(&self) -> Option<String> {
+        let (card, hero) = (
+            self.thumbnail_card_url.as_ref()?,
+            self.thumbnail_url.as_ref()?,
+        );
+        Some(format!("{card} 600w, {hero} 1200w"))
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct RecentComment {
+    pub id: u64,
+    pub excerpt: String,
+    pub created_at: String,
+    pub author_name: Option<String>,
+    pub author_host: Option<String>,
+    pub author_avatar_url: Option<String>,
+    /// 같은 출처 상대 경로.
+    pub article_url: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,5 +268,28 @@ mod tests {
                 count: 0
             }
         );
+    }
+
+    fn featured(card: Option<&str>, hero: Option<&str>) -> FeaturedArticle {
+        let mut json: serde_json::Value = serde_json::from_str(
+            r#"{"slug":"a","title":null,"display_title":"A","author_name":null,"author_url":null,
+            "url":null,"host":null,"likers_count":0,"posts_count":0,"boosts_count":0,
+            "published_at":null,"created_at":"2026-01-01T00:00:00+09:00","summary_key":null,
+            "tags":[],"liked":false,"boosted":false}"#,
+        )
+        .unwrap();
+        json["thumbnail_card_url"] = card.into();
+        json["thumbnail_url"] = hero.into();
+        serde_json::from_value(json).unwrap()
+    }
+
+    #[test]
+    fn hero_srcset_joins_card_and_hero() {
+        assert_eq!(
+            featured(Some("/c.png"), Some("/h.png")).hero_srcset(),
+            Some("/c.png 600w, /h.png 1200w".to_string())
+        );
+        assert_eq!(featured(Some("/c.png"), None).hero_srcset(), None);
+        assert_eq!(featured(None, Some("/h.png")).hero_srcset(), None);
     }
 }

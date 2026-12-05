@@ -2,7 +2,8 @@
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
 use news_spa::types::{
-    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, Meta, Sidebar, SimilarArticles,
+    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, HomeFeed, Meta, Sidebar,
+    SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -83,4 +84,31 @@ fn sidebar_fixture() {
     assert_eq!(post.url, "/@john/blog/lf-published");
     assert_eq!(post.author.url, "/@john/blog");
     assert_eq!(post.author.avatar_url, None);
+}
+
+#[test]
+fn home_fixture_deserializes() {
+    let home: HomeFeed = fixture(include_str!("../contract/home.json"));
+    assert!(!home.featured.is_empty());
+    assert!(!home.articles.is_empty());
+    // fixture에서 썸네일이 있는 건 첫 주요 기사뿐이다.
+    assert!(home.featured[0].hero_srcset().is_some());
+    assert!(home.featured[1].hero_srcset().is_none());
+    let comment = &home.recent_comments[0];
+    assert!(!comment.excerpt.is_empty());
+    assert_eq!(
+        comment.article_url.as_deref(),
+        Some("/articles/ruby-3-4-features")
+    );
+}
+
+#[test]
+fn meta_home_fixture_has_preload_field() {
+    let meta: Meta = fixture(include_str!("../contract/meta_home.json"));
+    let preload = meta.preload_image.expect("home meta has preload_image");
+    assert!(preload.srcset.contains("600w") && preload.srcset.contains("1200w"));
+    assert_eq!(preload.sizes, news_spa::types::HERO_SIZES);
+    // 기사 meta에는 preload_image가 없어도 읽힌다.
+    let article: Meta = fixture(include_str!("../contract/meta_article.json"));
+    assert!(article.preload_image.is_none());
 }
