@@ -90,6 +90,86 @@ fn text(container: &web_sys::HtmlElement, selector: &str) -> String {
         .unwrap_or_default()
 }
 
+/// 요소가 있고 `hidden`이 아니면 참.
+fn shown(container: &web_sys::HtmlElement, selector: &str) -> bool {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .is_some_and(|element| !element.has_attribute("hidden"))
+}
+
+fn google_scripts() -> web_sys::NodeList {
+    document()
+        .query_selector_all("head script#google-programmable-search-script")
+        .unwrap()
+}
+
+/// Google CSE 테스트 격리. 시작과 끝(패닉 포함)에 `window.google`·`__gcse`를 지운다.
+///
+/// CSE 스크립트는 `src`를 `data-src`로 옮긴 뒤 붙여 네트워크 요청·`onload`·`onerror`가 일어나지 않게 한다.
+/// 그래서 공유 로드 Promise는 끝까지 풀리지 않고(타임아웃 경로가 결정적), 스크립트도 head에 남는다.
+fn cse_sandbox() -> CseSandbox {
+    js_sys::eval(
+        r#"
+        if (!globalThis.__cseNetworkBlocked) {
+            globalThis.__cseNetworkBlocked = true;
+            const append = Node.prototype.appendChild;
+            Node.prototype.appendChild = function (child) {
+                if (child.id === "google-programmable-search-script" && child.hasAttribute("src")) {
+                    child.dataset.src = child.getAttribute("src");
+                    child.removeAttribute("src");
+                }
+                return append.call(this, child);
+            };
+        }
+        "#,
+    )
+    .unwrap();
+    CseSandbox::clear();
+    CseSandbox
+}
+
+struct CseSandbox;
+
+impl CseSandbox {
+    fn clear() {
+        js_sys::eval(
+            "delete globalThis.google; delete globalThis.__gcse; delete globalThis.__cseDiv",
+        )
+        .unwrap();
+    }
+
+    /// 이미 로드된 CSE를 흉내 낸다. 돌려준 배열에 `render`·`getElement`·`execute` 호출이 쌓인다.
+    fn install_fake(&self) -> js_sys::Array {
+        js_sys::eval(
+            r#"
+            (() => {
+                const calls = [];
+                globalThis.google = { search: { cse: { element: {
+                    render(o) {
+                        globalThis.__cseDiv = o.div;
+                        calls.push(["render", o.div.tagName, o.tag, o.gname, o.attributes.linkTarget].join("|"));
+                    },
+                    getElement(gname) {
+                        calls.push("getElement|" + gname);
+                        return { execute(q) { calls.push("execute|" + q); }, cleanup() {} };
+                    },
+                } } } };
+                return calls;
+            })()
+            "#,
+        )
+        .unwrap()
+        .unchecked_into()
+    }
+}
+
+impl Drop for CseSandbox {
+    fn drop(&mut self) {
+        Self::clear();
+    }
+}
+
 // 클릭 후 속성 갱신은 렌더 이펙트가 다음 틱에 반영하므로 매번 기다린다.
 #[wasm_bindgen_test]
 async fn site_header_collapses_menu_behind_toggle_on_mobile() {
@@ -2012,6 +2092,7 @@ fn pagination_renders_nothing_for_a_single_page() {
 
 #[wasm_bindgen_test]
 async fn article_search_google_tab_does_not_call_the_search_api() {
+    let _cse = cse_sandbox();
     let log = mock_fetch(&[]);
     let container = render_search("rails", SearchSource::Google, 1);
     assert!(
@@ -2043,26 +2124,12 @@ async fn article_search_google_tab_does_not_call_the_search_api() {
     assert!(container.query_selector("#articlesList").unwrap().is_none());
 }
 
-/// 요소가 있고 `hidden`이 아니면 참.
-fn shown(container: &web_sys::HtmlElement, selector: &str) -> bool {
-    container
-        .query_selector(selector)
-        .unwrap()
-        .is_some_and(|element| !element.has_attribute("hidden"))
-}
-
-fn google_scripts() -> web_sys::NodeList {
-    document()
-        .query_selector_all("head script#google-programmable-search-script")
-        .unwrap()
-}
-
 /// 스크립트가 제때 뜨지 않으면(`window.google` 없음) 로딩 문구를 내리고 오류 문구를 보인다.
 #[wasm_bindgen_test]
 async fn google_search_shows_the_error_when_loading_times_out() {
-    let window = web_sys::window().unwrap();
-    js_sys::Reflect::delete_property(&window, &"google".into()).unwrap();
+    let _cse = cse_sandbox();
     let container = render(|| view! { <GoogleSearch query="rails".to_string() timeout_ms=10 /> });
+    assert!(shown(&container, "[role=status]"));
     wait_until(|| shown(&container, "[role=alert]")).await;
     assert!(!shown(&container, "[role=status]"));
     assert_eq!(
@@ -2074,6 +2141,7 @@ async fn google_search_shows_the_error_when_loading_times_out() {
 /// 두 번 렌더해도 CSE 스크립트는 `head`에 하나만 생긴다.
 #[wasm_bindgen_test]
 async fn google_search_injects_the_script_once() {
+    let _cse = cse_sandbox();
     render(|| view! { <GoogleSearch query="a".to_string() /> });
     render(|| view! { <GoogleSearch query="b".to_string() /> });
     wait_until(|| google_scripts().length() > 0).await;
@@ -2082,9 +2150,41 @@ async fn google_search_injects_the_script_once() {
     assert_eq!(scripts.length(), 1);
     let script: web_sys::Element = scripts.item(0).unwrap().unchecked_into();
     assert_eq!(
-        script.get_attribute("src").unwrap(),
+        script.get_attribute("data-src").unwrap(),
         format!("https://cse.google.com/cse.js?cx={ENGINE_ID}")
     );
+    assert!(script.has_attribute("async"));
+    // 테스트에서는 실제 요청을 보내지 않는다.
+    assert!(!script.has_attribute("src"));
+}
+
+/// CSE가 이미 떠 있으면 바로 결과 영역을 그리고 검색어를 실행한다.
+#[wasm_bindgen_test]
+async fn google_search_renders_results_when_cse_is_loaded() {
+    let cse = cse_sandbox();
+    let calls = cse.install_fake();
+    let container = render(|| view! { <GoogleSearch query="rails".to_string() /> });
+    wait_until(|| !shown(&container, "[role=status]")).await;
+    assert!(!shown(&container, "[role=alert]"));
+
+    let calls: Vec<String> = calls.iter().filter_map(|v| v.as_string()).collect();
+    assert_eq!(calls.len(), 3, "{calls:?}");
+    let render_call: Vec<&str> = calls[0].split('|').collect();
+    assert_eq!(render_call[0], "render");
+    assert_eq!(render_call[1], "DIV");
+    assert_eq!(render_call[2], "searchresults-only");
+    let gname = render_call[3];
+    assert!(
+        gname.starts_with("ruby-news-programming-search-"),
+        "{gname}"
+    );
+    assert_eq!(render_call[4], "_blank");
+    assert_eq!(calls[1], format!("getElement|{gname}"));
+    assert_eq!(calls[2], "execute|rails");
+    let div: web_sys::Node = js_sys::Reflect::get(&web_sys::window().unwrap(), &"__cseDiv".into())
+        .unwrap()
+        .unchecked_into();
+    assert!(container.contains(Some(&div)));
 }
 
 /// 라우터로 검색어가 바뀌면 이전 결과를 버리고 새 검색어로 다시 요청한다.
