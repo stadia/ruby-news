@@ -1,3 +1,6 @@
+# rbs_inline: enabled
+# typed: false
+
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
@@ -15,19 +18,11 @@ Rails.application.configure do
   # Turn on fragment caching in view templates.
   config.action_controller.perform_caching = true
 
-  # Cache digest stamped assets for far-future expiry.
-  # Short cache for others: robots.txt, sitemap.xml, 404.html, etc.
+  # 해시가 없는 정적 파일(robots.txt, sitemap.xml, SPA index.html·config.json 등)은 짧게 캐시한다.
+  # 해시가 붙은 Rails assets와 SPA 산출물은 StaticCacheControl(config/initializers)이 1년 immutable로 덮어쓴다.
+  # 이 값은 Rack::Files가 그대로 붙이므로 문자열이어야 한다(lambda를 넣으면 `#<Proc…>`이 나간다).
   config.public_file_server.headers = {
-    "cache-control" => lambda do |path, _|
-      # SPA(trunk)는 파일 이름에 해시가 붙은 js·wasm·css만 immutable이다(index.html·config.json은 짧게).
-      if path.start_with?("/assets/") || path.match?(%r{\A/spa-assets/[\w-]+-[0-9a-f]{16}(?:_bg)?\.(?:js|wasm|css)\z})
-        # Rails assets와 고정 버전 Trunk의 해시 자산은 내용이 바뀌면 URL도 바뀐다.
-        "public, immutable, max-age=#{1.year.to_i}"
-      else
-        # For anything else we cache for 1 minute.
-        "public, max-age=#{1.minute.to_i}, stale-while-revalidate=#{5.minutes.to_i}"
-      end
-    end
+    "cache-control" => "public, max-age=#{1.minute.to_i}, stale-while-revalidate=#{5.minutes.to_i}"
   }
 
   # Use the DEV asset host where it exists, but keep JP pages same-origin until a
