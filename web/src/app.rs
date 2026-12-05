@@ -112,7 +112,7 @@ fn is_spa_path(path: &str) -> bool {
         [""] => true,
         ["", "articles" | "others"] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
-        ["", "articles", slug] => !slug.is_empty() && *slug != "new" && !slug.contains('.'),
+        ["", "articles", slug] => !slug.is_empty() && !slug.contains('.'),
         _ => false,
     }
 }
@@ -187,14 +187,21 @@ mod tests {
 
     #[test]
     fn keeps_server_paths_out_of_client_navigation() {
-        for path in ["/", "/articles", "/others", "/tag/ruby", "/articles/ruby-3"] {
+        for path in [
+            "/",
+            "/articles",
+            "/others",
+            "/tag/ruby",
+            "/articles/ruby-3",
+            "/articles/new",
+        ] {
             assert!(is_spa_path(path), "{path}");
         }
         for path in [
             "/about",
             "/posts/x",
             "/@ruby",
-            "/articles/new",
+            "/articles/new.md",
             "/articles/ruby.md",
         ] {
             assert!(!is_spa_path(path), "{path}");

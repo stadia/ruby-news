@@ -9,6 +9,8 @@ class SpaController < ApplicationController
   include WebOnlyFormats
 
   skip_before_action :authenticate_user!
+  # 기사 등록 셸은 로그인 전용이다. 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
+  before_action :authenticate_user!, if: :intake_page?
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -65,5 +67,12 @@ class SpaController < ApplicationController
       .sub(HEAD_MARKER) { head_html }
       .sub(LANG_ATTRIBUTE) { %(<html lang="#{I18n.locale}") }
     render html: html.html_safe, layout: false # rubocop:disable Rails/OutputSafety -- 빌드 산출물 + 서버 렌더링 조각
+  end
+
+  private
+
+  #: () -> bool
+  def intake_page?
+    params[:spa_page] == "new"
   end
 end

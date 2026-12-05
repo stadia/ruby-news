@@ -110,6 +110,13 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(Articles::HybridSearch).not_to have_received(:run)
     end
 
+    it '/articles/new 는 비로그인이어도 제목만 준다' do
+      get '/api/v1/meta', params: { path: '/articles/new' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['title']).to eq(I18n.t('articles.new.title'))
+    end
+
     it '/tag/ruby 는 태그명이 title에 들어간다' do
       get '/api/v1/meta', params: { path: '/tag/ruby' }
       expect(response).to have_http_status(:ok)

@@ -170,13 +170,24 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.headers["Cache-Control"].to_s, "public"
   end
 
-  test "기사 등록 화면과 마크다운 응답은 기존 경로를 유지한다" do
+  test "로그인한 사용자의 기사 등록 경로는 SPA 셸을 공개 캐시 없이 응답한다" do
     sign_in_as users(:john)
     get "/articles/new"
 
     assert_response :success
-    refute_includes response.body, "news-spa-test.js"
+    assert_includes response.body, %(src="/spa-assets/news-spa-test.js")
+    assert_select "title", I18n.t("articles.new.title")
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
 
+  test "비로그인 기사 등록 경로는 로그인 화면으로 보내고 돌아올 경로를 저장한다" do
+    get "/articles/new"
+
+    assert_redirected_to new_user_session_path
+    assert_equal "/articles/new", session["user_return_to"]
+  end
+
+  test "기사 마크다운 응답은 기존 경로를 유지한다" do
     get "/articles/#{articles(:ruby_article).slug}.md"
 
     assert_response :success
