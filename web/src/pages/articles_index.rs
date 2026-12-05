@@ -8,7 +8,7 @@ use crate::i18n::I18n;
 use crate::pages::article_list::{ArticleList, ListSource};
 use crate::pages::article_search::ArticleSearch;
 
-/// Rails `SEARCH_TERM_MAX_LENGTH`.
+/// Rails `Articles::SearchTerm::MAX_LENGTH`.
 const SEARCH_TERM_MAX_LENGTH: usize = 100;
 
 /// Rails 검색어 정규화와 같다: 앞뒤 공백을 지우고 100자로 자른 뒤, 비면 `None`.
