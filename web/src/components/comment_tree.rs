@@ -11,7 +11,7 @@ use crate::i18n::I18n;
 use crate::types::Comment;
 
 /// ISO8601 시각부터 지금까지 지난 초. 해석하지 못하면 `None`을 돌려줘 원문으로 폴백한다.
-fn seconds_since(iso8601: &str) -> Option<i64> {
+pub(crate) fn seconds_since(iso8601: &str) -> Option<i64> {
     let at = js_sys::Date::parse(iso8601);
     if at.is_nan() {
         return None;
