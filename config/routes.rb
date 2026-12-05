@@ -47,7 +47,7 @@ Rails.application.routes.draw do
       get "meta", to: "meta#show", as: :meta
       get "sidebar", to: "sidebar#show", as: :sidebar
 
-      resources :articles, only: %i[index show] do
+      resources :articles, only: %i[index show create] do
         collection do
           get :search
           get :others

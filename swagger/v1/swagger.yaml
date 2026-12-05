@@ -600,6 +600,109 @@ paths:
                 required:
                 - articles
                 - pagination
+    post:
+      summary: 기사 등록
+      tags:
+      - Articles
+      description: |
+        URL로 기사를 등록합니다. 새로 등록하면 201과 slug를 주고, 등록자가 좋아요하며 요약 작업을 큐에 넣습니다.
+        이미 살아 있는 기사와 겹치면 200과 그 기사의 slug를 줍니다. 422의 messages는 모든 오류 문구,
+        url_messages는 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: 등록 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                    - created
+                required:
+                - slug
+                - status
+        '200':
+          description: 이미 등록된 기사
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  status:
+                    type: string
+                    enum:
+                    - exists
+                required:
+                - slug
+                - status
+        '422':
+          description: 등록할 수 없는 URL
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                    - validation_failed
+                  messages:
+                    type: array
+                    items:
+                      type: string
+                    description: 모든 오류 문구(폼 오류 상자)
+                  url_messages:
+                    type: array
+                    items:
+                      type: string
+                    description: url 필드 오류 문구
+                required:
+                - error
+                - messages
+                - url_messages
+        '401':
+          description: 인증 실패
+        '429':
+          description: 요청 한도 초과
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                    - rate_limited
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                article:
+                  type: object
+                  properties:
+                    url:
+                      type: string
+                  required:
+                  - url
+              required:
+              - article
   "/api/v1/articles/search":
     get:
       summary: 기사 검색

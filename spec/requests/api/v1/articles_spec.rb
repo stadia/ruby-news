@@ -10,6 +10,11 @@ RSpec.describe 'API V1 Articles', type: :request do
 
   fixtures :articles, :users, :sites, :fedipub_actors
 
+  def auth_token(user)
+    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
+    response.headers['Authorization']
+  end
+
   def self.article_schema
     {
       type: :object,
@@ -106,6 +111,102 @@ RSpec.describe 'API V1 Articles', type: :request do
           # SPA는 시각 문자열의 벽시계 값을 그대로 보이므로(I18n::format_time_short) 서버 시간대(+09:00)가 계약이다.
           expect(item['published_at']).to end_with('+09:00')
           expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.where.not(host: HomeRecentArticles::HOST).count)
+        end
+      end
+    end
+  end
+
+  path '/api/v1/articles' do
+    post '기사 등록' do
+      tags 'Articles'
+      description <<~DESC
+        URL로 기사를 등록합니다. 새로 등록하면 201과 slug를 주고, 등록자가 좋아요하며 요약 작업을 큐에 넣습니다.
+        이미 살아 있는 기사와 겹치면 200과 그 기사의 slug를 줍니다. 422의 messages는 모든 오류 문구,
+        url_messages는 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
+      DESC
+      consumes 'application/json'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :payload, in: :body, schema: {
+        type: :object,
+        properties: {
+          article: { type: :object, properties: { url: { type: :string } }, required: %w[url] }
+        },
+        required: %w[article]
+      }
+
+      let(:Authorization) { auth_token(users(:john)) }
+
+      response '201', '등록 성공' do
+        schema type: :object,
+               properties: { slug: { type: :string }, status: { type: :string, enum: %w[created] } },
+               required: %w[slug status]
+
+        let(:payload) { { article: { url: 'https://example.com/new-article' } } }
+
+        before do
+          allow(SafeHttp).to receive(:fetch).and_return(Struct.new(:body, :status, :headers).new('<html><title>새 글</title></html>', 200, {}))
+        end
+
+        run_test! do |response|
+          article = Article.find_by!(url: 'https://example.com/new-article')
+          expect(response.parsed_body).to eq('slug' => article.slug, 'status' => 'created')
+          expect(users(:john).likes?(article)).to be(true)
+          expect(ArticleJob).to have_been_enqueued.with(article.id)
+        end
+      end
+
+      response '200', '이미 등록된 기사' do
+        schema type: :object,
+               properties: { slug: { type: :string }, status: { type: :string, enum: %w[exists] } },
+               required: %w[slug status]
+
+        let(:payload) { { article: { url: articles(:ruby_article).url } } }
+
+        before { allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate) }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('slug' => articles(:ruby_article).slug, 'status' => 'exists')
+        end
+      end
+
+      response '422', '등록할 수 없는 URL' do
+        schema type: :object,
+               properties: {
+                 error: { type: :string, enum: %w[validation_failed] },
+                 messages: { type: :array, items: { type: :string }, description: '모든 오류 문구(폼 오류 상자)' },
+                 url_messages: { type: :array, items: { type: :string }, description: 'url 필드 오류 문구' }
+               },
+               required: %w[error messages url_messages]
+
+        let(:payload) { { article: { url: '' } } }
+
+        run_test! do |response|
+          body = response.parsed_body
+          expect(body['error']).to eq('validation_failed')
+          expect(body['url_messages']).not_to be_empty
+          expect(body['messages']).not_to be_empty
+        end
+      end
+
+      response '401', '인증 실패' do
+        let(:Authorization) { nil }
+        let(:payload) { { article: { url: 'https://example.com/anonymous' } } }
+
+        run_test!
+      end
+
+      response '429', '요청 한도 초과' do
+        schema type: :object,
+               properties: { error: { type: :string, enum: %w[rate_limited] }, message: { type: :string } },
+               required: %w[error message]
+
+        let(:payload) { { article: { url: 'https://example.com/limited' } } }
+
+        before { allow(Rails.cache).to receive(:increment).and_return(6) }
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
         end
       end
     end
@@ -681,6 +782,122 @@ RSpec.describe 'API V1 Articles', type: :request do
       get '/api/v1/articles/search', params: { q: 'ruby' }
 
       expect(response.parsed_body['articles'].first.values_at('liked', 'boosted')).to eq([ false, false ])
+    end
+  end
+
+  describe '등록 API 추가 케이스' do
+    include Devise::Test::IntegrationHelpers
+
+    let(:json_headers) { { 'Content-Type' => 'application/json', 'Accept' => 'application/json' } }
+
+    before { sign_in users(:john) }
+
+    def submit(url, headers: json_headers)
+      post '/api/v1/articles', params: { article: { url: } }.to_json, headers:
+    end
+
+    def messages = response.parsed_body['messages']
+
+    it '폐기된 기사와 겹치면 discarded_url 문구로 422다' do
+      allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
+
+      submit articles(:deleted_article).url
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.discarded_url') ])
+    end
+
+    it '겹친 기사를 찾지 못하면 submit_conflict 문구로 422다' do
+      allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
+
+      submit 'https://example.com/vanished'
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.submit_conflict') ])
+    end
+
+    it '저장 결과가 :discarded면 discarded_url 문구로 422다' do
+      allow(Articles::Submission).to receive(:save_submitted).and_return(:discarded)
+
+      submit 'https://example.com/show-hn'
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.discarded_url') ])
+    end
+
+    it 'origin_url만 겹치면 항목명 없이 partial_duplicate 문구로 422다' do
+      allow(Articles::Submission).to receive(:save_submitted) do |article, **|
+        article.errors.add(:origin_url, :taken)
+        :invalid
+      end
+
+      submit 'https://example.com/partial'
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(messages).to eq([ I18n.t('activerecord.errors.models.article.attributes.base.partial_duplicate') ])
+      expect(messages.join).not_to include(Article.human_attribute_name(:origin_url))
+    end
+
+    it '비로그인이면 401이다' do
+      sign_out users(:john)
+      submit 'https://example.com/anonymous'
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    context 'CSRF 보호가 켜져 있을 때' do
+      around do |example|
+        original = ActionController::Base.allow_forgery_protection
+        ActionController::Base.allow_forgery_protection = true
+        example.run
+      ensure
+        ActionController::Base.allow_forgery_protection = original
+      end
+
+      before { allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate) }
+
+      it '폼 인코딩 POST는 거부한다' do
+        post '/api/v1/articles', params: { article: { url: articles(:ruby_article).url } },
+                                 headers: { 'Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => 'application/json' }
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(Articles::Submission).not_to have_received(:save_submitted)
+      end
+
+      it 'JSON POST는 통과한다' do
+        submit articles(:ruby_article).url
+        expect(response).to have_http_status(:ok)
+      end
+    end
+
+    context '레이트리밋' do
+      let(:store) { ActiveSupport::Cache::MemoryStore.new }
+      let(:keys) { [] }
+
+      before do
+        allow(Rails.cache).to receive(:increment) do |key, *args, **opts|
+          keys << key
+          store.increment(key, *args, **opts)
+        end
+        allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
+      end
+
+      it '같은 회원의 6번째 요청은 429다' do
+        5.times { submit articles(:ruby_article).url }
+        expect(response).to have_http_status(:ok)
+
+        submit articles(:ruby_article).url
+
+        expect(response).to have_http_status(:too_many_requests)
+        expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
+        # HTML 등록 화면(ArticlesController)과 같은 카운터를 쓴다.
+        expect(keys.uniq).to contain_exactly("rate-limit:articles:#{users(:john).id}", 'rate-limit:articles:global:all')
+      end
+
+      it '관리자는 면제한다' do
+        sign_in users(:admin)
+        6.times { submit articles(:ruby_article).url }
+        expect(response).to have_http_status(:ok)
+        expect(keys).to be_empty
+      end
     end
   end
 end

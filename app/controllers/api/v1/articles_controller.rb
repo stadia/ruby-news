@@ -4,8 +4,12 @@
 
 class Api::V1::ArticlesController < Api::V1::BaseController
   include Pagy::Method
+  include RateLimiting
 
   skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown comments]
+  # 한도는 HTML 등록(ArticlesController)과 같다. scope를 맞춰 전환 기간에도 두 경로가 카운터를 공유한다.
+  rate_limit to: 5, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
+  rate_limit to: ArticlesController::GLOBAL_CREATE_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
 
   def index
     scope = Articles::Query.index_json
@@ -87,7 +91,60 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     }
   end
 
+  # 분기와 오류 치환은 ArticlesController#create와 같다(HTML 쪽은 SPA 전환 뒤 지운다).
+  def create
+    url = article_params[:url]&.strip
+    article = Article.new(url:, origin_url: url, user: User.first_bot)
+
+    case Articles::Submission.save_submitted(article, user_id: current_user.id)
+    when :created
+      current_user.like!(article)
+      ArticleJob.perform_later(article.id)
+      render json: { slug: article.slug, status: "created" }, status: :created
+    when :duplicate
+      existing = Articles::Submission.existing_for(article)
+      return render json: { slug: existing.slug, status: "exists" } if existing&.kept?
+
+      # 중복 판정의 URL 오류만 안내 문구로 치환하고 다른 검증 오류는 보존한다.
+      article.errors.delete(:url, :taken)
+      article.errors.delete(:origin_url, :taken)
+      article.errors.add(:base, existing ? :discarded_url : :submit_conflict)
+      render_article_errors(article)
+    when :discarded
+      # 폐기된 행의 다른 오류는 보이지 않고 재등록 불가만 알린다.
+      render_article_errors(Article.new.tap { |a| a.errors.add(:base, :discarded_url) })
+    when :invalid
+      # 폼에 없는 origin_url의 검증 항목명을 노출하지 않는다.
+      if article.errors.of_kind?(:origin_url, :taken)
+        article.errors.delete(:origin_url, :taken)
+        article.errors.add(:base, :partial_duplicate)
+      end
+      render_article_errors(article)
+    else
+      raise "Unexpected article submission result"
+    end
+  end
+
   private
+    #: () -> ActionController::Parameters
+    def article_params
+      params.require(:article).permit(:url)
+    end
+
+    #: (Article article) -> void
+    def render_article_errors(article)
+      render json: {
+        error: "validation_failed",
+        messages: article.errors.full_messages,
+        url_messages: article.errors[:url]
+      }, status: :unprocessable_content
+    end
+
+    #: () -> void
+    def render_create_rate_limited
+      render json: { error: "rate_limited", message: I18n.t("posts.rate_limit_exceeded") }, status: :too_many_requests
+    end
+
     # count는 페이지네이션 전 scope의 전체 개수다. without_toast의 select 목록 대신 COUNT(*)를 쓴다.
     def serialize_collection(articles, pagy, scope)
       {
