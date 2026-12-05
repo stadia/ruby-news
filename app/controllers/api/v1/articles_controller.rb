@@ -100,10 +100,11 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     when :created
       current_user.like!(article)
       ArticleJob.perform_later(article.id)
-      render json: { slug: article.slug, status: "created" }, status: :created
+      # 원문을 가져오지 못한 기사는 slug 없이 저장될 수 있다. to_param은 그때 id를 준다(상세 API가 id로도 찾는다).
+      render json: { slug: article.to_param, status: "created" }, status: :created
     when :duplicate
       existing = Articles::Submission.existing_for(article)
-      return render json: { slug: existing.slug, status: "exists" } if existing&.kept?
+      return render json: { slug: existing.to_param, status: "exists" } if existing&.kept?
 
       # 중복 판정의 URL 오류만 안내 문구로 치환하고 다른 검증 오류는 보존한다.
       article.errors.delete(:url, :taken)

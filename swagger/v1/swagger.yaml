@@ -719,6 +719,7 @@ paths:
                   - url
               required:
               - article
+        required: true
   "/api/v1/articles/search":
     get:
       summary: 기사 검색
