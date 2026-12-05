@@ -186,25 +186,101 @@ RSpec.describe 'API V1 Home', type: :request do
       expect(response.parsed_body).to eq('featured' => [], 'articles' => [], 'recent_comments' => [])
     end
 
-    it 'liked 조회와 썸네일·댓글 작성자 로딩을 기사 수와 무관한 쿼리로 끝낸다' do
-      user = users(:john)
-      Like.create!(actor: user.fedipub_actor, likeable: articles(:ruby_article), created_at: Time.current)
-      HomeFeed.featured.each { |a| attach_thumbnail(a) }
-      add_comment(articles(:ruby_article))
-      add_comment(articles(:ruby_article), user: users(:jane))
-      sign_in user
-      get '/api/v1/home' # 변형 처리(variant 레코드 생성)는 첫 요청에서만 일어나므로 측정 밖에서 끝낸다
+    describe '쿼리 수' do
+      let(:sites_pool) { [ sites(:ruby_weekly), sites(:rails_blog), sites(:hacker_news_ruby) ] }
+      let(:users_pool) { [ users(:john), users(:jane), users(:admin) ] }
 
-      queries = capture_queries { get '/api/v1/home' }
+      # HomeRecentArticles와 같은 모양으로 직접 넣어 대표(likers_count > 0)·최신 기사를 통제한다.
+      def insert_articles(prefix, count, likers_count: 0)
+        now = Time.current
+        rows = Array.new(count) do |i|
+          url = "https://#{prefix}.example/#{i}"
+          { title: "#{prefix} #{i}", title_ko: "#{prefix} 기사 #{i}", url:, origin_url: url, host: "#{prefix}.example",
+            slug: "#{prefix}-#{i}", published_at: now - i.minutes, created_at: now - i.minutes, updated_at: now,
+            is_related: true, likers_count:, user_id: users_pool[i % 3].id, site_id: sites_pool[i % 3].id }
+        end
+        Article.insert_all!(rows)
+        Article.where(slug: rows.pluck(:slug)).order(:created_at).to_a
+      end
 
-      expect(response).to have_http_status(:ok)
-      expect(queries.grep(/"likes"/).size).to eq(1)
-      # 주요·보충 대표 기사 조회와 작성자 아바타가 각각 배치 preload로 읽는 횟수의 상한이다. 대표 기사 3개를 기사별로 읽으면 넘는다.
-      expect(queries.grep(/FROM "active_storage_blobs"/).size).to be <= 4
-      expect(queries.grep(/FROM "active_storage_attachments"/).size).to be <= 8
-      # 기사 작성자는 주요·보충 조회가 한 번씩, 댓글 작성자(john·jane)는 IN 한 번으로 읽는다(current_user 조회는 LIMIT가 붙어 제외된다).
-      expect(queries.grep(/FROM "users" WHERE "users"\."id" = \$1\z/).size).to be <= 2
-      expect(queries.grep(/FROM "users" WHERE "users"\."id" IN/).size).to eq(1)
+      def decorate(articles) # 태그와 썸네일을 붙인다(HomeFeed 기사는 without_toast라 다시 읽는다)
+        articles.each do |article|
+          record = Article.find(article.id)
+          record.update!(tag_list: %w[ruby rails])
+          attach_thumbnail(record)
+        end
+      end
+
+      def remote_actor(name)
+        url = "https://remote.example/users/#{name}"
+        Fedipub::Actor.create!(username: name, federated_url: url, server: 'remote.example', local: false,
+                               actor_type: 'Person', inbox_url: "#{url}/inbox", outbox_url: "#{url}/outbox")
+      end
+
+      def attach_avatar(user)
+        File.open(Rails.root.join('public/apple-touch-icon.png')) do |image|
+          user.avatar.attach(io: image, filename: 'avatar.png', content_type: 'image/png')
+        end
+      end
+
+      def comment_on(article, user: nil, actor: nil)
+        Post.create!(body: '<p>댓글</p>', user:, fedipub_actor: actor, article:, post_type: :comment)
+      end
+
+      def measure_home
+        queries = capture_queries { get '/api/v1/home' }
+        expect(response).to have_http_status(:ok)
+        # preload는 id가 하나면 `= $1`, 여럿이면 `IN (...)`이라 데이터 양에 따라 모양이 갈린다. 같은 쿼리로 접어 센다.
+        folded = queries.map do |sql|
+          sql.gsub(/\$\d+/, '$n').gsub(/\$n(?:, \$n)+/, '$n')
+            .gsub(/("(?:id|record_id|blob_id|taggable_id)") = \$n/, '\1 IN ($n)')
+        end
+        [ folded.tally, response.parsed_body ]
+      end
+
+      it '대표·최신 기사, 댓글과 작성자가 늘어도 쿼리 수가 같다' do
+        Article.update_all(created_at: 3.days.ago) # 픽스처 기사를 대표·최신 창 밖으로 뺀다
+        featured = insert_articles('feat', 3, likers_count: 1)
+        latest = insert_articles('late', 9)
+        # 변형 처리는 첫 호출에만 드는 파생 이미지 쿼리라 제외한다(원본 attachment·blob은 실제로 조회한다).
+        variant = instance_double(ActiveStorage::VariantWithRecord, url: 'https://example.com/image.png')
+        allow_any_instance_of(ActiveStorage::VariantWithRecord).to receive(:processed).and_return(variant)
+
+        # 기준선: 모든 종류의 preload(태그·썸네일·아바타·원격 작성자)가 한 건씩은 실제로 일어나게 한다.
+        decorate([ featured.first, latest.first ])
+        attach_avatar(users(:john))
+        comment_on(latest.first, user: users(:john))
+        comment_on(latest.second, actor: remote_actor('base'))
+        Like.create!(actor: users(:john).fedipub_actor, likeable: featured.first, created_at: Time.current)
+        sign_in users(:john)
+        get '/api/v1/home' # 첫 요청은 로그인 사용자 조회가 세션을 거치지 않으므로 측정 밖에서 한 번 거친다
+
+        base_queries, base_body = measure_home
+
+        # 확대: 대표 나머지·최신 기사에도 태그·썸네일을 붙이고(최신 14개가 24시간 안이라 전부 나온다),
+        # 서로 다른 기사에 아바타 있는 사용자·없는 사용자·원격 작성자 댓글을 늘린다(총 9개, 상한 10개 이내).
+        decorate(featured.drop(1) + latest.drop(1) + insert_articles('more', 5))
+        more = Article.where('slug LIKE ?', 'more-%').order(:created_at).to_a
+        attach_avatar(users(:jane))
+        [ [ users(:jane), nil ], [ users(:admin), nil ], [ nil, remote_actor('a') ], [ nil, remote_actor('b') ] ].each_with_index do |(user, actor), i|
+          comment_on(more[i], user:, actor:)
+        end
+        comment_on(featured.second, user: users(:jane))
+        comment_on(featured.third, actor: remote_actor('c'))
+        comment_on(latest.third, user: users(:john))
+
+        scaled_queries, scaled_body = measure_home
+
+        expect(base_body.transform_values(&:size)).to eq('featured' => 3, 'articles' => 9, 'recent_comments' => 2)
+        expect(scaled_body.transform_values(&:size)).to eq('featured' => 3, 'articles' => 14, 'recent_comments' => 9)
+        expect(scaled_body['featured'].pluck('thumbnail_url')).to all(be_present)
+        expect(scaled_body['featured'].flat_map { it['tags'] }.uniq).to match_array(%w[ruby rails])
+        expect(scaled_body['recent_comments'].pluck('article_url').uniq.size).to eq(9)
+        expect(scaled_body['recent_comments'].pluck('author_avatar_url').compact).not_to be_empty
+        expect(scaled_body['recent_comments'].pluck('author_host').compact).not_to be_empty
+        expect(base_queries.select { |sql, _| sql.include?('FROM "likes"') }.values).to eq([ 1 ])
+        expect(scaled_queries).to eq(base_queries)
+      end
     end
   end
 end
