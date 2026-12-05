@@ -103,7 +103,7 @@
 
 **meta (`SpaMeta`)**
 - `spa_page_action`이 `"home"`을 돌려주고, `spa_meta_for`에 `when "home"` 분기를 추가한다. 제목은 `home.index.title`, 설명은 `layout.default_description`, `og_type: "website"`.
-- 발행 주체 스키마: `SpaMeta::Page`에 `news_media_organization` 필드를 더하고, 홈에서만 `HomeController.publisher_schema(locale)`로 채운다. 셸은 기존 `Layout::StructuredData`가 그리도록 ivar로 옮기고, meta API의 `json_ld`에도 넣는다. 다른 경로는 `nil`. (설계자 판단: 지금 `/`에 있는 스키마를 잃지 않기 위해)
+- 발행 주체·웹사이트·ItemList 스키마: `SpaMeta::Page`의 `extra_json_ld`에 `WebSite`, `NewsMediaOrganization`, `ItemList`를 담아 셸(`Views::Spa::Head`)과 meta API의 `json_ld`가 같은 값을 낸다. 다른 경로는 빈 배열. (설계자 판단: 지금 `/`에 있는 스키마를 잃지 않기 위해)
 - `ItemList` 구조화 데이터와 히어로 preload: 아래 "셸의 홈 조회" 참고.
 - `GET /api/v1/meta?path=/`도 같은 값을 돌려준다.
 

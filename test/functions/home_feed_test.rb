@@ -64,6 +64,15 @@ class HomeFeedTest < ActiveSupport::TestCase
     assert_equal [ early_created_late_published, late_created_early_published ], HomeFeed.latest(excluding: [])
   end
 
+  test "featured와 latest는 시각이 동률이면 id 내림차순으로 결정적 정렬한다" do
+    same_time = 2.hours.ago.change(usec: 0)
+    older_id = article!(created_at: same_time, published_at: same_time)
+    newer_id = article!(created_at: same_time, published_at: same_time)
+
+    assert_equal [ newer_id, older_id ], HomeFeed.featured
+    assert_equal [ newer_id, older_id ], HomeFeed.latest(excluding: [])
+  end
+
   test "latest는 개수를 셀 때 excluding을 뺀다" do
     featured = Array.new(3) { article! }
     rest = Array.new(6) { article! }

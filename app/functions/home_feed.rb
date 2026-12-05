@@ -15,7 +15,7 @@ module HomeFeed
       articles = primary_featured(scope)
       articles.concat(fallback_featured(scope, articles)) if articles.size < FEATURED_LIMIT
 
-      articles.sort_by { [ -it.likers_count, -it.boosters_count, -it.posts_count, -it.published_at.to_i, -it.created_at.to_i ] }
+      articles.sort_by { [ -it.likers_count, -it.boosters_count, -it.posts_count, -it.published_at.to_i, -it.created_at.to_i, -it.id ] }
     end
 
     # 대표 기사를 뺀 최신 기사. 24시간 기사가 9개 미만이면 최신 9개, 아니면 24시간 전체.
@@ -23,13 +23,14 @@ module HomeFeed
     #: (excluding: Array[Integer]) -> Array[Article]
     def latest(excluding:)
       remaining = article_scope.where.not(id: excluding)
-      articles = if remaining.where(created_at: 24.hours.ago...).count < LATEST_MIN
-        remaining.without_toast.order(created_at: :desc).limit(LATEST_MIN)
+      cutoff = 24.hours.ago
+      articles = if remaining.where(created_at: cutoff...).count < LATEST_MIN
+        remaining.without_toast.order(created_at: :desc, id: :desc).limit(LATEST_MIN)
       else
-        remaining.without_toast.where(created_at: 24.hours.ago...).order(created_at: :desc)
+        remaining.without_toast.where(created_at: cutoff...).order(created_at: :desc, id: :desc)
       end
 
-      articles.sort_by { -it.published_at.to_i }
+      articles.sort_by { [ -it.published_at.to_i, -it.id ] }
     end
 
     # 삭제되지 않은 기사에 달린 최신 댓글 10개.
@@ -39,7 +40,7 @@ module HomeFeed
         .joins(:article)
         .preload(:article, :fedipub_actor, user: { avatar_attachment: :blob })
         .where(article: { deleted_at: nil })
-        .order(created_at: :desc)
+        .order(created_at: :desc, id: :desc)
         .limit(10)
         .to_a
     end
@@ -55,7 +56,7 @@ module HomeFeed
     def primary_featured(scope)
       scope
         .where("likers_count > ? OR posts_count > ? OR boosters_count > ?", 0, 0, 0)
-        .order(likers_count: :desc, posts_count: :desc, boosters_count: :desc, created_at: :desc)
+        .order(likers_count: :desc, posts_count: :desc, boosters_count: :desc, created_at: :desc, id: :desc)
         .limit(FEATURED_LIMIT)
         .to_a
     end
@@ -64,7 +65,7 @@ module HomeFeed
     def fallback_featured(scope, picked)
       scope
         .where.not(id: picked.map(&:id))
-        .order(published_at: :desc, created_at: :desc)
+        .order(published_at: :desc, created_at: :desc, id: :desc)
         .limit(FEATURED_LIMIT - picked.size)
         .to_a
     end

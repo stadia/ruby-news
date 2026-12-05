@@ -115,6 +115,8 @@ RSpec.describe 'API V1 Home', type: :request do
           expect(body['featured']).not_to be_empty
           expect(body['recent_comments']).not_to be_empty
           expect(body['articles'].pluck('slug') & body['featured'].pluck('slug')).to be_empty
+          expect(response.headers['Cache-Control'].to_s).not_to include('public')
+          expect(response.headers['Set-Cookie']).to be_nil
         end
       end
     end
