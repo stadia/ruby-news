@@ -8,18 +8,17 @@
 module PostViewing
   extend ActiveSupport::Concern
 
-  POST_SHOW_INCLUDES = [ :user, :fedipub_actor, :article, :tags, { parent: [ :user, :fedipub_actor ] } ].freeze
+  POST_SHOW_INCLUDES = PostThreads::INCLUDES
 
   private
 
   # 글과 root가 모두 공개 또는 작성자 미리보기 가능한 경우에만 렌더링한다.
   # reply_post와 status로 실패한 입력과 HTTP 오류 상태를 보존한다.
   def render_post_show(post, reply_post: nil, status: :ok)
-    root = post.root
-    raise ActiveRecord::RecordNotFound unless viewable?(post) && viewable?(root)
-    @posts = build_thread(root)
-    @liked_post_ids = current_user ? Like.liked_ids_for(liker: current_user, likeable_type: "Post", likeable_ids: @posts.map(&:id)) : []
-    @boosted_post_ids = current_user ? Boost.boosted_ids_for(booster: current_user, boostable_type: "Post", boostable_ids: @posts.map(&:id)) : []
+    loaded = PostThreads.thread_for(post, viewer: current_user)
+    @posts = loaded.posts
+    @liked_post_ids = loaded.liked_ids
+    @boosted_post_ids = loaded.boosted_ids
     assign_blog_meta_tags(post) if post.blog?
     render Views::Posts::Show.new(posts: @posts, liked_post_ids: @liked_post_ids, boosted_post_ids: @boosted_post_ids, reply_post: reply_post), status: status
   end
@@ -54,26 +53,5 @@ module PostViewing
     URI.join(request.base_url, src).to_s
   rescue URI::Error
     nil
-  end
-
-  # A post is publicly viewable when visible (published & kept). The owner may
-  # also preview their own draft. Discarded posts are never served here.
-  def viewable?(post)
-    return true if post.kept? && post.published?
-    return true if post.kept? && current_user && post.user == current_user
-
-    false
-  end
-
-  def build_thread(root)
-    # 초안 자식은 작성자에게도 공개 스레드에서 노출하지 않는다.
-    ids = [ root.id ] #: Array[Integer]
-    queue = [ root.id ] #: Array[Integer]
-    while queue.any?
-      children = Post.visible.where(parent_id: queue).pluck(:id) #: Array[Integer]
-      ids.concat(children)
-      queue = children
-    end
-    Post.kept.where(id: ids).includes(POST_SHOW_INCLUDES).sort_by { |p| [ p.depth, p.created_at ] }
   end
 end

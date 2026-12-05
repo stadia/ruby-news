@@ -73,7 +73,7 @@ class PostsController < ApplicationController
     root
   end
 
-  # build_thread는 공개된 자식만 따라 내려가므로, 대상과 조상이 모두 공개일 때만 그려진다.
+  # PostThreads.thread_posts는 공개된 자식만 따라 내려가므로, 대상과 조상이 모두 공개일 때만 그려진다.
   def rendered_in_thread?(parent)
     return false if parent.nil?
 

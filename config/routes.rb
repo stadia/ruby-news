@@ -63,10 +63,11 @@ Rails.application.routes.draw do
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
       end
 
-      resources :posts, only: [] do
+      resources :posts, only: %i[show] do
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
       end
+      get "users/:username/blog/:slug", to: "user_blog_posts#show", as: :user_blog_post, format: false, constraints: { username: /[^\/]+/ }
     end
   end
 

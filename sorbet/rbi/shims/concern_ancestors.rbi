@@ -132,6 +132,12 @@ module PostViewing
   requires_ancestor { ApplicationController }
 end
 
+module PostThreadRendering
+  extend T::Helpers
+
+  requires_ancestor { ApplicationController }
+end
+
 module RateLimiting
   extend T::Helpers
 

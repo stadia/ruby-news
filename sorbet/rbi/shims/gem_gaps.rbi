@@ -84,6 +84,13 @@ class Post
   include FriendlyId::Slugged
 end
 
+# `acts_as_nested_set`도 런타임에 Model과, Model의 `included`가 Relatable(root·self_and_ancestors 등)을 include한다.
+# 메서드 본체는 `awesome_nested_set@3.9.0.rbi`에 있다.
+class Post
+  include CollectiveIdea::Acts::NestedSet::Model
+  include CollectiveIdea::Acts::NestedSet::Model::Relatable
+end
+
 # `devise` 매크로는 런타임에 모듈을 mixin하므로, 생성된 User RBI에는 그
 # include 엣지가 없다. 메서드 본체는 `devise@5.0.4.rbi`에 이미 있으므로
 # 손으로 재선언하지 않고 include/extend만 선언한다. Confirmable 전체를

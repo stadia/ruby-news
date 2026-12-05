@@ -74,6 +74,10 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'
     Post.create!(title: '발행된 긴 글', body: '<p>본문</p>', user: users(:john), post_type: :blog,
                  status: :published, published_at: Time.zone.parse('2026-11-29 12:00'), slug: 'lf-published')
+    thread_root = Post.create!(body: '<p>원글</p>', user: users(:john), article:, tag_list: 'ruby')
+    Post.create!(body: '<p>스레드 답글</p>', user: users(:jane), parent: thread_root)
+    capture 'post_thread', "/api/v1/posts/#{thread_root.slug}", operation: '/api/v1/posts/{slug}'
+    capture 'blog_thread', '/api/v1/users/john/blog/lf-published', operation: '/api/v1/users/{username}/blog/{slug}'
     capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
     # 홈 대표 기사(recent-article-0)에 썸네일이 있어 preload_image가 채워진다.

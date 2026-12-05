@@ -3,9 +3,12 @@
 require 'rails_helper'
 
 RSpec.describe PostSerializer do
+  fixtures :users
+
   def minimal_post(overrides = {})
-    Post.new(
+    Post.create!(
       body: '테스트 포스트입니다.',
+      user: users(:john),
       **overrides
     )
   end

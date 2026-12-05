@@ -7,7 +7,7 @@ module Feeds
   # 웹(FeedController)과 API(Api::V1::FeedController)가 같은 타임라인을 보도록
   # 컨트롤러 바깥으로 뽑았다. 페이지네이션은 호출부(pagy)가 담당한다.
   module Timeline
-    INCLUDES = [ :user, :fedipub_actor, :article, :tags, { parent: [ :user, :fedipub_actor ] } ].freeze
+    INCLUDES = [ { user: :fedipub_actor }, :fedipub_actor, :article, :tags, { parent: [ :user, :fedipub_actor ] } ].freeze
 
     class << self
       #: (User user) -> ActiveRecord::Relation

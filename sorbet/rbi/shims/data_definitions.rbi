@@ -230,3 +230,22 @@ module SpaFlash
     def message; end
   end
 end
+
+module PostThreads
+  class Loaded
+    sig { returns(Post) }
+    def post; end
+
+    sig { returns(Post) }
+    def root; end
+
+    sig { returns(T::Array[Post]) }
+    def posts; end
+
+    sig { returns(T::Array[Integer]) }
+    def liked_ids; end
+
+    sig { returns(T::Array[Integer]) }
+    def boosted_ids; end
+  end
+end

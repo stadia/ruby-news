@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/post_schema'
 
 RSpec.describe 'Feed', type: :request do
   fixtures :users, :fedipub_actors
@@ -25,44 +26,7 @@ RSpec.describe 'Feed', type: :request do
       response '200', '피드 조회 성공' do
         schema type: :object,
                properties: {
-                 posts: {
-                   type: :array,
-                   items: {
-                     type: :object,
-                     properties: {
-                       id: { type: :integer },
-                       slug: { type: :string, nullable: true },
-                       body: { type: :string },
-                       post_type: { type: :string, enum: %w[short blog comment] },
-                       status: { type: :string, nullable: true },
-                       created_at: { type: :string, format: 'date-time' },
-                       updated_at: { type: :string, format: 'date-time' },
-                       likes_count: { type: :integer },
-                       boosts_count: { type: :integer },
-                       liked: { type: :boolean },
-                       boosted: { type: :boolean },
-                       author_name: { type: :string, nullable: true },
-                       author_host: { type: :string, nullable: true },
-                       author_avatar_url: { type: :string, nullable: true },
-                       article_slug: { type: :string, nullable: true },
-                       parent_slug: { type: :string, nullable: true },
-                       boosted_by: { type: :string, nullable: true },
-                       media_attachments: {
-                         type: :array,
-                         items: {
-                           type: :object,
-                           properties: {
-                             url: { type: :string },
-                             mediaType: { type: :string, nullable: true },
-                             name: { type: :string, nullable: true }
-                           },
-                           required: %w[url]
-                         }
-                       }
-                     },
-                     required: %w[id body post_type created_at updated_at likes_count boosts_count liked boosted media_attachments]
-                   }
-                 },
+                 posts: { type: :array, items: PostSchema::ITEM },
                  pagination: {
                    type: :object,
                    properties: {
