@@ -224,7 +224,9 @@ struct NewCommentBody {
 /// 작성 실패를 `(안내 문구 키, 목록 재조회 여부, 중복 방지 잠금 여부)`로 분류한다.
 fn classify_submit_error(error: &ApiError) -> (&'static str, bool, bool) {
     match error {
-        ApiError::Status(429, _) => ("comments.rate_limited", false, false),
+        ApiError::Status(429, _) | ApiError::RateLimited(_) => {
+            ("comments.rate_limited", false, false)
+        }
         ApiError::Status(422, Some(code)) if code == "invalid_parent" => {
             ("comments.invalid_parent", true, false)
         }

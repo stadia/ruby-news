@@ -14,6 +14,7 @@ use crate::components::site_header::SiteHeader;
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
 use crate::meta::MetaSync;
+use crate::pages::article_new::ArticleNew;
 use crate::pages::article_show::ArticleShow;
 use crate::pages::articles_index::ArticlesIndex;
 use crate::pages::articles_others::ArticlesOthers;
@@ -98,6 +99,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
                     <Route path=path!("/articles") view=ArticlesIndex />
                     <Route path=path!("/others") view=ArticlesOthers />
                     <Route path=path!("/tag/:keyword") view=ArticlesTag />
+                    <Route path=path!("/articles/new") view=ArticleNew />
                     <Route path=path!("/articles/:slug") view=ArticleShow />
                 </Routes>
             </main>

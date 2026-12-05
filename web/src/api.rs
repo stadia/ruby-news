@@ -11,6 +11,13 @@ pub enum ApiError {
     Unauthorized,
     NotFound,
     Status(u16, Option<String>),
+    /// 422 `validation_failed`. 문구는 서버 로케일로 만들어진다.
+    Invalid {
+        messages: Vec<String>,
+        url_messages: Vec<String>,
+    },
+    /// 429 중 본문에 안내 문구(`message`)가 있는 응답.
+    RateLimited(String),
     Network(String),
     Decode(String),
 }
@@ -21,12 +28,17 @@ impl ApiError {
         match status {
             401 => Self::Unauthorized,
             404 => Self::NotFound,
-            _ => Self::Status(
-                status,
-                serde_json::from_str::<ErrorBody>(body)
-                    .ok()
-                    .map(|b| b.error),
-            ),
+            _ => match serde_json::from_str::<ErrorBody>(body).ok() {
+                Some(b) if status == 422 && b.error == "validation_failed" => Self::Invalid {
+                    messages: b.messages,
+                    url_messages: b.url_messages,
+                },
+                Some(ErrorBody {
+                    message: Some(message),
+                    ..
+                }) if status == 429 => Self::RateLimited(message),
+                b => Self::Status(status, b.map(|b| b.error)),
+            },
         }
     }
 }
@@ -205,6 +217,39 @@ mod tests {
         assert_eq!(
             ApiError::from_response(500, "<html>"),
             ApiError::Status(500, None)
+        );
+    }
+
+    #[test]
+    fn reads_validation_and_rate_limit_messages() {
+        assert_eq!(
+            ApiError::from_response(
+                422,
+                r#"{"error":"validation_failed","messages":["a"],"url_messages":["b"]}"#
+            ),
+            ApiError::Invalid {
+                messages: vec!["a".into()],
+                url_messages: vec!["b".into()]
+            }
+        );
+        assert_eq!(
+            ApiError::from_response(422, r#"{"error":"validation_failed","messages":["a"]}"#),
+            ApiError::Invalid {
+                messages: vec!["a".into()],
+                url_messages: vec![]
+            }
+        );
+        assert_eq!(
+            ApiError::from_response(422, r#"{"error":"invalid_parent"}"#),
+            ApiError::Status(422, Some("invalid_parent".into()))
+        );
+        assert_eq!(
+            ApiError::from_response(429, r#"{"error":"rate_limited","message":"잠시 후"}"#),
+            ApiError::RateLimited("잠시 후".into())
+        );
+        assert_eq!(
+            ApiError::from_response(429, r#"{"error":"Rate limit exceeded"}"#),
+            ApiError::Status(429, Some("Rate limit exceeded".into()))
         );
     }
 
