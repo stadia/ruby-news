@@ -1644,6 +1644,15 @@ fn render_flash() -> web_sys::HtmlElement {
                 >
                     "next"
                 </button>
+                <button
+                    id="flash-query"
+                    on:click=move |_| {
+                        let path = leptos_router::hooks::use_location().pathname.get_untracked();
+                        leptos_router::hooks::use_navigate()(&format!("{path}?page=2"), Default::default());
+                    }
+                >
+                    "query"
+                </button>
                 <leptos_router::components::Routes fallback=|| ()>
                     <leptos_router::components::Route
                         path=leptos_router::path!("/spa-flash-next")
@@ -1699,6 +1708,25 @@ async fn flash_messages_disappear_when_the_client_route_changes() {
         .unwrap()
         .unchecked_into();
     next.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert!(container.query_selector("[role=status]").unwrap().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn flash_messages_disappear_when_only_the_query_changes() {
+    let meta = set_flash_meta(r#"[{"type":"notice","message":"쿼리만 바뀌어도 사라집니다"}]"#);
+    let container = render_flash();
+    meta.remove();
+    assert!(container.query_selector("[role=status]").unwrap().is_some());
+
+    let query: web_sys::HtmlElement = container
+        .query_selector("#flash-query")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    query.click();
     leptos::task::tick().await;
     leptos::task::tick().await;
 
