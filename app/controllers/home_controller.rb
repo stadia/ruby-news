@@ -2,55 +2,12 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-require "schema_dot_org/news_media_organization"
-
 class HomeController < ApplicationController
   include WebOnlyFormats
   # rss·llms·robots는 각각 RSS XML과 text/plain을 의도적으로 내놓는다.
   skip_before_action :ensure_web_format, only: %i[rss llms robots]
 
   skip_before_action :authenticate_user!
-
-  # Locale-aware publisher (NewsMediaOrganization) schema — reused by
-  # SpaMeta (SPA 셸과 meta API). url/logo/masthead 는 현재 호스트 도메인 기준이고
-  # same_as 는 양 도메인(.dev/.jp)의 핸들을 모두 포함해 동일 발행 주체임을 표현한다.
-  #: (String | Symbol) -> SchemaDotOrg::NewsMediaOrganization
-  def self.publisher_schema(locale)
-    host = Hosts.for_locale(locale)
-    SchemaDotOrg::NewsMediaOrganization.new(
-      name:     "Ruby-News",
-      url:      host,
-      logo:     "#{host}/icon.png",
-      same_as:  [
-        "https://ruby-news.dev/@bot",
-        "https://ruby.social/@news_kr",
-        "https://x.com/rubynewskr"
-      ],
-      masthead: "#{host}/about"
-    )
-  end
-
-  def index
-    cacheable_page!
-
-    @featured_articles = HomeFeed.featured
-    @articles = HomeFeed.latest(excluding: @featured_articles.map(&:id))
-    @liked_article_ids = liked_article_ids_for(@articles, @featured_articles)
-    @boosted_article_ids = boosted_article_ids_for(@articles, @featured_articles)
-    @news_media_organization = self.class.publisher_schema(Hosts.locale_for_host(request.host))
-    @recent_comments = HomeFeed.recent_comments
-    @recent_blog_posts = Post.recent_published_blogs
-    @sidebar_tags = sidebar_tags
-    render Views::Home::Index.new(
-      articles: @articles,
-      featured_articles: @featured_articles,
-      recent_comments: @recent_comments,
-      recent_blog_posts: @recent_blog_posts,
-      sidebar_tags: @sidebar_tags,
-      liked_article_ids: @liked_article_ids,
-      boosted_article_ids: @boosted_article_ids
-    )
-  end
 
   # GET /about
   def about
@@ -122,24 +79,4 @@ class HomeController < ApplicationController
 
   # robots.txt 템플릿(%{sitemap} 자리표시자). 호스트별 Sitemap 만 치환한다.
   ROBOTS_TXT = Rails.root.join("app/views/home/robots.txt").read.freeze
-
-  def liked_article_ids_for(articles, featured_articles)
-    Like.liked_ids_for(
-      liker: current_user,
-      likeable_type: "Article",
-      likeable_ids: (articles + featured_articles).map(&:id)
-    )
-  end
-
-  def boosted_article_ids_for(articles, featured_articles)
-    Boost.boosted_ids_for(
-      booster: current_user,
-      boostable_type: "Article",
-      boostable_ids: (articles + featured_articles).map(&:id)
-    )
-  end
-
-  def sidebar_tags
-    Tag.for_sidebar
-  end
 end

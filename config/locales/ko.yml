@@ -139,13 +139,8 @@ ko:
         password: 비밀번호
         username: 영문, 숫자, 밑줄, 점
   home:
-    feature:
-      heading: 주요 뉴스
     index:
-      heading: Ruby·Rails 개발자를 위한 한국어 AI 뉴스
       item_list_name: Ruby-News 최신 뉴스
-      latest_news: 최신 뉴스
-      more_articles: 지난 글 더 보기
       title: Ruby-News | 루비·Rails 개발자를 위한 AI 뉴스
     rss:
       description: 최신 Ruby, Rails 관련 뉴스와 트렌드를 한곳에서 만나보세요
@@ -352,9 +347,6 @@ ko:
       title: 알림 설정
   recent_blog_posts_sidebar:
     heading: 최신 블로그 글
-  recent_comments_sidebar:
-    heading: 최근 댓글
-    view_article: 원문 보기
   remember_me: 로그인 상태 유지
   sessions:
     new:

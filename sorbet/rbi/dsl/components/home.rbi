@@ -7,24 +7,14 @@
 
 module Components::Home
   sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def Article(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def Feature(*args, **kwargs, &block); end
+  def DocSection(*args, **kwargs, &block); end
 
   class << self
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def Article(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def Feature(*args, **kwargs, &block); end
+    def DocSection(*args, **kwargs, &block); end
   end
 end
 
-class Components::Home::Article
-  include Components::Home
-end
-
-class Components::Home::Feature
+class Components::Home::DocSection
   include Components::Home
 end

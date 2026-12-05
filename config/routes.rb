@@ -84,8 +84,7 @@ Rails.application.routes.draw do
   # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
-  # 홈(/)과 기사 목록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 기사 화면은 지웠다.
-  # - 홈 롤백: `root`를 `home#index`로 되돌린다(HomeController#index·Views::Home::Index는 아직 남아 있다). 단 `root`만 되돌리면 SPA 내부에서 `/`로 가는 이동(헤더 `<A>`, `is_spa_path`)은 계속 SPA 홈에 남으므로 완전한 롤백은 PR revert로 한다.
+  # 홈(/)과 기사 목록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
   # - 홈은 검색어가 있어도 셸이다(`search` 제약 밖).
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
   # - 검색어가 있는 목록(articles#index)과 .md 응답(articles#show)은 Rails가 계속 맡는다.

@@ -9,8 +9,6 @@ class SpaController < ApplicationController
   include WebOnlyFormats
 
   skip_before_action :authenticate_user!
-  # 홈의 WebSite 스키마는 SpaMeta::Page#extra_json_ld가 낸다.
-  skip_before_action :set_web_site_schema
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"

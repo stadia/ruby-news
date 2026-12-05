@@ -139,13 +139,8 @@ en:
         password: Password
         username: Letters, numbers, underscores, dots
   home:
-    feature:
-      heading: Featured News
     index:
-      heading: Korean AI news for Ruby and Rails developers
       item_list_name: Ruby-News Latest News
-      latest_news: Latest News
-      more_articles: View more articles
       title: Ruby-News | AI News for Ruby & Rails Developers
     rss:
       description: The latest Ruby and Rails news and trends in one place
@@ -338,9 +333,6 @@ en:
       title: Notification Settings
   recent_blog_posts_sidebar:
     heading: Latest blog posts
-  recent_comments_sidebar:
-    heading: Recent Comments
-    view_article: View article
   remember_me: Remember me
   sessions:
     new:

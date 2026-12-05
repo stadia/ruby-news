@@ -69,7 +69,7 @@ AI 에이전트를 위한 프로젝트 룰북입니다.
 
 ## SPA(`web/`) 규칙
 
-- SPA로 대체하는 경로(`/`, `/articles`, `/others`, `/tag/:keyword`, `/articles/:slug`)의 화면은 `web/`(Leptos)에서 작성한다. 경로 전환은 `config/routes.rb`의 SPA 블록 하나에 모여 있다. 대체된 기사 Phlex 화면(`Views::Articles::Others/Tagged/Show`)은 지웠으므로 전체 롤백은 블록 삭제가 아니라 PR revert로 한다(블록만 지우면 `/articles/:slug` 301 루프와 `others_path`·`tag_path` `NameError`가 발생한다). Phlex 홈(`HomeController#index`·`Views::Home::Index`)은 후속 삭제 PR 전까지 남아 있어 `root`만 되돌리면 직접 진입은 Phlex로 부분 롤백된다(이미 열린 SPA 내부 링크는 홈 `Route` 유지). 검색어가 있는 `/articles?search=…`와 `/articles/new`·`/articles/:slug.md`는 Rails 화면이 계속 맡는다.
+- SPA로 대체하는 경로(`/`, `/articles`, `/others`, `/tag/:keyword`, `/articles/:slug`)의 화면은 `web/`(Leptos)에서 작성한다. 경로 전환은 `config/routes.rb`의 SPA 블록 하나에 모여 있다. 대체된 Phlex 화면(`Views::Home::Index`, `Views::Articles::Others/Tagged/Show`)은 지웠으므로 롤백은 블록 삭제가 아니라 PR revert로 한다(블록만 지우면 `/articles/:slug` 301 루프와 `others_path`·`tag_path` `NameError`가 발생한다). 검색어가 있는 `/articles?search=…`와 `/articles/new`·`/articles/:slug.md`는 Rails 화면이 계속 맡는다.
 - `web/`은 바깥 파일을 참조하지 않는다. 백엔드와는 `swagger/v1/swagger.yaml`, meta 계약, 같은 출처 세션 쿠키로만 연결된다.
 - SPA 문구는 `web/locales/{ko,ja}.json`에 추가한다(새 번역 키는 `config/locales/ko.yml`에 둔다는 규칙의 예외).
 - 디자인 토큰·접근성 규칙(`DESIGN.md`)은 SPA에도 똑같이 적용한다. `web/style/tokens.css`는 런타임에 Rails 파일을 참조하지 않는 사본이며, 공통 토큰을 바꾸면 두 파일을 같은 PR에서 동기화한다.
