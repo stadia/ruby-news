@@ -17,6 +17,7 @@ use crate::pages::article_show::ArticleShow;
 use crate::pages::articles_index::ArticlesIndex;
 use crate::pages::articles_others::ArticlesOthers;
 use crate::pages::articles_tag::ArticlesTag;
+use crate::pages::home::Home;
 use crate::pages::not_found::NotFound;
 
 pub fn start() {
@@ -91,6 +92,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             // max-w-350(1400px)·px-4·py-8은 Rails 레이아웃 main(`container` 1400px + px-4 py-8)과 같다.
             <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-350 grow px-4 py-8">
                 <Routes fallback>
+                    <Route path=path!("/") view=Home />
                     <Route path=path!("/articles") view=ArticlesIndex />
                     <Route path=path!("/others") view=ArticlesOthers />
                     <Route path=path!("/tag/:keyword") view=ArticlesTag />
@@ -105,6 +107,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
 fn is_spa_path(path: &str) -> bool {
     let path = path.trim_end_matches('/');
     match path.split('/').collect::<Vec<_>>().as_slice() {
+        [""] => true,
         ["", "articles" | "others"] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
         ["", "articles", slug] => !slug.is_empty() && *slug != "new" && !slug.contains('.'),
@@ -182,10 +185,16 @@ mod tests {
 
     #[test]
     fn keeps_server_paths_out_of_client_navigation() {
-        for path in ["/articles", "/others", "/tag/ruby", "/articles/ruby-3"] {
+        for path in ["/", "/articles", "/others", "/tag/ruby", "/articles/ruby-3"] {
             assert!(is_spa_path(path), "{path}");
         }
-        for path in ["/posts/x", "/@ruby", "/articles/new", "/articles/ruby.md"] {
+        for path in [
+            "/about",
+            "/posts/x",
+            "/@ruby",
+            "/articles/new",
+            "/articles/ruby.md",
+        ] {
             assert!(!is_spa_path(path), "{path}");
         }
     }

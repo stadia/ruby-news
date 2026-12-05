@@ -21,6 +21,7 @@ use news_spa::components::site_header::{
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_show::SimilarCard;
+use news_spa::pages::home::HomeBody;
 use news_spa::types::{
     Account, ArticleEnvelope, ArticlesPage, Comments, FeaturedArticle, HomeFeed, RecentComment,
     Sidebar, SimilarArticles,
@@ -1483,4 +1484,131 @@ fn recent_comments_empty_renders_nothing() {
         }
     });
     assert!(container.query_selector("aside").unwrap().is_none());
+}
+
+fn sidebar_fixture() -> Sidebar {
+    serde_json::from_str(include_str!("../contract/sidebar.json")).unwrap()
+}
+
+fn render_home(feed: HomeFeed, sidebar: Option<Sidebar>) -> web_sys::HtmlElement {
+    render(move || {
+        view! {
+            <leptos_router::components::Router>
+                <HomeBody feed sidebar=Signal::stored(sidebar) />
+            </leptos_router::components::Router>
+        }
+    })
+}
+
+/// 서버 순서: h1, 대표, 모바일 활동 블록, 최신 뉴스, 더 보기 / 데스크톱 사이드바(블로그, 댓글, 태그).
+#[wasm_bindgen_test]
+fn home_orders_sections_like_rails() {
+    let container = render_home(home_feed(), Some(sidebar_fixture()));
+    let html = container.inner_html();
+    let at = |needle: &str| {
+        html.find(needle)
+            .unwrap_or_else(|| panic!("{needle} missing"))
+    };
+    let mobile = at("mb-6 space-y-6 lg:hidden");
+    let latest = at("id=\"articlesList\"");
+    let desktop = at("hidden w-72 shrink-0 space-y-6 lg:block");
+    assert!(mobile < latest && latest < desktop);
+    let h1 = container.query_selector("h1").unwrap().unwrap();
+    assert!(has_class(&h1, "sr-only"));
+    assert_eq!(
+        h1.text_content().unwrap(),
+        "Ruby·Rails 개발자를 위한 한국어 AI 뉴스"
+    );
+
+    let sidebar = container
+        .query_selector("div.lg\\:block.w-72")
+        .unwrap()
+        .expect("desktop sidebar");
+    let sidebar_html = sidebar.inner_html();
+    let blog = sidebar_html
+        .find("최근 블로그")
+        .or_else(|| sidebar_html.find("블로그"));
+    let comments = sidebar_html.find("최근 댓글");
+    let tags = sidebar_html.find("태그");
+    assert!(blog.unwrap() < comments.unwrap() && comments.unwrap() < tags.unwrap());
+
+    let cards = container
+        .query_selector_all("#articlesList article")
+        .unwrap()
+        .length();
+    assert_eq!(cards as usize, home_feed().articles.len());
+    let more = container
+        .query_selector("a[href=\"/articles\"]")
+        .unwrap()
+        .expect("more link");
+    assert_eq!(more.text_content().unwrap(), "지난 글 더 보기→");
+    assert!(more.get_attribute("rel").is_none());
+}
+
+#[wasm_bindgen_test]
+fn home_mobile_block_shows_one_blog_and_one_comment() {
+    let mut sidebar = sidebar_fixture();
+    let post = sidebar.recent_blog_posts[0].clone();
+    sidebar.recent_blog_posts.push(post);
+    assert!(home_feed().recent_comments.len() >= 2);
+    let container = render_home(home_feed(), Some(sidebar));
+    let mobile = container
+        .query_selector("div.lg\\:hidden.mb-6")
+        .unwrap()
+        .expect("mobile block");
+    assert_eq!(mobile.query_selector_all("h3").unwrap().length(), 2);
+    // 블로그 1개 + 댓글 1개
+    assert_eq!(mobile.query_selector_all("time").unwrap().length(), 2);
+    let desktop = container
+        .query_selector("div.lg\\:block.w-72")
+        .unwrap()
+        .unwrap();
+    // 블로그 2개 + 댓글 2개
+    assert_eq!(desktop.query_selector_all("time").unwrap().length(), 4);
+}
+
+#[wasm_bindgen_test]
+fn home_hides_more_link_without_articles() {
+    let mut feed = home_feed();
+    feed.articles.clear();
+    let container = render_home(feed, Some(sidebar_fixture()));
+    assert!(
+        container
+            .query_selector("a[href=\"/articles\"]")
+            .unwrap()
+            .is_none()
+    );
+    assert!(container.query_selector("#articlesList").unwrap().is_some());
+}
+
+#[wasm_bindgen_test]
+fn home_renders_body_when_sidebar_fails() {
+    let container = render_home(home_feed(), None);
+    assert!(container.query_selector("h1").unwrap().is_some());
+    assert!(
+        container
+            .query_selector("#articlesList article")
+            .unwrap()
+            .is_some()
+    );
+    // 댓글은 /home 응답이라 사이드바 실패와 무관하게 남는다. 태그는 /sidebar에서만 온다.
+    assert!(container.query_selector("time").unwrap().is_some());
+    assert!(!container.inner_html().contains("태그"));
+}
+
+#[wasm_bindgen_test]
+fn site_header_home_links_are_client_routed() {
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+    let links = container.query_selector_all("a[href=\"/\"]").unwrap();
+    assert_eq!(links.length(), 2);
+    for index in 0..links.length() {
+        let link: web_sys::Element = links.item(index).unwrap().unchecked_into();
+        assert!(link.get_attribute("rel").is_none());
+    }
 }
