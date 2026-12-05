@@ -1,12 +1,14 @@
 //! 상단 내비게이션(Rails `Components::Layout::NavBar`와 같은 구성, DESIGN.md §4 Navigation):
 //! 브랜드(서비스 이름 || 부제) → 모바일 메뉴 토글 → 메뉴(링크·검색). 테마 전환은 Rails처럼 푸터에 있다.
 //! 로그인 상태 항목(피드·글 등록·사용자 메뉴·로그인 링크)은 `GET /account`의 `links`로 그린다.
-//! 경로는 백엔드 고유라 하드코딩하지 않고, 모두 서버 화면이므로 `rel="external"`이다.
+//! 경로는 백엔드 고유라 하드코딩하지 않는다. SPA 화면인 글 등록만 클라이언트 라우팅으로 열고,
+//! 나머지는 서버 화면이라 `rel="external"`이다.
+//! 헤더는 main 밖이라 셸의 `mark_server_link`가 닿지 않지만, 글 등록 경로가 서버 화면이 되더라도 라우터 fallback(`ServerFallback`)이 전체 페이지로 넘긴다.
 
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use leptos_router::components::A;
+use leptos_router::components::{A, Form};
 use leptos_router::hooks::{use_location, use_query_map};
 use wasm_bindgen::JsCast;
 
@@ -44,8 +46,8 @@ fn SearchForm() -> impl IntoView {
     let placeholder = i18n.t("search.placeholder");
     let submit = i18n.t("search.submit");
     view! {
-        // 검색 탭과 제안을 제공하는 Rails 화면으로 브라우저가 직접 이동한다.
-        <form action="/articles" method="get" role="search" aria-label=form_label class="flex items-center gap-2">
+        // 검색 화면도 SPA라 전체 페이지를 다시 읽지 않고 클라이언트 라우팅으로 `/articles?search=…`에 간다.
+        <Form method="get" action="/articles" attr:role="search" attr:aria-label=form_label attr:class="flex items-center gap-2">
             <input
                 type="search"
                 name="search"
@@ -60,7 +62,7 @@ fn SearchForm() -> impl IntoView {
             >
                 {submit}
             </button>
-        </form>
+        </Form>
     }
 }
 
@@ -89,7 +91,7 @@ pub fn AccountPrimaryLinks(state: AccountState) -> impl IntoView {
     match state {
         AccountState::User(account) => view! {
             <li><a href=account.links.feed rel="external" class=NAV_LINK>{i18n.t("nav.feed")}</a></li>
-            <li><a href=account.links.new_article rel="external" class=NAV_LINK>{i18n.t("nav.new_article")}</a></li>
+            <li><a href=account.links.new_article class=NAV_LINK>{i18n.t("nav.new_article")}</a></li>
         }
         .into_any(),
         _ => ().into_any(),

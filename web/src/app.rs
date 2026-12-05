@@ -14,6 +14,7 @@ use crate::components::site_header::SiteHeader;
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
 use crate::meta::MetaSync;
+use crate::pages::article_new::ArticleNew;
 use crate::pages::article_show::ArticleShow;
 use crate::pages::articles_index::ArticlesIndex;
 use crate::pages::articles_others::ArticlesOthers;
@@ -98,6 +99,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
                     <Route path=path!("/articles") view=ArticlesIndex />
                     <Route path=path!("/others") view=ArticlesOthers />
                     <Route path=path!("/tag/:keyword") view=ArticlesTag />
+                    <Route path=path!("/articles/new") view=ArticleNew />
                     <Route path=path!("/articles/:slug") view=ArticleShow />
                 </Routes>
             </main>
@@ -112,7 +114,7 @@ fn is_spa_path(path: &str) -> bool {
         [""] => true,
         ["", "articles" | "others"] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
-        ["", "articles", slug] => !slug.is_empty() && *slug != "new" && !slug.contains('.'),
+        ["", "articles", slug] => !slug.is_empty() && !slug.contains('.'),
         _ => false,
     }
 }
@@ -187,14 +189,21 @@ mod tests {
 
     #[test]
     fn keeps_server_paths_out_of_client_navigation() {
-        for path in ["/", "/articles", "/others", "/tag/ruby", "/articles/ruby-3"] {
+        for path in [
+            "/",
+            "/articles",
+            "/others",
+            "/tag/ruby",
+            "/articles/ruby-3",
+            "/articles/new",
+        ] {
             assert!(is_spa_path(path), "{path}");
         }
         for path in [
             "/about",
             "/posts/x",
             "/@ruby",
-            "/articles/new",
+            "/articles/new.md",
             "/articles/ruby.md",
         ] {
             assert!(!is_spa_path(path), "{path}");

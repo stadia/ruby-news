@@ -146,6 +146,21 @@ pub struct OpenGraph {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ErrorBody {
     pub error: String,
+    /// 429 `rate_limited`의 안내 문구.
+    #[serde(default)]
+    pub message: Option<String>,
+    /// 422 `validation_failed`의 전체 오류 문구와 URL 필드 오류.
+    #[serde(default)]
+    pub messages: Vec<String>,
+    #[serde(default)]
+    pub url_messages: Vec<String>,
+}
+
+/// `POST /articles` 응답. `status`는 `created`(201) 또는 `exists`(200)다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct SubmittedArticle {
+    pub slug: String,
+    pub status: String,
 }
 
 /// 좋아요·부스트 생성/삭제 응답. 두 엔드포인트는 필드 이름만 다르다.

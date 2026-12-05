@@ -1,4 +1,4 @@
-//! 셸 head의 `meta[name=spa-flash]`로 받은 Rails flash를 main 상단 알림으로 그린다.
+//! 셸 head의 `meta[name=spa-flash]`로 받은 Rails flash와 화면이 `Flash::push`한 알림을 main 상단에 그린다.
 //! Rails 레이아웃의 `Components::Flash`(RubyUI::Alert + AlertDescription)와 같은 구조·클래스다.
 
 use leptos::prelude::*;
@@ -47,25 +47,55 @@ fn role(kind: &str) -> &'static str {
     if kind == "alert" { "alert" } else { "status" }
 }
 
+/// 화면이 띄우는 앱 알림. `FlashMessages`가 문맥으로 제공한다.
+/// 각 항목의 `bool`은 다음 경로·쿼리 변경을 한 번 넘길지 여부다.
+#[derive(Clone, Copy)]
+pub struct Flash(RwSignal<Vec<(FlashMessage, bool)>>);
+
+impl Flash {
+    /// 등록 뒤 이동처럼 push 직후 화면을 바꾸는 경우를 위해, push 뒤 첫 경로·쿼리 변경까지는 남긴다.
+    pub fn push(&self, kind: &str, message: String) {
+        let flash = FlashMessage {
+            kind: kind.to_string(),
+            message,
+        };
+        self.0.update(|messages| messages.push((flash, true)));
+    }
+}
+
 #[component]
 pub fn FlashMessages() -> impl IntoView {
-    let messages = RwSignal::new(read_flash());
+    let messages = RwSignal::new(
+        read_flash()
+            .into_iter()
+            .map(|flash| (flash, false))
+            .collect::<Vec<_>>(),
+    );
+    provide_context(Flash(messages));
     let location = use_location();
     let page = move || (location.pathname.get(), location.search.get());
-    let initial_page = untrack(page);
     // Rails에서 flash가 다음 화면에 없는 것처럼, 클라이언트 이동(경로나 쿼리)이 있으면 사라진다.
     // 해시만 바뀌는 건 같은 화면 안의 이동이라 그대로 둔다.
-    Effect::new(move |_| {
-        if page() != initial_page && !messages.read_untracked().is_empty() {
-            messages.set(Vec::new());
+    // 첫 실행 전에 이동이 끝날 수 있으므로 비교 기준은 마운트 시점 화면에서 시작한다.
+    let initial_page = untrack(page);
+    Effect::new(move |previous: Option<(String, String)>| {
+        let current = page();
+        if previous.unwrap_or_else(|| initial_page.clone()) != current
+            && !messages.read_untracked().is_empty()
+        {
+            messages.update(|messages| {
+                messages.retain(|(_, keep)| *keep);
+                messages.iter_mut().for_each(|(_, keep)| *keep = false);
+            });
         }
+        current
     });
     view! {
         {move || {
             messages
                 .get()
                 .into_iter()
-                .map(|flash| {
+                .map(|(flash, _)| {
                     let class = format!("{BASE} {}", colors(&flash.kind));
                     view! {
                         <div role=role(&flash.kind) class=class>

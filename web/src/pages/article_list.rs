@@ -67,15 +67,12 @@ impl ListSource {
 struct SidebarData(RwSignal<Option<Sidebar>>);
 
 /// 사이드바는 보조 정보라 불러오지 못하면 그리지 않는다(목록은 그대로 보인다).
-fn loaded_sidebar() -> Option<Sidebar> {
+pub(crate) fn loaded_sidebar() -> Option<Sidebar> {
     expect_context::<SidebarData>().0.get()
 }
 
-#[component]
-pub fn ArticleList(
-    #[prop(into)] source: Signal<ListSource>,
-    #[prop(into)] heading: Signal<String>,
-) -> impl IntoView {
+/// `/sidebar`를 읽어 하위 컴포넌트에 제공한다(`loaded_sidebar`로 읽는다).
+pub(crate) fn provide_sidebar() {
     let config = expect_context::<Arc<Config>>();
     let sidebar_resource = LocalResource::new(move || {
         let api_base = config.api_base.clone();
@@ -93,6 +90,14 @@ pub fn ArticleList(
         None => {}
     });
     provide_context(SidebarData(sidebar));
+}
+
+#[component]
+pub fn ArticleList(
+    #[prop(into)] source: Signal<ListSource>,
+    #[prop(into)] heading: Signal<String>,
+) -> impl IntoView {
+    provide_sidebar();
     // Rails처럼 지난 글은 제목이 전체 폭, 나머지는 제목이 목록 칸 안에 있다.
     let full_width_heading = move || matches!(source.get(), ListSource::Index);
     let h1 = move || {

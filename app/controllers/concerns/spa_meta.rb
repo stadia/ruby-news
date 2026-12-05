@@ -12,6 +12,8 @@ require "schema_dot_org/creative_work"
 # - meta 계약 API(Api::V1::MetaController)는 JSON으로 직렬화한다.
 # request·url helper·I18n이 필요해 함수 모듈이 아닌 컨트롤러 concern이다.
 module SpaMeta
+  include Pagy::Method
+
   Page = Data.define(
     :title, :description, :keywords, :robots_noindex,
     :og_type, :og_image, :og_article, :news_article, :breadcrumbs,
@@ -25,8 +27,9 @@ module SpaMeta
 
   # SPA 경로 하나에 대한 Page. 해당 없는 경로면 nil.
   # 기사 상세에서 기사가 없으면 ActiveRecord::RecordNotFound를 그대로 올린다.
-  #: (String path) -> SpaMeta::Page?
-  def spa_meta_for(path)
+  # search·page는 셸만 넘긴다(검색 결과 ItemList). meta API는 검색을 돌리지 않는다.
+  #: (String path, ?search: String?, ?page: untyped) -> SpaMeta::Page?
+  def spa_meta_for(path, search: nil, page: nil)
     route = begin
       Rails.application.routes.recognize_path(path, method: :get)
     rescue ActionController::RoutingError
@@ -43,8 +46,8 @@ module SpaMeta
     case action
     when "home" then spa_home_meta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
-    when "index" then spa_listing_meta(t("articles.index.title"))
-    when "others" then spa_listing_meta(t("articles.others.title"))
+    when "index" then spa_index_meta(search, page)
+    when "new", "others" then spa_titled_meta(action)
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
     end
   end
@@ -71,6 +74,12 @@ module SpaMeta
     @breadcrumbs = page.breadcrumbs
   end
 
+  # 제목만 다른 정적 화면(등록·others).
+  #: (String action) -> SpaMeta::Page
+  def spa_titled_meta(action)
+    spa_listing_meta(action == "new" ? t("articles.new.title") : t("articles.others.title"))
+  end
+
   #: (String title) -> SpaMeta::Page
   def spa_listing_meta(title)
     Page.new(
@@ -78,6 +87,20 @@ module SpaMeta
       og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil,
       extra_json_ld: [], preload_image: nil
     )
+  end
+
+  # 검색 셸의 Ruby-News 탭은 그 페이지 검색 결과를 ItemList로 낸다(/api/v1/articles/search와 같은 Articles::Search).
+  # page는 pagy처럼 정수로 읽고 1 미만은 1페이지다. 범위 밖 페이지와 결과 0건은 ItemList를 내지 않는다.
+  #: (String? search, untyped page) -> SpaMeta::Page
+  def spa_index_meta(search, page)
+    meta = spa_listing_meta(t("articles.index.title"))
+    return meta if search.nil? || params[:source] == "google"
+
+    page = [ page.to_s.to_i, 1 ].max
+    articles = Articles::Search.index_html(search:, pagy: ->(rel) { pagy(:offset, rel, page:) }).articles
+    return meta if articles.empty?
+
+    meta.with(extra_json_ld: [ Articles::ItemListSchema.payload(name: t("articles.index.item_list_name"), urls: articles.map { article_url(it) }).to_h ])
   end
 
   # 홈 셸은 히어로 preload와 ItemList를 위해 응답할 때 홈 기사를 조회한다(/api/v1/home과 같은 HomeFeed).
