@@ -42,11 +42,15 @@ impl CommentTarget {
     }
 
     /// 작성 실패를 `(안내 문구 키, 서버 검증 문구, 재조회 여부, 잠금 여부)`로 나눈다.
-    /// 글 스레드는 Rails `PostForm`처럼 429는 posts 문구로, 422 검증 오류는 서버 문구 그대로 보인다.
+    /// 글 스레드는 Rails `PostForm`처럼 429는 posts 문구로, 422 검증 오류는 서버 문구 그대로 보이고 404는 invalid_parent로 본다.
     fn classify(&self, error: &ApiError) -> (Option<&'static str>, Vec<String>, bool, bool) {
         match (self, error) {
             (Self::PostThread { .. }, ApiError::Status(429, _) | ApiError::RateLimited(_)) => {
                 (Some("posts.rate_limit_exceeded"), vec![], false, false)
+            }
+            // 답글 부모가 그 사이 지워지면 서버는 404를 준다. invalid_parent와 같이 안내하고 다시 불러온다.
+            (Self::PostThread { .. }, ApiError::NotFound) => {
+                (Some("comments.invalid_parent"), vec![], true, false)
             }
             (Self::PostThread { .. }, ApiError::Invalid { messages, .. }) => {
                 (None, messages.clone(), false, false)
@@ -655,7 +659,16 @@ mod tests {
             thread.classify(&ApiError::Network("x".into())),
             (Some("comments.submit_uncertain"), vec![], true, true)
         );
+        // 답글 부모가 그 사이 지워지면 서버는 404를 준다. invalid_parent처럼 안내하고 다시 불러온다.
+        assert_eq!(
+            thread.classify(&ApiError::NotFound),
+            (Some("comments.invalid_parent"), vec![], true, false)
+        );
         // 기사 댓글은 지금과 같다.
+        assert_eq!(
+            article.classify(&ApiError::NotFound),
+            (Some("comments.submit_failed"), vec![], false, false)
+        );
         assert_eq!(
             article.classify(&rate_limited),
             (Some("comments.rate_limited"), vec![], false, false)

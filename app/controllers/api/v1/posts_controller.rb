@@ -33,7 +33,7 @@ class Api::V1::PostsController < Api::V1::BaseController
     post = Post.blog.kept.friendly.find(params[:id])
     return render json: { error: "forbidden" }, status: :forbidden unless post.user_id == current_user.id
 
-    post.discard
+    post.discard!
     render json: { id: post.id }
   end
 

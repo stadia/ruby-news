@@ -42,8 +42,14 @@ module Posts
 
     #: () -> String
     def blog_summary
-      stripped = Rails::Html::FullSanitizer.new.sanitize(body.to_s).squish
-      stripped.truncate(BLOG_SUMMARY_LENGTH)
+      blog_plain_text.truncate(BLOG_SUMMARY_LENGTH)
+    end
+
+    # 태그를 벗긴 본문. 블록 경계는 공백으로 바꿔 문단이 붙지 않게 한다.
+    #: () -> String
+    def blog_plain_text
+      spaced = body.to_s.gsub(%r{</?(?:br|p|div|h[1-6]|ul|ol|li|blockquote|pre|tr)\b[^>]*>}i, " ")
+      Rails::Html::FullSanitizer.new.sanitize(spaced).squish
     end
 
     private

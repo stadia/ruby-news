@@ -510,6 +510,29 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert posting["articleBody"].start_with?("가가가")
   end
 
+  test "발행일이 비어 있는 발행 블로그도 셸이 200이고 BlogPosting은 created_at을 발행일로 쓴다" do
+    blog = posts(:blog_published)
+    blog.update_columns(published_at: nil)
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    assert_response :success
+    posting = css_select(%(script[type="application/ld+json"])).map { JSON.parse(it.text) }.find { it["@type"] == "BlogPosting" }
+
+    assert_equal blog.created_at.iso8601, posting["datePublished"]
+  end
+
+  test "블로그 BlogPosting 본문은 문단 경계를 공백으로 나눈다" do
+    blog = posts(:blog_published)
+    blog.update_columns(body: "<p>안녕하십니까?</p><p>오늘</p>")
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    posting = css_select(%(script[type="application/ld+json"])).map { JSON.parse(it.text) }.find { it["@type"] == "BlogPosting" }
+
+    assert_equal "안녕하십니까? 오늘", posting["articleBody"]
+  end
+
   test "블로그 제목의 </script>는 BlogPosting JSON-LD를 벗어나지 않는다" do
     blog = posts(:blog_published)
     blog.update_columns(title: "</script><script>alert(1)</script>")

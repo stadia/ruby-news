@@ -32,7 +32,8 @@ module SpaPostMeta
 
     og_image = spa_blog_og_image(post)
     og_article = {
-      published_time: post.published_at&.iso8601,
+      # 발행일이 비어 있으면 SPA 화면처럼 작성일로 대신한다(BlogPosting은 datePublished가 필수다).
+      published_time: (post.published_at || post.created_at).iso8601,
       modified_time: post.updated_at.iso8601,
       tag: post.tag_list.presence
     }.compact
@@ -65,7 +66,7 @@ module SpaPostMeta
     attrs = {
       headline: post.title,
       description: post.blog_summary,
-      article_body: Rails::Html::FullSanitizer.new.sanitize(post.body.to_s).squish.truncate(BLOG_ARTICLE_BODY_LENGTH),
+      article_body: post.blog_plain_text.truncate(BLOG_ARTICLE_BODY_LENGTH),
       url: user_profile_blog_post_url(username: user.username, slug: post),
       date_published: og_article[:published_time],
       date_modified: og_article[:modified_time],

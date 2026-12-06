@@ -241,6 +241,18 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(body['json_ld'].map { |j| j['@type'] }).not_to include('BlogPosting')
     end
 
+    it '발행일이 비어 있는 발행 블로그도 200이고 published_time은 작성일이다' do
+      blog = users(:john).posts.new(post_type: :blog, title: '발행일 없는 글', body: '<p>본문</p>')
+      blog.publish!
+      blog.update_columns(published_at: nil)
+
+      get '/api/v1/meta', params: { path: "/@#{blog.user.username}/blog/#{ERB::Util.url_encode(blog.slug)}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['title']).to eq(blog.title)
+      expect(response.parsed_body['og']).to include('published_time' => blog.created_at.iso8601)
+    end
+
     it '짧은 글 path는 글 제목을 준다' do
       short = Post.create!(body: '<p>단문</p>', user: users(:john))
 
