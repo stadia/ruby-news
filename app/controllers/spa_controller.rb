@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others, 글·블로그 상세, 프로필과 탭)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 프로필과 탭)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta

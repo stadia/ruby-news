@@ -79,26 +79,14 @@ class WebOnlyFormatsTest < ActionDispatch::IntegrationTest
     assert_nothing_raised { JSON.parse(response.body) }
   end
 
-  # 인증 실패(401)와 포맷 거부(406)의 순서를 고정한다. PostsController는 전역
-  # `authenticate_user!`를 다시 등록해 체인 끝으로 옮기므로, 포맷 가드가 앞서면
-  # 미인증 JSON 요청이 401 대신 406을 받게 된다.
-  test "미인증 JSON 쓰기 요청은 포맷 거부보다 인증 실패가 먼저다" do
-    post posts_url(format: :json),
-         params: { post: { body: "단문" } },
-         as: :json
-
-    assert_response :unauthorized
-    assert_equal "unauthorized", JSON.parse(response.body)["error"]
-  end
-
   test "인증된 JSON 쓰기 요청은 부작용 없이 406으로 끊긴다" do
     sign_in_as(@user)
+    draft = posts(:blog_draft)
 
-    assert_no_difference("Post.count") do
-      post posts_url, params: { post: { body: "단문" } }, as: :json
-    end
+    patch publish_blog_post_path(draft), as: :json
 
     assert_response :not_acceptable
+    assert_predicate draft.reload, :draft?
   end
 
   test "articles#show의 .md 표현은 계속 제공된다" do

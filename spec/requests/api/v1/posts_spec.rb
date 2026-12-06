@@ -384,6 +384,29 @@ RSpec.describe 'Posts', type: :request do
       expect(response.parsed_body['error']).to eq('rate_limited')
     end
 
+    # 한도는 IP가 아니라 회원 단위로 센다(#1059). Cloudflare 엣지 IP를 공유하는 다른 회원은 막히지 않는다.
+    it '한도는 회원별로 센다' do
+      allow(Rails.cache).to receive(:increment) { |key, *| key.end_with?(":#{users(:john).id}") ? 21 : 1 }
+
+      expect { post '/api/v1/posts', params: { post: { body: '<p>내 한도 초과</p>' } }, headers:, as: :json }
+        .not_to change(Post, :count)
+      expect(response).to have_http_status(:too_many_requests)
+
+      reset!
+      jane_headers = { 'Authorization' => auth_token(users(:jane)) }
+      expect { post '/api/v1/posts', params: { post: { body: '<p>다른 회원</p>' } }, headers: jane_headers, as: :json }
+        .to change(Post, :count).by(1)
+    end
+
+    it '관리자는 한도 카운터를 올리지 않는다' do
+      post api_v1_auth_login_path, params: { user: { email: users(:admin).email, password: 'admin_password' } }, as: :json
+      admin_headers = { 'Authorization' => response.headers['Authorization'] }
+      expect(Rails.cache).not_to receive(:increment)
+
+      expect { post '/api/v1/posts', params: { post: { body: '<p>관리자 글</p>' } }, headers: admin_headers, as: :json }
+        .to change(Post, :count).by(1)
+    end
+
     context 'CSRF 보호가 켜져 있을 때' do
       around do |example|
         original = ActionController::Base.allow_forgery_protection

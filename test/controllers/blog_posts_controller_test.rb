@@ -28,20 +28,24 @@ class BlogPostsControllerTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{blog_posts_path}']"
   end
 
+  test "the new editor route is GET only" do
+    sign_in @user
+
+    post new_blog_post_url, params: { post: { body: "<p>본문</p>" } }
+
+    assert_response :not_found
+  end
+
   test "new editor prefills body carried from the composer" do
     sign_in @user
 
     # The test env uses :null_store, which never retains writes. Swap in a real
     # in-memory store just for this case so the stash-then-read round-trips.
     with_memory_cache do
-      assert_no_difference -> { Post.blog.count } do
-        # POST keeps the body out of the URL; #new stashes it in the cache with a
-        # per-request nonce so concurrent tabs don't clobber each other, then
-        # redirects to the GET editor, which prefills it.
-        post new_blog_post_url, params: { post: { body: "<p>이관된 본문</p>" } }
+      draft_key = BlogDrafts.stash(user: @user, body: "<p>이관된 본문</p>")
 
-        assert_response :see_other
-        follow_redirect!
+      assert_no_difference -> { Post.blog.count } do
+        get new_blog_post_url(draft_key: draft_key)
       end
 
       assert_response :success
@@ -54,15 +58,10 @@ class BlogPostsControllerTest < ActionDispatch::IntegrationTest
     # let a different account read the body user A stashed. This is the single
     # property that distinguishes the user-scoped cache from a shared stash.
     with_memory_cache do
-      sign_in @user
-      post new_blog_post_url, params: { post: { body: "<p>john의 비밀 초안</p>" } }
-
-      assert_response :see_other
-      draft_key = Rack::Utils.parse_query(URI(response.location).query)["draft_key"]
+      draft_key = BlogDrafts.stash(user: @user, body: "<p>john의 비밀 초안</p>")
 
       assert_predicate draft_key, :present?
 
-      sign_out @user
       sign_in @other_user
 
       assert_no_difference -> { Post.blog.count } do
@@ -85,20 +84,6 @@ class BlogPostsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, I18n.t("posts.blog.draft_expired")
-  end
-
-  test "a failed stash write redirects to a blank editor with an alert instead of a dead nonce" do
-    sign_in @user
-
-    # SolidCache returns false (not raise) when a write can't land; the composer
-    # must not hand the editor a nonce that resolves to nothing.
-    Rails.cache.stub(:write, false) do
-      post new_blog_post_url, params: { post: { body: "<p>본문</p>" } }
-    end
-
-    assert_response :see_other
-    assert_nil Rack::Utils.parse_query(URI(response.location).query)["draft_key"]
-    assert_equal I18n.t("posts.blog.draft_stash_failed"), flash[:alert]
   end
 
   test "first autosave creates the draft and returns the persisted urls" do

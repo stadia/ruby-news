@@ -88,9 +88,9 @@ Rails.application.routes.draw do
       delete :destroy_permanently
     end
   end
-  # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
-  # editor; POST carries an in-progress body over from the composer.
-  match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
+  # Renders the editor for an unsaved draft (lazy creation). A blank editor, or one that carries over
+  # an in-progress body stashed by POST /api/v1/blog_drafts (`?draft_key=`).
+  get "blog_posts/new", to: "blog_posts#new", as: :new_blog_post
   # 홈(/)과 기사 목록·검색·등록·상세·태그·others, 글·블로그 상세, 프로필과 공개·본인 전용 탭 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
   # - 홈과 기사 목록은 검색어가 있어도 셸이다. 검색 결과 화면은 SPA가 그린다.
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
@@ -121,14 +121,7 @@ Rails.application.routes.draw do
   %w[posts comments blog boosts likes followers following].each do |tab|
     get "/@:username/#{tab}", to: "spa#show", format: false, constraints: { username: /[^\/]+/ }, defaults: { spa_page: "profile", tab: }, as: :"user_profile_#{tab}"
   end
-  resources :articles, only: %i[show] do
-    resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
-    resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
-  end
-  resources :posts, only: %i[create] do
-    resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
-    resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
-  end
+  resources :articles, only: %i[show]
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
