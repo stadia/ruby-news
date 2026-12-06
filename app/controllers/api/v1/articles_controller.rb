@@ -135,10 +135,12 @@ class Api::V1::ArticlesController < Api::V1::BaseController
       }
     end
 
+    #: (Array[Article] articles) -> Array[Hash[untyped, untyped]]
     def serialize_articles(articles)
       ArticleSerializer.new(articles, params: article_reaction_params(articles)).serializable_hash
     end
 
+    #: (Array[Article] articles) -> Hash[Symbol, Array[Integer]]
     def article_reaction_params(articles)
       ids = articles.map(&:id)
       {

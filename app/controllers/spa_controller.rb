@@ -88,8 +88,9 @@ class SpaController < ApplicationController
   def cacheable_spa_page?(search:, flash_pending:)
     return false if flash_pending || @spa_meta_degraded
     return true if params[:spa_page] == "home"
+    return false unless params[:spa_page] == "index"
 
-    params[:spa_page] == "index" ? search.present? : false
+    search.present?
   end
 
   #: (SpaMeta::Page page, flash_messages: Array[SpaFlash::Message]) -> void

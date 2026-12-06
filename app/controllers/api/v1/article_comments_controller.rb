@@ -6,13 +6,19 @@
 class Api::V1::ArticleCommentsController < Api::V1::BaseController
   include RateLimiting
 
+  COMMENT_INCLUDES = [
+    :article, :tags, :fedipub_actor,
+    { parent: [ :user, :fedipub_actor ] },
+    { user: [ :fedipub_actor, { avatar_attachment: :blob } ] }
+  ].freeze
+
   skip_before_action :authenticate_user!, only: :index
   before_action :set_article
   # Api::V1::PostsController(단문 작성) scope("posts")와 맞춰 댓글·단문 작성 한도(시간당 20건)를 합산한다.
   rate_limit to: 20, within: 1.hour, scope: "posts", by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
 
   def index
-    entries = CommentThread.flatten(@article.posts.comments.kept.includes(:article, :tags, :fedipub_actor, { parent: [ :user, :fedipub_actor ] }, user: [ :fedipub_actor, { avatar_attachment: :blob } ]).to_a)
+    entries = CommentThread.flatten(@article.posts.comments.kept.includes(*COMMENT_INCLUDES).to_a)
     posts = entries.map(&:comment)
     post_ids = posts.map(&:id)
     render json: {
