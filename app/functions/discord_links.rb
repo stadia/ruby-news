@@ -7,11 +7,17 @@
 module DiscordLinks
   extend FunctionLogger
 
+  # 응답에 연동할 guild나 webhook이 없다. 새 webhook을 정리한 뒤 던진다.
+  class MissingTarget < StandardError; end
+
   class << self
+    # 실패하면 DiscordClient::ApiError, NotificationChannel::RelinkRejected,
+    # ActiveRecord::ActiveRecordError, MissingTarget을 던진다. 어느 경우든 새 webhook은 정리돼 있다.
     #: (Hash[Symbol, untyped] oauth, client_id: String) -> DiscordChannel
     def link!(oauth, client_id:)
       guild = oauth[:guild]
       webhook = oauth[:webhook]
+      ensure_target!(oauth)
       DiscordClient.verify_oauth_target!(oauth, client_id:)
       channel = DiscordChannel.find_or_initialize_by(remote_id: guild[:id])
       NotificationChannelLinks.link!(channel, channel_id: webhook[:channel_id], name: guild[:name],
@@ -20,6 +26,15 @@ module DiscordLinks
     rescue DiscordClient::ApiError, NotificationChannel::RelinkRejected, ActiveRecord::ActiveRecordError
       cleanup_new_webhook(webhook_url(oauth))
       raise
+    end
+
+    #: (Hash[Symbol, untyped] oauth) -> void
+    def ensure_target!(oauth)
+      return if oauth[:guild].present? && oauth[:webhook].present?
+
+      logger.warn("Discord OAuth response is missing its target guild=#{oauth[:guild].present?} webhook=#{oauth[:webhook].present?}")
+      cleanup_new_webhook(webhook_url(oauth))
+      raise MissingTarget
     end
 
     #: (Hash[Symbol, untyped] oauth) -> untyped

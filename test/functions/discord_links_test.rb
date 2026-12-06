@@ -48,6 +48,32 @@ class DiscordLinksTest < ActiveSupport::TestCase
     refute DiscordChannel.exists?(remote_id: "GNEW")
   end
 
+  test "guild나 webhook이 없으면 새 webhook을 정리하고 MissingTarget을 던진다" do
+    response = oauth.except(:guild)
+
+    deleted = DiscordClient.stub(:verify_oauth_target!, ->(*, **) { flunk "대상이 없으면 검증하지 않는다" }) do
+      capture_deletes do
+        assert_raises(DiscordLinks::MissingTarget) { DiscordLinks.link!(response, client_id: "dc-123") }
+      end
+    end
+
+    assert_equal [ NEW_URL ], deleted
+  end
+
+  test "다른 채널로의 재연동이 거부되면 새 webhook을 정리하고 기존 채널은 그대로 둔다" do
+    existing = DiscordChannel.create!(remote_id: "GNEW", name: "서버", channel_id: "COLD", channel_name: "old",
+                                      webhook_url: "https://discord.com/api/webhooks/1/oldtoken")
+
+    deleted = DiscordClient.stub(:verify_oauth_target!, nil) do
+      capture_deletes do
+        assert_raises(NotificationChannel::RelinkRejected) { DiscordLinks.link!(oauth, client_id: "dc-123") }
+      end
+    end
+
+    assert_equal [ NEW_URL ], deleted
+    assert_equal "COLD", existing.reload.channel_id
+  end
+
   test "Discord 형식이 아닌 URL과 이미 저장된 webhook은 정리하지 않는다" do
     stored = notification_channels(:acme_discord).webhook_url
 
@@ -70,7 +96,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
       end
     end
 
-    assert(warnings.any? { it.include?("id=124") })
+    assert(warnings.any? { it.include?("id=124") && it.include?("failed [FILTERED]") })
     assert(warnings.none? { it.include?("newtoken") })
   end
 end

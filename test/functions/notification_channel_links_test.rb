@@ -36,4 +36,16 @@ class NotificationChannelLinksTest < ActiveSupport::TestCase
     end
     assert_equal before, channel.reload.webhook_url
   end
+
+  test "삭제된 채널은 같은 채널이어도 복구하지 않는다" do
+    channel = notification_channels(:acme_slack)
+    channel.discard!
+
+    error = assert_raises(NotificationChannel::RelinkRejected) do
+      NotificationChannelLinks.link!(channel, channel_id: channel.channel_id, name: channel.name,
+                                              webhook_url: "https://hooks.slack.com/services/X/Y/Z", channel_name: "news")
+    end
+    assert_equal :discarded, error.reason
+    assert_predicate channel.reload, :discarded?
+  end
 end

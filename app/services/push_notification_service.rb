@@ -75,11 +75,17 @@ class PushNotificationService < OperationService
   rescue WebPush::ExpiredSubscription, WebPush::InvalidSubscription => e
     discard_subscription(subscription, :info, "expired/invalid (#{e.class})")
   rescue WebPush::Unauthorized => e
-    raise_delivery_error(subscription, "unauthorized", e) unless vapid_key_mismatch?(e)
-    discard_subscription(subscription, :warn, "VAPID key mismatch")
+    if vapid_key_mismatch?(e)
+      discard_subscription(subscription, :warn, "VAPID key mismatch")
+    else
+      raise_delivery_error(subscription, "unauthorized", e)
+    end
   rescue WebPush::ResponseError => e
-    raise_delivery_error(subscription, "response error", e) unless subscription_expired?(e)
-    discard_subscription(subscription, :info, "expired (HTTP #{e.response&.code})")
+    if subscription_expired?(e)
+      discard_subscription(subscription, :info, "expired (HTTP #{e.response&.code})")
+    else
+      raise_delivery_error(subscription, "response error", e)
+    end
   end
 
   #: (PushSubscription subscription, String payload) -> void
@@ -98,7 +104,7 @@ class PushNotificationService < OperationService
     )
   end
 
-  # 다시 보내도 받을 수 없는 구독이라 지운다.
+  # 다시 보내도 받을 수 없는 구독이라 지운다. level은 :info나 :warn이다(Sorbet이 RBS 리터럴 타입을 지원하지 않는다).
   #: (PushSubscription subscription, Symbol level, String reason) -> void
   def discard_subscription(subscription, level, reason)
     logger.public_send(level, "PushNotificationService: subscription #{subscription.id} #{reason}, destroying")

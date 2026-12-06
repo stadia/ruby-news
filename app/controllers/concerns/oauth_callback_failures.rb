@@ -17,10 +17,11 @@ module OauthCallbackFailures
 
   # 콜백 시점에 설정이 빠졌거나 공급자가 오류를 돌려줬으면 결과 화면으로 보내고 true를 돌려준다.
   # 설정은 state 검증 뒤에 확인하도록 호출자가 state를 먼저 검증한다.
-  #: (String provider, untyped config, not_configured_key: String) -> bool
-  def redirect_unready_callback?(provider, config, not_configured_key:)
+  # settings는 운영자가 무엇을 채워야 하는지 알 수 있도록 로그에 남길 필수 설정 이름이다.
+  #: (String provider, untyped config, settings: String, not_configured_key: String) -> bool
+  def redirect_unready_callback?(provider, config, settings:, not_configured_key:)
     unless config.configured?
-      logger.warn("#{provider.capitalize} OAuth callback: credentials not configured")
+      logger.warn("#{provider.capitalize} OAuth callback: #{settings} not configured")
       redirect_to oauth_result_path(provider:, success: "false", error: t(not_configured_key))
       return true
     end
