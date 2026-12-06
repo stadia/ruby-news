@@ -12,6 +12,7 @@ module Posts
     extend ActiveSupport::Concern
 
     BLOG_SUMMARY_LENGTH = 280
+    HANGUL_REGEX = /\p{Hangul}/
 
     included do
       validate :validate_blog_draft_content
@@ -38,6 +39,16 @@ module Posts
     #: () -> bool
     def published_blog?
       blog? && published?
+    end
+
+    # 한글이 포함돼 있고 일본어 가나가 없는 블로그 글인지 판정한다.
+    # .jp(ja)에서는 한국어 전용 블로그 글에 noindex, follow와 ko-KR 언어 표기를 적용한다.
+    #: () -> bool
+    def korean_only_blog?
+      return false unless blog?
+
+      text = "#{title} #{blog_plain_text}"
+      text.match?(HANGUL_REGEX) && !text.match?(Articles::Searchable::JAPANESE_KANA_REGEX)
     end
 
     #: () -> String

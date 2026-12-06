@@ -17,7 +17,7 @@ use crate::components::post_card::PostCard;
 use crate::components::site_header::AccountState;
 use crate::components::thread_reply::ThreadReplyForm;
 use crate::config::Config;
-use crate::i18n::I18n;
+use crate::i18n::{I18n, Locale};
 use crate::pages::not_found::NotFound;
 use crate::types::{Account, DeletedComment, Post, PostThread};
 
@@ -300,11 +300,41 @@ fn ThreadView(
     }
 }
 
+/// UI 로케일이 한국어가 아닐 때(.jp 등) 한국어 전용 블로그 제목·본문에 붙일 `lang` 값(WCAG 3.1.2).
+/// 한글이 있고 일본어 가나(히라가나·가타카나)가 없으면 `Some("ko")`를 돌려준다.
+pub fn content_lang_for_blog(
+    locale: Locale,
+    title: Option<&str>,
+    body_html: &str,
+) -> Option<&'static str> {
+    if locale == Locale::Ko {
+        return None;
+    }
+    let mut has_hangul = false;
+    let mut in_tag = false;
+    for ch in title.unwrap_or_default().chars().chain(body_html.chars()) {
+        match ch {
+            '<' => in_tag = true,
+            '>' if in_tag => in_tag = false,
+            _ if in_tag => {}
+            '\u{3040}'..='\u{309F}' | '\u{30A0}'..='\u{30FF}' | '\u{FF65}'..='\u{FF9F}' => {
+                return None;
+            }
+            '\u{AC00}'..='\u{D7A3}' | '\u{1100}'..='\u{11FF}' | '\u{3130}'..='\u{318F}' => {
+                has_hangul = true;
+            }
+            _ => {}
+        }
+    }
+    has_hangul.then_some("ko")
+}
+
 /// 블로그 root 본문 블록. 발행 글만 반응 버튼을, 작성자에게만 수정·삭제를 보인다.
 #[component]
 fn BlogArticle(post: Post) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let date = i18n.format_time_short(post.published_at.as_deref().unwrap_or(&post.created_at));
+    let content_lang = content_lang_for_blog(i18n.locale(), post.title.as_deref(), &post.body_html);
     let reactions = post.is_published().then(|| {
         view! {
             <div class="flex flex-wrap items-center gap-4 text-sm text-content-muted">
@@ -323,10 +353,10 @@ fn BlogArticle(post: Post) -> impl IntoView {
         .then(|| view! { <OwnerControls post=post.clone() /> });
     view! {
         <article class="rounded-lg border border-border-muted bg-surface p-5 sm:p-8 space-y-5">
-            <h1 class="text-3xl font-bold text-content">{post.title.clone()}</h1>
+            <h1 lang=content_lang class="text-3xl font-bold text-content">{post.title.clone()}</h1>
             <div class="text-sm text-content-muted">{date}</div>
             // body_html은 서버가 BlogBody::SCRUBBER로 정제한 HTML이다(계약).
-            <div class="post-content prose prose-lg dark:prose-invert max-w-none text-content wrap-break-word" inner_html=post.body_html.clone()></div>
+            <div lang=content_lang class="post-content prose prose-lg dark:prose-invert max-w-none text-content wrap-break-word" inner_html=post.body_html.clone()></div>
             {reactions}
             {owner}
         </article>
@@ -477,5 +507,34 @@ fn OwnerControls(post: Post) -> impl IntoView {
                 </div>
             </div>
         })}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn content_lang_marks_korean_only_blog_on_ja_locale() {
+        assert_eq!(
+            content_lang_for_blog(
+                Locale::Ja,
+                Some("2026 하반기 오프라인 모임 제안"),
+                "<p>함께 모여요</p>"
+            ),
+            Some("ko")
+        );
+        assert_eq!(
+            content_lang_for_blog(Locale::Ko, Some("한국어 제목"), "<p>본문</p>"),
+            None
+        );
+        assert_eq!(
+            content_lang_for_blog(Locale::Ja, Some("Ruby 3.4の新機能"), "<p>日本語です</p>"),
+            None
+        );
+        assert_eq!(
+            content_lang_for_blog(Locale::Ja, Some("English only"), "<p>Hello Ruby</p>"),
+            None
+        );
     }
 }

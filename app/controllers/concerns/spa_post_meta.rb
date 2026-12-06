@@ -24,12 +24,14 @@ module SpaPostMeta
 
   # 글 상세. 짧은 글은 제목만, 블로그는 article OG(원격 인스턴스 프리뷰 카드용)에 BlogPosting을 더한다.
   # 초안 미리보기(작성자 본인)는 noindex이고 BlogPosting을 내지 않는다.
+  # .jp(ja)의 한국어 전용 블로그 글은 열람은 유지하되 noindex, follow로 .dev 원본만 검색 노출되게 한다(#1198).
   #: (PostThreads::Loaded loaded) -> SpaMeta::Page
   def spa_post_meta(loaded)
     post = loaded.post
     root = loaded.root
     base_title = root.blog? ? (root.title.presence || t("posts.show.title")) : t("posts.show.title")
-    meta = spa_listing_meta(base_title).with(robots_noindex: !post.published?)
+    robots_noindex = !post.published? || (I18n.locale == :ja && post.korean_only_blog?)
+    meta = spa_listing_meta(base_title).with(robots_noindex:)
     return meta unless post.blog?
 
     og_image = spa_blog_og_image(post)
@@ -72,7 +74,7 @@ module SpaPostMeta
       url: user_profile_blog_post_url(username: user.username, slug: post),
       date_published: og_article[:published_time],
       date_modified: og_article[:modified_time],
-      in_language: I18n.locale == :ja ? "ja-JP" : "ko-KR",
+      in_language: (post.korean_only_blog? || I18n.locale != :ja) ? "ko-KR" : "ja-JP",
       author: SchemaDotOrg::Person.new(name: user.name.presence || user.username, url: user_profile_url(user)),
       publisher: PublisherSchema.for(Hosts.locale_for_host(request.host))
     }
