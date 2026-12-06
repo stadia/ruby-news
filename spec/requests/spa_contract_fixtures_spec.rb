@@ -44,6 +44,7 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
   end
 
   def login_token(user)
+    reset!
     post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
     response.headers['Authorization']
   end
@@ -86,6 +87,19 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     Boost.create!(actor: profile_owner.fedipub_actor, boostable: article)
     Boost.create!(actor: profile_owner.fedipub_actor, boostable: thread_root)
     capture 'profile_boosts', "/api/v1/users/#{profile_owner.username}/boosts", operation: '/api/v1/users/{username}/{tab}'
+    # 본인 전용 탭은 로그인한 본인으로 받는다.
+    owner_headers = { 'Authorization' => login_token(profile_owner) }
+    Like.create!(actor: profile_owner.fedipub_actor, likeable: article)
+    Like.create!(actor: profile_owner.fedipub_actor, likeable: thread_root)
+    capture 'profile_likes', "/api/v1/users/#{profile_owner.username}/likes", operation: '/api/v1/users/{username}/likes', headers: owner_headers
+    remote = Fedipub::Actor.create!(
+      federated_url: 'https://remote.example/@alice', username: 'alice', name: 'Alice', server: 'remote.example',
+      inbox_url: 'https://remote.example/users/alice/inbox', outbox_url: 'https://remote.example/users/alice/outbox',
+      profile_url: 'https://remote.example/@alice', actor_type: 'Person', local: false
+    )
+    Fedipub::Following.create!(actor: remote, target_actor: profile_owner.fedipub_actor, status: 'pending', created_at: 1.hour.ago)
+    Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: profile_owner.fedipub_actor, status: 'accepted', created_at: 2.hours.ago)
+    capture 'profile_followers', "/api/v1/users/#{profile_owner.username}/followers", operation: '/api/v1/users/{username}/followers', headers: owner_headers
     capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
     # 홈 대표 기사(recent-article-0)에 썸네일이 있어 preload_image가 채워진다.

@@ -3,7 +3,8 @@
 
 use news_spa::types::{
     Account, ActivityItem, ActivityPage, ArticleEnvelope, ArticlesPage, Comments, ErrorBody,
-    HomeFeed, Meta, PostThread, ProfileResponse, SearchPage, Sidebar, SimilarArticles,
+    FollowPage, FollowStatus, HomeFeed, Meta, PostThread, ProfileResponse, SearchPage, Sidebar,
+    SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -167,6 +168,32 @@ fn profile_posts_fixture() {
             .iter()
             .all(|item| matches!(item, ActivityItem::Post { .. }))
     );
+}
+
+#[test]
+fn profile_likes_fixture_reads_as_activity_page() {
+    let page: ActivityPage = fixture(include_str!("../contract/profile_likes.json"));
+    assert!(
+        page.items
+            .iter()
+            .any(|item| matches!(item, ActivityItem::Post { .. }))
+    );
+    assert!(
+        page.items
+            .iter()
+            .any(|item| matches!(item, ActivityItem::Article { .. }))
+    );
+}
+
+#[test]
+fn profile_followers_fixture_has_both_states() {
+    let page: FollowPage = fixture(include_str!("../contract/profile_followers.json"));
+    let statuses: Vec<_> = page.items.iter().map(|item| item.status).collect();
+    assert_eq!(statuses, [FollowStatus::Pending, FollowStatus::Accepted]);
+    let remote = &page.items[0].actor;
+    assert_eq!(remote.handle, "@alice@remote.example");
+    assert_eq!(remote.profile_path, None);
+    assert_eq!(page.items[1].actor.profile_path.as_deref(), Some("/@jane"));
 }
 
 #[test]

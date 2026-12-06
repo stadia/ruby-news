@@ -671,16 +671,54 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_select %(meta[name="fediverse:creator"]), count: 0
   end
 
+  test "본인은 본인 전용 탭 3개에서 SPA 셸을 응답받는다" do
+    sign_in users(:john)
+
+    %w[likes followers following].each do |tab|
+      get "/@john/#{tab}"
+
+      assert_response :success
+      assert_includes response.body, "news-spa-test.js"
+      assert_select "title", "@john — #{I18n.t(tab, scope: "profiles.activity_tabs")}"
+    end
+  end
+
+  test "비로그인이 본인 전용 탭에 가면 로그인 화면으로 보내고 돌아올 경로를 저장한다" do
+    %w[likes followers following].each do |tab|
+      get "/@john/#{tab}"
+
+      assert_redirected_to new_user_session_path
+      assert_equal "/@john/#{tab}", session[:user_return_to]
+    end
+  end
+
   test "남이 본인 전용 탭에 가면 프로필 셸로 돌아가 spa-flash로 알림을 받는다" do
     sign_in users(:jane)
 
-    get "/@john/followers"
+    %w[likes followers following].each do |tab|
+      get "/@john/#{tab}"
 
-    assert_redirected_to user_profile_base_path(username: "john")
-    follow_redirect!
+      assert_redirected_to user_profile_base_path(username: "john")
+      follow_redirect!
+
+      assert_response :success
+      assert_includes css_select(%(meta[name="spa-flash"])).first["content"], "본인만 볼 수 있습니다"
+    end
+  end
+
+  test "공개 프로필의 tab=likes 쿼리는 본인 전용 탭으로 오인하지 않는다" do
+    get "/@john?tab=likes"
 
     assert_response :success
-    assert_includes css_select(%(meta[name="spa-flash"])).first["content"], "본인만 볼 수 있습니다"
+    assert_includes response.body, "news-spa-test.js"
+  end
+
+  test "존재하지 않는 사용자의 본인 전용 탭은 로그인한 사용자에게 404다" do
+    sign_in users(:john)
+
+    get "/@nonexistent_user_xyz/likes"
+
+    assert_response :not_found
   end
 
   private

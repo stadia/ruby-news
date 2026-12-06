@@ -2087,6 +2087,165 @@ paths:
                     type: string
                 required:
                 - error
+  "/api/v1/followings/{id}/accept":
+    put:
+      summary: 팔로우 요청 수락
+      tags:
+      - Followings
+      description: |
+        대기 중인 팔로우 요청을 대상(target)이 수락합니다. 성공하면 status가 accepted인 팔로우 한 줄을 돌려줍니다(actor는 팔로우를 건 쪽).
+        이미 수락된 요청을 다시 호출하면 Accept 활동을 중복 생성하지 않고 현재 행을 200으로 돌려줍니다.
+        Follow 활동이 없어 수락할 수 없으면 422 accept_failed입니다. 팔로우를 건 쪽이나 관계없는 사용자는 403, 없는 id(이미 거절·취소돼 삭제됨)는 404, 비로그인은 401입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Following uuid
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 수락 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  following:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                        - pending
+                        - accepted
+                      actor:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          handle:
+                            type: string
+                          avatar_url:
+                            type: string
+                            nullable: true
+                          profile_path:
+                            type: string
+                            nullable: true
+                        required:
+                        - name
+                        - handle
+                        - avatar_url
+                        - profile_path
+                    required:
+                    - id
+                    - status
+                    - actor
+                required:
+                - following
+        '401':
+          description: 비로그인
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '403':
+          description: 대상이 아닌 사용자(관계없는 제3자)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 없는 팔로우(이미 거절·취소돼 삭제됨)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '422':
+          description: Follow 활동이 없어 수락 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/followings/{id}":
+    delete:
+      summary: 팔로우 거절·언팔로우
+      tags:
+      - Followings
+      description: |
+        본인이 대상인 팔로우 요청을 거절하거나 본인이 건 팔로우를 취소합니다(확인 없이 바로 삭제). 관계없는 사용자는 403,
+        없는 id(이미 거절·취소돼 삭제됨)는 404, 비로그인은 401입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: Following uuid
+        schema:
+          type: string
+      responses:
+        '204':
+          description: 삭제 성공
+        '401':
+          description: 비로그인
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '403':
+          description: 관계없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 없는 팔로우(이미 거절·취소돼 삭제됨)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
   "/api/v1/home":
     get:
       summary: 홈 화면 데이터
@@ -4066,6 +4225,515 @@ paths:
                 - page
                 - pages
                 - count
+        '404':
+          description: 없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/users/{username}/likes":
+    get:
+      summary: 프로필 좋아요 탭 목록(본인 전용)
+      tags:
+      - Users
+      description: |
+        본인의 좋아요 목록 한 페이지를 반환합니다. 모양은 공개 탭과 같고 kind는 post 또는 article입니다.
+        볼 수 없는 글과 폐기된 기사는 거르며 count·pages는 거르기 전 기준입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        description: 회원 username
+        schema:
+          type: string
+      - name: page
+        in: query
+        schema:
+          type: integer
+        required: false
+        description: 페이지 번호(1부터, 없으면 1)
+      responses:
+        '200':
+          description: 좋아요 목록 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind:
+                          type: string
+                          enum:
+                          - post
+                          - article
+                        post:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            slug:
+                              type: string
+                              nullable: true
+                            body:
+                              type: string
+                              description: 저장 시 정제된 본문
+                            post_type:
+                              type: string
+                              enum:
+                              - short
+                              - blog
+                              - comment
+                            status:
+                              type: string
+                              nullable: true
+                            created_at:
+                              type: string
+                              format: date-time
+                            updated_at:
+                              type: string
+                              format: date-time
+                            likes_count:
+                              type: integer
+                            boosts_count:
+                              type: integer
+                            liked:
+                              type: boolean
+                            boosted:
+                              type: boolean
+                            author_name:
+                              type: string
+                              nullable: true
+                            author_host:
+                              type: string
+                              nullable: true
+                            author_avatar_url:
+                              type: string
+                              nullable: true
+                            article_slug:
+                              type: string
+                              nullable: true
+                            parent_slug:
+                              type: string
+                              nullable: true
+                            boosted_by:
+                              type: string
+                              nullable: true
+                            media_attachments:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  url:
+                                    type: string
+                                  mediaType:
+                                    type: string
+                                    nullable: true
+                                  name:
+                                    type: string
+                                    nullable: true
+                                required:
+                                - url
+                            title:
+                              type: string
+                              nullable: true
+                              description: 블로그 제목. 짧은 글은 null
+                            depth:
+                              type: integer
+                              description: 스레드 깊이(root 0)
+                            parent_id:
+                              type: integer
+                              nullable: true
+                            published_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            permalink:
+                              type: string
+                              description: "/posts/:slug 또는 /@user/blog/:slug"
+                            author_username:
+                              type: string
+                              nullable: true
+                              description: 로컬 회원이면 username
+                            author_actor_path:
+                              type: string
+                              nullable: true
+                              description: 원격 작성자면 /actors/:id
+                            author_address:
+                              type: string
+                              nullable: true
+                              description: 작성자 actor 주소(@user@host)
+                            parent_author_name:
+                              type: string
+                              nullable: true
+                            body_html:
+                              type: string
+                              description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는
+                                이 값을 렌더링한다.
+                            summary:
+                              type: string
+                              nullable: true
+                              description: 블로그 요약. 짧은 글은 null
+                            tags:
+                              type: array
+                              items:
+                                type: string
+                            article:
+                              type: object
+                              nullable: true
+                              properties:
+                                slug:
+                                  type: string
+                                  nullable: true
+                                title:
+                                  type: string
+                                  nullable: true
+                              required:
+                              - slug
+                              - title
+                            children_count:
+                              type: integer
+                            owned:
+                              type: boolean
+                              description: 로그인 사용자가 작성자면 true
+                          required:
+                          - id
+                          - body
+                          - post_type
+                          - created_at
+                          - updated_at
+                          - likes_count
+                          - boosts_count
+                          - liked
+                          - boosted
+                          - media_attachments
+                          - title
+                          - depth
+                          - parent_id
+                          - published_at
+                          - permalink
+                          - author_username
+                          - author_actor_path
+                          - author_address
+                          - parent_author_name
+                          - body_html
+                          - summary
+                          - tags
+                          - article
+                          - children_count
+                          - owned
+                        article:
+                          type: object
+                          properties:
+                            slug:
+                              type: string
+                            title:
+                              type: string
+                            title_ko:
+                              type: string
+                              nullable: true
+                            display_title:
+                              type: string
+                              description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                            author_name:
+                              type: string
+                              nullable: true
+                              description: 출처 사이트 이름(사이트가 없으면 호스트)
+                            author_url:
+                              type: string
+                              nullable: true
+                              description: 출처 사이트 주소. http(s)일 때만 값이 있다
+                            url:
+                              type: string
+                            host:
+                              type: string
+                            is_related:
+                              type: boolean
+                            likers_count:
+                              type: integer
+                            posts_count:
+                              type: integer
+                            published_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            created_at:
+                              type: string
+                              format: date-time
+                            updated_at:
+                              type: string
+                              format: date-time
+                            summary_key:
+                              type: array
+                              nullable: true
+                              items:
+                                type: string
+                              description: 현재 로케일의 핵심 항목(번역이 없으면 한국어)
+                            tags:
+                              type: array
+                              items:
+                                type: string
+                            liked:
+                              type: boolean
+                            boosted:
+                              type: boolean
+                            boosts_count:
+                              type: integer
+                          required:
+                          - slug
+                          - title
+                          - display_title
+                          - url
+                          - host
+                          - is_related
+                          - likers_count
+                          - posts_count
+                          - created_at
+                          - updated_at
+                          - tags
+                          - liked
+                          - boosted
+                          - boosts_count
+                      required:
+                      - kind
+                  page:
+                    type: integer
+                  pages:
+                    type: integer
+                  count:
+                    type: integer
+                required:
+                - items
+                - page
+                - pages
+                - count
+        '401':
+          description: 비로그인
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '403':
+          description: 다른 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/users/{username}/followers":
+    get:
+      summary: 프로필 팔로워 목록(본인 전용)
+      tags:
+      - Users
+      description: |
+        본인의 팔로워 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
+        followers는 나를 팔로우하는 actor입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
+        원격 actor는 handle이 @username@server이고 profile_path가 null입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        description: 회원 username
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 목록 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Following uuid
+                        status:
+                          type: string
+                          enum:
+                          - pending
+                          - accepted
+                        actor:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            handle:
+                              type: string
+                            avatar_url:
+                              type: string
+                              nullable: true
+                            profile_path:
+                              type: string
+                              nullable: true
+                          required:
+                          - name
+                          - handle
+                          - avatar_url
+                          - profile_path
+                      required:
+                      - id
+                      - status
+                      - actor
+                required:
+                - items
+        '401':
+          description: 비로그인
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '403':
+          description: 다른 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/users/{username}/following":
+    get:
+      summary: 프로필 팔로잉 목록(본인 전용)
+      tags:
+      - Users
+      description: |
+        본인의 팔로잉 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
+        following는 내가 팔로우하는 actor입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
+        원격 actor는 handle이 @username@server이고 profile_path가 null입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: username
+        in: path
+        required: true
+        description: 회원 username
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 목록 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Following uuid
+                        status:
+                          type: string
+                          enum:
+                          - pending
+                          - accepted
+                        actor:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            handle:
+                              type: string
+                            avatar_url:
+                              type: string
+                              nullable: true
+                            profile_path:
+                              type: string
+                              nullable: true
+                          required:
+                          - name
+                          - handle
+                          - avatar_url
+                          - profile_path
+                      required:
+                      - id
+                      - status
+                      - actor
+                required:
+                - items
+        '401':
+          description: 비로그인
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '403':
+          description: 다른 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
         '404':
           description: 없는 사용자
           content:

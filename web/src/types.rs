@@ -379,17 +379,28 @@ pub struct ActivityPage {
     pub count: u64,
 }
 
-/// 프로필 공개 탭. 본인 전용 탭(팔로워·팔로잉·좋아요)은 서버 화면이라 여기에 없다.
+/// 프로필 탭(공개 탭 넷 → 본인 전용 탭 셋).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProfileTab {
     Posts,
     Comments,
     Blog,
     Boosts,
+    Followers,
+    Following,
+    Likes,
 }
 
 impl ProfileTab {
-    pub const ALL: [Self; 4] = [Self::Posts, Self::Comments, Self::Blog, Self::Boosts];
+    pub const ALL: [Self; 7] = [
+        Self::Posts,
+        Self::Comments,
+        Self::Blog,
+        Self::Boosts,
+        Self::Followers,
+        Self::Following,
+        Self::Likes,
+    ];
 
     pub fn from_segment(segment: &str) -> Option<Self> {
         Self::ALL
@@ -403,6 +414,9 @@ impl ProfileTab {
             Self::Comments => "comments",
             Self::Blog => "blog",
             Self::Boosts => "boosts",
+            Self::Followers => "followers",
+            Self::Following => "following",
+            Self::Likes => "likes",
         }
     }
 
@@ -412,6 +426,9 @@ impl ProfileTab {
             Self::Comments => "profiles.activity_tabs.comments",
             Self::Blog => "profiles.activity_tabs.blog",
             Self::Boosts => "profiles.activity_tabs.boosts",
+            Self::Followers => "profiles.activity_tabs.followers",
+            Self::Following => "profiles.activity_tabs.following",
+            Self::Likes => "profiles.activity_tabs.likes",
         }
     }
 
@@ -422,8 +439,71 @@ impl ProfileTab {
             Self::Comments => "profiles.comment_list.empty",
             Self::Blog => "profiles.blog_list.empty",
             Self::Boosts => "profiles.boost_list.empty",
+            Self::Followers => "profiles.follow_list.empty_followers",
+            Self::Following => "profiles.follow_list.empty_following",
+            Self::Likes => "profiles.like_list.empty",
         }
     }
+
+    /// 본인에게만 탭이 보이고, 남이면 API가 403을 준다.
+    pub fn is_own_only(self) -> bool {
+        match self {
+            Self::Posts | Self::Comments | Self::Blog | Self::Boosts => false,
+            Self::Followers | Self::Following | Self::Likes => true,
+        }
+    }
+
+    /// 팔로워·팔로잉 탭이면 목록 방향. 나머지 탭은 `ActivityPage` 목록이다.
+    pub fn follow_direction(self) -> Option<FollowDirection> {
+        match self {
+            Self::Followers => Some(FollowDirection::Followers),
+            Self::Following => Some(FollowDirection::Following),
+            Self::Posts | Self::Comments | Self::Blog | Self::Boosts | Self::Likes => None,
+        }
+    }
+}
+
+/// 팔로우 목록 방향. 팔로워는 나를 팔로우하는 쪽, 팔로잉은 내가 팔로우하는 쪽이다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum FollowDirection {
+    Followers,
+    Following,
+}
+
+/// 팔로우 행의 상대 계정. 로컬이면 `@username`과 프로필 경로, 원격이면 `@username@server`이고 경로가 없다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FollowActor {
+    pub name: String,
+    pub handle: String,
+    pub avatar_url: Option<String>,
+    pub profile_path: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum FollowStatus {
+    Pending,
+    Accepted,
+}
+
+/// 팔로우 한 줄. `id`는 following uuid다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FollowItem {
+    pub id: String,
+    pub status: FollowStatus,
+    pub actor: FollowActor,
+}
+
+/// `GET /users/:username/{followers|following}`. 페이지 없이 전체를 낸다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FollowPage {
+    pub items: Vec<FollowItem>,
+}
+
+/// `PUT /followings/:id/accept` 응답.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FollowingResponse {
+    pub following: FollowItem,
 }
 
 #[cfg(test)]
@@ -432,17 +512,50 @@ mod tests {
 
     #[test]
     fn tab_segments_round_trip() {
-        for tab in [
-            ProfileTab::Posts,
-            ProfileTab::Comments,
-            ProfileTab::Blog,
-            ProfileTab::Boosts,
-        ] {
+        for tab in ProfileTab::ALL {
             assert_eq!(ProfileTab::from_segment(tab.as_segment()), Some(tab));
         }
-        for segment in ["likes", "followers", "following", "unknown", ""] {
+        let segments: Vec<_> = ProfileTab::ALL.map(ProfileTab::as_segment).into();
+        assert_eq!(
+            segments,
+            [
+                "posts",
+                "comments",
+                "blog",
+                "boosts",
+                "followers",
+                "following",
+                "likes"
+            ]
+        );
+        for segment in ["unknown", ""] {
             assert_eq!(ProfileTab::from_segment(segment), None, "{segment}");
         }
+    }
+
+    #[test]
+    fn only_likes_and_follow_tabs_are_own_only() {
+        let own: Vec<_> = ProfileTab::ALL
+            .into_iter()
+            .filter(|tab| tab.is_own_only())
+            .collect();
+        assert_eq!(
+            own,
+            [
+                ProfileTab::Followers,
+                ProfileTab::Following,
+                ProfileTab::Likes
+            ]
+        );
+        assert_eq!(
+            ProfileTab::Followers.follow_direction(),
+            Some(FollowDirection::Followers)
+        );
+        assert_eq!(
+            ProfileTab::Following.follow_direction(),
+            Some(FollowDirection::Following)
+        );
+        assert_eq!(ProfileTab::Likes.follow_direction(), None);
     }
 
     #[test]
@@ -458,6 +571,19 @@ mod tests {
         );
         assert_eq!(ProfileTab::Blog.empty_key(), "profiles.blog_list.empty");
         assert_eq!(ProfileTab::Boosts.empty_key(), "profiles.boost_list.empty");
+        assert_eq!(
+            ProfileTab::Likes.label_key(),
+            "profiles.activity_tabs.likes"
+        );
+        assert_eq!(ProfileTab::Likes.empty_key(), "profiles.like_list.empty");
+        assert_eq!(
+            ProfileTab::Followers.empty_key(),
+            "profiles.follow_list.empty_followers"
+        );
+        assert_eq!(
+            ProfileTab::Following.empty_key(),
+            "profiles.follow_list.empty_following"
+        );
     }
 
     #[test]

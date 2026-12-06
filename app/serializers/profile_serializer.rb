@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 프로필 카드 API. params: viewer(로그인 사용자, 없으면 nil). 카운트·handle은 Views::Profiles::Show와 같은 규칙이다.
+# 프로필 카드 API. params: viewer(로그인 사용자, 없으면 nil). 카운트·handle 규칙은 예전 Rails 프로필 화면과 같았다.
 class ProfileSerializer
   include Alba::Resource
   attributes :username, :name, :avatar_url
@@ -16,7 +16,7 @@ class ProfileSerializer
   end
 
   attribute :fediverse_handle do |user|
-    "@#{user.username}@#{URI.parse(Fedipub.configuration.site_host).host}" if user.fedipub_actor
+    FediverseHandles.for_username(user.username) if user.fedipub_actor
   end
 
   attribute :own do |user|

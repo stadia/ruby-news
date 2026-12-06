@@ -276,23 +276,10 @@ en:
       published_heading: Published
       trash_empty: Trash is empty.
       trash_heading: Trash
-    follow_list:
-      accept: Accept
-      empty_followers: No followers yet.
-      empty_following: Not following anyone yet.
-      followers: Followers
-      following: Following
-      reject: Reject
-      requested: Requested
-      unfollow: Unfollow
-    like_list:
-      empty: No liked articles yet.
+    own_only: Only the owner can view this
     show:
-      feed: Feed
-      find_follow: Find & Follow
       followers_suffix: " followers"
       following_suffix: " following"
-      settings: Settings
   push_notifications:
     prompt_modal:
       body_line1: Get notified when someone replies to your comments

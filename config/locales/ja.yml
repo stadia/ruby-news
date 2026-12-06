@@ -276,23 +276,10 @@ ja:
       published_heading: 公開済み
       trash_empty: ゴミ箱は空です。
       trash_heading: ゴミ箱
-    follow_list:
-      accept: 承認
-      empty_followers: まだフォロワーがいません。
-      empty_following: まだフォローしているアカウントがありません。
-      followers: フォロワー
-      following: フォロー中
-      reject: 拒否
-      requested: リクエスト中
-      unfollow: フォロー解除
-    like_list:
-      empty: まだいいねした記事がありません。
+    own_only: 本人のみ閲覧できます
     show:
-      feed: フィード
-      find_follow: フォロー検索
       followers_suffix: " フォロワー"
       following_suffix: " フォロー中"
-      settings: 設定
   push_notifications:
     prompt_modal:
       body_line1: 自分のコメントに返信が来たらすぐ気づけるよう

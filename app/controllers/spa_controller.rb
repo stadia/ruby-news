@@ -2,14 +2,16 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others, 글·블로그 상세, 프로필 공개 탭)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others, 글·블로그 상세, 프로필과 탭)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
   include WebOnlyFormats
 
-  # 기사 등록 셸만 로그인 전용이다. 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
-  skip_before_action :authenticate_user!, unless: :intake_page?
+  # 기사 등록 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
+  # 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
+  skip_before_action :authenticate_user!, unless: :login_required_page?
+  before_action :redirect_to_profile_unless_owner, if: :own_only_tab?
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -75,8 +77,22 @@ class SpaController < ApplicationController
 
   private
 
+  OWN_ONLY_TABS = %w[likes followers following].freeze
+
   #: () -> bool
-  def intake_page?
-    params[:spa_page] == "new"
+  def login_required_page?
+    params[:spa_page] == "new" || own_only_tab?
+  end
+
+  #: () -> bool
+  def own_only_tab?
+    OWN_ONLY_TABS.include?(request.path_parameters[:tab]) && request.path_parameters[:spa_page] == "profile"
+  end
+
+  # 남의 본인 전용 탭은 내용 없이 프로필로 돌려보낸다. 없는 사용자는 meta 조회처럼 404다.
+  #: () -> void
+  def redirect_to_profile_unless_owner
+    user = User.find_by!(username: params[:username].to_s)
+    redirect_to user_profile_base_path(username: user.username), alert: t("profiles.own_only") unless current_user == user
   end
 end

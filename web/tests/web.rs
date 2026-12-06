@@ -1904,7 +1904,8 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
             }
             const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
             if (status === 0) return new Promise(() => {});
-            return Promise.resolve(new Response(body, {
+            // 204 등 본문 없는 상태는 null 본문이어야 Response가 만들어진다.
+            return Promise.resolve(new Response(status === 204 ? null : body, {
                 status,
                 headers: { "Content-Type": "application/json" },
             }));
@@ -3784,12 +3785,7 @@ async fn profile_own_links_only_for_owner() {
             "좋아요"
         ]
     );
-    // 본인 전용 탭은 서버 화면이라 전체 이동한다.
-    for (tab, suffix) in tabs[4..].iter().zip(["followers", "following", "likes"]) {
-        assert_eq!(tab.1, format!("/@john/{suffix}"));
-        assert_eq!(tab.2.as_deref(), Some("external"));
-    }
-    assert!(tabs[..4].iter().all(|tab| tab.2.is_none()));
+    assert!(tabs.iter().all(|tab| tab.2.is_none()));
 }
 
 /// 탭 이동에서 카드 요청은 1회뿐이다. 링크 클릭 대신 같은 Router의 navigate로 탭 href에 간다
@@ -4067,7 +4063,7 @@ async fn profile_list_loads_in_parallel_with_card() {
     assert!(!exists(&container, "a[data-state]"));
 }
 
-/// `/:handle/:tab?`가 1~2단 주소를 모두 받으므로, SPA 화면이 아닌 프로필 하위 주소(본인 전용 탭 등)는
+/// `/:handle/:tab?`가 1~2단 주소를 모두 받으므로, SPA 화면이 아닌 프로필 하위 주소는
 /// NotFound가 아니라 서버 화면으로 넘긴다.
 #[wasm_bindgen_test]
 async fn profile_route_hands_server_paths_to_the_server() {
@@ -4087,7 +4083,7 @@ async fn profile_route_hands_server_paths_to_the_server() {
         provide_context(ServerNavigate(replaced));
         view! {
             <leptos_router::components::Router>
-                <button id="go-likes" on:click=|_| leptos_router::hooks::use_navigate()("/@john/likes", Default::default())>"likes"</button>
+                <button id="go-likes" on:click=|_| leptos_router::hooks::use_navigate()("/@john/unknown", Default::default())>"unknown"</button>
                 <AppRoutes />
             </leptos_router::components::Router>
         }
@@ -4099,7 +4095,7 @@ async fn profile_route_hands_server_paths_to_the_server() {
     let origin = web_sys::window().unwrap().location().origin().unwrap();
     assert_eq!(
         replaced.get_untracked(),
-        Some(format!("{origin}/@john/likes"))
+        Some(format!("{origin}/@john/unknown"))
     );
     assert_eq!(text(&container, "[role=status]"), "로딩 중...");
     assert!(!exists(&container, "[role=alert]"));
@@ -4165,5 +4161,529 @@ async fn profile_reply_card_shows_parent_author_badge() {
             .text_content()
             .unwrap()
             .contains("제인 스미스님에게 답글")
+    );
+}
+
+// --- 프로필 본인 전용 탭(좋아요·팔로워·팔로잉) ---
+
+const PENDING_ID: &str = "7f0c7db8-46eb-4723-8fd6-200f7b721777";
+const ACCEPTED_ID: &str = "b45a44f4-9aa4-4bb5-b7ba-ff97ccd208ea";
+const PENDING_ROW: &str = "#following_row_7f0c7db8-46eb-4723-8fd6-200f7b721777";
+const ACCEPTED_ROW: &str = "#following_row_b45a44f4-9aa4-4bb5-b7ba-ff97ccd208ea";
+
+fn followers_json() -> String {
+    include_str!("../contract/profile_followers.json").to_string()
+}
+
+fn accepted_json() -> String {
+    let page: serde_json::Value = serde_json::from_str(&followers_json()).unwrap();
+    let mut item = page["items"][0].clone();
+    item["status"] = "accepted".into();
+    serde_json::json!({ "following": item }).to_string()
+}
+
+/// 프로필 카드(본인)와 본인 전용 탭 목록을 `routes` 위에 더해 `path`에서 그린다.
+async fn render_own_tab(
+    path: &str,
+    list: (&str, u16, String),
+    writes: &[(&str, u16, String)],
+) -> (web_sys::HtmlElement, RestoreUrl, FetchMock) {
+    let mut routes = vec![("/api/v1/users/john", 200, profile_json(true)), list];
+    routes.extend(writes.iter().cloned());
+    let fetch = mock_fetch_status(&routes);
+    let (container, url) = render_app(path);
+    (container, url, fetch)
+}
+
+fn button_in(
+    container: &web_sys::HtmlElement,
+    row: &str,
+    label: &str,
+) -> Option<web_sys::HtmlElement> {
+    let buttons = container
+        .query_selector_all(&format!("{row} button"))
+        .unwrap();
+    (0..buttons.length())
+        .map(|i| {
+            buttons
+                .item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::HtmlElement>()
+        })
+        .find(|button| button.text_content().as_deref() == Some(label))
+}
+
+fn row_buttons(container: &web_sys::HtmlElement, row: &str) -> Vec<String> {
+    let buttons = container
+        .query_selector_all(&format!("{row} button"))
+        .unwrap();
+    (0..buttons.length())
+        .map(|i| buttons.item(i).unwrap().text_content().unwrap_or_default())
+        .collect()
+}
+
+#[wasm_bindgen_test]
+async fn own_tabs_are_client_links_for_owner() {
+    let container = rendered_profile(true).await;
+    let tabs = profile_tabs(&container);
+    let own: Vec<_> = tabs[4..]
+        .iter()
+        .map(|(label, href, rel)| (label.as_str(), href.as_str(), rel.clone()))
+        .collect();
+    assert_eq!(
+        own,
+        [
+            ("팔로워", "/@john/followers", None),
+            ("팔로잉", "/@john/following", None),
+            ("좋아요", "/@john/likes", None),
+        ]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn likes_tab_renders_mixed_items() {
+    let likes: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/profile_likes.json")).unwrap();
+    let expected: Vec<&str> = likes["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| {
+            if item["kind"] == "article" {
+                "article"
+            } else {
+                "div"
+            }
+        })
+        .collect();
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/likes",
+        ("/api/v1/users/john/likes?page=1", 200, likes.to_string()),
+        &[],
+    )
+    .await;
+    wait_until(|| exists(&container, "article")).await;
+    let cards = container
+        .query_selector_all("[id^=post_], article")
+        .unwrap();
+    let kinds: Vec<String> = (0..cards.length())
+        .map(|i| {
+            cards
+                .item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+                .tag_name()
+                .to_lowercase()
+        })
+        .collect();
+    assert_eq!(kinds, expected);
+    assert_eq!(
+        text(&container, "a[data-state][aria-current=page]"),
+        "좋아요"
+    );
+
+    let (empty, _url, _fetch) = render_own_tab(
+        "/@john/likes",
+        (
+            "/api/v1/users/john/likes?page=1",
+            200,
+            EMPTY_ACTIVITY.to_string(),
+        ),
+        &[],
+    )
+    .await;
+    wait_until(|| {
+        empty
+            .text_content()
+            .unwrap()
+            .contains("아직 좋아요한 글이 없습니다.")
+    })
+    .await;
+}
+
+#[wasm_bindgen_test]
+async fn follow_tabs_show_empty_copy() {
+    for (tab, copy) in [
+        ("followers", "아직 팔로워가 없습니다."),
+        ("following", "아직 팔로잉하는 계정이 없습니다."),
+    ] {
+        let list = format!("/api/v1/users/john/{tab}");
+        let (container, _url, _fetch) = render_own_tab(
+            &format!("/@john/{tab}"),
+            (list.as_str(), 200, r#"{"items":[]}"#.to_string()),
+            &[],
+        )
+        .await;
+        wait_until(|| container.text_content().unwrap().contains(copy)).await;
+    }
+}
+
+#[wasm_bindgen_test]
+async fn followers_tab_accept_updates_row() {
+    let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, followers_json()),
+        &[(accept.as_str(), 200, accepted_json())],
+    )
+    .await;
+    wait_until(|| exists(&container, PENDING_ROW)).await;
+    // 대기 행에만 수락·거절이 있다.
+    assert_eq!(row_buttons(&container, PENDING_ROW), ["수락", "거절"]);
+    assert!(row_buttons(&container, ACCEPTED_ROW).is_empty());
+
+    button_in(&container, PENDING_ROW, "수락").unwrap().click();
+    wait_until(|| {
+        exists(&container, PENDING_ROW) && row_buttons(&container, PENDING_ROW).is_empty()
+    })
+    .await;
+    leptos::task::tick().await;
+    assert_eq!(writes(), [format!("PUT {accept} ")]);
+}
+
+#[wasm_bindgen_test]
+async fn followers_tab_reject_removes_row() {
+    let delete = format!("/api/v1/followings/{PENDING_ID}");
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, followers_json()),
+        &[(delete.as_str(), 204, String::new())],
+    )
+    .await;
+    wait_until(|| exists(&container, PENDING_ROW)).await;
+    button_in(&container, PENDING_ROW, "거절").unwrap().click();
+    wait_until(|| !exists(&container, PENDING_ROW)).await;
+    leptos::task::tick().await;
+    assert_eq!(writes(), [format!("DELETE {delete} ")]);
+    assert!(exists(&container, ACCEPTED_ROW));
+}
+
+#[wasm_bindgen_test]
+async fn following_tab_unfollow_removes_row() {
+    let delete = format!("/api/v1/followings/{ACCEPTED_ID}");
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/following",
+        ("/api/v1/users/john/following", 200, followers_json()),
+        &[(delete.as_str(), 204, String::new())],
+    )
+    .await;
+    wait_until(|| exists(&container, ACCEPTED_ROW)).await;
+    // 대기면 "요청 중", 수락이면 "팔로잉" 배지와 언팔로우 버튼.
+    assert!(text(&container, PENDING_ROW).contains("요청 중"));
+    assert!(text(&container, ACCEPTED_ROW).contains("팔로잉"));
+    assert_eq!(row_buttons(&container, PENDING_ROW), ["언팔로우"]);
+    assert_eq!(row_buttons(&container, ACCEPTED_ROW), ["언팔로우"]);
+
+    button_in(&container, ACCEPTED_ROW, "언팔로우")
+        .unwrap()
+        .click();
+    wait_until(|| !exists(&container, ACCEPTED_ROW)).await;
+    leptos::task::tick().await;
+    assert_eq!(writes(), [format!("DELETE {delete} ")]);
+    assert!(exists(&container, PENDING_ROW));
+}
+
+#[wasm_bindgen_test]
+async fn follow_action_pending_blocks_second_click() {
+    let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, followers_json()),
+        &[(accept.as_str(), 0, String::new())],
+    )
+    .await;
+    wait_until(|| exists(&container, PENDING_ROW)).await;
+    let accept_button = button_in(&container, PENDING_ROW, "수락").unwrap();
+    accept_button.click();
+    wait_until(|| accept_button.get_attribute("aria-disabled").as_deref() == Some("true")).await;
+    let reject_button = button_in(&container, PENDING_ROW, "거절").unwrap();
+    assert_eq!(
+        reject_button.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
+    accept_button.click();
+    reject_button.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(writes(), [format!("PUT {accept} ")]);
+}
+
+#[wasm_bindgen_test]
+async fn follow_action_404_removes_row_with_notice() {
+    let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, followers_json()),
+        &[(accept.as_str(), 404, r#"{"error":"not_found"}"#.into())],
+    )
+    .await;
+    wait_until(|| exists(&container, PENDING_ROW)).await;
+    button_in(&container, PENDING_ROW, "수락").unwrap().click();
+    wait_until(|| !exists(&container, PENDING_ROW)).await;
+    wait_until(|| {
+        container
+            .text_content()
+            .unwrap()
+            .contains("이미 처리된 요청입니다.")
+    })
+    .await;
+    assert!(exists(&container, ACCEPTED_ROW));
+    assert!(!exists(&container, "[role=alert]"));
+}
+
+#[wasm_bindgen_test]
+async fn follow_action_failure_keeps_row_with_alert() {
+    for (status, body, message) in [
+        (
+            422,
+            r#"{"error":"accept_failed"}"#,
+            "팔로우 요청 수락에 실패했습니다.",
+        ),
+        (
+            500,
+            "<html>",
+            "요청을 처리하지 못했습니다. 다시 시도해 주세요.",
+        ),
+    ] {
+        let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
+        let (container, _url, _fetch) = render_own_tab(
+            "/@john/followers",
+            ("/api/v1/users/john/followers", 200, followers_json()),
+            &[(accept.as_str(), status, body.to_string())],
+        )
+        .await;
+        wait_until(|| exists(&container, PENDING_ROW)).await;
+        button_in(&container, PENDING_ROW, "수락").unwrap().click();
+        wait_until(|| exists(&container, "[role=alert]")).await;
+        assert_eq!(text(&container, "[role=alert]"), message, "{status}");
+        assert!(exists(&container, PENDING_ROW));
+        assert!(precedes(&container, PENDING_ROW, "[role=alert]"));
+        assert!(precedes(&container, "[role=alert]", ACCEPTED_ROW));
+        assert_eq!(row_buttons(&container, PENDING_ROW), ["수락", "거절"]);
+    }
+    // 거절 실패는 일반 문구다.
+    let delete = format!("/api/v1/followings/{PENDING_ID}");
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, followers_json()),
+        &[(delete.as_str(), 422, r#"{"error":"x"}"#.into())],
+    )
+    .await;
+    wait_until(|| exists(&container, PENDING_ROW)).await;
+    button_in(&container, PENDING_ROW, "거절").unwrap().click();
+    wait_until(|| exists(&container, "[role=alert]")).await;
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "요청을 처리하지 못했습니다. 다시 시도해 주세요."
+    );
+}
+
+#[wasm_bindgen_test]
+async fn own_tab_403_moves_to_profile_with_notice() {
+    for tab in ["likes", "followers", "following"] {
+        let list = if tab == "likes" {
+            "/api/v1/users/john/likes?page=1".to_string()
+        } else {
+            format!("/api/v1/users/john/{tab}")
+        };
+        let mut routes = vec![
+            ("/api/v1/users/john", 200, profile_json(false)),
+            (list.as_str(), 403, r#"{"error":"forbidden"}"#.to_string()),
+        ];
+        routes.push((
+            "/api/v1/users/john/posts?page=1",
+            200,
+            posts_page_json(1, 1),
+        ));
+        let _fetch = mock_fetch_status(&routes);
+        let (container, _url) = render_app(&format!("/@john/{tab}"));
+        let location = web_sys::window().unwrap().location();
+        wait_until(|| location.pathname().unwrap() == "/@john").await;
+        wait_until(|| {
+            container
+                .text_content()
+                .unwrap()
+                .contains("본인만 볼 수 있습니다")
+        })
+        .await;
+        wait_until(|| exists(&container, FIRST_POST)).await;
+        assert!(!exists(&container, "[id^=following_row_]"), "{tab}");
+        assert!(
+            !container.text_content().unwrap().contains("다시 시도"),
+            "{tab}: 오류 화면이 아니다"
+        );
+    }
+}
+
+#[wasm_bindgen_test]
+async fn own_tab_401_redirects_to_login() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 200, profile_json(false)),
+        (
+            "/api/v1/users/john/followers",
+            401,
+            r#"{"error":"unauthorized"}"#.into(),
+        ),
+    ]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john/followers"))
+        .unwrap();
+    let replaced = RwSignal::new(None::<String>);
+    let container = render(move || {
+        provide_context(ServerNavigate(replaced));
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| replaced.get_untracked().is_some()).await;
+    assert_eq!(
+        replaced.get_untracked().as_deref(),
+        Some("/login?return_to=%2F%40john%2Ffollowers")
+    );
+    assert!(!exists(&container, "[id^=following_row_]"));
+    assert!(!exists(&container, "[role=alert]"));
+}
+
+#[wasm_bindgen_test]
+async fn remote_actor_row_has_no_link() {
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, followers_json()),
+        &[],
+    )
+    .await;
+    wait_until(|| exists(&container, PENDING_ROW)).await;
+    assert!(!exists(&container, &format!("{PENDING_ROW} a")));
+    assert!(text(&container, PENDING_ROW).contains("Alice"));
+    assert!(text(&container, PENDING_ROW).contains("@alice@remote.example"));
+}
+
+#[wasm_bindgen_test]
+async fn local_actor_row_links_profile() {
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, followers_json()),
+        &[],
+    )
+    .await;
+    wait_until(|| exists(&container, ACCEPTED_ROW)).await;
+    let link = container
+        .query_selector(&format!("{ACCEPTED_ROW} a"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(link.get_attribute("href").as_deref(), Some("/@jane"));
+    assert_eq!(link.text_content().as_deref(), Some("제인 스미스"));
+    assert!(text(&container, ACCEPTED_ROW).contains("@jane"));
+}
+
+/// 한 행을 처리해도 다른 행의 상태(요청 중·실패 문구)는 유지된다(행이 다시 마운트되지 않는다).
+#[wasm_bindgen_test]
+async fn follow_action_on_one_row_keeps_other_rows_state() {
+    let mut page: serde_json::Value = serde_json::from_str(&followers_json()).unwrap();
+    page["items"][1]["status"] = "pending".into();
+    let accept_a = format!("/api/v1/followings/{PENDING_ID}/accept");
+    let delete_a = format!("/api/v1/followings/{PENDING_ID}");
+    let delete_b = format!("/api/v1/followings/{ACCEPTED_ID}");
+
+    // B 실패 문구가 떠 있는 상태에서 A를 수락한다.
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, page.to_string()),
+        &[
+            (accept_a.as_str(), 200, accepted_json()),
+            (delete_b.as_str(), 500, "<html>".into()),
+        ],
+    )
+    .await;
+    wait_until(|| exists(&container, ACCEPTED_ROW)).await;
+    button_in(&container, ACCEPTED_ROW, "거절").unwrap().click();
+    wait_until(|| exists(&container, "[role=alert]")).await;
+    button_in(&container, PENDING_ROW, "수락").unwrap().click();
+    wait_until(|| row_buttons(&container, PENDING_ROW).is_empty()).await;
+    leptos::task::tick().await;
+    assert!(
+        exists(&container, "[role=alert]"),
+        "B 행 실패 문구가 남는다"
+    );
+
+    // B 요청이 보류된 상태에서 A를 거절한다.
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, page.to_string()),
+        &[
+            (delete_a.as_str(), 204, String::new()),
+            (delete_b.as_str(), 0, String::new()),
+        ],
+    )
+    .await;
+    wait_until(|| exists(&container, ACCEPTED_ROW)).await;
+    let reject_b = button_in(&container, ACCEPTED_ROW, "거절").unwrap();
+    reject_b.click();
+    wait_until(|| reject_b.get_attribute("aria-disabled").as_deref() == Some("true")).await;
+    button_in(&container, PENDING_ROW, "거절").unwrap().click();
+    wait_until(|| !exists(&container, PENDING_ROW)).await;
+    leptos::task::tick().await;
+    let reject_b = button_in(&container, ACCEPTED_ROW, "거절").unwrap();
+    assert_eq!(
+        reject_b.get_attribute("aria-disabled").as_deref(),
+        Some("true"),
+        "B 행은 여전히 요청 중이다"
+    );
+    reject_b.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(
+        writes()
+            .iter()
+            .filter(|w| w.starts_with(&format!("DELETE {delete_b}")))
+            .count(),
+        1
+    );
+}
+
+/// 공개 탭이 403을 받아도 로딩에 갇히지 않고 오류·재시도를 보여 준다.
+#[wasm_bindgen_test]
+async fn public_tab_403_shows_error_instead_of_loading() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 200, profile_json(false)),
+        (
+            "/api/v1/users/john/posts?page=1",
+            403,
+            r#"{"error":"forbidden"}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john/posts");
+    wait_until(|| exists(&container, "[role=alert]")).await;
+
+    assert!(container.text_content().unwrap().contains("다시 시도"));
+}
+
+/// 좋아요 탭의 한 페이지가 필터링으로 전부 비어도 다음 페이지 이동 링크를 보여 준다.
+#[wasm_bindgen_test]
+async fn likes_tab_empty_page_with_more_pages_keeps_pagination() {
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/likes",
+        (
+            "/api/v1/users/john/likes?page=1",
+            200,
+            r#"{"items":[],"page":1,"pages":2,"count":20}"#.into(),
+        ),
+        &[],
+    )
+    .await;
+    wait_until(|| exists(&container, r#"a[href="/@john/likes?page=2"]"#)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("아직 좋아요한 글이 없습니다.")
     );
 }

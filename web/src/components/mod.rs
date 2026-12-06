@@ -5,6 +5,7 @@ pub mod comment_form;
 pub mod comment_tree;
 pub mod featured_articles;
 pub mod flash_messages;
+pub mod follow_row;
 pub mod google_search;
 pub mod icon;
 pub mod like_boost_buttons;

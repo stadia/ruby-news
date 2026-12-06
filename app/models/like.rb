@@ -21,7 +21,7 @@ class Like < ApplicationRecord
     def for_actor(actor)
       return none if actor.nil?
 
-      where(actor: actor, likeable_type: %w[Article Post]).order(created_at: :desc)
+      where(actor: actor, likeable_type: %w[Article Post]).order(created_at: :desc, id: :desc)
     end
 
     #: (liker: (User | Fedipub::Actor)?, likeable_type: String, likeable_ids: Array[Integer]) -> Array[Integer]

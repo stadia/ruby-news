@@ -3,11 +3,14 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use leptos_router::hooks::{use_params_map, use_query_map};
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::{use_navigate, use_params_map, use_query_map};
 
-use crate::api::{self, ApiError, profile_path, profile_tab_path};
+use crate::api::{self, ApiError, follow_list_path, profile_path, profile_tab_path};
 use crate::app::ServerFallback;
 use crate::components::article_card::ArticleCard;
+use crate::components::flash_messages::Flash;
+use crate::components::follow_row::{FollowRow, FollowRowChange};
 use crate::components::pagination::Pagination;
 use crate::components::post_card::PostCard;
 use crate::components::profile_card::{ProfileCard, profile_href};
@@ -15,7 +18,10 @@ use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::articles_index::parse_page;
 use crate::pages::not_found::NotFound;
-use crate::types::{ActivityItem, ActivityPage, ProfileResponse, ProfileTab};
+use crate::types::{
+    ActivityItem, ActivityPage, FollowDirection, FollowItem, FollowPage, ProfileResponse,
+    ProfileTab,
+};
 
 // RubyUI::TabsList·탭 링크. Rails 토큰(muted·background·foreground·ring)은 SPA 토큰으로 옮겼고,
 // 터치 기기는 44px, 마우스는 Rails와 같은 높이(h-9 목록 안 28px)다. 탭이 7개라 좁은 화면에서는 줄을 바꾼다.
@@ -23,7 +29,7 @@ const TABS_LIST: &str = "inline-flex flex-wrap items-center justify-center round
 const TAB: &str = "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all pointer-fine:min-h-7 data-[state=active]:bg-app data-[state=active]:text-content data-[state=active]:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
 /// `/@:username`(글 탭)과 `/@:username/:tab`. 경로표 맨 끝의 `/:handle/:tab?`가 1~2단 주소를 모두 받으므로,
-/// handle이 `@username` 꼴이 아니거나 탭이 공개 탭 밖이면 `ServerFallback`으로 서버 화면에 넘긴다(첫 로드면 요청 없이 NotFound).
+/// handle이 `@username` 꼴이 아니거나 아는 탭이 아니면 `ServerFallback`으로 서버 화면에 넘긴다(첫 로드면 요청 없이 NotFound).
 #[component]
 pub fn ProfileShow() -> impl IntoView {
     let params = use_params_map();
@@ -98,54 +104,70 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
     }
 }
 
-/// Rails `Components::Profiles::ActivityTabs`: 공개 탭 넷, 본인이면 팔로워·팔로잉·좋아요(서버 화면, 전체 이동).
+/// Rails `Components::Profiles::ActivityTabs`: 공개 탭 넷, 본인이면 팔로워·팔로잉·좋아요까지. 모두 클라이언트 이동이다.
 #[component]
 fn ActivityTabs(username: String, own: bool, active: ProfileTab) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
-    let link = |label: String, href: String, current: bool, external: bool| {
-        view! {
-            <a
-                href=href
-                rel=external.then_some("external")
-                aria-current=current.then_some("page")
-                data-state=if current { "active" } else { "inactive" }
-                class=TAB
-            >
-                {label}
-            </a>
-        }
-    };
-    let public = ProfileTab::ALL.map(|tab| {
-        link(
-            i18n.t(tab.label_key()),
-            profile_href(&username, &format!("/{}", tab.as_segment())),
-            tab == active,
-            false,
-        )
-    });
-    let own_tabs = own.then(|| {
-        ["followers", "following", "likes"].map(|segment| {
-            link(
-                i18n.t(&format!("profiles.activity_tabs.{segment}")),
-                profile_href(&username, &format!("/{segment}")),
-                false,
-                true,
-            )
+    let tabs = ProfileTab::ALL
+        .into_iter()
+        .filter(|tab| own || !tab.is_own_only())
+        .map(|tab| {
+            let current = tab == active;
+            view! {
+                <a
+                    href=profile_href(&username, &format!("/{}", tab.as_segment()))
+                    aria-current=current.then_some("page")
+                    data-state=if current { "active" } else { "inactive" }
+                    class=TAB
+                >
+                    {i18n.t(tab.label_key())}
+                </a>
+            }
         })
-    });
+        .collect_view();
     view! {
         <nav aria-label=i18n.t("profiles.activity_tabs.aria_label") class="flex justify-center">
-            <div class=TABS_LIST>
-                {public.into_iter().collect_view()}
-                {own_tabs.map(|tabs| tabs.into_iter().collect_view())}
-            </div>
+            <div class=TABS_LIST>{tabs}</div>
         </nav>
     }
 }
 
-/// 프로필 탭 활동 목록: 비면 탭별 문구, 아니면 카드 목록 → 페이지 이동. 페이지 번호는 URL 값을 쓴다.
+/// 본인 전용 탭 목록의 401·403. 401은 로그인으로, 403(남의 탭에 클라이언트 이동으로 온 경우)은
+/// 서버 셸처럼 프로필로 돌려보내며 `profiles.own_only`를 알린다. 공개 탭은 이 응답을 내지 않는다.
+fn guard_own_tab(username: &str, failure: impl Fn() -> Option<ApiError> + 'static) {
+    let config = expect_context::<Arc<Config>>();
+    let i18n = expect_context::<Arc<I18n>>();
+    let flash = expect_context::<Flash>();
+    let navigate = use_navigate();
+    let profile = profile_href(username, "");
+    Effect::new(move |_| match failure() {
+        Some(ApiError::Unauthorized) => api::redirect_to_login(&config.login_url),
+        Some(ApiError::Status(403, Some(code))) if code == "forbidden" => {
+            flash.push("alert", i18n.t("profiles.own_only"));
+            navigate(
+                &profile,
+                NavigateOptions {
+                    replace: true,
+                    ..Default::default()
+                },
+            );
+        }
+        _ => {}
+    });
+}
+
+/// 이동·로그인으로 넘어가는 실패는 오류 대신 로딩 상태로 둔다(내용을 그리지 않는다).
+fn is_handed_off(error: &ApiError) -> bool {
+    matches!(error, ApiError::Unauthorized)
+        || matches!(error, ApiError::Status(403, Some(code)) if code == "forbidden")
+}
+
+/// 프로필 탭 목록: 팔로우 탭은 `FollowList`, 나머지는 활동 목록(비면 문구·필요 시 페이지 이동, 아니면 카드 → 페이지 이동).
 #[component]
 fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
+    if let Some(direction) = tab.follow_direction() {
+        return view! { <FollowList username direction empty_key=tab.empty_key() /> }.into_any();
+    }
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let path = profile_tab_path(&username, tab, page);
@@ -159,9 +181,13 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let empty = i18n.t(tab.empty_key());
-    move || {
+    if tab.is_own_only() {
+        guard_own_tab(&username, move || result.get().and_then(Result::err));
+    }
+    (move || {
         match result.get() {
         None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+        Some(Err(error)) if tab.is_own_only() && is_handed_off(&error) => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
         Some(Err(_)) => view! {
             <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
             <button type="button" class="min-h-11 text-link" on:click=move |_| result.refetch()>{retry.clone()}</button>
@@ -192,6 +218,79 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
             </div>
         }
         .into_any(),
+    }
+    })
+    .into_any()
+}
+
+/// 팔로워·팔로잉 목록: 비면 방향별 문구, 아니면 행 목록. 페이지 없이 전체를 받는다.
+/// 수락은 그 행을 서버 응답으로 바꾸고, 거절·언팔로우·이미 처리된 행은 목록에서 지운다.
+#[component]
+fn FollowList(
+    username: String,
+    direction: FollowDirection,
+    empty_key: &'static str,
+) -> impl IntoView {
+    let config = expect_context::<Arc<Config>>();
+    let i18n = expect_context::<Arc<I18n>>();
+    let path = follow_list_path(&username, direction);
+    let result = LocalResource::new(move || {
+        let api_base = config.api_base.clone();
+        let path = path.clone();
+        async move { api::get::<FollowPage>(&api_base, &path).await }
+    });
+    guard_own_tab(&username, move || result.get().and_then(Result::err));
+    let items = RwSignal::new(None::<Vec<FollowItem>>);
+    Effect::new(move |_| {
+        if let Some(Ok(page)) = result.get() {
+            items.set(Some(page.items));
+        }
+    });
+    let on_change = Callback::new(move |change: FollowRowChange| {
+        items.update(|items| {
+            let Some(items) = items else { return };
+            match change {
+                FollowRowChange::Accepted(item) => {
+                    if let Some(row) = items.iter_mut().find(|row| row.id == item.id) {
+                        *row = item;
+                    }
+                }
+                FollowRowChange::Removed(id) => items.retain(|row| row.id != id),
+            }
+        });
+    });
+    let loading = i18n.t("loading");
+    let failed = i18n.t("error.generic");
+    let retry = i18n.t("retry");
+    let empty = i18n.t(empty_key);
+    // 바깥 분기는 비었는지만 본다. items를 직접 구독하면 행이 바뀔 때마다 For가 새로 만들어져
+    // 다른 행의 요청 중 상태·실패 문구가 사라진다(For만 items를 구독한다).
+    let empty_state = Memo::new(move |_| items.with(|items| items.as_ref().map(Vec::is_empty)));
+    move || {
+        match (result.get(), empty_state.get()) {
+        (Some(Err(error)), _) if !is_handed_off(&error) => view! {
+            <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
+            <button type="button" class="min-h-11 text-link" on:click=move |_| result.refetch()>{retry.clone()}</button>
+        }
+        .into_any(),
+        (_, Some(true)) => view! {
+            <div class="text-center py-16 text-content-muted">
+                <p>{empty.clone()}</p>
+            </div>
+        }
+        .into_any(),
+        (Some(Ok(_)), Some(false)) => view! {
+            <div class="flex flex-col gap-2">
+                <For
+                    each=move || items.get().unwrap_or_default()
+                    // 상태가 바뀌면(수락) 행을 새로 그려 버튼·배지를 다시 고른다.
+                    key=|item| (item.id.clone(), item.status)
+                    children=move |item| view! { <FollowRow item direction on_change /> }
+                />
+            </div>
+        }
+        .into_any(),
+        _ => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
     }
     }
 }

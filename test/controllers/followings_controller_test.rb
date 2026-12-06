@@ -81,8 +81,8 @@ class FollowingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, Views::Followings::FollowActions.dom_id_for(@korean_actor)
-    assert_includes response.body, 'target="follow-list"'
-    assert_includes response.body, "following_row_#{following.id}"
+    assert_not_includes response.body, 'target="follow-list"'
+    assert_not_includes response.body, "following_row_#{following.id}"
   end
 
   # --- destroy ---
@@ -98,8 +98,8 @@ class FollowingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, Views::Followings::FollowActions.dom_id_for(@korean_actor)
-    assert_includes response.body, 'target="follow-list"'
-    assert_includes response.body, "following_row_#{following.id}"
+    assert_not_includes response.body, 'target="follow-list"'
+    assert_not_includes response.body, "following_row_#{following.id}"
   end
 
   test "DELETE destroy responds with json" do
