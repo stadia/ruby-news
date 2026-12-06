@@ -205,9 +205,9 @@ RSpec.describe 'Posts', type: :request do
             type: :object,
             properties: {
               body: { type: :string, description: 'HTML 본문' },
-              parent_id: { type: :integer, description: '답글을 달 글 id' }
+              parent_id: { type: :integer, description: '답글을 달 글 id. 없거나 빈 문자열이면 새 글을 쓴다' }
             },
-            required: %w[body parent_id]
+            required: %w[body]
           }
         },
         required: %w[post]
@@ -228,6 +228,29 @@ RSpec.describe 'Posts', type: :request do
         end
       end
 
+      response '201', '새 글 작성 성공 (parent_id 없음)' do
+        schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
+
+        let(:payload) { { post: { body: '<p>안녕</p>', tag_list: 'ruby' } } }
+
+        run_test! do |response|
+          item = JSON.parse(response.body)['post']
+          expect(item).to include('parent_id' => nil, 'post_type' => 'short', 'status' => 'published', 'owned' => true)
+          expect(item['published_at']).to be_present
+          created = Post.find(item['id'])
+          expect(created.body.to_s).not_to include('@john')
+          expect(created.tag_list).to be_empty
+        end
+      end
+
+      response '201', '빈 문자열 parent_id도 새 글로 처리' do
+        schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
+
+        let(:payload) { { post: { body: '<p>안녕</p>', parent_id: '' } } }
+
+        run_test! { |response| expect(JSON.parse(response.body)['post']).to include('parent_id' => nil, 'post_type' => 'short') }
+      end
+
       response '401', '인증 실패' do
         let(:Authorization) { nil }
 
@@ -242,14 +265,6 @@ RSpec.describe 'Posts', type: :request do
 
           run_test!
         end
-
-        context 'parent_id 없음' do
-          let(:payload) { { post: { body: '<p>답글</p>' } } }
-
-          run_test! do |response|
-            expect(JSON.parse(response.body)).to eq('error' => 'parameter_missing', 'parameter' => 'parent_id')
-          end
-        end
       end
 
       response '422', '검증 실패 또는 답글 대상 오류' do
@@ -258,6 +273,16 @@ RSpec.describe 'Posts', type: :request do
 
         context '빈 본문' do
           let(:payload) { { post: { body: '', parent_id: root.id } } }
+
+          run_test! do |response|
+            body = JSON.parse(response.body)
+            expect(body['error']).to eq('validation_failed')
+            expect(body['messages']).not_to be_empty
+          end
+        end
+
+        context '새 글 빈 본문' do
+          let(:payload) { { post: { body: '' } } }
 
           run_test! do |response|
             body = JSON.parse(response.body)
@@ -336,6 +361,24 @@ RSpec.describe 'Posts', type: :request do
       expect(response).to have_http_status(:created)
 
       expect { reply_to(root) }.not_to change(Post, :count)
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.parsed_body['error']).to eq('rate_limited')
+    end
+
+    it '새 글도 답글과 합산해 한도를 센다' do
+      store = ActiveSupport::Cache::MemoryStore.new
+      allow(Rails.cache).to receive(:increment) { |key, *args, **opts| store.increment(key, *args, **opts) }
+      19.times do
+        reply_to(root)
+        expect(response).to have_http_status(:created)
+      end
+
+      post '/api/v1/posts', params: { post: { body: '<p>새 글</p>' } }, headers:, as: :json
+      expect(response).to have_http_status(:created)
+
+      expect do
+        post '/api/v1/posts', params: { post: { body: '<p>새 글</p>' } }, headers:, as: :json
+      end.not_to change(Post, :count)
       expect(response).to have_http_status(:too_many_requests)
       expect(response.parsed_body['error']).to eq('rate_limited')
     end
