@@ -82,26 +82,11 @@ module Articles
         selected = []
         # 선택된 후보들과의 최대 코사인 유사도(diversity penalty)를 incremental 하게 유지한다.
         # 매 단계 새로 선택된 후보 1개와의 유사도만 비교하면 되어 O(K·N)으로 동작한다.
-        max_sim_to_selected = {}
-
-        query_sim = remaining.to_h do |c|
-          [ c[:id], cosine_similarity(query_vector, c[:vector]) ]
-        end
+        penalties = {}
+        query_sim = query_similarities(query_vector, remaining)
 
         until remaining.empty? || selected.size >= limit
-          best =
-            if selected.empty?
-              # query_sim은 remaining 전체로 미리 만들어 두므로 fetch로
-              # nil 불가를 타입 수준에서 보장한다.
-              remaining.max_by { |c| query_sim.fetch(c[:id]) }
-            else
-              remaining.max_by do |c|
-                diversity_penalty = max_sim_to_selected[c[:id]]
-                mmr_score = (lambda * query_sim.fetch(c[:id])) - ((1 - lambda) * diversity_penalty)
-                # 동점 시 다양성(낮은 diversity_penalty) 우선
-                [ mmr_score, -diversity_penalty ]
-              end
-            end
+          best = selected.empty? ? most_relevant(remaining, query_sim) : best_mmr(remaining, query_sim, penalties, lambda)
 
           # `break`, not `next`: neither `remaining` nor `selected` has been
           # touched at this point, so `next` would re-enter the loop with the
@@ -113,12 +98,7 @@ module Articles
 
           selected << best
           remaining.delete(best)
-
-          remaining.each do |c|
-            sim = cosine_similarity(c[:vector], best[:vector])
-            current = max_sim_to_selected[c[:id]]
-            max_sim_to_selected[c[:id]] = current && current > sim ? current : sim
-          end
+          update_penalties(penalties, remaining, best)
         end
 
         selected.map { |c| c[:id] }
@@ -153,6 +133,40 @@ module Articles
         ActiveRecord::Base.sanitize_sql_array(
           [ "similarity(pg_search_documents.content, ?) DESC", query ]
         )
+      end
+
+      private
+
+      #: (Array[Float] query_vector, Array[Hash[Symbol, untyped]] candidates) -> Hash[untyped, Float]
+      def query_similarities(query_vector, candidates)
+        candidates.to_h { |c| [ c[:id], cosine_similarity(query_vector, c[:vector]) ] }
+      end
+
+      # 첫 후보는 비교할 선택 후보가 없어 쿼리 유사도만 본다. query_sim은 remaining 전체로
+      # 미리 만들어 두므로 fetch로 nil 불가를 타입 수준에서 보장한다.
+      #: (Array[Hash[Symbol, untyped]] remaining, Hash[untyped, Float] query_sim) -> Hash[Symbol, untyped]?
+      def most_relevant(remaining, query_sim)
+        remaining.max_by { |c| query_sim.fetch(c[:id]) }
+      end
+
+      # 동점이면 다양성(낮은 diversity penalty)을 우선한다.
+      #: (Array[Hash[Symbol, untyped]] remaining, Hash[untyped, Float] query_sim, Hash[untyped, Float] penalties, Float lambda) -> Hash[Symbol, untyped]?
+      def best_mmr(remaining, query_sim, penalties, lambda)
+        remaining.max_by do |c|
+          # 첫 선택 뒤에는 update_penalties가 남은 후보 전부의 값을 채워 둔다.
+          penalty = penalties.fetch(c[:id])
+          [ (lambda * query_sim.fetch(c[:id])) - ((1 - lambda) * penalty), -penalty ]
+        end
+      end
+
+      # 남은 후보마다 방금 선택한 후보와의 유사도로 최대 유사도를 갱신한다.
+      #: (Hash[untyped, Float] penalties, Array[Hash[Symbol, untyped]] remaining, Hash[Symbol, untyped] best) -> void
+      def update_penalties(penalties, remaining, best)
+        remaining.each do |c|
+          sim = cosine_similarity(c[:vector], best[:vector])
+          current = penalties[c[:id]]
+          penalties[c[:id]] = current && current > sim ? current : sim
+        end
       end
     end
   end

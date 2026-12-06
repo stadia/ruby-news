@@ -74,7 +74,7 @@ class User < ApplicationRecord
   def accept_follow(following, follow_activity:)
     return unless has_role?(:bot)
 
-    following.accept!(follow_activity: follow_activity)
+    FollowAcceptance.accept(following, follow_activity:)
   end
 
   def avatar_attached?

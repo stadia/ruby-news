@@ -111,6 +111,23 @@ class Articles::SearchTest < ActiveSupport::TestCase
     )
   end
 
+  # 리팩터링 전 구현으로 얻은 순위를 고정한다. id 16은 id 10과 같은 벡터라 동률 처리(먼저 온 후보 우선)도 확인한다.
+  {
+    0.0 => [ 10, 14, 3, 12, 7, 6, 13, 4, 15, 8 ],
+    0.3 => [ 10, 13, 15, 7, 3, 11, 2, 12, 5, 9 ],
+    0.7 => [ 10, 2, 16, 11, 3, 5, 9, 13, 7, 6 ],
+    1.0 => [ 10, 16, 2, 11, 5, 3, 9, 13, 6, 7 ]
+  }.each do |lambda, expected|
+    test "lambda #{lambda}의 재순위 결과가 고정된 순위와 같다" do
+      rng = Random.new(1262)
+      query = Array.new(8) { rng.rand(-1.0..1.0) }
+      candidates = (1..15).map { |i| { id: i, vector: Array.new(8) { rng.rand(-1.0..1.0) } } }
+      candidates << { id: 16, vector: candidates[9][:vector].dup }
+
+      assert_equal expected, Articles::Search.rerank(query_vector: query, candidates:, lambda:, limit: 10)
+    end
+  end
+
   # ── index_html ──────────────────────────────────────────────────
   # index_html은 pagy callable을 투명하게 호출해 결과를 그대로 전달만 한다.
   # Pagy 9에서 Pagy는 deprecated shim이므로 실제 paginator인 Pagy::Offset 사용.

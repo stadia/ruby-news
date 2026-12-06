@@ -48,4 +48,18 @@ class FollowAcceptanceTest < ActiveSupport::TestCase
     end
     assert_predicate following.reload, :pending?
   end
+
+  test "uses the given follow_activity without looking it up again" do
+    following = Fedipub::Following.create!(
+      actor: @korean_actor,
+      target_actor: @target.fedipub_actor,
+      status: :pending
+    )
+    follow_activity = following.follow_activity
+
+    following.stub(:follow_activity, -> { flunk "follow_activity를 다시 조회했습니다" }) do
+      assert FollowAcceptance.accept(following, follow_activity:)
+    end
+    assert_predicate following.reload, :accepted?
+  end
 end
