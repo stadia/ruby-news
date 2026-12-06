@@ -13,6 +13,14 @@ class Articles::ActivitypubTest < ActiveSupport::TestCase
     Fedipub::Activity.where(entity: @article, action:)
   end
 
+  # 핸들러를 Article에서 옮겼으므로 super가 fedipub 구현으로 이어지는 해석 순서를 고정한다.
+  test "create_fedipub_activity는 Articles::Activitypub이 가로채고 super는 Fedipub::DataEntity로 간다" do
+    method = Article.instance_method(:create_fedipub_activity)
+
+    assert_equal Articles::Activitypub, method.owner
+    assert_equal Fedipub::DataEntity, method.super_method.owner
+  end
+
   test "Create가 없는 기사의 Update는 Create로 보낸다" do
     activities("Create").delete_all
 
@@ -26,6 +34,7 @@ class Articles::ActivitypubTest < ActiveSupport::TestCase
   test "이미 Create를 보낸 기사의 Update는 다시 보내지 않는다" do
     @article.send(:create_fedipub_activity, "Update") unless activities("Create").exists?
 
+    assert_predicate activities("Create"), :exists?
     assert_no_difference -> { Fedipub::Activity.where(entity: @article).count } do
       @article.send(:create_fedipub_activity, "Update")
     end
