@@ -1,0 +1,40 @@
+{
+  "post": {
+    "id": 1019006809,
+    "slug": "eyv9akwgv_otmehungk6jg",
+    "body": "<a href=\"http://example.com/@john\">@john</a> <p>답글</p>",
+    "post_type": "comment",
+    "status": "published",
+    "created_at": "2026-12-06T09:02:38.582+09:00",
+    "updated_at": "2026-12-06T09:02:38.589+09:00",
+    "likes_count": 0,
+    "boosts_count": 0,
+    "title": null,
+    "depth": 1,
+    "parent_id": 1019006807,
+    "published_at": "2026-12-06T09:02:38.576+09:00",
+    "children_count": 0,
+    "liked": false,
+    "boosted": false,
+    "author_name": "존 도",
+    "author_host": null,
+    "author_avatar_url": null,
+    "article_slug": "ruby-3-4-features",
+    "parent_slug": "2fbulsrjwdh8vepypjtsva",
+    "boosted_by": null,
+    "media_attachments": [],
+    "permalink": "/posts/eyv9akwgv_otmehungk6jg",
+    "author_username": "john",
+    "author_actor_path": null,
+    "author_address": "@john@localhost",
+    "parent_author_name": "존 도",
+    "body_html": "<a href=\"http://example.com/@john\">@john</a> <p>답글</p>",
+    "summary": null,
+    "tags": [],
+    "article": {
+      "slug": "ruby-3-4-features",
+      "title": "Ruby 3.4의 놀라운 새 기능들"
+    },
+    "owned": true
+  }
+}

@@ -45,6 +45,18 @@ class Article
   end
 end
 
+class Post
+  class << self
+    sig { returns(PrivateRelation) }
+    def friendly; end
+  end
+
+  class PrivateRelation
+    sig { returns(PrivateRelation) }
+    def friendly; end
+  end
+end
+
 # `friendly_id` and `after_discard`/`after_undiscard` are class methods
 # installed by `extend FriendlyId` and `include Discard::Model` respectively.
 # Tapioca does not reflect over these hooks (same mechanism as `friendly`

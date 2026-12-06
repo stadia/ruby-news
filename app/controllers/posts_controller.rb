@@ -26,7 +26,7 @@ class PostsController < ApplicationController
 
     return create_detail_reply if params[:return_to_post].present?
 
-    @post.body = reply_body_with_mention(body: @post.body, parent_id: @post.parent_id)
+    @post.body = PostMentions.with_parent_mention(body: @post.body, parent_id: @post.parent_id)
 
     respond_to do |format|
       if @post.save
@@ -45,7 +45,7 @@ class PostsController < ApplicationController
     root = detail_reply_root
     @post.article = root.article if root.article_id.present?
     if @post.errors.empty?
-      @post.body = reply_body_with_mention(body: @post.body, parent_id: @post.parent_id)
+      @post.body = PostMentions.with_parent_mention(body: @post.body, parent_id: @post.parent_id)
     end
 
     if @post.errors.empty? && @post.save
@@ -73,11 +73,10 @@ class PostsController < ApplicationController
     root
   end
 
-  # PostThreads.thread_posts는 공개된 자식만 따라 내려가므로, 대상과 조상이 모두 공개일 때만 그려진다.
   def rendered_in_thread?(parent)
     return false if parent.nil?
 
-    !parent.self_and_ancestors.where.not(id: Post.visible.select(:id)).exists?
+    PostReplies.in_visible_thread?(parent)
   end
 
   def render_rate_limit_error
@@ -93,33 +92,5 @@ class PostsController < ApplicationController
 
   def post_params
     params.expect(post: [ :body, :parent_id, :tag_list ])
-  end
-
-  def reply_body_with_mention(body:, parent_id:)
-    return body if parent_id.blank? || !Post.new(body: body).visible_body?
-
-    parent = Post.includes(:user, :fedipub_actor).find_by(id: parent_id)
-    actor = parent&.user&.fedipub_actor || parent&.fedipub_actor
-    return body if actor.nil? || actor.profile_url.blank?
-
-    return body if body.to_s.include?(actor.profile_url)
-
-    mention_candidates = [ actor.short_at_address, actor.at_address ].compact.uniq
-
-    mention_candidates.each do |mention_text|
-      next unless body.to_s.include?(mention_text)
-
-      return body.to_s.sub(mention_text, mention_link_for(actor, mention_text))
-    end
-
-    "#{mention_link_for(actor, default_mention_text_for(actor))} #{body}".strip
-  end
-
-  def mention_link_for(actor, text)
-    helpers.link_to(text, actor.profile_url).to_s
-  end
-
-  def default_mention_text_for(actor)
-    actor.local? ? actor.short_at_address : actor.at_address
   end
 end

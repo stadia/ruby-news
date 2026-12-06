@@ -22,12 +22,12 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     end
   end
 
-  def capture(name, path, operation: path, status: 200, headers: {})
-    get path, headers: { 'Accept' => 'application/json' }.merge(headers)
+  def capture(name, path, operation: path, status: 200, headers: {}, method: :get, params: nil)
+    process method, path, params:, headers: { 'Accept' => 'application/json' }.merge(headers), as: (:json if params)
     expect(response).to have_http_status(status)
     expect(response.media_type).to eq('application/json')
 
-    schema = swagger.fetch('paths').fetch(operation).fetch('get').fetch('responses')
+    schema = swagger.fetch('paths').fetch(operation).fetch(method.to_s).fetch('responses')
       .fetch(status.to_s).fetch('content').fetch('application/json').fetch('schema')
     schema = schema.merge('$schema' => 'http://tempuri.org/rswag/specs/extended_schema')
     body = response.parsed_body
@@ -85,6 +85,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     # id와 시각이 재생성마다 바뀌지 않게 고정한다.
     users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }
+    capture 'created_post', '/api/v1/posts', method: :post, status: 201, params: { post: { body: '<p>답글</p>', parent_id: thread_root.id } },
+                                             headers: { 'Authorization' => login_token(users(:john)) }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end
