@@ -287,6 +287,7 @@ en:
       unfollow: Unfollow
     like_list:
       empty: No liked articles yet.
+    own_only: Only the owner can view this
     show:
       feed: Feed
       find_follow: Find & Follow

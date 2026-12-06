@@ -301,6 +301,7 @@ ko:
       unfollow: 언팔로우
     like_list:
       empty: 아직 좋아요한 글이 없습니다.
+    own_only: 본인만 볼 수 있습니다
     show:
       feed: Feed
       find_follow: 팔로우 검색

@@ -287,6 +287,15 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response.parsed_body['title']).to eq("@john — #{I18n.t('profiles.activity_tabs.blog')}")
     end
 
+    %w[likes followers following].each do |tab|
+      it "본인 전용 탭 #{tab} path는 로그인 없이도 제목만 준다" do
+        get '/api/v1/meta', params: { path: "/@john/#{tab}" }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['title']).to eq("@john — #{I18n.t(tab, scope: 'profiles.activity_tabs')}")
+      end
+    end
+
     it 'actor가 없는 사용자 프로필은 fediverse_creator가 null이다' do
       users(:john).fedipub_actor.destroy!
 

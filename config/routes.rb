@@ -111,10 +111,10 @@ Rails.application.routes.draw do
   # 글 상세도 셸이다. Rails 글 상세는 지웠으므로 `post_path`·`post_url`은 이 라우트가 정의하고(`as: :post`),
   # `id: /[^\/.]+/` 제약으로 점이 든 경로(.json 등)는 404다. 블로그 상세는 프로필 라우트 쪽에 있다.
   get "posts/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "post" }, as: :post
-  # 프로필과 공개 탭도 셸이다. `/@:username`에는 tab 기본값이 없어 SpaMeta가 프로필 첫 화면과 탭을 구분한다.
-  # 본인 전용 탭(followers·following·likes)과 블로그 상세는 아래 프로필 라우트 쪽에 있다(본인 전용 탭은 경로 이름이, 블로그 상세는 세그먼트 수가 달라 겹치지 않는다).
+  # 프로필과 공개 탭, 본인 전용 탭(likes·followers·following)도 셸이다. `/@:username`에는 tab 기본값이 없어 SpaMeta가 프로필 첫 화면과 탭을 구분한다.
+  # 본인 전용 탭은 SpaController가 접근을 제한한다(비로그인은 로그인, 남은 프로필로 되돌린다). 블로그 상세는 아래 프로필 라우트 쪽에 있다(세그먼트 수가 달라 겹치지 않는다).
   get "/@:username", to: "spa#show", format: false, constraints: { username: /[^\/]+/ }, defaults: { spa_page: "profile" }, as: :user_profile_base
-  %w[posts comments blog boosts].each do |tab|
+  %w[posts comments blog boosts likes followers following].each do |tab|
     get "/@:username/#{tab}", to: "spa#show", format: false, constraints: { username: /[^\/]+/ }, defaults: { spa_page: "profile", tab: }, as: :"user_profile_#{tab}"
   end
   resources :articles, only: %i[show] do
@@ -166,11 +166,7 @@ Rails.application.routes.draw do
   get ":provider/install", to: "oauth#install", as: :oauth_install
   get ":provider/result", to: "oauth#result", as: :oauth_result
 
-  # 프로필(`/@username`)과 공개 탭은 위 SPA 블록이 맡는다(fedipub의 profile_url도 `user_profile_url` → `user_profile_base`를 쓴다).
-  # 본인 전용 탭(followers·following·likes)은 Rails가 그대로 렌더링한다.
-  get "/@:username/followers", to: "profiles#followers", as: :user_profile_followers, format: false, constraints: { username: /[^\/]+/ }
-  get "/@:username/following", to: "profiles#following", as: :user_profile_following, format: false, constraints: { username: /[^\/]+/ }
-  get "/@:username/likes",    to: "profiles#likes",    as: :user_profile_likes, format: false, constraints: { username: /[^\/]+/ }
+  # 프로필(`/@username`)과 모든 탭은 위 SPA 블록이 맡는다(fedipub의 profile_url도 `user_profile_url` → `user_profile_base`를 쓴다).
   # 블로그 상세는 SPA 셸이다(SpaController가 표기 다른 slug를 표준 URL로 301 보낸다).
   get "/@:username/blog/:slug", to: "spa#show", defaults: { spa_page: "blog_post" }, as: :user_profile_blog_post, format: false, constraints: { username: /[^\/]+/ }
   # user 객체로 프로필 경로를 만드는 헬퍼(`user_profile_path(user)` → `user_profile_base`).

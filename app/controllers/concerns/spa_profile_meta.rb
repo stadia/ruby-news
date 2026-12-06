@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SpaMeta의 프로필(/@user, /@user/{posts,comments,blog,boosts}) 부분. SpaMeta가 include한다.
+# SpaMeta의 프로필(/@user, /@user/{posts,comments,blog,boosts,likes,followers,following}) 부분. SpaMeta가 include한다.
 module SpaProfileMeta
   private
 
