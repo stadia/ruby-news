@@ -626,6 +626,63 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.headers["Cache-Control"].to_s, "public"
   end
 
+  test "프로필과 공개 탭 4개는 SPA 셸을 공개 캐시 없이 응답한다" do
+    user = users(:john)
+
+    get "/@john"
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    assert_select "title", "@john — #{user.name}"
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+
+    %w[posts comments blog boosts].each do |tab|
+      get "/@john/#{tab}"
+
+      assert_response :success
+      assert_select "title", "@john — #{I18n.t(tab, scope: "profiles.activity_tabs")}"
+      refute_includes response.headers["Cache-Control"].to_s, "public"
+    end
+  end
+
+  test "없는 사용자 프로필은 404, 점 든 username은 200이다" do
+    get "/@nonexistent_user_xyz"
+
+    assert_response :not_found
+
+    User.create!(email: "dot-spa@example.com", username: "ruby.kr", name: "Dot", password: "password123", confirmed_at: Time.current)
+    get "/@ruby.kr"
+
+    assert_response :success
+    assert_select "title", "@ruby.kr — Dot"
+  end
+
+  test "actor가 있으면 fediverse:creator meta를 내고 없으면 내지 않는다" do
+    host = URI.parse(Fedipub.configuration.site_host).host
+
+    get "/@john/blog"
+
+    assert_select %(meta[name="fediverse:creator"][content=?]), "@john@#{host}"
+
+    users(:john).fedipub_actor.destroy!
+    get "/@john"
+
+    assert_response :success
+    assert_select %(meta[name="fediverse:creator"]), count: 0
+  end
+
+  test "남이 본인 전용 탭에 가면 프로필 셸로 돌아가 spa-flash로 알림을 받는다" do
+    sign_in users(:jane)
+
+    get "/@john/followers"
+
+    assert_redirected_to user_profile_base_path(username: "john")
+    follow_redirect!
+
+    assert_response :success
+    assert_includes css_select(%(meta[name="spa-flash"])).first["content"], "본인만 볼 수 있습니다"
+  end
+
   private
 
   # ItemList가 셸 응답에서 나왔는지 먼저 확인한다.

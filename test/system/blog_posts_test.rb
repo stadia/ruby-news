@@ -30,17 +30,6 @@ class BlogPostsTest < ApplicationSystemTestCase
     # 발행 후 읽기 레이아웃 원문 페이지로 리다이렉트된다.
     assert_text "시스템 테스트 장문"
     assert_text "시스템 테스트 본문입니다."
-
-    # 프로필 포스트 목록에도 발행된 장문이 노출된다.
-    visit user_profile_posts_path(username: @user.username)
-
-    assert_text "시스템 테스트 장문"
-
-    # 프로필 카드(activity-list 터보 프레임 안)에서 "원문 읽기"를 눌러도
-    # data-turbo-frame="_top" 덕분에 전체 페이지로 원문이 정상 열린다.
-    click_link I18n.t("posts.blog.read_more"), match: :first
-
-    assert_text "시스템 테스트 본문입니다."
   end
 
   test "toolbar formatting survives saving and re-editing" do

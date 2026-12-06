@@ -11,7 +11,7 @@ RSpec.describe 'API V1 Meta', type: :request do
       description <<~DESC
         SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
         셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
-        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}, /posts/{slug}, /@{username}/blog/{slug}. 그 밖의 경로나 없는 기사·볼 수 없는 글은 404입니다.
+        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}, /posts/{slug}, /@{username}, /@{username}/{posts|comments|blog|boosts}, /@{username}/blog/{slug}. 그 밖의 경로나 없는 기사·볼 수 없는 글은 404입니다.
         블로그 글의 BlogPosting JSON-LD는 셸 HTML에만 있고 json_ld에는 없습니다. 한글 slug는 퍼센트 인코딩한 경로로 보냅니다.
         preload_image는 홈(/)의 대표 기사 첫 번째에 썸네일이 있을 때만 값이 있고, 셸은 이를 <link rel="preload" as="image">로 렌더링합니다.
         path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
@@ -41,6 +41,7 @@ RSpec.describe 'API V1 Meta', type: :request do
                    required: %w[type]
                  },
                  json_ld: { type: :array, items: { type: :object } },
+                 fediverse_creator: { type: :string, nullable: true, description: '프로필 경로의 fediverse:creator 값(@user@host). actor가 없거나 프로필이 아니면 null' },
                  preload_image: {
                    type: :object,
                    nullable: true,
@@ -51,7 +52,7 @@ RSpec.describe 'API V1 Meta', type: :request do
                    required: %w[srcset sizes]
                  }
                },
-               required: %w[lang title robots canonical og json_ld preload_image]
+               required: %w[lang title robots canonical og json_ld preload_image fediverse_creator]
 
         let(:path) { '/articles/ruby-3-4-features' }
         run_test! do |response|
@@ -268,6 +269,41 @@ RSpec.describe 'API V1 Meta', type: :request do
       get '/api/v1/meta', params: { path: "/@#{draft.user.username}/blog/#{draft.slug}" }
 
       expect(response).to have_http_status(:not_found)
+    end
+
+    it '프로필 path는 이름 제목과 fediverse_creator를 준다' do
+      host = URI.parse(Fedipub.configuration.site_host).host
+
+      get '/api/v1/meta', params: { path: '/@john' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('title' => "@john — #{users(:john).name}", 'fediverse_creator' => "@john@#{host}")
+    end
+
+    it '프로필 탭 path는 탭 제목을 준다' do
+      get '/api/v1/meta', params: { path: '/@john/blog' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['title']).to eq("@john — #{I18n.t('profiles.activity_tabs.blog')}")
+    end
+
+    it 'actor가 없는 사용자 프로필은 fediverse_creator가 null이다' do
+      users(:john).fedipub_actor.destroy!
+
+      get '/api/v1/meta', params: { path: '/@john' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('fediverse_creator' => nil)
+    end
+
+    it '없는 사용자 프로필 path는 404' do
+      get '/api/v1/meta', params: { path: '/@nonexistent_user_xyz' }
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it '프로필이 아닌 path는 fediverse_creator가 null이다' do
+      get '/api/v1/meta', params: { path: '/others' }
+      expect(response.parsed_body).to include('fediverse_creator' => nil)
     end
 
     it 'MAX_PATH_LENGTH를 넘는 path는 404' do

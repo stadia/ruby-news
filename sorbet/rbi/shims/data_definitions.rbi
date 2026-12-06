@@ -213,6 +213,9 @@ module SpaMeta
 
     sig { returns(T.nilable(SchemaDotOrg::BlogPosting)) }
     def blog_posting; end
+
+    sig { returns(T.nilable(String)) }
+    def fediverse_creator; end
   end
 
   class PreloadImage

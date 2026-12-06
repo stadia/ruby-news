@@ -14,11 +14,12 @@ require "schema_dot_org/creative_work"
 module SpaMeta
   include Pagy::Method
   include SpaPostMeta
+  include SpaProfileMeta
 
   Page = Data.define(
     :title, :description, :keywords, :robots_noindex,
     :og_type, :og_image, :og_article, :news_article, :breadcrumbs,
-    :extra_json_ld, :preload_image, :blog_posting
+    :extra_json_ld, :preload_image, :blog_posting, :fediverse_creator
   )
   # 셸 <head>의 <link rel="preload" as="image"> 값. SPA 히어로 <img>와 같은 srcset·sizes다.
   PreloadImage = Data.define(:srcset, :sizes)
@@ -29,7 +30,7 @@ module SpaMeta
   private
 
   # SPA 경로 하나에 대한 Page. 해당 없는 경로면 nil.
-  # 기사·글 상세에서 글이 없거나 볼 수 없으면 ActiveRecord::RecordNotFound를 그대로 올린다.
+  # 기사·글 상세에서 글이 없거나 볼 수 없으면, 프로필에서 사용자가 없으면 ActiveRecord::RecordNotFound를 그대로 올린다.
   # 글 상세는 찾은 스레드를 @spa_post_thread에 남긴다(셸이 블로그 slug 표준 URL 301에 쓴다).
   # search·page는 셸만 넘긴다(검색 결과 ItemList). meta API는 검색을 돌리지 않는다.
   #: (String path, ?search: String?, ?page: untyped) -> SpaMeta::Page?
@@ -52,6 +53,7 @@ module SpaMeta
     when "new", "others" then spa_titled_meta(action)
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
     when "post", "blog_post" then spa_post_meta(spa_find_post_thread(id:, username:, slug:))
+    when "profile" then spa_profile_meta(User.find_by!(username: username.to_s), tab: route[:tab])
     end
   end
 
@@ -95,7 +97,7 @@ module SpaMeta
     Page.new(
       title:, description: t("layout.default_description"), keywords: nil, robots_noindex: false,
       og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil,
-      extra_json_ld: [], preload_image: nil, blog_posting: nil
+      extra_json_ld: [], preload_image: nil, blog_posting: nil, fediverse_creator: nil
     )
   end
 
@@ -183,7 +185,8 @@ module SpaMeta
       ]),
       extra_json_ld: [],
       preload_image: nil,
-      blog_posting: nil
+      blog_posting: nil,
+      fediverse_creator: nil
     )
   end
 

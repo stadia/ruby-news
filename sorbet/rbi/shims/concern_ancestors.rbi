@@ -222,3 +222,11 @@ module SpaPostMeta
   requires_ancestor { ApplicationController }
   requires_ancestor { SpaMeta }
 end
+
+# SpaMeta가 include하는 프로필 부분. SpaMeta의 spa_listing_meta와 컨트롤러 헬퍼를 쓴다.
+module SpaProfileMeta
+  extend T::Helpers
+
+  requires_ancestor { ApplicationController }
+  requires_ancestor { SpaMeta }
+end

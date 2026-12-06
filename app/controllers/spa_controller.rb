@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others, 글·블로그 상세)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others, 글·블로그 상세, 프로필 공개 탭)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
@@ -64,7 +64,7 @@ class SpaController < ApplicationController
     cacheable_page! if !flash_pending && !@spa_meta_degraded && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
     assign_spa_meta(page)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
-                                blog_posting: page.blog_posting, flash_messages:)
+                                blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:)
     head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.

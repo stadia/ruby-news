@@ -7,9 +7,10 @@
 class Views::Spa::Head < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
-  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?, ?blog_posting: SchemaDotOrg::BlogPosting?, ?flash_messages: Array[SpaFlash::Message]) -> void
-  def initialize(title:, extra_json_ld:, preload_image:, blog_posting: nil, flash_messages: [])
+  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?, ?blog_posting: SchemaDotOrg::BlogPosting?, ?fediverse_creator: String?, ?flash_messages: Array[SpaFlash::Message]) -> void
+  def initialize(title:, extra_json_ld:, preload_image:, blog_posting: nil, fediverse_creator: nil, flash_messages: [])
     @title = title
+    @fediverse_creator = fediverse_creator
     @blog_posting = blog_posting
     @extra_json_ld = extra_json_ld
     @preload_image = preload_image
@@ -23,6 +24,7 @@ class Views::Spa::Head < Views::Base
     end
     # 속성 값은 Phlex가 이스케이프한다. SPA가 읽어 상단 알림으로 그린다.
     meta(name: "spa-flash", content: JSON.generate(@flash_messages.map(&:to_h))) if @flash_messages.any?
+    meta(name: "fediverse:creator", content: @fediverse_creator) if @fediverse_creator
     render Components::Layout::MetaTags.new(viewport: false)
     render Components::Layout::StructuredData.new
     # BlogPosting은 셸 전용이다(meta API json_ld에는 없다). 사용자 글 제목이 들어가므로 to_s(개발 환경은 이스케이프 없는 pretty JSON) 대신 json_escape를 거친다.
