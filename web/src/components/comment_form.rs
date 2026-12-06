@@ -165,10 +165,17 @@ impl CommentActions {
                     reply_done.target.classify(&error);
                 if key == Some("comments.invalid_parent") {
                     // 글 스레드에서 inline 부모가 삭제되면 작성 중이던 본문을 원글 입력란으로 옮겨 보존한다.
+                    // 원글 입력란에 이미 초안이 있으면 덮어쓰지 않고 뒤에 이어 붙여 두 초안 모두 지킨다.
                     if matches!(reply_done.target, CommentTarget::PostThread { .. }) {
                         let draft = reply_done.reply_draft.get_untracked();
-                        if !draft.is_empty() && reply_done.root_draft.get_untracked().is_empty() {
-                            reply_done.root_draft.set(draft);
+                        if !draft.is_empty() {
+                            let existing = reply_done.root_draft.get_untracked();
+                            let merged = if existing.is_empty() {
+                                draft
+                            } else {
+                                format!("{existing}\n\n{draft}")
+                            };
+                            reply_done.root_draft.set(merged);
                         }
                     }
                     // 부모 댓글이 사라지면 ReplyForm도 함께 사라지므로 안내를 섹션 배너로 올린다.

@@ -43,7 +43,7 @@ pub fn PostCard(
     let name = post.author_name.clone();
     let author = match author_path(&post) {
         Some(href) => view! {
-            <a href=href class="inline-flex min-h-11 min-w-11 items-center font-semibold text-content text-sm hover:underline md:-my-2.5">{name.clone()}</a>
+            <a href=href class="inline-flex min-h-11 min-w-11 items-center font-semibold text-content text-sm hover:underline">{name.clone()}</a>
         }
         .into_any(),
         None => view! { <span class="font-semibold text-content text-sm">{name.clone()}</span> }.into_any(),
@@ -117,9 +117,9 @@ pub fn PostCard(
                 <div class="p-4 sm:p-5 space-y-3">
                     <div class="flex items-center gap-3">
                         <UserAvatar name=name.clone() src=post.author_avatar_url.clone() size="size-8 sm:size-10" />
-                        <div class="flex-1 min-w-0 flex flex-col items-start">
+                        <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2">
                             {author}
-                            <a href=post.permalink.clone() class="inline-flex min-h-11 min-w-11 items-center text-xs text-content-muted hover:text-content transition-colors md:-my-2.5">
+                            <a href=post.permalink.clone() class="inline-flex min-h-11 min-w-11 items-center text-xs text-content-muted hover:text-content transition-colors">
                                 <time datetime=post.created_at.clone()>{elapsed}</time>
                             </a>
                         </div>

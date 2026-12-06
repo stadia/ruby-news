@@ -4,8 +4,10 @@
 
 # 답글 본문에 부모 작성자 멘션 링크를 넣는다. 피드 답글(PostsController)과 답글 API(PostReplies)가 쓴다.
 module PostMentions
-  # 멘션 앞뒤에 올 수 없는 식별자 문자(다른 사용자 주소의 접두사 오매칭을 막는다).
-  BOUNDARY_CHARS = "[[:alnum:]_@.-]"
+  # username과 도메인은 ASCII이므로 앞뒤 경계도 ASCII로 제한한다.
+  # 한글 조사(@jane님·@jane이)와 문장 끝 마침표(@jane.)는 멘션 경계로 인정한다.
+  BEFORE_BOUNDARY = "[A-Za-z0-9_@.-]"
+  AFTER_BOUNDARY = '(?:[A-Za-z0-9_@-]|\.[A-Za-z0-9_])'
 
   class << self
     # 본문에 멘션 텍스트가 있으면 텍스트 노드의 완전한 멘션 자리만 링크로 바꾸고, 없으면 앞에 붙인다.
@@ -34,21 +36,20 @@ module PostMentions
     #: (String html, mention_candidates: Array[String], profile_url: String) -> String?
     def replace_mention_in_text_nodes(html, mention_candidates:, profile_url:)
       fragment = Nokogiri::HTML5.fragment(html)
-      text_nodes = fragment.xpath(".//text()").reject { |node| node.ancestors("a").any? }
+      text_nodes = fragment.xpath(".//text()").reject { |node| node.ancestors("a, code, pre").any? }
 
       mention_candidates.each do |mention_text|
-        pattern = /(?<!#{BOUNDARY_CHARS})#{Regexp.escape(mention_text)}(?!#{BOUNDARY_CHARS})/
-        node = text_nodes.find { |n| n.text.match?(pattern) }
-        next unless node
+        pattern = /(?<!#{BEFORE_BOUNDARY})#{Regexp.escape(mention_text)}(?!#{AFTER_BOUNDARY})/
+        text_nodes.each do |node|
+          match = node.text.match(pattern)
+          next unless match
 
-        match = node.text.match(pattern)
-        next unless match
-
-        before_node = Nokogiri::XML::Text.new(match.pre_match, fragment.document)
-        link_node = Nokogiri::HTML5.fragment(mention_link_for(profile_url, mention_text))
-        after_node = Nokogiri::XML::Text.new(match.post_match, fragment.document)
-        node.replace(Nokogiri::XML::NodeSet.new(fragment.document, [ before_node, *link_node.children, after_node ]))
-        return fragment.to_html
+          before_node = Nokogiri::XML::Text.new(match.pre_match, fragment.document)
+          link_node = Nokogiri::HTML5.fragment(mention_link_for(profile_url, mention_text))
+          after_node = Nokogiri::XML::Text.new(match.post_match, fragment.document)
+          node.replace(Nokogiri::XML::NodeSet.new(fragment.document, [ before_node, *link_node.children, after_node ]))
+          return fragment.to_html
+        end
       end
 
       nil

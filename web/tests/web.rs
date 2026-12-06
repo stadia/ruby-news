@@ -3096,6 +3096,8 @@ const REPLY_B: u64 = 1019006648;
 
 fn short_thread_with(can_reply: bool) -> String {
     let mut thread: serde_json::Value = serde_json::from_str(&short_thread_json()).unwrap();
+    // 일반 짧은 글 스레드(기사에 연결되지 않아 depth 제한이 없다).
+    thread["root"]["article"] = serde_json::Value::Null;
     thread["can_reply"] = can_reply.into();
     thread.to_string()
 }
@@ -3448,18 +3450,27 @@ async fn post_reply_disables_submit_while_pending() {
     assert!(area.read_only());
 }
 
-/// `.post-content mark` 초기화 규칙이 SPA CSS에 있어 브라우저 기본 노란 배경을 덮지 않는다.
+/// `.post-content` 규칙이 실제 `web/style/app.css`에 있어 `<mark>`의 기본 노란 배경을 투명하게 초기화한다.
 #[wasm_bindgen_test]
 async fn post_content_mark_resets_default_yellow_background() {
-    let css = include_str!("../style/app.css");
-    assert!(css.contains(".post-content mark"));
-    assert!(css.contains("background-color: transparent"));
+    struct RemoveOnDrop(web_sys::Element);
+    impl Drop for RemoveOnDrop {
+        fn drop(&mut self) {
+            self.0.remove();
+        }
+    }
 
+    let css = include_str!("../style/app.css");
+    let start = css
+        .find(".post-content")
+        .expect(".post-content rule missing");
+    let end = css[start..]
+        .find("@layer base")
+        .map_or(css.len(), |offset| start + offset);
     let style = document().create_element("style").unwrap();
-    style.set_text_content(Some(
-        ".post-content mark { background-color: transparent; color: inherit; }",
-    ));
+    style.set_text_content(Some(&css[start..end]));
     document().head().unwrap().append_child(&style).unwrap();
+    let _cleanup = RemoveOnDrop(style);
 
     let mut thread: serde_json::Value =
         serde_json::from_str(include_str!("../contract/blog_thread.json")).unwrap();
@@ -3488,13 +3499,17 @@ async fn post_content_mark_resets_default_yellow_background() {
         computed.get_property_value("background-color").unwrap(),
         "rgba(0, 0, 0, 0)"
     );
-    style.remove();
 }
 
 /// inline 답글 대상이 그 사이 삭제돼 404가 오면 작성 중이던 본문을 원글 입력란으로 옮겨 보존한다.
+/// 원글 입력란에 이미 초안이 있으면 덮어쓰지 않고 뒤에 이어 붙여 두 초안 모두 지킨다.
 #[wasm_bindgen_test]
 async fn post_reply_preserves_inline_draft_in_root_composer_when_parent_is_deleted() {
     let (container, _url, fetch) = open_reply_thread((404, r#"{"error":"not_found"}"#)).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "원글에 쓰던 초안",
+    );
     click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
     leptos::task::tick().await;
     input_text(
@@ -3516,7 +3531,54 @@ async fn post_reply_preserves_inline_draft_in_root_composer_when_parent_is_delet
 
     assert_eq!(
         area_value(&container, "#post_body"),
-        "삭제된 부모에 쓰던 답글"
+        "원글에 쓰던 초안\n\n삭제된 부모에 쓰던 답글"
+    );
+}
+
+/// 답글 POST 404 뒤 스레드 재조회도 404면 삭제된 스레드를 유지하지 않고 NotFound 화면으로 바꾼다.
+#[wasm_bindgen_test]
+async fn post_reply_switches_to_not_found_when_refetch_returns_404() {
+    let (container, _url, _initial_fetch) = open_reply_thread((404, "{}")).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "삭제된 스레드에 답글",
+    );
+    let _refetch_404 = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 404, r#"{"error":"not_found"}"#.into()),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ("/api/v1/posts", 404, r#"{"error":"not_found"}"#.into()),
+    ]);
+    submit(&container, "#post_form");
+    wait_until(|| !writes().is_empty()).await;
+    wait_until(|| container.query_selector("#post_form").unwrap().is_none()).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "찾을 수 없는 페이지입니다."
+    );
+}
+
+/// 기사에 연결된 스레드에서는 CommentThread::MAX_DEPTH(1)인 답글 카드에 답글 버튼을 숨긴다.
+#[wasm_bindgen_test]
+async fn post_reply_hides_reply_button_on_depth_one_article_comment_cards() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 200, short_thread_json()),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+    ]);
+    let (container, _url) = render_post_show("/posts/abc");
+    wait_until(|| container.query_selector("#post_body").unwrap().is_some()).await;
+
+    assert!(
+        container
+            .query_selector(&format!("#post_{SHORT_ROOT_ID} button[data-reply]"))
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        container
+            .query_selector(&format!("#post_{REPLY_A} button[data-reply]"))
+            .unwrap()
+            .is_none()
     );
 }
 

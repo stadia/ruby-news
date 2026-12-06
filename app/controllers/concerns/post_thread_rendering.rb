@@ -16,7 +16,7 @@ module PostThreadRendering
     {
       root: PostSerializer.new(root, params: serializer_params).serializable_hash,
       replies: PostSerializer.new((loaded.posts - [ root ]).sort_by { |p| [ p.created_at, p.id ] }, params: serializer_params).serializable_hash,
-      can_reply: root.published?
+      can_reply: root.published? && (root.article_id.blank? || root.article&.kept? == true)
     }
   end
 end

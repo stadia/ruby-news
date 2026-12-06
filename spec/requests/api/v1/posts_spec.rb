@@ -135,6 +135,7 @@ RSpec.describe 'Posts', type: :request do
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('id' => blog.id)
           expect(blog.reload).to be_discarded
+          expect(flash[:notice]).to be_nil
         end
       end
 

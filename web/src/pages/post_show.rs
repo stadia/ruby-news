@@ -109,6 +109,10 @@ fn ThreadLoader(
             last_thread.set(Some(found));
             reload_failed.set(false);
         }
+        Some(Err(ApiError::NotFound)) => {
+            last_thread.set(None);
+            reload_failed.set(false);
+        }
         Some(Err(_)) if last_thread.get_untracked().is_some() => {
             reload_failed.set(true);
         }
@@ -239,16 +243,19 @@ fn ThreadView(
     let reload_retry_text = i18n.t("retry");
     let replies = move || {
         thread.get().map(|found| {
+            // 기사가 연결된 스레드는 서버와 같이 CommentThread::MAX_DEPTH(1)을 넘는 답글 버튼을 숨긴다.
+            let has_article = found.root.article.is_some();
             found
                 .replies
                 .into_iter()
                 .map(|post| {
                     let id = post.id;
+                    let can_reply_card = !has_article || post.depth < 1;
                     let author = post.author_name.clone();
                     view! {
-                        <PostCard post on_reply=reply_button() />
+                        <PostCard post on_reply=can_reply_card.then(reply_button).flatten() />
                         {move || {
-                            (can_write.get() && open_reply.get() == Some(id))
+                            (can_reply_card && can_write.get() && open_reply.get() == Some(id))
                                 .then(|| view! { <ThreadReplyForm parent_id=id reply_to=author.clone() /> })
                         }}
                     }

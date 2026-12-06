@@ -55,4 +55,19 @@ class PostMentionsTest < ActiveSupport::TestCase
 
     assert_equal "#{@link} #{body}", result
   end
+
+  test "한국어 조사·마침표·쉼표 앞의 멘션은 제자리에서 링크로 바꾼다" do
+    assert_equal "<p>안녕 #{@link}님 감사합니다</p>",
+                 PostMentions.with_parent_mention(body: "<p>안녕 #{@actor.short_at_address}님 감사합니다</p>", parent_id: @parent.id)
+    assert_equal "<p>고마워요 #{@link}.</p>",
+                 PostMentions.with_parent_mention(body: "<p>고마워요 #{@actor.short_at_address}.</p>", parent_id: @parent.id)
+    assert_equal "<p>#{@link}, 반가워요</p>",
+                 PostMentions.with_parent_mention(body: "<p>#{@actor.short_at_address}, 반가워요</p>", parent_id: @parent.id)
+  end
+
+  test "코드 블록이나 링크 안의 주소는 치환하지 않고 앞에 부모 멘션을 붙인다" do
+    body = "<p><code>#{@actor.short_at_address}</code> 예시</p>"
+
+    assert_equal "#{@link} #{body}", PostMentions.with_parent_mention(body:, parent_id: @parent.id)
+  end
 end

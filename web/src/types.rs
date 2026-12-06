@@ -275,6 +275,9 @@ pub struct Post {
     pub boosts_count: u32,
     /// 블로그 제목. 짧은 글은 없다.
     pub title: Option<String>,
+    /// 스레드 깊이(root 0).
+    #[serde(default)]
+    pub depth: u32,
     pub parent_id: Option<u64>,
     pub published_at: Option<String>,
     pub liked: bool,
