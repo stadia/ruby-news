@@ -3,36 +3,6 @@
 require "test_helper"
 
 class ProfilesControllerTest < ActionDispatch::IntegrationTest
-  test "GET show renders user profile" do
-    user = users(:john)
-
-    get "/@#{user.username}"
-
-    assert_response :success
-  end
-
-  test "GET show renders profile for Korean user" do
-    user = users(:korean_user)
-
-    get "/@#{user.username}"
-
-    assert_response :success
-  end
-
-  test "GET show renders profile for username with dot" do
-    user = User.create!(email: "dot-profile@example.com", username: "john.doe", name: "Dot User", password: "password123", confirmed_at: Time.current)
-
-    get "/@#{user.username}"
-
-    assert_response :success
-  end
-
-  test "GET show with nonexistent username renders 404" do
-    get "/@nonexistent_user_xyz"
-
-    assert_response :not_found
-  end
-
   test "GET followers requires login and own profile" do
     user = users(:john)
 

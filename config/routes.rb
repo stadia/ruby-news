@@ -161,8 +161,8 @@ Rails.application.routes.draw do
   get ":provider/install", to: "oauth#install", as: :oauth_install
   get ":provider/result", to: "oauth#result", as: :oauth_result
 
-  # Public user profiles at /@username (also used as ActivityPub profile_url)
-  # 1. 실제 요청을 처리할 내부 라우트 (컨트롤러 연결)
+  # 프로필(`/@username`)과 공개 탭은 위 SPA 블록이 맡는다(ActivityPub profile_url도 `user_profile_base`).
+  # 1. 여기 `profiles#` 라우트는 본인 전용 탭(followers·following·likes)뿐이다.
   get "/@:username/followers", to: "profiles#followers", as: :user_profile_followers, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/following", to: "profiles#following", as: :user_profile_following, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/likes",    to: "profiles#likes",    as: :user_profile_likes, format: false, constraints: { username: /[^\/]+/ }
@@ -170,7 +170,7 @@ Rails.application.routes.draw do
   get "/@:username/blog/:slug", to: "spa#show", defaults: { spa_page: "blog_post" }, as: :user_profile_blog_post, format: false, constraints: { username: /[^\/]+/ }
   # 2. 헬퍼 메서드 오버라이드 (URL 생성 로직)
   direct :user_profile do |user|
-    # user 객체에서 username을 뽑아 위에서 정의한 경로로 보냅니다.
+    # user 객체에서 username을 뽑아 SPA 블록에 정의된 `user_profile_base`로 보냅니다.
     route_for(:user_profile_base, username: (user.is_a?(Array) ? user.first : user).username)
   end
 

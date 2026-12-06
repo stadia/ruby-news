@@ -272,15 +272,10 @@ ja:
     blog_list:
       drafts_empty: 作成中の下書きはありません。
       drafts_heading: 作成中の下書き
-      empty: まだ公開されたブログ記事がありません。
       published_empty: 公開したブログはありません。
       published_heading: 公開済み
       trash_empty: ゴミ箱は空です。
       trash_heading: ゴミ箱
-    boost_list:
-      empty: まだブーストした記事がありません。
-    comment_list:
-      empty: まだコメントを書いていません。
     follow_list:
       accept: 承認
       empty_followers: まだフォロワーがいません。
@@ -292,8 +287,6 @@ ja:
       unfollow: フォロー解除
     like_list:
       empty: まだいいねした記事がありません。
-    post_list:
-      empty: まだ投稿がありません。
     show:
       feed: フィード
       find_follow: フォロー検索
