@@ -738,6 +738,33 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+
+  STATIC_DOCS = {
+    "/about" => [ "소개 | Ruby-News", "Ruby-News는 Ruby·Rails 생태계 소식을 AI 보조 번역으로 매일 한국어로 제공하는 기술 뉴스 집약 서비스입니다." ],
+    "/privacy-policy" => [ "개인정보처리방침 | Ruby-News", "Ruby-News 개인정보처리방침 — 수집하는 개인정보의 항목, 이용 목적, 보유 기간 등을 안내합니다." ],
+    "/terms" => [ "서비스 약관 | Ruby-News", "Ruby-News 서비스 이용약관 — 서비스 이용 조건 및 회원의 권리와 의무를 안내합니다." ]
+  }.freeze
+
+  STATIC_DOCS.each do |path, (title, description)|
+    test "#{path}는 SPA 셸에 기존 제목·설명을 넣고 비로그인 응답을 공개 캐시한다" do
+      get path
+
+      assert_response :success
+      assert_includes response.body, %(src="/spa-assets/news-spa-test.js")
+      assert_select "title", title
+      assert_select "meta[name=description][content=?]", description
+      refute_match(/"@type":\s*"WebSite"/, response.body)
+      assert_includes response.headers["Cache-Control"], "public"
+    end
+  end
+
+  test "정적 문서 셸은 로그인 응답을 공개 캐시하지 않는다" do
+    sign_in_as users(:john)
+    get about_path
+
+    assert_response :success
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
   private
 
   # ItemList가 셸 응답에서 나왔는지 먼저 확인한다.

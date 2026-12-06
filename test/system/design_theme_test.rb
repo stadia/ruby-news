@@ -12,7 +12,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   end
 
   test "테마 선택은 주소창 색을 바꾸고 선택을 지우면 OS media로 복원한다" do
-    visit about_path
+    visit new_user_session_path
     page.execute_script("localStorage.theme = 'light'")
     page.refresh
 
@@ -33,7 +33,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   end
 
   test "모듈 로드 없이도 첫 화면의 주소창 색은 저장된 테마를 따른다" do
-    visit about_path
+    visit new_user_session_path
     page.execute_script("localStorage.theme = 'light'")
     browser = page.driver.browser
     browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "dark" } ])
@@ -50,7 +50,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   end
 
   test "저장소 읽기가 차단돼도 초기 스크립트와 컨트롤러는 OS 테마를 적용한다" do
-    visit about_path
+    visit new_user_session_path
     browser = page.driver.browser
     script = browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
       Object.defineProperty(window, 'localStorage', {
@@ -82,7 +82,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   end
 
   test "저장소 쓰기가 차단돼도 선택한 테마와 주소창 색을 적용한다" do
-    visit about_path
+    visit new_user_session_path
     page.execute_script(<<~JS)
       localStorage.theme = 'light';
       const storage = localStorage;
@@ -113,7 +113,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   test "저장소 접근이 차단돼도 Turbo 이동 후 선택한 테마를 유지한다" do
     browser = nil
     [ true, false ].each do |block_read|
-      visit about_path
+      visit new_user_session_path
       browser = page.driver.browser
       browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "light" } ])
       page.execute_script("localStorage.theme = 'light'")
@@ -136,9 +136,10 @@ class DesignThemeTest < ApplicationSystemTestCase
 
       assert_selector "html.dark.theme-dark"
 
-      find("footer a[href='#{privacy_policy_path}']").click
+      # 개인정보처리방침은 SPA 셸이 됐으므로 Rails 화면끼리의 Turbo 이동은 로그인 → 비밀번호 찾기로 본다.
+      find("a[href='#{new_user_password_path}']").click
 
-      assert_current_path privacy_policy_path
+      assert_current_path new_user_password_path
       assert_equal "same-document", page.evaluate_script("window.themeNavigationMarker")
       assert_selector "html.dark.theme-dark"
       assert_no_selector "html.light, html.theme-light"

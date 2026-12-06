@@ -62,8 +62,9 @@ class SpaController < ApplicationController
     flash_messages = SpaFlash.messages(flash)
     flash_pending = flash.any?
     flash.discard
-    # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸만 캐시한다. 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
-    cacheable_page! if !flash_pending && !@spa_meta_degraded && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
+    # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸, 그리고 내용이 고정된 정적 문서 셸만 캐시한다.
+    # 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
+    cacheable_page! if !flash_pending && !@spa_meta_degraded && cacheable_shell?(search)
     assign_spa_meta(page)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:)
@@ -78,6 +79,13 @@ class SpaController < ApplicationController
   private
 
   OWN_ONLY_TABS = %w[likes followers following].freeze
+  STATIC_DOC_PAGES = %w[about privacy_policy terms].freeze
+
+  #: (String? search) -> bool
+  def cacheable_shell?(search)
+    page = params[:spa_page]
+    page == "home" || (page == "index" && !search.nil?) || STATIC_DOC_PAGES.include?(page)
+  end
 
   #: () -> bool
   def login_required_page?

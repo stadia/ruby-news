@@ -3,28 +3,6 @@
 require "test_helper"
 
 class HomeControllerTest < ActionDispatch::IntegrationTest
-  test "GET about returns 200 with introduction content" do
-    get about_path
-
-    assert_response :success
-    assert_select "h1", text: /Ruby-News 소개/
-    refute_match(/"@type":\s*"WebSite"/, response.body)
-  end
-
-  test "GET privacy policy returns 200 with privacy content" do
-    get privacy_policy_path
-
-    assert_response :success
-    assert_select "h1", text: /개인정보처리방침/
-  end
-
-  test "GET terms returns 200 with terms content" do
-    get terms_path
-
-    assert_response :success
-    assert_select "h1", text: /이용약관/
-  end
-
   # Relation 을 그대로 캐시하면 레코드가 아니라 쿼리가 직렬화된다. 그러면 캐시가
   # 아무것도 아껴주지 못할 뿐 아니라, without_toast 가 굳혀 둔 컬럼 목록이 캐시
   # 수명(1시간) 동안 살아남아 컬럼 리네임 이후 옛 이름으로 질의한다

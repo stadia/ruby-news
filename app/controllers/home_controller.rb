@@ -3,29 +3,7 @@
 # rbs_inline: enabled
 
 class HomeController < ApplicationController
-  include WebOnlyFormats
-  # rss·llms·robots는 각각 RSS XML과 text/plain을 의도적으로 내놓는다.
-  skip_before_action :ensure_web_format, only: %i[rss llms robots]
-
   skip_before_action :authenticate_user!
-
-  # GET /about
-  def about
-    cacheable_page!
-    render Views::Home::About.new
-  end
-
-  # GET /privacy-policy
-  def privacy_policy
-    cacheable_page!
-    render Views::Home::PrivacyPolicy.new
-  end
-
-  # GET /terms
-  def terms
-    cacheable_page!
-    render Views::Home::Terms.new
-  end
 
   # GET /rss
   def rss

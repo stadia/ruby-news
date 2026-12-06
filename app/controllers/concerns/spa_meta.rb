@@ -51,6 +51,8 @@ module SpaMeta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_index_meta(search, page)
     when "new", "others", "feed" then spa_titled_meta(action)
+    # 정적 문서는 문서마다 description이 다르다.
+    when "about", "privacy_policy", "terms" then spa_listing_meta(t(:title, scope: [ :home, action ])).with(description: t(:description, scope: [ :home, action ]))
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
     when "post", "blog_post" then spa_post_meta(spa_find_post_thread(id:, username:, slug:))
     when "profile" then spa_profile_meta(User.find_by!(username: username.to_s), tab: route[:tab])

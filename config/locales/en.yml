@@ -108,14 +108,23 @@ en:
         password: Password
         username: Letters, numbers, underscores, dots
   home:
+    about:
+      description: Ruby-News는 Ruby·Rails 생태계 소식을 AI 보조 번역으로 매일 한국어로 제공하는 기술 뉴스 집약 서비스입니다.
+      title: 소개 | Ruby-News
     index:
       item_list_name: Ruby-News Latest News
       title: Ruby-News | AI News for Ruby & Rails Developers
+    privacy_policy:
+      description: Ruby-News 개인정보처리방침 — 수집하는 개인정보의 항목, 이용 목적, 보유 기간 등을 안내합니다.
+      title: 개인정보처리방침 | Ruby-News
     rss:
       description: The latest Ruby and Rails news and trends in one place
       no_summary: No summary available
       no_title: Untitled
       title: Ruby-News || Ruby AI News
+    terms:
+      description: Ruby-News 서비스 이용약관 — 서비스 이용 조건 및 회원의 권리와 의무를 안내합니다.
+      title: 서비스 약관 | Ruby-News
   layout:
     brand_subtitle: Ruby AI News
     default_description: The latest Ruby and Rails news and trends in one place

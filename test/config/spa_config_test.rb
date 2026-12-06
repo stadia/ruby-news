@@ -29,8 +29,8 @@ class SpaConfigTest < ActiveSupport::TestCase
       "/slack/install" => { controller: "oauth", action: "install", provider: "slack" },
       "/discord/install" => { controller: "oauth", action: "install", provider: "discord" },
       "/rss" => { controller: "home", action: "rss" },
-      "/privacy-policy" => { controller: "home", action: "privacy_policy" },
-      "/terms" => { controller: "home", action: "terms" }
+      "/privacy-policy" => { controller: "spa", action: "show" },
+      "/terms" => { controller: "spa", action: "show" }
     }
 
     assert_equal expected.keys.sort, internal.sort
