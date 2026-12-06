@@ -17,6 +17,18 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
     Articles::ThumbnailStep.schedule(article, will_discard:)
   end
 
+  # 다른 기사들에 오늘 만든 썸네일을 붙인다. 기본값은 일일 상한 집계에 들어가는 기사다.
+  def attach_thumbnails(count, **columns)
+    others = Article.where.not(id: @article.id).order(:id).where.missing(:thumbnail_attachment).limit(count).to_a
+
+    assert_equal count, others.size, "픽스처 기사가 모자란다"
+    others.each do |other|
+      other.update_columns({ slug: "thumb-#{other.id}", title_ko: "제목", is_youtube: false, deleted_at: nil,
+                             created_at: Time.zone.now }.merge(columns))
+      other.thumbnail.attach(io: StringIO.new("png"), filename: "t.png", content_type: "image/png")
+    end
+  end
+
   test "예약 조건을 모두 갖추면 ArticleThumbnailJob을 예약한다" do
     result = nil
     assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { result = schedule }
@@ -33,11 +45,17 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
     assert_predicate result, :success?
   end
 
-  test "정리된 기사나 slug·title_ko가 없는 기사는 :invalid_article로 건너뛴다" do
-    @article.title_ko = ""
+  {
+    "정리된 기사" => ->(a) { a.deleted_at = Time.zone.now },
+    "slug가 없는 기사" => ->(a) { a.slug = "" },
+    "title_ko가 없는 기사" => ->(a) { a.title_ko = "" }
+  }.each do |label, invalidate|
+    test "#{label}는 :invalid_article로 건너뛴다" do
+      invalidate.call(@article)
 
-    assert_no_enqueued_jobs(only: ArticleThumbnailJob) do
-      assert_equal :invalid_article, schedule.failure
+      assert_no_enqueued_jobs(only: ArticleThumbnailJob) do
+        assert_equal :invalid_article, schedule.failure
+      end
     end
   end
 
@@ -59,21 +77,38 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
     end
   end
 
-  test "오늘 만든 썸네일이 상한을 넘으면 예약하지 않지만 성공으로 넘긴다" do
-    result = nil
+  test "오늘 만든 썸네일이 상한(5건)과 같으면 예약한다" do
+    attach_thumbnails(5)
 
-    Articles::ThumbnailStep.stub(:daily_limit_reached?, true) do
-      assert_no_enqueued_jobs(only: ArticleThumbnailJob) { result = schedule }
-    end
+    assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { schedule }
+  end
+
+  test "오늘 만든 썸네일이 상한을 넘으면 예약하지 않지만 성공으로 넘긴다" do
+    attach_thumbnails(6)
+
+    result = nil
+    assert_no_enqueued_jobs(only: ArticleThumbnailJob) { result = schedule }
 
     assert_predicate result, :success?
   end
 
+  test "YouTube·어제 만든·정리된·미확정 기사의 썸네일은 일일 상한에 세지 않는다" do
+    attach_thumbnails(5)
+    attach_thumbnails(1, is_youtube: true)
+    attach_thumbnails(1, created_at: 1.day.ago.beginning_of_day)
+    attach_thumbnails(1, deleted_at: Time.zone.now)
+    attach_thumbnails(1, slug: nil)
+
+    assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { schedule }
+  end
+
   test "YouTube 기사는 일일 상한과 관계없이 예약한다" do
+    attach_thumbnails(6)
     @article.is_youtube = true
 
-    Articles::ThumbnailStep.stub(:daily_limit_reached?, true) do
-      assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { schedule }
-    end
+    result = nil
+    assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { result = schedule }
+
+    assert_predicate result, :success?
   end
 end

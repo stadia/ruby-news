@@ -30,7 +30,7 @@ class Articles::HumanizeStepTest < ActiveSupport::TestCase
     assert messages.any? { |message| fragments.all? { message.include?(it) } }, "#{fragments} 로그가 없다: #{messages}"
   end
 
-  # 모듈의 logger(FunctionLogger#logger)가 Rails.logger이므로 해당 레벨 메서드를
+  # Articles::HumanizeStep의 private logger가 Rails.logger를 돌려주므로 해당 레벨 메서드를
   # 스텁해 메시지를 모은다. 다른 레벨은 스텁하지 않아 레벨이 바뀌면 단언이 실패한다.
   def capture_logs(level)
     messages = []
@@ -45,7 +45,6 @@ class Articles::HumanizeStepTest < ActiveSupport::TestCase
     entries
   end
 
-  # 윤문 결과는 humanize_status에 남겨 반영되지 않은 기사를 조회할 수 있게 한다.
   AT = "2026-10-12T10:00:00+09:00"
 
   def run_humanize_with(article, response)
@@ -234,6 +233,7 @@ class Articles::HumanizeStepTest < ActiveSupport::TestCase
     assert_equal "다듬은 요약", article.summary_body
   end
 
+  # 윤문 결과는 humanize_status에 남겨 반영되지 않은 기사를 조회할 수 있게 한다.
   test "반영한 결과를 humanize_status에 남긴다" do
     article = articles(:ruby_article)
 

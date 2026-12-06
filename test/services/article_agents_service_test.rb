@@ -5,8 +5,6 @@
 require "test_helper"
 
 class ArticleAgentsServiceTest < ActiveSupport::TestCase
-  include ActiveJob::TestHelper
-
   # ruby_llm 2.0의 스키마 응답은 content에 JSON 문자열, parsed에 Hash를 담는다.
   # 실제 Message를 써야 content/parsed 계약이 바뀌었을 때 테스트가 잡아낸다.
   def llm_message(payload)
@@ -294,16 +292,25 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
     article.update!(is_related: false, title_ko: "제목", summary_body: "요약")
 
     service = ArticleAgentsService.new
-    service.define_singleton_method(:run_japanese) { |_a| Dry::Monads::Failure(:japanese_agent_failed) }
+    discarded_at_japanese = nil
+    service.define_singleton_method(:run_japanese) do |a|
+      discarded_at_japanese = a.discarded?
+      Dry::Monads::Failure(:japanese_agent_failed)
+    end
     service.define_singleton_method(:ensure_body) { |a| Dry::Monads::Success(a) }
     service.define_singleton_method(:run_embed) { |a| Dry::Monads::Success(a) }
 
     # Pinned to `nil` by the initial assignment otherwise, which rejects the
     # assignment made inside the block below.
     result = nil #: Dry::Monads::Result?
+    received_will_discard = nil
+    schedule = lambda do |a, will_discard:|
+      received_will_discard = will_discard
+      Dry::Monads::Success(a)
+    end
     Articles::AgentRunner.stub(:run, ->(**) { Dry::Monads::Success(article) }) do
       Articles::HumanizeStep.stub(:run, ->(a) { Dry::Monads::Success(a) }) do
-        Articles::ThumbnailStep.stub(:schedule, ->(a, **) { Dry::Monads::Success(a) }) do
+        Articles::ThumbnailStep.stub(:schedule, schedule) do
           result = service.call(article)
         end
       end
@@ -311,6 +318,10 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
 
     assert_predicate result, :failure?
     assert_equal :japanese_agent_failed, result.failure
+    # 썸네일 단계에 정리 예정임을 넘겨 썸네일을 만들지 않게 한다.
+    assert received_will_discard
+    # 정리는 일본어 번역 뒤에 실행된다.
+    refute discarded_at_japanese
     assert_predicate article.reload, :discarded?
   end
 

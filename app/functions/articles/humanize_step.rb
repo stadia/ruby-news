@@ -90,7 +90,7 @@ module Articles
         Success(article)
       end
 
-      # 본문만 반영되고 요점·상세는 원 요약 값으로 남은 경우. 원 요약에 그 필드가 원래 없었을 수도
+      # 본문은 반영됐지만 요점이나 상세 중 일부가 원 요약 값으로 남은 경우. 원 요약에 그 필드가 원래 없었을 수도
       # 있어 계약 위반으로 단정하지 않고 info로 남긴다. 조회는 humanize_partially_applied로 한다.
       #: (Article article, ArticleHumanizer::Humanized humanized) -> void
       def log_dropped_fields(article, humanized)
