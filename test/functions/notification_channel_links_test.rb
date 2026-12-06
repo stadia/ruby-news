@@ -1,0 +1,39 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class NotificationChannelLinksTest < ActiveSupport::TestCase
+  test "새 채널은 받은 값과 확인 시각으로 저장한다" do
+    channel = SlackChannel.new(remote_id: "TNEW")
+
+    freeze_time do
+      NotificationChannelLinks.link!(channel, channel_id: "CNEW", name: "새 팀",
+                                              webhook_url: "https://hooks.slack.com/services/A/B/C", channel_name: "news")
+
+      channel.reload
+
+      assert_equal [ "CNEW", "새 팀", "news" ], [ channel.channel_id, channel.name, channel.channel_name ]
+      assert_equal Time.current, channel.last_verified_at
+    end
+  end
+
+  test "같은 채널의 재연동은 웹훅을 갱신한다" do
+    channel = notification_channels(:acme_slack)
+
+    NotificationChannelLinks.link!(channel, channel_id: channel.channel_id, name: channel.name,
+                                            webhook_url: "https://hooks.slack.com/services/X/Y/Z", channel_name: "news")
+
+    assert_equal "https://hooks.slack.com/services/X/Y/Z", channel.reload.webhook_url
+  end
+
+  test "다른 채널로 옮기는 재연동은 거부하고 저장하지 않는다" do
+    channel = notification_channels(:acme_slack)
+    before = channel.webhook_url
+
+    assert_raises(NotificationChannel::RelinkRejected) do
+      NotificationChannelLinks.link!(channel, channel_id: "COTHER", name: channel.name,
+                                              webhook_url: "https://hooks.slack.com/services/X/Y/Z", channel_name: "other")
+    end
+    assert_equal before, channel.reload.webhook_url
+  end
+end

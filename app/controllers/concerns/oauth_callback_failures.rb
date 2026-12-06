@@ -10,6 +10,24 @@ module OauthCallbackFailures
 
   private
 
+  #: (String provider) -> void
+  def redirect_invalid_state(provider)
+    redirect_to oauth_result_path(provider:, success: "false", error: t("oauth.errors.invalid_state"))
+  end
+
+  # 콜백 시점에 설정이 빠졌거나 공급자가 오류를 돌려줬으면 결과 화면으로 보내고 true를 돌려준다.
+  # 설정은 state 검증 뒤에 확인하도록 호출자가 state를 먼저 검증한다.
+  #: (String provider, untyped config, not_configured_key: String) -> bool
+  def redirect_unready_callback?(provider, config, not_configured_key:)
+    unless config.configured?
+      logger.warn("#{provider.capitalize} OAuth callback: credentials not configured")
+      redirect_to oauth_result_path(provider:, success: "false", error: t(not_configured_key))
+      return true
+    end
+
+    redirect_provider_error?(provider)
+  end
+
   # 공급자가 오류를 돌려줬거나 code 없이 돌아온 콜백이면 결과 화면으로 보내고 true를 돌려준다.
   # 사용자 취소(access_denied)는 정상 흐름이라 info로, 나머지는 설정 오류일 수 있어 warn으로 남긴다.
   #: (String provider) -> bool
