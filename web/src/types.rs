@@ -98,13 +98,7 @@ pub struct Comments {
     pub can_comment: bool,
 }
 
-/// `POST /articles/:slug/posts` 응답.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct CreatedComment {
-    pub post: Comment,
-}
-
-/// `DELETE /articles/:slug/posts/:id` 응답.
+/// `DELETE /articles/:slug/posts/:id`·`DELETE /posts/:id`(블로그) 응답.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct DeletedComment {
     pub id: u64,
@@ -267,6 +261,80 @@ pub struct RecentComment {
     pub author_avatar_url: Option<String>,
     /// 같은 출처 상대 경로.
     pub article_url: Option<String>,
+}
+
+/// 글(`PostSerializer`). 짧은 글·답글·블로그가 같은 모양이다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Post {
+    pub id: u64,
+    pub slug: String,
+    pub post_type: String,
+    pub status: String,
+    pub created_at: String,
+    pub likes_count: u32,
+    pub boosts_count: u32,
+    /// 블로그 제목. 짧은 글은 없다.
+    pub title: Option<String>,
+    /// 스레드 깊이(root 0).
+    #[serde(default)]
+    pub depth: u32,
+    pub parent_id: Option<u64>,
+    pub published_at: Option<String>,
+    pub liked: bool,
+    pub boosted: bool,
+    pub author_name: String,
+    pub author_avatar_url: Option<String>,
+    #[serde(default)]
+    pub media_attachments: Vec<MediaAttachment>,
+    /// 같은 출처 상대 경로(`/posts/:slug` 또는 `/@user/blog/:slug`).
+    pub permalink: String,
+    /// 로컬 회원이면 username.
+    pub author_username: Option<String>,
+    /// 회원이 없는 원격 작성자면 `/actors/:id`.
+    pub author_actor_path: Option<String>,
+    /// 서버가 정제한 본문 HTML.
+    pub body_html: String,
+    /// 블로그 요약.
+    pub summary: Option<String>,
+    pub tags: Vec<String>,
+    pub article: Option<PostArticle>,
+    /// 보는 사람이 작성자면 참.
+    pub owned: bool,
+}
+
+impl Post {
+    pub fn is_blog(&self) -> bool {
+        self.post_type == "blog"
+    }
+
+    pub fn is_published(&self) -> bool {
+        self.status == "published"
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct PostArticle {
+    pub slug: String,
+    pub title: Option<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct MediaAttachment {
+    #[serde(default)]
+    pub url: Option<String>,
+    #[serde(default)]
+    pub name: Option<String>,
+}
+
+/// `GET /posts/:slug`·`GET /users/:username/blog/:slug` 응답. `replies`는 `created_at` 순이다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct PostThread {
+    pub root: Post,
+    pub replies: Vec<Post>,
+    pub can_reply: bool,
+    /// 블로그 응답에만 있다. 경로의 slug와 다르면 주소를 이 값으로 바꾼다.
+    #[serde(default)]
+    pub canonical_slug: Option<String>,
 }
 
 #[cfg(test)]

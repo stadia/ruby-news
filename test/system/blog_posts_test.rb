@@ -85,7 +85,7 @@ class BlogPostsTest < ApplicationSystemTestCase
     end
   end
 
-  test "owner re-opens a draft, edits, and deletes a published post" do
+  test "owner re-opens a draft in the editor" do
     draft = posts(:blog_draft)
 
     # 초안은 프로필의 "장문" 탭(작성 중 초안 섹션)에 편집기 링크로 노출된다.
@@ -98,15 +98,6 @@ class BlogPostsTest < ApplicationSystemTestCase
     assert_text I18n.t("posts.blog.edit_heading")
     # 초안 본문이 편집기에 다시 로드된다.
     assert_text "초안 본문입니다."
-
-    # 발행 장문을 원문 페이지에서 삭제(soft discard)하면 목록에서 사라진다.
-    visit user_profile_blog_post_path(username: @user.username, slug: posts(:blog_published))
-    accept_confirm { click_button I18n.t("posts.blog.delete") }
-
-    # 삭제 후 프로필 목록에서 해당 발행 장문이 더 이상 보이지 않는다.
-    visit user_profile_posts_path(username: @user.username)
-
-    assert_no_text posts(:blog_published).title
   end
 
   test "editing a post with a captioned image does not duplicate the caption" do

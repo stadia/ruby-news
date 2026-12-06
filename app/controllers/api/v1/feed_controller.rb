@@ -17,7 +17,8 @@ class Api::V1::FeedController < Api::V1::BaseController
       posts: PostSerializer.new(posts, params: {
         liked_ids: Like.liked_ids_for(liker: current_user, likeable_type: "Post", likeable_ids: posts.map(&:id)),
         boosted_ids: Boost.boosted_ids_for(booster: current_user, boostable_type: "Post", boostable_ids: posts.map(&:id)),
-        boosters_by_post_id: Feeds::Timeline.boosters_for(posts:, user: current_user)
+        boosters_by_post_id: Feeds::Timeline.boosters_for(posts:, user: current_user),
+        viewer: current_user
       }).serializable_hash,
       pagination: {
         next_page: pagy.next,

@@ -3,6 +3,7 @@
 require "test_helper"
 
 # SEC-02 defense-in-depth: every UGC body render site sanitizes at render time
+# (글 상세는 SPA가 스레드 API의 body_html을 그대로 넣으므로 API 응답이 렌더 지점이다)
 # with HtmlSanitizable::ALLOWED_TAGS, independent of the save-time sanitize.
 #
 # Bodies are written with update_column so they bypass the before_save
@@ -18,69 +19,77 @@ class RenderedBodySanitizationTest < ActionDispatch::IntegrationTest
   PAYLOAD = %(<p>safe body</p><iframe src="//evil.test/c2-xss"></iframe>)
   DISALLOWED_MARKER = "evil.test"
 
-  test "blog show (Views::Posts::Show) sanitizes the root body at render time" do
+  test "blog thread API sanitizes the root body at render time" do
     posts(:blog_published).update_column(:body, PAYLOAD)
 
-    get user_profile_blog_post_url(username: users(:john).username, slug: "lf-published-fixture")
+    html = root_body_html("/api/v1/users/john/blog/lf-published-fixture")
 
-    assert_response :success
-    assert_includes response.body, "safe body"
-    assert_not_includes response.body, DISALLOWED_MARKER
+    assert_includes html, "safe body"
+    assert_not_includes html, DISALLOWED_MARKER
   end
 
   # The blog allowlist is wider than the short-post one (section headings and
   # image figures from the editor), but it must still prune disallowed markup.
-  test "blog show keeps blog-only tags while still pruning disallowed markup" do
+  test "blog thread API keeps blog-only tags while still pruning disallowed markup" do
     body = %(<h2>section heading</h2><figure><img src="https://cdn.example/a.webp" alt="alt text">) +
       %(<figcaption>figure caption</figcaption></figure>) + PAYLOAD
     posts(:blog_published).update_column(:body, body)
 
-    get user_profile_blog_post_url(username: users(:john).username, slug: "lf-published-fixture")
+    html = root_body_html("/api/v1/users/john/blog/lf-published-fixture")
 
-    assert_response :success
-    assert_select ".post-content h2", text: "section heading"
-    assert_select ".post-content figure img[src='https://cdn.example/a.webp'][alt='alt text']"
-    assert_select ".post-content figure figcaption", text: "figure caption"
-    assert_not_includes response.body, DISALLOWED_MARKER
+    assert_select fragment(html), "h2", text: "section heading"
+    assert_select fragment(html), "figure img[src='https://cdn.example/a.webp'][alt='alt text']"
+    assert_select fragment(html), "figure figcaption", text: "figure caption"
+    assert_not_includes html, DISALLOWED_MARKER
   end
 
   # 서식(취소선·밑줄·색·표·코드 언어)은 렌더링 시점 정제에서도 살아남되,
   # Lexxy 팔레트가 아닌 style과 허용하지 않는 요소는 여전히 지운다.
-  test "blog show keeps editor formatting while pruning unsafe styles" do
+  test "blog thread API keeps editor formatting while pruning unsafe styles" do
     body = %(<p><s>struck</s><u>under</u><mark style="color: var(--highlight-2);">colored</mark>) +
       %(<mark style="position: fixed; color: red">spoofed</mark></p>) +
       %(<pre data-language="ruby">puts 1</pre><table><tbody><tr><th>head</th><td>cell</td></tr></tbody></table>) + PAYLOAD
     posts(:blog_published).update_column(:body, body)
 
-    get user_profile_blog_post_url(username: users(:john).username, slug: "lf-published-fixture")
+    html = root_body_html("/api/v1/users/john/blog/lf-published-fixture")
 
-    assert_response :success
-    assert_select ".post-content s", text: "struck"
-    assert_select ".post-content u", text: "under"
-    assert_select ".post-content mark[style='color: var(--highlight-2);']", text: "colored"
-    assert_select ".post-content mark:not([style])", text: "spoofed"
-    assert_select ".post-content pre[data-language='ruby']", text: "puts 1"
-    assert_select ".post-content table th", text: "head"
-    assert_not_includes response.body, "position: fixed"
-    assert_not_includes response.body, DISALLOWED_MARKER
+    assert_select fragment(html), "s", text: "struck"
+    assert_select fragment(html), "u", text: "under"
+    assert_select fragment(html), "mark[style='color: var(--highlight-2);']", text: "colored"
+    assert_select fragment(html), "mark:not([style])", text: "spoofed"
+    assert_select fragment(html), "pre[data-language='ruby']", text: "puts 1"
+    assert_select fragment(html), "table th", text: "head"
+    assert_not_includes html, "position: fixed"
+    assert_not_includes html, DISALLOWED_MARKER
   end
 
-  test "blog show preserves the first blank line in a saved code block" do
+  test "blog thread API preserves the first blank line in a saved code block" do
     posts(:blog_published).update_column(:body, BlogBody.sanitize("<pre>\n\nputs 1</pre>"))
 
-    get user_profile_blog_post_url(username: users(:john).username, slug: "lf-published-fixture")
+    html = root_body_html("/api/v1/users/john/blog/lf-published-fixture")
 
-    assert_response :success
-    assert_includes response.body, "<pre>\n\nputs 1</pre>"
+    assert_includes html, "<pre>\n\nputs 1</pre>"
   end
 
-  test "post show (Components::Posts::PostCard) sanitizes the body at render time" do
+  test "post thread API sanitizes the body at render time" do
     posts(:short_with_article).update_column(:body, PAYLOAD)
 
-    get post_url("lf-short-fixture")
+    html = root_body_html("/api/v1/posts/lf-short-fixture")
+
+    assert_includes html, "safe body"
+    assert_not_includes html, DISALLOWED_MARKER
+  end
+
+  private
+
+  def root_body_html(path)
+    get path
 
     assert_response :success
-    assert_includes response.body, "safe body"
-    assert_not_includes response.body, DISALLOWED_MARKER
+    response.parsed_body.dig("root", "body_html")
+  end
+
+  def fragment(html)
+    Nokogiri::HTML5.fragment(html)
   end
 end

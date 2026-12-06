@@ -428,6 +428,12 @@ class PostTest < ActiveSupport::TestCase
     assert_equal expected.first(2).map(&:id), Post.recent_published_blogs(2).ids
   end
 
+  test "blog_summary는 블록 경계를 공백으로 나눈다" do
+    post = Post.new(body: "<p>가</p><p>나</p><h2>다</h2>라<br>마<ul><li>바</li><li>사</li></ul>", user: @user, post_type: :blog)
+
+    assert_equal "가 나 다 라 마 바 사", post.blog_summary
+  end
+
   test "blog_summary는 HTML을 제거하고 앞부분을 반환한다" do
     post = Post.new(body: "<p>Ruby <strong>Rails</strong> 장문입니다.</p>", user: @user, post_type: :blog)
 
@@ -1223,5 +1229,14 @@ class PostTest < ActiveSupport::TestCase
       assert_match(/\A가+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\z/, posts.third.slug)
       assert_operator posts.third.slug.length, :<=, BlogSlug::MAX_LENGTH
     end
+  end
+
+  test "blog_plain_text는 표 셀과 그림 캡션 사이에도 공백을 둔다" do
+    post = @user.posts.new(
+      post_type: :blog,
+      body: "<table><tr><th>도시</th><th>지역</th></tr><tr><td>서울</td><td>부산</td></tr></table><figure><figcaption>사진 1</figcaption></figure><p>본문</p>"
+    )
+
+    assert_equal "도시 지역 서울 부산 사진 1 본문", post.blog_plain_text
   end
 end

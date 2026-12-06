@@ -210,6 +210,9 @@ module SpaMeta
 
     sig { returns(T.nilable(SpaMeta::PreloadImage)) }
     def preload_image; end
+
+    sig { returns(T.nilable(SchemaDotOrg::BlogPosting)) }
+    def blog_posting; end
   end
 
   class PreloadImage
@@ -228,5 +231,24 @@ module SpaFlash
 
     sig { returns(String) }
     def message; end
+  end
+end
+
+module PostThreads
+  class Loaded
+    sig { returns(Post) }
+    def post; end
+
+    sig { returns(Post) }
+    def root; end
+
+    sig { returns(T::Array[Post]) }
+    def posts; end
+
+    sig { returns(T::Array[Integer]) }
+    def liked_ids; end
+
+    sig { returns(T::Array[Integer]) }
+    def boosted_ids; end
   end
 end

@@ -45,6 +45,18 @@ class Article
   end
 end
 
+class Post
+  class << self
+    sig { returns(PrivateRelation) }
+    def friendly; end
+  end
+
+  class PrivateRelation
+    sig { returns(PrivateRelation) }
+    def friendly; end
+  end
+end
+
 # `friendly_id` and `after_discard`/`after_undiscard` are class methods
 # installed by `extend FriendlyId` and `include Discard::Model` respectively.
 # Tapioca does not reflect over these hooks (same mechanism as `friendly`
@@ -82,6 +94,13 @@ end
 # 선언한다. 메서드 본체는 `friendly_id@5.7.0.rbi`에 있다.
 class Post
   include FriendlyId::Slugged
+end
+
+# `acts_as_nested_set`도 런타임에 Model과, Model의 `included`가 Relatable(root·self_and_ancestors 등)을 include한다.
+# 메서드 본체는 `awesome_nested_set@3.9.0.rbi`에 있다.
+class Post
+  include CollectiveIdea::Acts::NestedSet::Model
+  include CollectiveIdea::Acts::NestedSet::Model::Relatable
 end
 
 # `devise` 매크로는 런타임에 모듈을 mixin하므로, 생성된 User RBI에는 그

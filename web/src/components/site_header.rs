@@ -76,7 +76,7 @@ pub enum AccountState {
 }
 
 impl AccountState {
-    fn from_result(result: Option<Result<Account, ApiError>>) -> Self {
+    pub fn from_result(result: Option<Result<Account, ApiError>>) -> Self {
         match result {
             Some(Ok(account)) => Self::User(account),
             Some(Err(ApiError::Unauthorized)) => Self::Anonymous,

@@ -11,7 +11,7 @@ use web_sys::{Blob, BlobPropertyBag, ClipboardItem};
 
 use crate::components::article_card::ArticleUser;
 use crate::components::icon::{ARROW_TOP_RIGHT_ON_SQUARE, CALENDAR, Icon, MARKDOWN, USER};
-use crate::components::like_boost_buttons::{Reactions, is_http_url};
+use crate::components::like_boost_buttons::{ReactionTarget, Reactions, is_http_url};
 use crate::i18n::I18n;
 use crate::types::{ArticleDetail, thumbnail_srcset};
 
@@ -170,7 +170,7 @@ pub fn ArticleHeader(article: ArticleDetail, markdown_url: String) -> impl IntoV
                     </div>
                 </div>
                 <Reactions
-                    slug=base.slug.clone()
+                    target=ReactionTarget::Article(base.slug.clone())
                     liked=base.liked
                     likes_count=base.likers_count
                     boosted=base.boosted

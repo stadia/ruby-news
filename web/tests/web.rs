@@ -7,12 +7,12 @@ use leptos::prelude::*;
 use news_spa::components::article_card::{ArticleCard, CardSize};
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::article_summary::ArticleSummary;
-use news_spa::components::comment_form::{CommentActions, CommentForm};
+use news_spa::components::comment_form::{CommentActions, CommentForm, CommentTarget};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
 use news_spa::components::flash_messages::{Flash, FlashMessages};
 use news_spa::components::google_search::{GoogleSearch, reset_loader_for_tests};
-use news_spa::components::like_boost_buttons::Reactions;
+use news_spa::components::like_boost_buttons::{ReactionTarget, Reactions};
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
 use news_spa::components::pagination::Pagination;
@@ -29,6 +29,7 @@ use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
 use news_spa::pages::home::HomeBody;
+use news_spa::pages::post_show::{BlogPostShow, PostShow};
 use news_spa::types::{
     Account, ArticleEnvelope, ArticlesPage, Comments, FeaturedArticle, HomeFeed, RecentComment,
     Sidebar, SimilarArticles,
@@ -493,7 +494,7 @@ fn reactions_show_solid_icon_when_active_and_hide_zero_count() {
     let container = render(|| {
         view! {
             <Reactions
-                slug="ruby-3-4-features".to_string()
+                target=ReactionTarget::Article("ruby-3-4-features".to_string())
                 liked=true
                 likes_count=3
                 boosted=false
@@ -683,7 +684,7 @@ fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
 
 fn comment_actions() -> CommentActions {
     CommentActions::new(
-        "ruby-3-4-features".to_string(),
+        CommentTarget::Article("ruby-3-4-features".to_string()),
         "/api/v1".to_string(),
         "/login".to_string(),
         Callback::new(|_| {}),
@@ -2697,4 +2698,922 @@ async fn meta_sync_drops_the_item_list_when_the_query_changes() {
     for tag in tags {
         tag.remove();
     }
+}
+
+/// 글·블로그 상세를 셸과 같이 FlashMessages 옆에 두고, 삭제 뒤 이동처(블로그 목록)는 비운 화면으로 받는다.
+fn render_post_show(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
+        .unwrap();
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <leptos_router::components::Routes fallback=|| ()>
+                    <leptos_router::components::Route path=leptos_router::path!("/posts/:slug") view=PostShow />
+                    <leptos_router::components::Route path=leptos_router::path!("/:handle/blog/:slug") view=BlogPostShow />
+                    <leptos_router::components::Route path=leptos_router::path!("/:handle/blog") view=|| view! { <p id="blog-index">"blog"</p> } />
+                </leptos_router::components::Routes>
+            </leptos_router::components::Router>
+        }
+    });
+    (container, RestoreUrl)
+}
+
+const SHORT_ROOT_ID: u64 = 1019006646;
+const BLOG_ID: u64 = 1019006645;
+
+/// 짧은 글 스레드에 원격(마스토돈) 작성자 답글을 더한다.
+fn short_thread_json() -> String {
+    let mut thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/post_thread.json")).unwrap();
+    let mut remote = thread["replies"][0].clone();
+    remote["id"] = 1019006648u64.into();
+    remote["slug"] = "remote-reply".into();
+    remote["created_at"] = "2026-12-06T08:43:30.000+09:00".into();
+    remote["author_name"] = "원격 작성자".into();
+    remote["author_username"] = serde_json::Value::Null;
+    remote["author_actor_path"] = "/actors/7".into();
+    thread["replies"].as_array_mut().unwrap().push(remote);
+    thread.to_string()
+}
+
+fn blog_thread_json(owned: bool) -> String {
+    let mut thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/blog_thread.json")).unwrap();
+    thread["root"]["owned"] = owned.into();
+    thread.to_string()
+}
+
+/// GET을 뺀 쓰기 요청("METHOD 경로 본문").
+fn writes() -> Vec<String> {
+    fetch_requests()
+        .into_iter()
+        .filter(|request| !request.starts_with("GET "))
+        .collect()
+}
+
+fn click(container: &web_sys::HtmlElement, selector: &str) {
+    let element: web_sys::HtmlElement = container
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("{selector} not found"))
+        .unchecked_into();
+    element.click();
+}
+
+/// Rails `Views::Posts::Show`: 피드 링크 → root 카드 → 답글 카드(created_at 순). 작성자는 로컬이면 프로필, 원격이면 actor로 잇는다.
+#[wasm_bindgen_test]
+async fn post_show_renders_the_short_thread_like_rails() {
+    let _fetch = mock_fetch(&[("/api/v1/posts/abc", short_thread_json())]);
+    let (container, _url) = render_post_show("/posts/abc");
+    wait_until(|| {
+        container
+            .query_selector("#post_1019006648")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert!(container.query_selector(".max-w-2xl").unwrap().is_some());
+    assert!(container.query_selector(".max-w-4xl").unwrap().is_none());
+    assert_eq!(text(&container, r#"a[href="/feed"]"#), "피드로 돌아가기");
+    let ids: Vec<String> = (0..3)
+        .map(|i| {
+            container
+                .query_selector_all("[id^=post_]")
+                .unwrap()
+                .item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+                .id()
+        })
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            format!("post_{SHORT_ROOT_ID}"),
+            "post_1019006647".to_string(),
+            "post_1019006648".to_string()
+        ]
+    );
+    assert_eq!(text(&container, r#"a[href="/@jane"]"#), "제인 스미스");
+    assert_eq!(text(&container, r#"a[href="/actors/7"]"#), "원격 작성자");
+    assert_eq!(text(&container, r#"a[href="/@john"]"#), "존 도");
+    // 본문은 서버가 정제한 HTML, 시각은 퍼머링크로 잇는다.
+    let root = container
+        .query_selector(&format!("#post_{SHORT_ROOT_ID}"))
+        .unwrap()
+        .unwrap();
+    assert!(root.inner_html().contains("<p>원글</p>"));
+    assert!(
+        root.query_selector(r#"a[href="/posts/1bnv-z9deeacjnxd-5sa-q"] time"#)
+            .unwrap()
+            .is_some()
+    );
+    assert!(root.text_content().unwrap().contains("#ruby"));
+    // 연결된 기사 미리보기는 SPA 기사 상세로 잇는다.
+    assert_eq!(
+        text(&container, r#"a[href="/articles/ruby-3-4-features"]"#),
+        "Ruby 3.4의 놀라운 새 기능들"
+    );
+    // 블로그 본문 블록(`<article>`)은 블로그 root에만 있다.
+    assert!(container.query_selector("article").unwrap().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn post_show_like_calls_the_post_reaction_api() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 200, short_thread_json()),
+        (
+            "/api/v1/posts/1bnv-z9deeacjnxd-5sa-q/like",
+            200,
+            r#"{"liked":true,"likes_count":1}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_post_show("/posts/abc");
+    wait_until(|| {
+        container
+            .query_selector("#post_1019006646")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    click(&container, "#post_1019006646 button[aria-pressed]");
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        ["POST /api/v1/posts/1bnv-z9deeacjnxd-5sa-q/like "]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn article_reaction_still_calls_the_article_api() {
+    let _fetch = mock_fetch_status(&[(
+        "/api/v1/articles/ruby-3-4-features/like",
+        200,
+        r#"{"liked":true,"likes_count":1}"#.into(),
+    )]);
+    let container = render(|| {
+        view! {
+            <Reactions
+                target=ReactionTarget::Article("ruby-3-4-features".to_string())
+                liked=false
+                likes_count=0
+                boosted=false
+                boosts_count=0
+            />
+        }
+    });
+
+    click(&container, "button[aria-pressed]");
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(writes(), ["POST /api/v1/articles/ruby-3-4-features/like "]);
+}
+
+#[wasm_bindgen_test]
+async fn post_show_renders_not_found_for_missing_posts() {
+    let _fetch = mock_fetch(&[]);
+    let (container, _url) = render_post_show("/posts/missing");
+    wait_until(|| container.query_selector("[role=alert]").unwrap().is_some()).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "찾을 수 없는 페이지입니다."
+    );
+}
+
+/// 블로그 글은 넓은 폭(896px)의 `<article>` 안에 제목·발행일·본문·반응을 둔다.
+#[wasm_bindgen_test]
+async fn blog_show_renders_the_article_without_owner_controls() {
+    let _fetch = mock_fetch(&[(
+        "/api/v1/users/john/blog/lf-published",
+        blog_thread_json(false),
+    )]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
+
+    assert!(container.query_selector(".max-w-4xl").unwrap().is_some());
+    assert_eq!(text(&container, "article h1"), "발행된 긴 글");
+    let article = container.query_selector("article").unwrap().unwrap();
+    assert!(article.text_content().unwrap().contains("11월 29일 12:00"));
+    assert!(article.inner_html().contains("<p>본문</p>"));
+    assert_eq!(
+        article
+            .query_selector_all("button[aria-pressed]")
+            .unwrap()
+            .length(),
+        2
+    );
+    assert!(
+        container
+            .query_selector(r#"a[href$="/edit"]"#)
+            .unwrap()
+            .is_none()
+    );
+    assert!(!article.text_content().unwrap().contains("삭제"));
+}
+
+#[wasm_bindgen_test]
+async fn blog_show_shows_edit_and_delete_to_the_owner() {
+    let _fetch = mock_fetch(&[(
+        "/api/v1/users/john/blog/lf-published",
+        blog_thread_json(true),
+    )]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
+
+    assert_eq!(
+        text(
+            &container,
+            r#"article a[href="/blog_posts/lf-published/edit"]"#
+        ),
+        "수정"
+    );
+    assert_eq!(text(&container, "article button#blog-delete"), "삭제");
+}
+
+fn dialog_open(container: &web_sys::HtmlElement) -> bool {
+    container
+        .query_selector("[role=alertdialog]")
+        .unwrap()
+        .is_some()
+}
+
+/// 삭제는 확인 대화상자(RubyUI AlertDialog 마크업)를 거친다. 취소·Escape는 요청을 보내지 않는다.
+/// 삭제 알림은 Rails 블로그 목록 이동 시 서버 flash[:notice]로 전달된다(posts_spec에서 검증).
+#[wasm_bindgen_test]
+async fn blog_delete_confirms_then_moves_to_the_blog() {
+    let _fetch = mock_fetch_status(&[
+        (
+            "/api/v1/users/john/blog/lf-published",
+            200,
+            blog_thread_json(true),
+        ),
+        (
+            &format!("/api/v1/posts/{BLOG_ID}"),
+            200,
+            format!(r#"{{"id":{BLOG_ID}}}"#),
+        ),
+    ]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("#blog-delete").unwrap().is_some()).await;
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    assert!(dialog_open(&container));
+    let dialog = container
+        .query_selector("[role=alertdialog]")
+        .unwrap()
+        .unwrap();
+    let title_id = dialog.get_attribute("aria-labelledby").unwrap();
+    assert_eq!(
+        text(&container, &format!("#{title_id}")),
+        "이 글을 삭제할까요?"
+    );
+    let description_id = dialog.get_attribute("aria-describedby").unwrap();
+    assert!(
+        container
+            .query_selector(&format!("#{description_id}"))
+            .unwrap()
+            .is_some()
+    );
+    leptos::task::tick().await;
+    let active = document().active_element().unwrap();
+    assert!(
+        dialog.contains(Some(&active)),
+        "포커스가 대화상자 안으로 옮겨진다"
+    );
+
+    click(&container, "[role=alertdialog] button[data-dialog=cancel]");
+    leptos::task::tick().await;
+    assert!(!dialog_open(&container));
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Escape");
+    init.set_bubbles(true);
+    let escape =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    container
+        .query_selector("[role=alertdialog]")
+        .unwrap()
+        .unwrap()
+        .dispatch_event(&escape)
+        .unwrap();
+    leptos::task::tick().await;
+    assert!(!dialog_open(&container));
+    assert!(writes().is_empty(), "취소하면 요청이 없다");
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    click(&container, "[role=alertdialog] button[data-dialog=confirm]");
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/@john/blog").await;
+    wait_until(|| container.query_selector("#blog-index").unwrap().is_some()).await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert_eq!(writes(), [format!("DELETE /api/v1/posts/{BLOG_ID} ")]);
+}
+
+/// 클라이언트 이동으로 표기가 다른 slug에 들어오면 API가 준 표준 slug로 주소를 바꾼다(기록은 늘리지 않는다).
+#[wasm_bindgen_test]
+async fn blog_show_replaces_the_url_with_the_canonical_slug() {
+    let _fetch = mock_fetch(&[
+        (
+            "/api/v1/users/john/blog/LF-Published",
+            blog_thread_json(false),
+        ),
+        (
+            "/api/v1/users/john/blog/lf-published",
+            blog_thread_json(false),
+        ),
+    ]);
+    let history = web_sys::window().unwrap().history().unwrap();
+    let (container, _url) = render_post_show("/@john/blog/LF-Published");
+    let before = history.length().unwrap();
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/@john/blog/lf-published").await;
+    wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
+
+    assert_eq!(history.length().unwrap(), before);
+}
+
+#[wasm_bindgen_test]
+async fn blog_route_requires_an_at_handle() {
+    let fetch = mock_fetch(&[]);
+    let (container, _url) = render_post_show("/john/blog/lf-published");
+    wait_until(|| container.query_selector("[role=alert]").unwrap().is_some()).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "찾을 수 없는 페이지입니다."
+    );
+    assert!(logged(&fetch).is_empty());
+}
+
+/// meta API는 퍼센트 인코딩한 비ASCII slug만 알아본다. MetaSync는 브라우저가 인코딩한 경로를 그대로 보낸다.
+#[wasm_bindgen_test]
+async fn meta_sync_sends_the_encoded_blog_path() {
+    let fetch = mock_fetch(&[]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john/blog/루비"))
+        .unwrap();
+    render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <news_spa::meta::MetaSync />
+            </leptos_router::components::Router>
+        }
+    });
+    let meta_requests = || {
+        logged(&fetch)
+            .into_iter()
+            .filter(|path| path.starts_with("/api/v1/meta"))
+            .collect::<Vec<_>>()
+    };
+    wait_until(|| !meta_requests().is_empty()).await;
+
+    assert_eq!(
+        meta_requests(),
+        ["/api/v1/meta?path=%2F%40john%2Fblog%2F%25EB%25A3%25A8%25EB%25B9%2584"]
+    );
+}
+
+const ACCOUNT_JSON: &str = include_str!("../contract/account.json");
+const REPLY_A: u64 = 1019006647;
+const REPLY_B: u64 = 1019006648;
+
+fn short_thread_with(can_reply: bool) -> String {
+    let mut thread: serde_json::Value = serde_json::from_str(&short_thread_json()).unwrap();
+    // 일반 짧은 글 스레드(기사에 연결되지 않아 depth 제한이 없다).
+    thread["root"]["article"] = serde_json::Value::Null;
+    thread["can_reply"] = can_reply.into();
+    thread.to_string()
+}
+
+/// 로그인한 사용자로 짧은 글 스레드를 연다. `post_status`는 `POST /api/v1/posts`의 (상태, 본문)이다.
+async fn open_reply_thread(
+    post_status: (u16, &str),
+) -> (web_sys::HtmlElement, RestoreUrl, FetchMock) {
+    let fetch = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 200, short_thread_with(true)),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ("/api/v1/posts", post_status.0, post_status.1.into()),
+    ]);
+    let (container, url) = render_post_show("/posts/abc");
+    wait_until(|| container.query_selector("#post_body").unwrap().is_some()).await;
+    (container, url, fetch)
+}
+
+fn area_value(container: &web_sys::HtmlElement, selector: &str) -> String {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("{selector} not found"))
+        .unchecked_into::<web_sys::HtmlTextAreaElement>()
+        .value()
+}
+
+fn submit(container: &web_sys::HtmlElement, form: &str) {
+    click(container, &format!("{form} button[type=submit]"));
+}
+
+/// Rails `Views::Posts::Show`: 로그인하고 root가 발행 글이면 root 아래 입력란, 비로그인이면 로그인 링크, 그 밖에는 아무것도 없다.
+#[wasm_bindgen_test]
+async fn post_reply_composer_follows_login_and_can_reply() {
+    {
+        let (container, _url, _fetch) = open_reply_thread((201, "{}")).await;
+        let form = container.query_selector("#post_form").unwrap().unwrap();
+        // root 카드 다음, 답글 목록 앞.
+        assert_eq!(
+            form.previous_element_sibling().unwrap().id(),
+            format!("post_{SHORT_ROOT_ID}")
+        );
+        assert_eq!(
+            form.next_element_sibling().unwrap().id(),
+            format!("replies_{SHORT_ROOT_ID}")
+        );
+        assert_eq!(text(&container, "label[for=post_body]"), "댓글 내용");
+        let area = container.query_selector("#post_body").unwrap().unwrap();
+        assert_eq!(
+            area.get_attribute("placeholder").as_deref(),
+            Some("무슨 생각을 하고 계신가요?")
+        );
+        assert_eq!(area.get_attribute("maxlength").as_deref(), Some("1000"));
+        assert_eq!(text(&container, "#post_form [data-counter]"), "0/1000");
+        assert_eq!(text(&container, "#post_form button[type=submit]"), "답글");
+        assert!(
+            container
+                .query_selector("#post_form button[type=button]")
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            container
+                .query_selector_all("button[data-reply]")
+                .unwrap()
+                .length(),
+            3
+        );
+    }
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/posts/abc", 200, short_thread_with(true)),
+            ("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into()),
+        ]);
+        let (container, _url) = render_post_show("/posts/abc");
+        wait_until(|| {
+            container
+                .query_selector("#sign_in_to_reply")
+                .unwrap()
+                .is_some()
+        })
+        .await;
+        let link = container
+            .query_selector("#sign_in_to_reply")
+            .unwrap()
+            .unwrap();
+        assert_eq!(link.text_content().as_deref(), Some("로그인하고 댓글 쓰기"));
+        assert_eq!(
+            link.get_attribute("href").as_deref(),
+            Some("/login?return_to=%2Fposts%2Fabc")
+        );
+        assert!(container.query_selector("textarea").unwrap().is_none());
+        assert!(
+            container
+                .query_selector("button[data-reply]")
+                .unwrap()
+                .is_none()
+        );
+    }
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/posts/abc", 200, short_thread_with(false)),
+            ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ]);
+        let (container, _url) = render_post_show("/posts/abc");
+        wait_until(|| {
+            container
+                .query_selector(&format!("#post_{REPLY_B}"))
+                .unwrap()
+                .is_some()
+        })
+        .await;
+        // 계정 응답이 와도 입력란·링크·답글 버튼이 없다.
+        wait_until(|| logged(&_fetch).iter().any(|path| path == "/api/v1/account")).await;
+        leptos::task::tick().await;
+        assert!(container.query_selector("textarea").unwrap().is_none());
+        assert!(
+            container
+                .query_selector("#sign_in_to_reply")
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            container
+                .query_selector("button[data-reply]")
+                .unwrap()
+                .is_none()
+        );
+    }
+}
+
+/// 답글 카드의 "답글"은 그 카드 바로 아래에 입력란 하나를 연다. 다른 카드로 옮기면 빈 입력란이 된다.
+#[wasm_bindgen_test]
+async fn post_reply_inline_form_moves_between_cards() {
+    let (container, _url, _fetch) = open_reply_thread((201, "{}")).await;
+    click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+    leptos::task::tick().await;
+    let form = container
+        .query_selector("#inline_reply_form")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        form.previous_element_sibling().unwrap().id(),
+        format!("post_{REPLY_A}")
+    );
+    assert!(
+        form.text_content()
+            .unwrap()
+            .contains("답글 작성 중 : 제인 스미스")
+    );
+    let area = container
+        .query_selector("#inline_reply_body")
+        .unwrap()
+        .unwrap();
+    assert_eq!(document().active_element().as_ref(), Some(&area));
+    input_text(&area, "앞 답글 초안");
+
+    click(&container, &format!("#post_{REPLY_B} button[data-reply]"));
+    leptos::task::tick().await;
+    assert_eq!(
+        container
+            .query_selector_all("#inline_reply_form")
+            .unwrap()
+            .length(),
+        1
+    );
+    let form = container
+        .query_selector("#inline_reply_form")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        form.previous_element_sibling().unwrap().id(),
+        format!("post_{REPLY_B}")
+    );
+    assert!(form.text_content().unwrap().contains("원격 작성자"));
+    assert_eq!(area_value(&container, "#inline_reply_body"), "");
+
+    // 취소하면 닫히고 그 카드의 답글 버튼으로 포커스가 돌아간다.
+    let cancel = container
+        .query_selector("#inline_reply_form button[type=button]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(cancel.text_content().as_deref(), Some("취소"));
+    cancel.unchecked_ref::<web_sys::HtmlElement>().click();
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        document().active_element(),
+        container
+            .query_selector(&format!("#post_{REPLY_B} button[data-reply]"))
+            .unwrap()
+    );
+
+    // root 카드의 "답글"은 root 입력란으로 포커스만 옮긴다.
+    click(
+        &container,
+        &format!("#post_{SHORT_ROOT_ID} button[data-reply]"),
+    );
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        document().active_element(),
+        container.query_selector("#post_body").unwrap()
+    );
+}
+
+fn thread_gets(mock: &FetchMock) -> usize {
+    logged(mock)
+        .iter()
+        .filter(|path| *path == "/api/v1/posts/abc")
+        .count()
+}
+
+/// 제출은 parent_id(원글 입력은 root id)를 담아 보내고, 성공하면 입력을 비우고 스레드를 다시 읽는다.
+#[wasm_bindgen_test]
+async fn post_reply_submits_with_parent_and_refetches() {
+    let created = include_str!("../contract/created_post.json");
+    let (container, _url, fetch) = open_reply_thread((201, created)).await;
+    let area = container.query_selector("#post_body").unwrap().unwrap();
+    input_text(&area, "원글에 답글");
+    submit(&container, "#post_form");
+    wait_until(|| thread_gets(&fetch) == 2 && !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"POST /api/v1/posts {{"post":{{"body":"<p>원글에 답글</p>","parent_id":{SHORT_ROOT_ID}}}}}"#
+        )]
+    );
+    wait_until(|| area_value(&container, "#post_body").is_empty()).await;
+
+    click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+    leptos::task::tick().await;
+    let inline = container
+        .query_selector("#inline_reply_body")
+        .unwrap()
+        .unwrap();
+    input_text(&inline, "답글에 답글");
+    submit(&container, "#inline_reply_form");
+    wait_until(|| thread_gets(&fetch) == 3 && writes().len() == 2).await;
+    assert_eq!(
+        writes()[1],
+        format!(
+            r#"POST /api/v1/posts {{"post":{{"body":"<p>답글에 답글</p>","parent_id":{REPLY_A}}}}}"#
+        )
+    );
+    wait_until(|| {
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    })
+    .await;
+}
+
+fn alert_text(container: &web_sys::HtmlElement, form: &str) -> String {
+    text(container, &format!("{form} [role=alert]"))
+}
+
+/// 실패하면 문구가 그 입력란 아래에 뜨고 입력한 본문이 남는다.
+#[wasm_bindgen_test]
+async fn post_reply_failures_keep_the_draft_under_the_form() {
+    {
+        let (container, _url, _fetch) =
+            open_reply_thread((429, r#"{"error":"rate_limited","message":"server text"}"#)).await;
+        input_text(
+            &container.query_selector("#post_body").unwrap().unwrap(),
+            "많이 씀",
+        );
+        submit(&container, "#post_form");
+        wait_until(|| !alert_text(&container, "#post_form").is_empty()).await;
+        assert_eq!(
+            alert_text(&container, "#post_form"),
+            "너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요."
+        );
+        assert_eq!(area_value(&container, "#post_body"), "많이 씀");
+    }
+    {
+        let (container, _url, _fetch) = open_reply_thread((
+            422,
+            r#"{"error":"validation_failed","messages":["본문을 입력하세요","너무 깁니다"]}"#,
+        ))
+        .await;
+        click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+        leptos::task::tick().await;
+        input_text(
+            &container
+                .query_selector("#inline_reply_body")
+                .unwrap()
+                .unwrap(),
+            "검증 실패",
+        );
+        submit(&container, "#inline_reply_form");
+        wait_until(|| !alert_text(&container, "#inline_reply_form").is_empty()).await;
+        assert_eq!(
+            alert_text(&container, "#inline_reply_form"),
+            "본문을 입력하세요너무 깁니다"
+        );
+        assert_eq!(alert_text(&container, "#post_form"), "");
+        assert_eq!(area_value(&container, "#inline_reply_body"), "검증 실패");
+    }
+    {
+        // 5xx는 저장 여부를 모르므로 불확실 문구를 띄우고 스레드를 다시 읽는다. 재조회 뒤에도 초안이 남는다.
+        let (container, _url, fetch) = open_reply_thread((503, "{}")).await;
+        input_text(
+            &container.query_selector("#post_body").unwrap().unwrap(),
+            "불확실",
+        );
+        submit(&container, "#post_form");
+        wait_until(|| thread_gets(&fetch) == 2).await;
+        wait_until(|| !alert_text(&container, "#post_form").is_empty()).await;
+        leptos::task::tick().await;
+        assert!(alert_text(&container, "#post_form").contains("등록 여부를 확인하지 못했습니다"));
+        assert_eq!(area_value(&container, "#post_body"), "불확실");
+    }
+}
+
+/// 제출 중에는 버튼이 비활성이고 입력란은 읽기 전용이다.
+#[wasm_bindgen_test]
+async fn post_reply_disables_submit_while_pending() {
+    let (container, _url, _fetch) = open_reply_thread((0, "")).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "보내는 중",
+    );
+    submit(&container, "#post_form");
+    wait_until(|| !writes().is_empty()).await;
+    let button = container
+        .query_selector("#post_form button[type=submit]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        button.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
+    let area: web_sys::HtmlTextAreaElement = container
+        .query_selector("#post_body")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert!(area.read_only());
+}
+
+/// `.post-content` 규칙이 실제 `web/style/app.css`에 있어 `<mark>`의 기본 노란 배경을 투명하게 초기화한다.
+#[wasm_bindgen_test]
+async fn post_content_mark_resets_default_yellow_background() {
+    struct RemoveOnDrop(web_sys::Element);
+    impl Drop for RemoveOnDrop {
+        fn drop(&mut self) {
+            self.0.remove();
+        }
+    }
+
+    let css = include_str!("../style/app.css");
+    let start = css
+        .find(".post-content")
+        .expect(".post-content rule missing");
+    let end = css[start..]
+        .find("@layer base")
+        .map_or(css.len(), |offset| start + offset);
+    let style = document().create_element("style").unwrap();
+    style.set_text_content(Some(&css[start..end]));
+    document().head().unwrap().append_child(&style).unwrap();
+    let _cleanup = RemoveOnDrop(style);
+
+    let mut thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/blog_thread.json")).unwrap();
+    thread["root"]["body_html"] =
+        r#"<p><mark style="color: rgb(180, 120, 255)">강조</mark></p>"#.into();
+    let _fetch = mock_fetch(&[("/api/v1/users/john/blog/lf-published", thread.to_string())]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| {
+        container
+            .query_selector(".post-content mark")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    let mark = container
+        .query_selector(".post-content mark")
+        .unwrap()
+        .unwrap();
+    let computed = web_sys::window()
+        .unwrap()
+        .get_computed_style(&mark)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        computed.get_property_value("background-color").unwrap(),
+        "rgba(0, 0, 0, 0)"
+    );
+}
+
+/// inline 답글 대상이 그 사이 삭제돼 404가 오면 작성 중이던 본문을 원글 입력란으로 옮겨 보존한다.
+/// 원글 입력란에 이미 초안이 있으면 덮어쓰지 않고 뒤에 이어 붙여 두 초안 모두 지킨다.
+#[wasm_bindgen_test]
+async fn post_reply_preserves_inline_draft_in_root_composer_when_parent_is_deleted() {
+    let (container, _url, fetch) = open_reply_thread((404, r#"{"error":"not_found"}"#)).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "원글에 쓰던 초안",
+    );
+    click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+    leptos::task::tick().await;
+    input_text(
+        &container
+            .query_selector("#inline_reply_body")
+            .unwrap()
+            .unwrap(),
+        "삭제된 부모에 쓰던 답글",
+    );
+    submit(&container, "#inline_reply_form");
+    wait_until(|| thread_gets(&fetch) == 2).await;
+    wait_until(|| {
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    })
+    .await;
+
+    assert_eq!(
+        area_value(&container, "#post_body"),
+        "원글에 쓰던 초안\n\n삭제된 부모에 쓰던 답글"
+    );
+}
+
+/// 답글 POST 404 뒤 스레드 재조회도 404면 삭제된 스레드를 유지하지 않고 NotFound 화면으로 바꾼다.
+#[wasm_bindgen_test]
+async fn post_reply_switches_to_not_found_when_refetch_returns_404() {
+    let (container, _url, _initial_fetch) = open_reply_thread((404, "{}")).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "삭제된 스레드에 답글",
+    );
+    let _refetch_404 = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 404, r#"{"error":"not_found"}"#.into()),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ("/api/v1/posts", 404, r#"{"error":"not_found"}"#.into()),
+    ]);
+    submit(&container, "#post_form");
+    wait_until(|| !writes().is_empty()).await;
+    wait_until(|| container.query_selector("#post_form").unwrap().is_none()).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "찾을 수 없는 페이지입니다."
+    );
+}
+
+/// 기사에 연결된 스레드에서는 CommentThread::MAX_DEPTH(1)인 답글 카드에 답글 버튼을 숨긴다.
+#[wasm_bindgen_test]
+async fn post_reply_hides_reply_button_on_depth_one_article_comment_cards() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 200, short_thread_json()),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+    ]);
+    let (container, _url) = render_post_show("/posts/abc");
+    wait_until(|| container.query_selector("#post_body").unwrap().is_some()).await;
+
+    assert!(
+        container
+            .query_selector(&format!("#post_{SHORT_ROOT_ID} button[data-reply]"))
+            .unwrap()
+            .is_some()
+    );
+    assert!(
+        container
+            .query_selector(&format!("#post_{REPLY_A} button[data-reply]"))
+            .unwrap()
+            .is_none()
+    );
+}
+
+/// 답글 POST 503 뒤 스레드 재조회까지 실패해도 기존 스레드와 초안·잠금을 유지하고 재조회 오류 배너를 띄운다.
+#[wasm_bindgen_test]
+async fn post_reply_keeps_thread_and_draft_when_refetch_also_fails() {
+    let (container, _url, _initial_fetch) = open_reply_thread((503, "{}")).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "재조회 실패해도 보존",
+    );
+    let refetch_fail = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 503, "{}".into()),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ("/api/v1/posts", 503, "{}".into()),
+    ]);
+    submit(&container, "#post_form");
+    wait_until(|| thread_gets(&refetch_fail) == 1).await;
+    wait_until(|| {
+        container
+            .query_selector("[data-reload-error]")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert_eq!(area_value(&container, "#post_body"), "재조회 실패해도 보존");
+    assert!(alert_text(&container, "#post_form").contains("등록 여부를 확인하지 못했습니다"));
+    assert_eq!(
+        container
+            .query_selector("#post_form button[type=submit]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("aria-disabled")
+            .as_deref(),
+        Some("true")
+    );
 }

@@ -9,7 +9,7 @@ use leptos_router::hooks::use_params_map;
 use crate::api::{self, ApiError, article_path};
 use crate::components::article_header::ArticleHeader;
 use crate::components::article_summary::ArticleSummary;
-use crate::components::comment_form::{CommentActions, CommentForm};
+use crate::components::comment_form::{CommentActions, CommentForm, CommentTarget};
 use crate::components::comment_tree::CommentList;
 use crate::components::icon::{CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS, Icon, NEWSPAPER};
 use crate::components::ui::{Badge, BadgeSize, Separator};
@@ -178,7 +178,7 @@ fn CommentsSection(slug: String) -> impl IntoView {
     let can_comment = Memo::new(move |_| latest.get().map(|found| found.can_comment));
     // 작성·답글·삭제 뒤 목록을 다시 불러온다(Rails는 turbo_stream으로 목록을 바꿔 그린다).
     let actions = CommentActions::new(
-        slug,
+        CommentTarget::Article(slug),
         config.api_base.clone(),
         config.login_url.clone(),
         Callback::new(move |_| comments.refetch()),

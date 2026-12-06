@@ -13,6 +13,13 @@ use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::ReactionState;
 
+/// 반응을 받는 대상. 기사와 글은 API 경로만 다르다.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ReactionTarget {
+    Article(String),
+    Post(String),
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Reaction {
     Like,
@@ -20,12 +27,15 @@ pub enum Reaction {
 }
 
 impl Reaction {
-    pub fn path(self, slug: &str) -> String {
+    pub fn path(self, target: &ReactionTarget) -> String {
         let suffix = match self {
             Self::Like => "/like",
             Self::Boost => "/boost",
         };
-        api::article_path(slug, suffix)
+        match target {
+            ReactionTarget::Article(slug) => api::article_path(slug, suffix),
+            ReactionTarget::Post(slug) => api::post_path(slug, suffix),
+        }
     }
 
     /// 켜져 있으면 지우고(DELETE), 꺼져 있으면 만든다(POST).
@@ -87,7 +97,7 @@ fn reaction_margin(count: u32) -> &'static str {
 #[component]
 pub fn ReactionButton(
     reaction: Reaction,
-    slug: String,
+    target: ReactionTarget,
     active: bool,
     count: u32,
     /// 401 밖의 실패를 Reactions의 상태 영역에 알린다.
@@ -99,7 +109,7 @@ pub fn ReactionButton(
     let count = RwSignal::new(count);
     let api_base = config.api_base.clone();
     let toggle = Action::new_local(move |was_active: &bool| {
-        let path = reaction.path(&slug);
+        let path = reaction.path(&target);
         let method = Reaction::method(*was_active);
         let api_base = api_base.clone();
         async move { api::send::<ReactionState>(method, &api_base, &path).await }
@@ -144,7 +154,7 @@ pub fn ReactionButton(
 /// 좋아요·부스트 버튼과 실패 알림. 부모의 flex 행 안에 그대로 놓인다.
 #[component]
 pub fn Reactions(
-    slug: String,
+    target: ReactionTarget,
     liked: bool,
     likes_count: u32,
     boosted: bool,
@@ -154,8 +164,8 @@ pub fn Reactions(
     let failed = RwSignal::new(false);
     let failed_message = i18n.t("error.generic");
     view! {
-        <ReactionButton reaction=Reaction::Like slug=slug.clone() active=liked count=likes_count failed />
-        <ReactionButton reaction=Reaction::Boost slug active=boosted count=boosts_count failed />
+        <ReactionButton reaction=Reaction::Like target=target.clone() active=liked count=likes_count failed />
+        <ReactionButton reaction=Reaction::Boost target active=boosted count=boosts_count failed />
         // 상태 영역은 항상 DOM에 두어(비었을 때 sr-only) 알림이 읽히게 한다.
         <p role="status" class=move || if failed.get() { "basis-full text-sm text-danger-text" } else { "sr-only" }>
             {move || failed.get().then(|| failed_message.clone())}
@@ -169,8 +179,12 @@ mod tests {
 
     #[test]
     fn builds_reaction_paths() {
-        assert_eq!(Reaction::Like.path("a-b"), "/articles/a-b/like");
-        assert_eq!(Reaction::Boost.path("a-b"), "/articles/a-b/boost");
+        let article = ReactionTarget::Article("a-b".into());
+        let post = ReactionTarget::Post("a-b".into());
+        assert_eq!(Reaction::Like.path(&article), "/articles/a-b/like");
+        assert_eq!(Reaction::Boost.path(&article), "/articles/a-b/boost");
+        assert_eq!(Reaction::Like.path(&post), "/posts/a-b/like");
+        assert_eq!(Reaction::Boost.path(&post), "/posts/a-b/boost");
     }
 
     #[test]

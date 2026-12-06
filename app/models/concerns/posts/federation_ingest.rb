@@ -143,7 +143,7 @@ module Posts::FederationIngest
 
     # 우리가 내보내는 블로그 글의 AP url이자 부모 federated_url이 없을 때의
     # inReplyTo 폴백이다(Posts::Federation). 이 url로 오는 답글도 받도록 푼다(#1010).
-    # BlogsController#show와 같게 작성자로 범위를 좁히고 slug를 lookup_key로 맞춘다.
+    # 블로그 상세(Api::V1::UserBlogPostsController)와 같게 작성자로 범위를 좁히고 slug를 lookup_key로 맞춘다.
     # 초안은 연합된 적이 없으므로 대상으로 삼지 않는다. 삭제된 발행 글은 행이
     # 남아 FK상 유효한 대상이므로 기존 답글의 Update도 계속 받는다.
     #: (String, String) -> Post?

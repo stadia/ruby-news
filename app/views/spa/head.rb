@@ -7,9 +7,10 @@
 class Views::Spa::Head < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
-  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?, ?flash_messages: Array[SpaFlash::Message]) -> void
-  def initialize(title:, extra_json_ld:, preload_image:, flash_messages: [])
+  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?, ?blog_posting: SchemaDotOrg::BlogPosting?, ?flash_messages: Array[SpaFlash::Message]) -> void
+  def initialize(title:, extra_json_ld:, preload_image:, blog_posting: nil, flash_messages: [])
     @title = title
+    @blog_posting = blog_posting
     @extra_json_ld = extra_json_ld
     @preload_image = preload_image
     @flash_messages = flash_messages
@@ -24,7 +25,9 @@ class Views::Spa::Head < Views::Base
     meta(name: "spa-flash", content: JSON.generate(@flash_messages.map(&:to_h))) if @flash_messages.any?
     render Components::Layout::MetaTags.new(viewport: false)
     render Components::Layout::StructuredData.new
-    @extra_json_ld.each do |json_ld|
+    # BlogPosting은 셸 전용이다(meta API json_ld에는 없다). 사용자 글 제목이 들어가므로 to_s(개발 환경은 이스케이프 없는 pretty JSON) 대신 json_escape를 거친다.
+    json_lds = @blog_posting ? [ { "@context" => "https://schema.org" }.merge(@blog_posting.to_json_struct) ] + @extra_json_ld : @extra_json_ld
+    json_lds.each do |json_ld|
       script(type: "application/ld+json") { raw(safe(ERB::Util.json_escape(JSON.generate(json_ld)))) }
     end
     render Components::Layout::Analytics.new

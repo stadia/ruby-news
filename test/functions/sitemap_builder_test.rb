@@ -179,7 +179,7 @@ class SitemapBuilderTest < ActiveSupport::TestCase
     end
   end
 
-  test "collect_blog_entries가 만든 모든 경로는 blogs#show로 라우팅된다" do
+  test "collect_blog_entries가 만든 모든 경로는 블로그 셸(spa#show)로 라우팅된다" do
     blog = posts(:blog_published)
     blog.update_columns(slug: "railsの設計-입문")
     blog.user.update!(username: "new.author")
@@ -191,7 +191,7 @@ class SitemapBuilderTest < ActiveSupport::TestCase
     entries.each do |entry|
       params = Rails.application.routes.recognize_path(entry.path, method: :get)
 
-      assert_equal [ "blogs", "show" ], params.values_at(:controller, :action), entry.path
+      assert_equal [ "spa", "show", "blog_post" ], params.values_at(:controller, :action, :spa_page), entry.path
     end
     # recognize_path만 UTF-8 디코딩 결과를 바이너리 문자열로 돌려주므로 .b로 비교한다
     # (실제 요청의 params는 UTF-8이다. SitemapBlogUrlTest 참고).

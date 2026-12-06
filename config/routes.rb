@@ -63,18 +63,15 @@ Rails.application.routes.draw do
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
       end
 
-      resources :posts, only: [] do
+      resources :posts, only: %i[show create destroy] do
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
       end
+      get "users/:username/blog/:slug", to: "user_blog_posts#show", as: :user_blog_post, format: false, constraints: { username: /[^\/]+/ }
     end
   end
 
   resource :push_subscription, only: %i[ create destroy ]
-  resources :posts, only: [ :show, :create ] do
-    resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
-    resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
-  end
   resources :blog_posts, only: [ :create, :edit, :update, :destroy ] do
     member do
       patch :publish
@@ -85,14 +82,14 @@ Rails.application.routes.draw do
   # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
-  # 홈(/)과 기사 목록·검색·등록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
+  # 홈(/)과 기사 목록·검색·등록·상세·태그·others, 글·블로그 상세 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
   # - 홈과 기사 목록은 검색어가 있어도 셸이다. 검색 결과 화면은 SPA가 그린다.
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
   # - Rails에 남는 기사 화면은 .md 응답(articles#show)뿐이다. 등록은 POST /api/v1/articles가 맡는다.
   # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시한다. 셸은 로그인한 사용자에게만 응답한다(SpaController).
   # - `id: /[^\/.]+/` 제약으로 점이 든 확장자 경로(.md·.html·.json)는 모두 `articles#show`로 보내고,
   #   `Accept: text/markdown` 헤더 요청은 람다 제약으로 `articles#show`로 넘긴다.
-  # - `articles_path`·`new_article_path`·`others_path`·`tag_path`는 이 블록이 정의한다(`as:`).
+  # - `articles_path`·`new_article_path`·`others_path`·`tag_path`·`post_path`는 이 블록이 정의한다(`as:`).
   #   `article_path`는 아래 `resources :articles`가 만들므로 상세 라우트는 `as: nil`로 둔다.
   # - spa_page는 SpaMeta가 경로를 기사 화면 이름으로 해석하도록 넘기는 값이다.
   root "spa#show", defaults: { spa_page: "home" }
@@ -104,9 +101,16 @@ Rails.application.routes.draw do
   end
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
   get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: :tag
+  # 글 상세도 셸이다. Rails 글 상세는 지웠으므로 `post_path`·`post_url`은 이 라우트가 정의하고(`as: :post`),
+  # `id: /[^\/.]+/` 제약으로 점이 든 경로(.json 등)는 404다. 블로그 상세는 프로필 라우트 쪽에 있다.
+  get "posts/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "post" }, as: :post
   resources :articles, only: %i[show] do
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
+  end
+  resources :posts, only: %i[create] do
+    resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
+    resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
   end
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
@@ -159,7 +163,8 @@ Rails.application.routes.draw do
   get "/@:username/likes",    to: "profiles#likes",    as: :user_profile_likes, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/boosts",   to: "profiles#boosts",   as: :user_profile_boosts, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/blog", to: "profiles#blog", as: :user_profile_blog, format: false, constraints: { username: /[^\/]+/ }
-  get "/@:username/blog/:slug", to: "blogs#show", as: :user_profile_blog_post, format: false, constraints: { username: /[^\/]+/ }
+  # 블로그 상세는 SPA 셸이다(SpaController가 표기 다른 slug를 표준 URL로 301 보낸다).
+  get "/@:username/blog/:slug", to: "spa#show", defaults: { spa_page: "blog_post" }, as: :user_profile_blog_post, format: false, constraints: { username: /[^\/]+/ }
   # 2. 헬퍼 메서드 오버라이드 (URL 생성 로직)
   direct :user_profile do |user|
     # user 객체에서 username을 뽑아 위에서 정의한 경로로 보냅니다.

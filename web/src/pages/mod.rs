@@ -7,3 +7,4 @@ pub mod articles_others;
 pub mod articles_tag;
 pub mod home;
 pub mod not_found;
+pub mod post_show;

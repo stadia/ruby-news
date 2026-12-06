@@ -1,0 +1,82 @@
+# typed: true
+# frozen_string_literal: true
+# rbs_inline: enabled
+
+require "schema_dot_org/blog_posting"
+
+# SpaMeta의 글 상세(/posts/:id, /@user/blog/:slug) 부분. SpaMeta가 include한다.
+module SpaPostMeta
+  # BlogPosting articleBody에 넣는 본문 텍스트 상한.
+  BLOG_ARTICLE_BODY_LENGTH = 500
+
+  private
+
+  # 찾은 스레드를 @spa_post_thread에 남긴다(셸이 블로그 slug 표준 URL 301에 쓴다).
+  # 없거나 볼 수 없으면 ActiveRecord::RecordNotFound.
+  #: (id: String?, username: String?, slug: String?) -> PostThreads::Loaded
+  def spa_find_post_thread(id:, username:, slug:)
+    @spa_post_thread = if id
+      PostThreads.find_short(slug: id, viewer: current_user)
+    else
+      PostThreads.find_blog(username: username.to_s, slug: slug.to_s, viewer: current_user)
+    end
+  end
+
+  # 글 상세. 짧은 글은 제목만, 블로그는 article OG(원격 인스턴스 프리뷰 카드용)에 BlogPosting을 더한다.
+  # 초안 미리보기(작성자 본인)는 noindex이고 BlogPosting을 내지 않는다.
+  #: (PostThreads::Loaded loaded) -> SpaMeta::Page
+  def spa_post_meta(loaded)
+    post = loaded.post
+    root = loaded.root
+    base_title = root.blog? ? (root.title.presence || t("posts.show.title")) : t("posts.show.title")
+    meta = spa_listing_meta(base_title).with(robots_noindex: !post.published?)
+    return meta unless post.blog?
+
+    og_image = spa_blog_og_image(post)
+    og_article = {
+      # 발행일이 비어 있으면 SPA 화면처럼 작성일로 대신한다(BlogPosting은 datePublished가 필수다).
+      published_time: (post.published_at || post.created_at).iso8601,
+      modified_time: post.updated_at.iso8601,
+      tag: post.tag_list.presence
+    }.compact
+    meta.with(
+      title: post.title.presence || meta.title,
+      description: post.blog_summary,
+      og_type: "article",
+      og_image:,
+      og_article:,
+      blog_posting: (spa_blog_posting_schema(post, og_image:, og_article:) if post.published?)
+    )
+  end
+
+  # 본문 첫 이미지를 카드 썸네일로 쓴다. 없으면 레이아웃 기본 이미지로 폴백한다.
+  #: (Post post) -> String?
+  def spa_blog_og_image(post)
+    src = Nokogiri::HTML5.fragment(post.body.to_s).at_css("img")&.[]("src")
+    return if src.blank?
+
+    URI.join(request.base_url, src).to_s
+  rescue URI::Error
+    nil
+  end
+
+  #: (Post post, og_image: String?, og_article: Hash[Symbol, untyped]) -> SchemaDotOrg::BlogPosting?
+  def spa_blog_posting_schema(post, og_image:, og_article:)
+    user = post.user
+    return unless user
+
+    attrs = {
+      headline: post.title,
+      description: post.blog_summary,
+      article_body: post.blog_plain_text.truncate(BLOG_ARTICLE_BODY_LENGTH),
+      url: user_profile_blog_post_url(username: user.username, slug: post),
+      date_published: og_article[:published_time],
+      date_modified: og_article[:modified_time],
+      in_language: I18n.locale == :ja ? "ja-JP" : "ko-KR",
+      author: SchemaDotOrg::Person.new(name: user.name.presence || user.username, url: user_profile_url(user)),
+      publisher: PublisherSchema.for(Hosts.locale_for_host(request.host))
+    }
+    attrs[:image] = og_image if og_image
+    SchemaDotOrg::BlogPosting.new(**attrs)
+  end
+end

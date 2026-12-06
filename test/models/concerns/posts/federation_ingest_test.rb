@@ -555,7 +555,7 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
     assert_post_reply_to blog, Post.from_activitypub_object(hash)
   end
 
-  # BlogsController#show 처럼 대소문자가 달라진 slug 도 같은 글로 찾는다.
+  # 블로그 상세처럼 대소문자가 달라진 slug 도 같은 글로 찾는다.
   test "a local blog post URL with a trailing slash and upcased slug resolves to its parent" do
     blog = posts(:blog_published)
     hash = { "id" => "https://remote.example.com/notes/blog-upcased-reply", "content" => "답글",

@@ -72,6 +72,20 @@ pub fn article_path(slug: &str, suffix: &str) -> String {
     format!("/articles/{}{suffix}", encode_component(slug))
 }
 
+/// 글 경로. 화면 링크(`/posts/:slug`)와 API 하위 경로(`/like` 등)를 같은 규칙으로 만든다.
+pub fn post_path(slug: &str, suffix: &str) -> String {
+    format!("/posts/{}{suffix}", encode_component(slug))
+}
+
+/// 블로그 스레드 API 경로(`api_base` 뒤에 붙는다).
+pub fn blog_thread_path(username: &str, slug: &str) -> String {
+    format!(
+        "/users/{}/blog/{}",
+        encode_component(username),
+        encode_component(slug)
+    )
+}
+
 /// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
 pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     let separator = if login_url.contains('?') { '&' } else { '?' };
@@ -226,6 +240,16 @@ mod tests {
         assert_eq!(
             article_path("루비 3", ""),
             "/articles/%EB%A3%A8%EB%B9%84%203"
+        );
+    }
+
+    #[test]
+    fn builds_post_and_blog_thread_paths() {
+        assert_eq!(post_path("a-b", "/like"), "/posts/a-b/like");
+        assert_eq!(post_path("12", ""), "/posts/12");
+        assert_eq!(
+            blog_thread_path("john", "루비"),
+            "/users/john/blog/%EB%A3%A8%EB%B9%84"
         );
     }
 

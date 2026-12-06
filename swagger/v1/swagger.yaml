@@ -154,10 +154,6 @@ paths:
                       body:
                         type: string
                         description: 저장 시 정제된 본문
-                      body_html:
-                        type: string
-                        description: 렌더링 시점에 허용 태그 규칙으로 다시 sanitize한 본문. SPA는 이 값을
-                          렌더링한다.
                       post_type:
                         type: string
                         enum:
@@ -212,9 +208,68 @@ paths:
                               nullable: true
                           required:
                           - url
+                      title:
+                        type: string
+                        nullable: true
+                        description: 블로그 제목. 짧은 글은 null
                       depth:
                         type: integer
                         description: 들여쓰기 단계. 0(루트) ~ 1
+                      parent_id:
+                        type: integer
+                        nullable: true
+                      published_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      permalink:
+                        type: string
+                        description: "/posts/:slug 또는 /@user/blog/:slug"
+                      author_username:
+                        type: string
+                        nullable: true
+                        description: 로컬 회원이면 username
+                      author_actor_path:
+                        type: string
+                        nullable: true
+                        description: 원격 작성자면 /actors/:id
+                      author_address:
+                        type: string
+                        nullable: true
+                        description: 작성자 actor 주소(@user@host)
+                      parent_author_name:
+                        type: string
+                        nullable: true
+                      body_html:
+                        type: string
+                        description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이 값을
+                          렌더링한다.
+                      summary:
+                        type: string
+                        nullable: true
+                        description: 블로그 요약. 짧은 글은 null
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                      article:
+                        type: object
+                        nullable: true
+                        properties:
+                          slug:
+                            type: string
+                            nullable: true
+                          title:
+                            type: string
+                            nullable: true
+                        required:
+                        - slug
+                        - title
+                      children_count:
+                        type: integer
+                      owned:
+                        type: boolean
+                        description: 로그인 사용자가 작성자면 true
                       deletable:
                         type: boolean
                         description: 로그인한 사용자가 쓴 댓글이면 true
@@ -224,7 +279,6 @@ paths:
                     required:
                     - id
                     - body
-                    - body_html
                     - post_type
                     - created_at
                     - updated_at
@@ -233,7 +287,21 @@ paths:
                     - liked
                     - boosted
                     - media_attachments
+                    - title
                     - depth
+                    - parent_id
+                    - published_at
+                    - permalink
+                    - author_username
+                    - author_actor_path
+                    - author_address
+                    - parent_author_name
+                    - body_html
+                    - summary
+                    - tags
+                    - article
+                    - children_count
+                    - owned
                     - deletable
                     - replyable
                 required:
@@ -330,10 +398,6 @@ paths:
                         body:
                           type: string
                           description: 저장 시 정제된 본문
-                        body_html:
-                          type: string
-                          description: 렌더링 시점에 허용 태그 규칙으로 다시 sanitize한 본문. SPA는 이
-                            값을 렌더링한다.
                         post_type:
                           type: string
                           enum:
@@ -388,9 +452,68 @@ paths:
                                 nullable: true
                             required:
                             - url
+                        title:
+                          type: string
+                          nullable: true
+                          description: 블로그 제목. 짧은 글은 null
                         depth:
                           type: integer
                           description: 들여쓰기 단계. 0(루트) ~ 1
+                        parent_id:
+                          type: integer
+                          nullable: true
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        permalink:
+                          type: string
+                          description: "/posts/:slug 또는 /@user/blog/:slug"
+                        author_username:
+                          type: string
+                          nullable: true
+                          description: 로컬 회원이면 username
+                        author_actor_path:
+                          type: string
+                          nullable: true
+                          description: 원격 작성자면 /actors/:id
+                        author_address:
+                          type: string
+                          nullable: true
+                          description: 작성자 actor 주소(@user@host)
+                        parent_author_name:
+                          type: string
+                          nullable: true
+                        body_html:
+                          type: string
+                          description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이
+                            값을 렌더링한다.
+                        summary:
+                          type: string
+                          nullable: true
+                          description: 블로그 요약. 짧은 글은 null
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        article:
+                          type: object
+                          nullable: true
+                          properties:
+                            slug:
+                              type: string
+                              nullable: true
+                            title:
+                              type: string
+                              nullable: true
+                          required:
+                          - slug
+                          - title
+                        children_count:
+                          type: integer
+                        owned:
+                          type: boolean
+                          description: 로그인 사용자가 작성자면 true
                         deletable:
                           type: boolean
                           description: 로그인한 사용자가 쓴 댓글이면 true
@@ -400,7 +523,6 @@ paths:
                       required:
                       - id
                       - body
-                      - body_html
                       - post_type
                       - created_at
                       - updated_at
@@ -409,7 +531,21 @@ paths:
                       - liked
                       - boosted
                       - media_attachments
+                      - title
                       - depth
+                      - parent_id
+                      - published_at
+                      - permalink
+                      - author_username
+                      - author_actor_path
+                      - author_address
+                      - parent_author_name
+                      - body_html
+                      - summary
+                      - tags
+                      - article
+                      - children_count
+                      - owned
                       - deletable
                       - replyable
                   can_comment:
@@ -1782,6 +1918,7 @@ paths:
                           nullable: true
                         body:
                           type: string
+                          description: 저장 시 정제된 본문
                         post_type:
                           type: string
                           enum:
@@ -1838,6 +1975,68 @@ paths:
                                 nullable: true
                             required:
                             - url
+                        title:
+                          type: string
+                          nullable: true
+                          description: 블로그 제목. 짧은 글은 null
+                        depth:
+                          type: integer
+                          description: 스레드 깊이(root 0)
+                        parent_id:
+                          type: integer
+                          nullable: true
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        permalink:
+                          type: string
+                          description: "/posts/:slug 또는 /@user/blog/:slug"
+                        author_username:
+                          type: string
+                          nullable: true
+                          description: 로컬 회원이면 username
+                        author_actor_path:
+                          type: string
+                          nullable: true
+                          description: 원격 작성자면 /actors/:id
+                        author_address:
+                          type: string
+                          nullable: true
+                          description: 작성자 actor 주소(@user@host)
+                        parent_author_name:
+                          type: string
+                          nullable: true
+                        body_html:
+                          type: string
+                          description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이
+                            값을 렌더링한다.
+                        summary:
+                          type: string
+                          nullable: true
+                          description: 블로그 요약. 짧은 글은 null
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        article:
+                          type: object
+                          nullable: true
+                          properties:
+                            slug:
+                              type: string
+                              nullable: true
+                            title:
+                              type: string
+                              nullable: true
+                          required:
+                          - slug
+                          - title
+                        children_count:
+                          type: integer
+                        owned:
+                          type: boolean
+                          description: 로그인 사용자가 작성자면 true
                       required:
                       - id
                       - body
@@ -1849,6 +2048,21 @@ paths:
                       - liked
                       - boosted
                       - media_attachments
+                      - title
+                      - depth
+                      - parent_id
+                      - published_at
+                      - permalink
+                      - author_username
+                      - author_actor_path
+                      - author_address
+                      - parent_author_name
+                      - body_html
+                      - summary
+                      - tags
+                      - article
+                      - children_count
+                      - owned
                   pagination:
                     type: object
                     properties:
@@ -2281,7 +2495,8 @@ paths:
       description: |
         SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
         셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
-        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}, /posts/{slug}, /@{username}/blog/{slug}. 그 밖의 경로나 없는 기사·볼 수 없는 글은 404입니다.
+        블로그 글의 BlogPosting JSON-LD는 셸 HTML에만 있고 json_ld에는 없습니다. 한글 slug는 퍼센트 인코딩한 경로로 보냅니다.
         preload_image는 홈(/)의 대표 기사 첫 번째에 썸네일이 있을 때만 값이 있고, 셸은 이를 <link rel="preload" as="image">로 렌더링합니다.
         path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
       security:
@@ -2387,6 +2602,673 @@ paths:
                     type: string
                 required:
                 - error
+  "/api/v1/posts/{slug}":
+    get:
+      summary: 글 스레드 조회
+      tags:
+      - Posts
+      description: |
+        짧은 글(블로그 제외)과 그 스레드를 반환합니다. 답글의 slug로 요청해도 원글(root) 기준 스레드를 줍니다.
+        발행되고 삭제되지 않은 글만 보이며, 작성자는 자기 초안도 봅니다. 초안 답글은 스레드에 넣지 않습니다.
+        로그인 상태면 liked·boosted·owned가 사용자 기준으로 채워집니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 본인 초안은 답글 불가로 보인다
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  root:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      slug:
+                        type: string
+                        nullable: true
+                      body:
+                        type: string
+                        description: 저장 시 정제된 본문
+                      post_type:
+                        type: string
+                        enum:
+                        - short
+                        - blog
+                        - comment
+                      status:
+                        type: string
+                        nullable: true
+                      created_at:
+                        type: string
+                        format: date-time
+                      updated_at:
+                        type: string
+                        format: date-time
+                      likes_count:
+                        type: integer
+                      boosts_count:
+                        type: integer
+                      liked:
+                        type: boolean
+                      boosted:
+                        type: boolean
+                      author_name:
+                        type: string
+                        nullable: true
+                      author_host:
+                        type: string
+                        nullable: true
+                      author_avatar_url:
+                        type: string
+                        nullable: true
+                      article_slug:
+                        type: string
+                        nullable: true
+                      parent_slug:
+                        type: string
+                        nullable: true
+                      boosted_by:
+                        type: string
+                        nullable: true
+                      media_attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            url:
+                              type: string
+                            mediaType:
+                              type: string
+                              nullable: true
+                            name:
+                              type: string
+                              nullable: true
+                          required:
+                          - url
+                      title:
+                        type: string
+                        nullable: true
+                        description: 블로그 제목. 짧은 글은 null
+                      depth:
+                        type: integer
+                        description: 스레드 깊이(root 0)
+                      parent_id:
+                        type: integer
+                        nullable: true
+                      published_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      permalink:
+                        type: string
+                        description: "/posts/:slug 또는 /@user/blog/:slug"
+                      author_username:
+                        type: string
+                        nullable: true
+                        description: 로컬 회원이면 username
+                      author_actor_path:
+                        type: string
+                        nullable: true
+                        description: 원격 작성자면 /actors/:id
+                      author_address:
+                        type: string
+                        nullable: true
+                        description: 작성자 actor 주소(@user@host)
+                      parent_author_name:
+                        type: string
+                        nullable: true
+                      body_html:
+                        type: string
+                        description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이 값을
+                          렌더링한다.
+                      summary:
+                        type: string
+                        nullable: true
+                        description: 블로그 요약. 짧은 글은 null
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                      article:
+                        type: object
+                        nullable: true
+                        properties:
+                          slug:
+                            type: string
+                            nullable: true
+                          title:
+                            type: string
+                            nullable: true
+                        required:
+                        - slug
+                        - title
+                      children_count:
+                        type: integer
+                      owned:
+                        type: boolean
+                        description: 로그인 사용자가 작성자면 true
+                    required:
+                    - id
+                    - body
+                    - post_type
+                    - created_at
+                    - updated_at
+                    - likes_count
+                    - boosts_count
+                    - liked
+                    - boosted
+                    - media_attachments
+                    - title
+                    - depth
+                    - parent_id
+                    - published_at
+                    - permalink
+                    - author_username
+                    - author_actor_path
+                    - author_address
+                    - parent_author_name
+                    - body_html
+                    - summary
+                    - tags
+                    - article
+                    - children_count
+                    - owned
+                  replies:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                          nullable: true
+                        body:
+                          type: string
+                          description: 저장 시 정제된 본문
+                        post_type:
+                          type: string
+                          enum:
+                          - short
+                          - blog
+                          - comment
+                        status:
+                          type: string
+                          nullable: true
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        likes_count:
+                          type: integer
+                        boosts_count:
+                          type: integer
+                        liked:
+                          type: boolean
+                        boosted:
+                          type: boolean
+                        author_name:
+                          type: string
+                          nullable: true
+                        author_host:
+                          type: string
+                          nullable: true
+                        author_avatar_url:
+                          type: string
+                          nullable: true
+                        article_slug:
+                          type: string
+                          nullable: true
+                        parent_slug:
+                          type: string
+                          nullable: true
+                        boosted_by:
+                          type: string
+                          nullable: true
+                        media_attachments:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              url:
+                                type: string
+                              mediaType:
+                                type: string
+                                nullable: true
+                              name:
+                                type: string
+                                nullable: true
+                            required:
+                            - url
+                        title:
+                          type: string
+                          nullable: true
+                          description: 블로그 제목. 짧은 글은 null
+                        depth:
+                          type: integer
+                          description: 스레드 깊이(root 0)
+                        parent_id:
+                          type: integer
+                          nullable: true
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        permalink:
+                          type: string
+                          description: "/posts/:slug 또는 /@user/blog/:slug"
+                        author_username:
+                          type: string
+                          nullable: true
+                          description: 로컬 회원이면 username
+                        author_actor_path:
+                          type: string
+                          nullable: true
+                          description: 원격 작성자면 /actors/:id
+                        author_address:
+                          type: string
+                          nullable: true
+                          description: 작성자 actor 주소(@user@host)
+                        parent_author_name:
+                          type: string
+                          nullable: true
+                        body_html:
+                          type: string
+                          description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이
+                            값을 렌더링한다.
+                        summary:
+                          type: string
+                          nullable: true
+                          description: 블로그 요약. 짧은 글은 null
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        article:
+                          type: object
+                          nullable: true
+                          properties:
+                            slug:
+                              type: string
+                              nullable: true
+                            title:
+                              type: string
+                              nullable: true
+                          required:
+                          - slug
+                          - title
+                        children_count:
+                          type: integer
+                        owned:
+                          type: boolean
+                          description: 로그인 사용자가 작성자면 true
+                      required:
+                      - id
+                      - body
+                      - post_type
+                      - created_at
+                      - updated_at
+                      - likes_count
+                      - boosts_count
+                      - liked
+                      - boosted
+                      - media_attachments
+                      - title
+                      - depth
+                      - parent_id
+                      - published_at
+                      - permalink
+                      - author_username
+                      - author_actor_path
+                      - author_address
+                      - parent_author_name
+                      - body_html
+                      - summary
+                      - tags
+                      - article
+                      - children_count
+                      - owned
+                    description: root를 뺀 스레드 글. [created_at, id] 순
+                  can_reply:
+                    type: boolean
+                    description: root가 발행됐으면 true(로그인 여부는 SPA가 /account로 안다)
+                required:
+                - root
+                - replies
+                - can_reply
+        '404':
+          description: 볼 수 없는 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+    delete:
+      summary: 블로그 글 삭제
+      tags:
+      - Posts
+      description: |
+        내가 쓴 블로그 글을 삭제합니다(soft delete). 경로에는 id나 slug를 씁니다.
+        블로그가 아닌 글은 404, 남의 글은 403입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 id 또는 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: id로도 삭제한다
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                required:
+                - id
+        '403':
+          description: 남의 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 블로그가 아닌 글 또는 남의 초안
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '401':
+          description: 인증 실패
+  "/api/v1/posts":
+    post:
+      summary: 글 답글 작성
+      tags:
+      - Posts
+      description: |
+        글 스레드에 답글을 씁니다. 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
+        직접 부모와 원글은 공개이지만 중간 조상에 비공개 글이 있거나, 기사 댓글 스레드에서 깊이 제한(CommentThread::MAX_DEPTH) 또는 폐기 기사를 위반하면 422 invalid_parent입니다.
+        원글에 기사가 있으면 답글도 그 기사를 잇고(comment 타입으로 저장), 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
+        기사 댓글 API·단문 작성과 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: 답글 작성 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  post:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      slug:
+                        type: string
+                        nullable: true
+                      body:
+                        type: string
+                        description: 저장 시 정제된 본문
+                      post_type:
+                        type: string
+                        enum:
+                        - short
+                        - blog
+                        - comment
+                      status:
+                        type: string
+                        nullable: true
+                      created_at:
+                        type: string
+                        format: date-time
+                      updated_at:
+                        type: string
+                        format: date-time
+                      likes_count:
+                        type: integer
+                      boosts_count:
+                        type: integer
+                      liked:
+                        type: boolean
+                      boosted:
+                        type: boolean
+                      author_name:
+                        type: string
+                        nullable: true
+                      author_host:
+                        type: string
+                        nullable: true
+                      author_avatar_url:
+                        type: string
+                        nullable: true
+                      article_slug:
+                        type: string
+                        nullable: true
+                      parent_slug:
+                        type: string
+                        nullable: true
+                      boosted_by:
+                        type: string
+                        nullable: true
+                      media_attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            url:
+                              type: string
+                            mediaType:
+                              type: string
+                              nullable: true
+                            name:
+                              type: string
+                              nullable: true
+                          required:
+                          - url
+                      title:
+                        type: string
+                        nullable: true
+                        description: 블로그 제목. 짧은 글은 null
+                      depth:
+                        type: integer
+                        description: 스레드 깊이(root 0)
+                      parent_id:
+                        type: integer
+                        nullable: true
+                      published_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      permalink:
+                        type: string
+                        description: "/posts/:slug 또는 /@user/blog/:slug"
+                      author_username:
+                        type: string
+                        nullable: true
+                        description: 로컬 회원이면 username
+                      author_actor_path:
+                        type: string
+                        nullable: true
+                        description: 원격 작성자면 /actors/:id
+                      author_address:
+                        type: string
+                        nullable: true
+                        description: 작성자 actor 주소(@user@host)
+                      parent_author_name:
+                        type: string
+                        nullable: true
+                      body_html:
+                        type: string
+                        description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이 값을
+                          렌더링한다.
+                      summary:
+                        type: string
+                        nullable: true
+                        description: 블로그 요약. 짧은 글은 null
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                      article:
+                        type: object
+                        nullable: true
+                        properties:
+                          slug:
+                            type: string
+                            nullable: true
+                          title:
+                            type: string
+                            nullable: true
+                        required:
+                        - slug
+                        - title
+                      children_count:
+                        type: integer
+                      owned:
+                        type: boolean
+                        description: 로그인 사용자가 작성자면 true
+                    required:
+                    - id
+                    - body
+                    - post_type
+                    - created_at
+                    - updated_at
+                    - likes_count
+                    - boosts_count
+                    - liked
+                    - boosted
+                    - media_attachments
+                    - title
+                    - depth
+                    - parent_id
+                    - published_at
+                    - permalink
+                    - author_username
+                    - author_actor_path
+                    - author_address
+                    - parent_author_name
+                    - body_html
+                    - summary
+                    - tags
+                    - article
+                    - children_count
+                    - owned
+                required:
+                - post
+        '401':
+          description: 인증 실패
+        '400':
+          description: 잘못된 요청 파라미터
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  parameter:
+                    type: string
+                required:
+                - error
+        '422':
+          description: 검증 실패 또는 답글 대상 오류
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  messages:
+                    type: array
+                    items:
+                      type: string
+                required:
+                - error
+        '404':
+          description: 발행되지 않은 원글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '429':
+          description: 요청 한도 초과 (기사 댓글 API·단문 작성과 합산 시간당 20건)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                post:
+                  type: object
+                  properties:
+                    body:
+                      type: string
+                      description: HTML 본문
+                    parent_id:
+                      type: integer
+                      description: 답글을 달 글 id
+                  required:
+                  - body
+                  - parent_id
+              required:
+              - post
+        required: true
   "/api/v1/sidebar":
     get:
       summary: 목록 화면 사이드바
@@ -2447,6 +3329,374 @@ paths:
                 required:
                 - tags
                 - recent_blog_posts
+  "/api/v1/users/{username}/blog/{slug}":
+    get:
+      summary: 블로그 스레드 조회
+      tags:
+      - Posts
+      description: |
+        회원의 블로그 글과 그 스레드를 반환합니다. 응답 모양은 글 스레드 조회와 같고 canonical_slug가 더해집니다.
+        대소문자·유니코드 정규화가 다른 slug도 같은 글을 찾습니다. SPA는 canonical_slug로 주소를 바꿉니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: username
+        in: path
+        required: true
+        description: 작성자 username
+        schema:
+          type: string
+      - name: slug
+        in: path
+        required: true
+        description: 블로그 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 블로그 스레드 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  root:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      slug:
+                        type: string
+                        nullable: true
+                      body:
+                        type: string
+                        description: 저장 시 정제된 본문
+                      post_type:
+                        type: string
+                        enum:
+                        - short
+                        - blog
+                        - comment
+                      status:
+                        type: string
+                        nullable: true
+                      created_at:
+                        type: string
+                        format: date-time
+                      updated_at:
+                        type: string
+                        format: date-time
+                      likes_count:
+                        type: integer
+                      boosts_count:
+                        type: integer
+                      liked:
+                        type: boolean
+                      boosted:
+                        type: boolean
+                      author_name:
+                        type: string
+                        nullable: true
+                      author_host:
+                        type: string
+                        nullable: true
+                      author_avatar_url:
+                        type: string
+                        nullable: true
+                      article_slug:
+                        type: string
+                        nullable: true
+                      parent_slug:
+                        type: string
+                        nullable: true
+                      boosted_by:
+                        type: string
+                        nullable: true
+                      media_attachments:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            url:
+                              type: string
+                            mediaType:
+                              type: string
+                              nullable: true
+                            name:
+                              type: string
+                              nullable: true
+                          required:
+                          - url
+                      title:
+                        type: string
+                        nullable: true
+                        description: 블로그 제목. 짧은 글은 null
+                      depth:
+                        type: integer
+                        description: 스레드 깊이(root 0)
+                      parent_id:
+                        type: integer
+                        nullable: true
+                      published_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                      permalink:
+                        type: string
+                        description: "/posts/:slug 또는 /@user/blog/:slug"
+                      author_username:
+                        type: string
+                        nullable: true
+                        description: 로컬 회원이면 username
+                      author_actor_path:
+                        type: string
+                        nullable: true
+                        description: 원격 작성자면 /actors/:id
+                      author_address:
+                        type: string
+                        nullable: true
+                        description: 작성자 actor 주소(@user@host)
+                      parent_author_name:
+                        type: string
+                        nullable: true
+                      body_html:
+                        type: string
+                        description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이 값을
+                          렌더링한다.
+                      summary:
+                        type: string
+                        nullable: true
+                        description: 블로그 요약. 짧은 글은 null
+                      tags:
+                        type: array
+                        items:
+                          type: string
+                      article:
+                        type: object
+                        nullable: true
+                        properties:
+                          slug:
+                            type: string
+                            nullable: true
+                          title:
+                            type: string
+                            nullable: true
+                        required:
+                        - slug
+                        - title
+                      children_count:
+                        type: integer
+                      owned:
+                        type: boolean
+                        description: 로그인 사용자가 작성자면 true
+                    required:
+                    - id
+                    - body
+                    - post_type
+                    - created_at
+                    - updated_at
+                    - likes_count
+                    - boosts_count
+                    - liked
+                    - boosted
+                    - media_attachments
+                    - title
+                    - depth
+                    - parent_id
+                    - published_at
+                    - permalink
+                    - author_username
+                    - author_actor_path
+                    - author_address
+                    - parent_author_name
+                    - body_html
+                    - summary
+                    - tags
+                    - article
+                    - children_count
+                    - owned
+                  replies:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        slug:
+                          type: string
+                          nullable: true
+                        body:
+                          type: string
+                          description: 저장 시 정제된 본문
+                        post_type:
+                          type: string
+                          enum:
+                          - short
+                          - blog
+                          - comment
+                        status:
+                          type: string
+                          nullable: true
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        likes_count:
+                          type: integer
+                        boosts_count:
+                          type: integer
+                        liked:
+                          type: boolean
+                        boosted:
+                          type: boolean
+                        author_name:
+                          type: string
+                          nullable: true
+                        author_host:
+                          type: string
+                          nullable: true
+                        author_avatar_url:
+                          type: string
+                          nullable: true
+                        article_slug:
+                          type: string
+                          nullable: true
+                        parent_slug:
+                          type: string
+                          nullable: true
+                        boosted_by:
+                          type: string
+                          nullable: true
+                        media_attachments:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              url:
+                                type: string
+                              mediaType:
+                                type: string
+                                nullable: true
+                              name:
+                                type: string
+                                nullable: true
+                            required:
+                            - url
+                        title:
+                          type: string
+                          nullable: true
+                          description: 블로그 제목. 짧은 글은 null
+                        depth:
+                          type: integer
+                          description: 스레드 깊이(root 0)
+                        parent_id:
+                          type: integer
+                          nullable: true
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        permalink:
+                          type: string
+                          description: "/posts/:slug 또는 /@user/blog/:slug"
+                        author_username:
+                          type: string
+                          nullable: true
+                          description: 로컬 회원이면 username
+                        author_actor_path:
+                          type: string
+                          nullable: true
+                          description: 원격 작성자면 /actors/:id
+                        author_address:
+                          type: string
+                          nullable: true
+                          description: 작성자 actor 주소(@user@host)
+                        parent_author_name:
+                          type: string
+                          nullable: true
+                        body_html:
+                          type: string
+                          description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는 이
+                            값을 렌더링한다.
+                        summary:
+                          type: string
+                          nullable: true
+                          description: 블로그 요약. 짧은 글은 null
+                        tags:
+                          type: array
+                          items:
+                            type: string
+                        article:
+                          type: object
+                          nullable: true
+                          properties:
+                            slug:
+                              type: string
+                              nullable: true
+                            title:
+                              type: string
+                              nullable: true
+                          required:
+                          - slug
+                          - title
+                        children_count:
+                          type: integer
+                        owned:
+                          type: boolean
+                          description: 로그인 사용자가 작성자면 true
+                      required:
+                      - id
+                      - body
+                      - post_type
+                      - created_at
+                      - updated_at
+                      - likes_count
+                      - boosts_count
+                      - liked
+                      - boosted
+                      - media_attachments
+                      - title
+                      - depth
+                      - parent_id
+                      - published_at
+                      - permalink
+                      - author_username
+                      - author_actor_path
+                      - author_address
+                      - parent_author_name
+                      - body_html
+                      - summary
+                      - tags
+                      - article
+                      - children_count
+                      - owned
+                    description: root를 뺀 스레드 글. [created_at, id] 순
+                  can_reply:
+                    type: boolean
+                    description: root가 발행됐으면 true(로그인 여부는 SPA가 /account로 안다)
+                  canonical_slug:
+                    type: string
+                    description: 표준 slug
+                required:
+                - root
+                - replies
+                - can_reply
+                - canonical_slug
+        '404':
+          description: 없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
 servers:
 - url: http://localhost:3000
   description: Development server

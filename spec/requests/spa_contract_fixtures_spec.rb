@@ -22,12 +22,12 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     end
   end
 
-  def capture(name, path, operation: path, status: 200, headers: {})
-    get path, headers: { 'Accept' => 'application/json' }.merge(headers)
+  def capture(name, path, operation: path, status: 200, headers: {}, method: :get, params: nil)
+    process method, path, params:, headers: { 'Accept' => 'application/json' }.merge(headers), as: (:json if params)
     expect(response).to have_http_status(status)
     expect(response.media_type).to eq('application/json')
 
-    schema = swagger.fetch('paths').fetch(operation).fetch('get').fetch('responses')
+    schema = swagger.fetch('paths').fetch(operation).fetch(method.to_s).fetch('responses')
       .fetch(status.to_s).fetch('content').fetch('application/json').fetch('schema')
     schema = schema.merge('$schema' => 'http://tempuri.org/rswag/specs/extended_schema')
     body = response.parsed_body
@@ -74,6 +74,10 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     capture 'article_posts', "/api/v1/articles/#{article.slug}/posts", operation: '/api/v1/articles/{slug}/posts'
     Post.create!(title: '발행된 긴 글', body: '<p>본문</p>', user: users(:john), post_type: :blog,
                  status: :published, published_at: Time.zone.parse('2026-11-29 12:00'), slug: 'lf-published')
+    thread_root = Post.create!(body: '<p>원글</p>', user: users(:john), article:, tag_list: 'ruby')
+    Post.create!(body: '<p>스레드 답글</p>', user: users(:jane), parent: thread_root)
+    capture 'post_thread', "/api/v1/posts/#{thread_root.slug}", operation: '/api/v1/posts/{slug}'
+    capture 'blog_thread', '/api/v1/users/john/blog/lf-published', operation: '/api/v1/users/{username}/blog/{slug}'
     capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
     # 홈 대표 기사(recent-article-0)에 썸네일이 있어 preload_image가 채워진다.
@@ -81,6 +85,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     # id와 시각이 재생성마다 바뀌지 않게 고정한다.
     users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }
+    capture 'created_post', '/api/v1/posts', method: :post, status: 201, params: { post: { body: '<p>답글</p>', parent_id: thread_root.id } },
+                                             headers: { 'Authorization' => login_token(users(:john)) }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end

@@ -599,15 +599,19 @@ RSpec.describe 'API V1 Articles', type: :request do
 
           john = users(:john)
           jane = users(:jane)
-          [ john, jane ].each { |user| attach_avatar(user) }
+          admin = users(:admin)
+          [ john, jane, admin ].each { |user| attach_avatar(user) }
 
           # 기준 요청에도 아바타·원격 작성자·부모가 있어 각 preload의 고정 비용을 포함한다.
+          # 부모 작성자와 다른 로컬 작성자도 둔다. 작성자가 부모 작성자뿐이면 preloader가 이미 읽은
+          # User를 재사용해 users 조회가 하나 줄어 기준값이 낮게 잡힌다.
           root = add_comment(user: john)
           add_comment(actor: remote_actor('first'), parent: root)
+          add_comment(user: jane)
           count_queries # 첫 요청의 스키마·라우트 로딩 쿼리를 측정에서 뺀다
           baseline = count_queries
 
-          add_comment(user: jane)
+          add_comment(user: admin)
           add_comment(actor: remote_actor('second'), parent: root)
           expect(count_queries).to eq(baseline)
         end
