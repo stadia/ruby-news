@@ -17,7 +17,7 @@ module ArticleHumanizer
   # 정량 shim·구조 게이트(철칙 #4)를 실행하지 못해 윤문을 검증하지 못했다고 모델이 보고한 경우.
   GATE_UNVERIFIED = :humanize_gate_unverified
   SKIP_REASONS = [ ABORTED, INVALID_RESPONSE, BLANK_BODY, GATE_UNVERIFIED ].freeze
-  # 예외로 윤문하지 못했을 때의 사유. ArticleAgentsService가 Failure로 돌려준다.
+  # 예외로 윤문하지 못했을 때의 사유. Articles::HumanizeStep이 Failure로 돌려준다.
   FAILED_REASON = "humanize_failed"
 
   # 반영할 윤문 필드. 멤버 이름이 Article 컬럼명이고 to_attributes로 update!에 넘긴다.
