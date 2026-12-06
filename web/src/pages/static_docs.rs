@@ -7,8 +7,8 @@ use crate::components::doc_section::DocSection;
 use crate::i18n::I18n;
 
 const PARAGRAPH: &str = "text-content-secondary leading-relaxed";
-/// Rails `RubyUI::Link`(link 변형)가 내던 클래스 그대로.
-const LINK: &str = "whitespace-nowrap inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 h-9 text-sm underline-offset-4 text-link hover:text-link-hover hover:underline";
+/// DESIGN.md §8(44×44px 터치 영역)과 SPA 포커스 링 관례를 따른다.
+const LINK: &str = "whitespace-nowrap inline-flex min-h-11 -my-1 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 text-sm underline-offset-4 text-link hover:text-link-hover hover:underline";
 const LIST_TIGHT: &str = "text-content-secondary space-y-1 list-disc list-inside";
 const LIST_LOOSE: &str = "text-content-secondary space-y-2 list-disc list-inside";
 const CONTACTS: &str = "text-content-secondary space-y-2";
@@ -199,7 +199,8 @@ fn doc_view(doc: &'static Doc) -> impl IntoView {
         })
         .collect_view();
     view! {
-        <div class="max-w-3xl mx-auto space-y-10">
+        // 정적 문서는 현재 한국어 원문만 제공하므로 .jp(lang="ja")에서도 스크린리더가 한국어로 읽도록 lang="ko"를 명시한다.
+        <div lang="ko" class="max-w-3xl mx-auto space-y-10">
             <header class="border-b border-border-strong pb-8">
                 <h1 class="scroll-m-20 tracking-tight text-3xl lg:text-4xl font-bold text-content mb-3">
                     {i18n.t(doc.title)}

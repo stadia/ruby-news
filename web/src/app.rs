@@ -275,6 +275,7 @@ mod tests {
             "/others",
             "/feed",
             "/about",
+            "/about/",
             "/privacy-policy",
             "/terms",
             "/tag/ruby",
@@ -296,6 +297,7 @@ mod tests {
         }
         for path in [
             "/about/x",
+            "/about.json",
             "/posts",
             "/@",
             "/ruby",

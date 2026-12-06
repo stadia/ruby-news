@@ -5593,6 +5593,7 @@ async fn about_page_renders_from_app_routes() {
         Some("https://ruby.social/@news_kr")
     );
     assert_eq!(mastodon.get_attribute("target").as_deref(), Some("_blank"));
+    assert!(mastodon.class_list().contains("min-h-11"));
     let x = container
         .query_selector("a[href=\"https://x.com/rubynewskr\"]")
         .unwrap()
@@ -5600,6 +5601,13 @@ async fn about_page_renders_from_app_routes() {
     assert_eq!(
         x.get_attribute("rel").as_deref(),
         Some("noopener noreferrer")
+    );
+    assert!(x.class_list().contains("min-h-11"));
+    assert!(
+        container
+            .query_selector(r#"div[lang="ko"]"#)
+            .unwrap()
+            .is_some()
     );
     assert!(!container.text_content().unwrap().contains("docs."));
 }

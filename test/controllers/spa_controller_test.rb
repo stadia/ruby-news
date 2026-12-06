@@ -331,7 +331,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
 
-    get about_path
+    get new_user_session_path
 
     assert_response :success
     assert_empty flash
