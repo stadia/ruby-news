@@ -3444,21 +3444,23 @@ async fn post_reply_disables_submit_while_pending() {
         "보내는 중",
     );
     submit(&container, "#post_form");
-    wait_until(|| !writes().is_empty()).await;
     let button = container
         .query_selector("#post_form button[type=submit]")
         .unwrap()
         .unwrap();
-    assert_eq!(
-        button.get_attribute("aria-disabled").as_deref(),
-        Some("true")
-    );
     let area: web_sys::HtmlTextAreaElement = container
         .query_selector("#post_body")
         .unwrap()
         .unwrap()
         .unchecked_into();
-    assert!(area.read_only());
+    wait_until(|| {
+        !writes().is_empty()
+            && button.get_attribute("aria-disabled").as_deref() == Some("true")
+            && area.read_only()
+    })
+    .await;
+    assert_eq!(writes().len(), 1);
+    assert!(writes()[0].starts_with("POST /api/v1/posts "));
 }
 
 /// `.post-content` 규칙이 실제 `web/style/app.css`에 있어 `<mark>`의 기본 노란 배경을 투명하게 초기화한다.
