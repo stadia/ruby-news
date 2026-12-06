@@ -3700,7 +3700,7 @@ async fn rendered_profile(own: bool) -> web_sys::HtmlElement {
         ("/api/v1/users/john/posts?page=1", posts_page_json(1, 2)),
     ]);
     let (container, _url) = render_app("/@john");
-    wait_until(|| exists(&container, FIRST_POST)).await;
+    wait_until(|| exists(&container, "h1") && exists(&container, FIRST_POST)).await;
     container
 }
 
@@ -3924,11 +3924,18 @@ async fn profile_empty_tab_shows_locale_copy() {
 async fn profile_unknown_user_shows_not_found() {
     let _fetch = mock_fetch(&[]);
     let (container, _url) = render_app("/@ghost");
-    wait_until(|| exists(&container, "[role=alert]")).await;
+    wait_until(|| {
+        exists(&container, "[role=alert]")
+            && text(&container, "[role=alert]") == "찾을 수 없는 페이지입니다."
+    })
+    .await;
 
     assert_eq!(
-        text(&container, "[role=alert]"),
-        "찾을 수 없는 페이지입니다."
+        container
+            .query_selector_all("[role=alert]")
+            .unwrap()
+            .length(),
+        1
     );
     assert!(!exists(&container, "a[data-state]"));
 }
@@ -4116,5 +4123,26 @@ async fn profile_empty_page_keeps_pagination_when_other_pages_exist() {
             .text_content()
             .unwrap()
             .contains("부스트한 글이 없습니다")
+    );
+}
+
+/// 1페이지만 있는 목록의 범위 밖 페이지(?page=2)로 진입해도 1페이지로 돌아가는 링크를 보여 준다.
+#[wasm_bindgen_test]
+async fn profile_out_of_range_page_keeps_link_back_to_first_page() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        (
+            "/api/v1/users/john/posts?page=2",
+            r#"{"items":[],"page":2,"pages":1,"count":3}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john/posts?page=2");
+    wait_until(|| exists(&container, r#"a[href="/@john/posts?page=1"]"#)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("작성한 글이 없습니다")
     );
 }

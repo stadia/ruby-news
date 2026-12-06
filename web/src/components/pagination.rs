@@ -72,7 +72,7 @@ fn ellipsis(label: String) -> impl IntoView {
 
 #[component]
 pub fn Pagination(href_base: String, page: u32, pages: u32) -> impl IntoView {
-    if pages <= 1 {
+    if pages == 0 || (pages == 1 && page <= 1) {
         return ().into_any();
     }
     let i18n = expect_context::<Arc<I18n>>();
