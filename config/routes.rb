@@ -63,6 +63,8 @@ Rails.application.routes.draw do
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
       end
 
+      resources :blog_drafts, only: :create
+
       resources :posts, only: %i[show create destroy] do
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }

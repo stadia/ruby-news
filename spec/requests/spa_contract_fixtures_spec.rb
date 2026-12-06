@@ -111,6 +111,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }
     capture 'created_post', '/api/v1/posts', method: :post, status: 201, params: { post: { body: '<p>답글</p>', parent_id: thread_root.id } },
                                              headers: { 'Authorization' => login_token(users(:john)) }
+    capture 'blog_draft', '/api/v1/blog_drafts', method: :post, status: 201, params: { body: '<p>넘길 본문</p>' },
+                          headers: { 'Authorization' => login_token(users(:john)) }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end

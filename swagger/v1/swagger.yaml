@@ -1692,6 +1692,56 @@ paths:
               required:
               - refresh_token
         required: true
+  "/api/v1/blog_drafts":
+    post:
+      summary: 블로그 편집기로 넘길 작성창 본문 보관
+      tags:
+      - BlogDrafts
+      description: |
+        작성창 본문을 캐시에 1주일 보관하고 키를 돌려줍니다. 클라이언트는 이 키로 `/blog_posts/new?draft_key=`를 열어 편집기에 본문을 이어 받습니다.
+        본문은 한 번 꺼내면 지워지고 보관한 사용자만 꺼낼 수 있습니다. body가 없으면 빈 본문을 보관합니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: 보관 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  draft_key:
+                    type: string
+                required:
+                - draft_key
+        '503':
+          description: 보관 실패(캐시 쓰기 실패)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '401':
+          description: 인증 실패
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  description: HTML 본문
+        required: true
   "/api/v1/articles/{article_id}/boost":
     post:
       summary: 기사 부스트

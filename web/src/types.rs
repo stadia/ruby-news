@@ -500,6 +500,12 @@ pub struct FollowPage {
     pub items: Vec<FollowItem>,
 }
 
+/// `POST /blog_drafts` 응답. 이 키로 Rails 블로그 편집기(`/blog_posts/new?draft_key=`)를 연다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BlogDraft {
+    pub draft_key: String,
+}
+
 /// `PUT /followings/:id/accept` 응답.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct FollowingResponse {
