@@ -1,0 +1,11 @@
+{
+  "user": {
+    "username": "john",
+    "name": "존 도",
+    "avatar_url": null,
+    "followers_count": 0,
+    "following_count": 0,
+    "fediverse_handle": "@john@localhost",
+    "own": false
+  }
+}

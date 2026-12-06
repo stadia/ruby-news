@@ -1,0 +1,98 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+class ProfileActivityTest < ActiveSupport::TestCase
+  PAGY = ->(rel) {
+    pagy = Pagy::Offset.new(count: rel.count, page: 1)
+    [ pagy, rel.offset(pagy.offset).limit(pagy.limit).to_a ]
+  }
+
+  setup do
+    @owner = users(:korean_user) # 픽스처 글이 없는 사용자
+    @jane = users(:jane)
+    @article = articles(:ruby_article)
+  end
+
+  def page(tab, user: @owner, viewer: nil)
+    ProfileActivity.page(user:, tab:, viewer:, pagy: PAGY)
+  end
+
+  test "posts tab uses standalone visible posts newest first" do
+    older = Post.create!(body: "옛 글", user: @owner, created_at: 2.days.ago)
+    newer = Post.create!(body: "새 글", user: @owner, created_at: 1.day.ago)
+    Post.create!(body: "기사 연결 글", user: @owner, article: @article)
+    Post.create!(body: "초안", user: @owner, status: :draft)
+    Post.create!(body: "폐기", user: @owner).discard
+
+    assert_equal [ newer, older ], page(:posts).items
+  end
+
+  test "comments tab includes kept comments only" do
+    kept = Post.create!(body: "댓글", user: @owner, article: @article, post_type: :comment)
+    Post.create!(body: "지운 댓글", user: @owner, article: @article, post_type: :comment).discard
+
+    assert_equal [ kept ], page(:comments).items
+  end
+
+  test "blog tab orders published blogs by published_at desc" do
+    old_blog = Post.create!(title: "옛 블로그", body: "<p>a</p>", user: @owner, post_type: :blog, status: :published,
+                            published_at: 2.days.ago, slug: "pa-old")
+    new_blog = Post.create!(title: "새 블로그", body: "<p>b</p>", user: @owner, post_type: :blog, status: :published,
+                            published_at: 1.day.ago, slug: "pa-new")
+    Post.create!(title: "초안 블로그", body: "<p>c</p>", user: @owner, post_type: :blog, status: :draft, slug: "pa-draft")
+
+    assert_equal [ new_blog, old_blog ], page(:blog).items
+  end
+
+  test "boosts tab drops discarded articles and invisible posts" do
+    actor = @owner.fedipub_actor
+    visible_post = Post.create!(body: "정상 글", user: @jane)
+    draft_post = Post.create!(body: "초안 글", user: @jane, status: :draft)
+    discarded_article = articles(:youtube_ruby_talk)
+    Boost.create!(actor:, boostable: @article, created_at: 4.minutes.ago)
+    Boost.create!(actor:, boostable: discarded_article, created_at: 3.minutes.ago)
+    Boost.create!(actor:, boostable: visible_post, created_at: 2.minutes.ago)
+    Boost.create!(actor:, boostable: draft_post, created_at: 1.minute.ago)
+    discarded_article.discard
+
+    result = page(:boosts)
+
+    assert_equal [ visible_post, @article ], result.items
+    assert_equal 4, result.pagy.count
+  end
+
+  test "liked and boosted ids follow the viewer" do
+    post = Post.create!(body: "부스트된 글", user: @jane)
+    Boost.create!(actor: @owner.fedipub_actor, boostable: post)
+
+    assert_equal [], page(:boosts).boosted_ids["Post"]
+    assert_equal [], page(:boosts, viewer: @jane).boosted_ids["Post"]
+    assert_equal [ post.id ], page(:boosts, viewer: @owner).boosted_ids["Post"]
+
+    @jane.like!(post)
+
+    assert_equal [ post.id ], page(:boosts, viewer: @jane).liked_ids["Post"]
+    assert_equal [], page(:boosts, viewer: @jane).liked_ids["Article"]
+  end
+
+  test "user without actor has empty boosts" do
+    @owner.fedipub_actor.destroy!
+
+    result = page(:boosts, user: @owner.reload)
+
+    assert_equal [], result.items
+    assert_equal 0, result.pagy.count
+  end
+
+  test "resolve keeps pair order and skips discarded articles and invisible posts" do
+    post = Post.create!(body: "글", user: @jane)
+    draft = Post.create!(body: "초안", user: @jane, status: :draft)
+    discarded = articles(:youtube_ruby_talk).tap(&:discard)
+
+    pairs = [ [ "Post", post.id ], [ "Article", discarded.id ], [ "Post", draft.id ], [ "Article", @article.id ] ]
+
+    assert_equal [ post, @article ], ProfileActivity.resolve(pairs)
+    assert_equal [], ProfileActivity.resolve([])
+  end
+end

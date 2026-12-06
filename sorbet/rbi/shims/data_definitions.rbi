@@ -252,3 +252,19 @@ module PostThreads
     def boosted_ids; end
   end
 end
+
+module ProfileActivity
+  class Page
+    sig { returns(T::Array[T.any(Article, Post)]) }
+    def items; end
+
+    sig { returns(Pagy::Offset) }
+    def pagy; end
+
+    sig { returns(T::Hash[String, T::Array[Integer]]) }
+    def liked_ids; end
+
+    sig { returns(T::Hash[String, T::Array[Integer]]) }
+    def boosted_ids; end
+  end
+end

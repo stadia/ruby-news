@@ -3697,6 +3697,380 @@ paths:
                     type: string
                 required:
                 - error
+  "/api/v1/users/{username}":
+    get:
+      summary: 프로필 카드 조회
+      tags:
+      - Users
+      description: 회원 프로필 카드를 반환합니다. 인증이 필요 없고, own은 로그인한 본인일 때만 true입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: username
+        in: path
+        required: true
+        description: 회원 username
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 프로필 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    type: object
+                    properties:
+                      username:
+                        type: string
+                      name:
+                        type: string
+                      avatar_url:
+                        type: string
+                        nullable: true
+                      followers_count:
+                        type: integer
+                      following_count:
+                        type: integer
+                      fediverse_handle:
+                        type: string
+                        nullable: true
+                        description: "@username@site_host. actor가 없으면 null"
+                      own:
+                        type: boolean
+                        description: 로그인한 본인이면 true
+                    required:
+                    - username
+                    - name
+                    - avatar_url
+                    - followers_count
+                    - following_count
+                    - fediverse_handle
+                    - own
+                required:
+                - user
+        '404':
+          description: 없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/users/{username}/{tab}":
+    get:
+      summary: 프로필 공개 탭 목록
+      tags:
+      - Users
+      description: |
+        프로필 공개 탭(글·댓글·블로그·부스트)의 한 페이지를 반환합니다. 네 탭 모두 같은 모양이고 글 탭 세 개는 kind가 post만 나옵니다.
+        부스트 탭은 볼 수 없는 글과 폐기된 기사를 거르며, count·pages는 거르기 전 기준입니다.
+        liked·boosted는 보는 사람 기준이고 비로그인은 모두 false입니다. 잘못된 page는 1페이지, 범위 밖 page는 빈 items입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      - {}
+      parameters:
+      - name: username
+        in: path
+        required: true
+        description: 회원 username
+        schema:
+          type: string
+      - name: tab
+        in: path
+        schema:
+          type: string
+          enum:
+          - posts
+          - comments
+          - blog
+          - boosts
+        required: true
+        description: 탭
+      - name: page
+        in: query
+        schema:
+          type: integer
+        required: false
+        description: 페이지 번호(1부터, 없으면 1)
+      responses:
+        '200':
+          description: 탭 목록 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind:
+                          type: string
+                          enum:
+                          - post
+                          - article
+                        post:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            slug:
+                              type: string
+                              nullable: true
+                            body:
+                              type: string
+                              description: 저장 시 정제된 본문
+                            post_type:
+                              type: string
+                              enum:
+                              - short
+                              - blog
+                              - comment
+                            status:
+                              type: string
+                              nullable: true
+                            created_at:
+                              type: string
+                              format: date-time
+                            updated_at:
+                              type: string
+                              format: date-time
+                            likes_count:
+                              type: integer
+                            boosts_count:
+                              type: integer
+                            liked:
+                              type: boolean
+                            boosted:
+                              type: boolean
+                            author_name:
+                              type: string
+                              nullable: true
+                            author_host:
+                              type: string
+                              nullable: true
+                            author_avatar_url:
+                              type: string
+                              nullable: true
+                            article_slug:
+                              type: string
+                              nullable: true
+                            parent_slug:
+                              type: string
+                              nullable: true
+                            boosted_by:
+                              type: string
+                              nullable: true
+                            media_attachments:
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  url:
+                                    type: string
+                                  mediaType:
+                                    type: string
+                                    nullable: true
+                                  name:
+                                    type: string
+                                    nullable: true
+                                required:
+                                - url
+                            title:
+                              type: string
+                              nullable: true
+                              description: 블로그 제목. 짧은 글은 null
+                            depth:
+                              type: integer
+                              description: 스레드 깊이(root 0)
+                            parent_id:
+                              type: integer
+                              nullable: true
+                            published_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            permalink:
+                              type: string
+                              description: "/posts/:slug 또는 /@user/blog/:slug"
+                            author_username:
+                              type: string
+                              nullable: true
+                              description: 로컬 회원이면 username
+                            author_actor_path:
+                              type: string
+                              nullable: true
+                              description: 원격 작성자면 /actors/:id
+                            author_address:
+                              type: string
+                              nullable: true
+                              description: 작성자 actor 주소(@user@host)
+                            parent_author_name:
+                              type: string
+                              nullable: true
+                            body_html:
+                              type: string
+                              description: 렌더 시점에 다시 정제한 본문(블로그는 BlogBody 규칙). SPA는
+                                이 값을 렌더링한다.
+                            summary:
+                              type: string
+                              nullable: true
+                              description: 블로그 요약. 짧은 글은 null
+                            tags:
+                              type: array
+                              items:
+                                type: string
+                            article:
+                              type: object
+                              nullable: true
+                              properties:
+                                slug:
+                                  type: string
+                                  nullable: true
+                                title:
+                                  type: string
+                                  nullable: true
+                              required:
+                              - slug
+                              - title
+                            children_count:
+                              type: integer
+                            owned:
+                              type: boolean
+                              description: 로그인 사용자가 작성자면 true
+                          required:
+                          - id
+                          - body
+                          - post_type
+                          - created_at
+                          - updated_at
+                          - likes_count
+                          - boosts_count
+                          - liked
+                          - boosted
+                          - media_attachments
+                          - title
+                          - depth
+                          - parent_id
+                          - published_at
+                          - permalink
+                          - author_username
+                          - author_actor_path
+                          - author_address
+                          - parent_author_name
+                          - body_html
+                          - summary
+                          - tags
+                          - article
+                          - children_count
+                          - owned
+                        article:
+                          type: object
+                          properties:
+                            slug:
+                              type: string
+                            title:
+                              type: string
+                            title_ko:
+                              type: string
+                              nullable: true
+                            display_title:
+                              type: string
+                              description: 현재 로케일의 표시 제목(번역이 없으면 한국어, 그다음 원제)
+                            author_name:
+                              type: string
+                              nullable: true
+                              description: 출처 사이트 이름(사이트가 없으면 호스트)
+                            author_url:
+                              type: string
+                              nullable: true
+                              description: 출처 사이트 주소. http(s)일 때만 값이 있다
+                            url:
+                              type: string
+                            host:
+                              type: string
+                            is_related:
+                              type: boolean
+                            likers_count:
+                              type: integer
+                            posts_count:
+                              type: integer
+                            published_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            created_at:
+                              type: string
+                              format: date-time
+                            updated_at:
+                              type: string
+                              format: date-time
+                            summary_key:
+                              type: array
+                              nullable: true
+                              items:
+                                type: string
+                              description: 현재 로케일의 핵심 항목(번역이 없으면 한국어)
+                            tags:
+                              type: array
+                              items:
+                                type: string
+                            liked:
+                              type: boolean
+                            boosted:
+                              type: boolean
+                            boosts_count:
+                              type: integer
+                          required:
+                          - slug
+                          - title
+                          - display_title
+                          - url
+                          - host
+                          - is_related
+                          - likers_count
+                          - posts_count
+                          - created_at
+                          - updated_at
+                          - tags
+                          - liked
+                          - boosted
+                          - boosts_count
+                      required:
+                      - kind
+                  page:
+                    type: integer
+                  pages:
+                    type: integer
+                  count:
+                    type: integer
+                    description: 전체 항목 수(부스트 탭은 거르기 전 기준)
+                required:
+                - items
+                - page
+                - pages
+                - count
+        '404':
+          description: 없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
 servers:
 - url: http://localhost:3000
   description: Development server

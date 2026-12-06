@@ -68,6 +68,8 @@ Rails.application.routes.draw do
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
       end
       get "users/:username/blog/:slug", to: "user_blog_posts#show", as: :user_blog_post, format: false, constraints: { username: /[^\/]+/ }
+      get "users/:username", to: "users#show", format: false, constraints: { username: /[^\/]+/ }
+      get "users/:username/:tab", to: "users#activity", format: false, constraints: { username: /[^\/]+/, tab: /posts|comments|blog|boosts/ }
     end
   end
 

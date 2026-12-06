@@ -52,14 +52,14 @@ class ProfilesController < ApplicationController
   def likes
     @pagy, page_likes = pagy(:offset, Like.for_actor(@user.fedipub_actor))
 
-    @likeables = Profiles::PolymorphicActivity.resolve(page_likes.pluck(:likeable_type, :likeable_id))
+    @likeables = ProfileActivity.resolve(page_likes.pluck(:likeable_type, :likeable_id))
     render_activity_page(:likes)
   end
 
   def boosts
     @pagy, page_boosts = pagy(:offset, Boost.for_actor(@user.fedipub_actor))
 
-    @boostables = Profiles::PolymorphicActivity.resolve(page_boosts.pluck(:boostable_type, :boostable_id))
+    @boostables = ProfileActivity.resolve(page_boosts.pluck(:boostable_type, :boostable_id))
     render_activity_page(:boosts)
   end
 
