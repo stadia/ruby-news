@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "id": "7f0c7db8-46eb-4723-8fd6-200f7b721777",
+      "status": "pending",
+      "actor": {
+        "name": "Alice",
+        "handle": "@alice@remote.example",
+        "avatar_url": null,
+        "profile_path": null
+      }
+    },
+    {
+      "id": "b45a44f4-9aa4-4bb5-b7ba-ff97ccd208ea",
+      "status": "accepted",
+      "actor": {
+        "name": "제인 스미스",
+        "handle": "@jane",
+        "avatar_url": null,
+        "profile_path": "/@jane"
+      }
+    }
+  ]
+}

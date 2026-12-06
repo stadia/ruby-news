@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 프로필 탭 목록(글·댓글·블로그·부스트)과 보는 사람 기준 liked/boosted id.
+# 프로필 탭 목록(글·댓글·블로그·부스트·좋아요)과 보는 사람 기준 liked/boosted id.
 module ProfileActivity
   # liked_ids/boosted_ids: { "Post" => [id], "Article" => [id] }
   Page = Data.define(:items, :pagy, :liked_ids, :boosted_ids)
@@ -11,7 +11,11 @@ module ProfileActivity
     #: (user: User, tab: Symbol, viewer: User?, pagy: ^(ActiveRecord::Relation) -> [Pagy::Offset, Array[untyped]]) -> Page
     def page(user:, tab:, viewer:, pagy:)
       pagy_result, records = pagy.call(scope(user, tab))
-      items = tab == :boosts ? resolve(records.map { |boost| [ boost.boostable_type, boost.boostable_id ] }) : records.to_a
+      items = case tab
+      when :boosts then resolve(records.map { |boost| [ boost.boostable_type, boost.boostable_id ] })
+      when :likes then resolve(records.map { |like| [ like.likeable_type, like.likeable_id ] })
+      else records.to_a
+      end
       Page.new(items:, pagy: pagy_result, liked_ids: liked_ids(viewer, items), boosted_ids: boosted_ids(viewer, items))
     end
 
@@ -37,6 +41,7 @@ module ProfileActivity
       when :comments then user.posts.comments.kept.includes(PostThreads::INCLUDES).order(created_at: :desc, id: :desc)
       when :blog then user.posts.published_blog.kept.includes(PostThreads::INCLUDES).order(published_at: :desc, id: :desc)
       when :boosts then Boost.for_actor(user.fedipub_actor)
+      when :likes then Like.for_actor(user.fedipub_actor)
       else raise ArgumentError, "Unknown tab: #{tab}"
       end
     end

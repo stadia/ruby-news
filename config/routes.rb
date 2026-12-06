@@ -69,7 +69,8 @@ Rails.application.routes.draw do
       end
       get "users/:username/blog/:slug", to: "user_blog_posts#show", as: :user_blog_post, format: false, constraints: { username: /[^\/]+/ }
       get "users/:username", to: "users#show", format: false, constraints: { username: /[^\/]+/ }
-      get "users/:username/:tab", to: "users#activity", format: false, constraints: { username: /[^\/]+/, tab: /posts|comments|blog|boosts/ }
+      get "users/:username/:tab", to: "users#activity", format: false, constraints: { username: /[^\/]+/, tab: /posts|comments|blog|boosts|likes/ }
+      get "users/:username/:direction", to: "users#follows", format: false, constraints: { username: /[^\/]+/, direction: /followers|following/ }
     end
   end
 

@@ -71,6 +71,23 @@ class ProfileActivityTest < ActiveSupport::TestCase
     assert_equal 4, result.pagy.count
   end
 
+  test "likes tab drops discarded articles and invisible posts" do
+    actor = @owner.fedipub_actor
+    visible_post = Post.create!(body: "정상 글", user: @jane)
+    draft_post = Post.create!(body: "초안 글", user: @jane, status: :draft)
+    discarded_article = articles(:youtube_ruby_talk)
+    Like.create!(actor:, likeable: @article, created_at: 4.minutes.ago)
+    Like.create!(actor:, likeable: discarded_article, created_at: 3.minutes.ago)
+    Like.create!(actor:, likeable: visible_post, created_at: 2.minutes.ago)
+    Like.create!(actor:, likeable: draft_post, created_at: 1.minute.ago)
+    discarded_article.discard
+
+    result = page(:likes)
+
+    assert_equal [ visible_post, @article ], result.items
+    assert_equal 4, result.pagy.count
+  end
+
   test "liked and boosted ids follow the viewer" do
     post = Post.create!(body: "부스트된 글", user: @jane)
     Boost.create!(actor: @owner.fedipub_actor, boostable: post)

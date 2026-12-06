@@ -16,7 +16,7 @@ class ProfileSerializer
   end
 
   attribute :fediverse_handle do |user|
-    "@#{user.username}@#{URI.parse(Fedipub.configuration.site_host).host}" if user.fedipub_actor
+    FediverseHandles.for_username(user.username) if user.fedipub_actor
   end
 
   attribute :own do |user|

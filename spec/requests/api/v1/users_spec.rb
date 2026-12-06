@@ -124,6 +124,166 @@ RSpec.describe 'Users', type: :request do
     end
   end
 
+  path '/api/v1/users/{username}/likes' do
+    get '프로필 좋아요 탭 목록(본인 전용)' do
+      tags 'Users'
+      description <<~DESC
+        본인의 좋아요 목록 한 페이지를 반환합니다. 모양은 공개 탭과 같고 kind는 post 또는 article입니다.
+        볼 수 없는 글과 폐기된 기사는 거르며 count·pages는 거르기 전 기준입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
+      DESC
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :username, in: :path, type: :string, required: true, description: '회원 username'
+      parameter name: :page, in: :query, schema: { type: :integer }, required: false, description: '페이지 번호(1부터, 없으면 1)'
+
+      response '200', '좋아요 목록 반환 성공' do
+        schema type: :object,
+               properties: {
+                 items: {
+                   type: :array,
+                   items: {
+                     type: :object,
+                     properties: {
+                       kind: { type: :string, enum: %w[post article] },
+                       post: PostSchema::ITEM,
+                       article: ArticleItemSchema::ITEM
+                     },
+                     required: %w[kind]
+                   }
+                 },
+                 page: { type: :integer },
+                 pages: { type: :integer },
+                 count: { type: :integer }
+               },
+               required: %w[items page pages count]
+
+        let(:Authorization) { auth_token(owner) }
+        let(:username) { owner.username }
+        let(:page) { 1 }
+
+        before do
+          Like.create!(actor: owner.fedipub_actor, likeable: articles(:ruby_article))
+          Like.create!(actor: owner.fedipub_actor, likeable: Post.create!(body: '<p>좋아한 글</p>', user: users(:jane)))
+        end
+
+        run_test! do |response|
+          expect(response.parsed_body['items'].map { |item| item['kind'] }).to eq(%w[post article])
+          expect(response.parsed_body).to include('page' => 1, 'pages' => 1, 'count' => 2)
+        end
+      end
+
+      response '401', '비로그인' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:username) { owner.username }
+
+        run_test!
+      end
+
+      response '403', '다른 사용자' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:Authorization) { auth_token(users(:jane)) }
+        let(:username) { owner.username }
+
+        run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
+      end
+
+      response '404', '없는 사용자' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:Authorization) { auth_token(owner) }
+        let(:username) { 'no-such-user' }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/users/{username}/{direction}' do
+    get '프로필 팔로워·팔로잉 목록(본인 전용)' do
+      tags 'Users'
+      description <<~DESC
+        본인의 팔로워 또는 팔로잉 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
+        followers는 나를 팔로우하는 actor, following은 내가 팔로우하는 actor입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
+        원격 actor는 handle이 @username@server이고 profile_path가 null입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
+      DESC
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :username, in: :path, type: :string, required: true, description: '회원 username'
+      parameter name: :direction, in: :path, schema: { type: :string, enum: %w[followers following] }, required: true, description: '방향'
+
+      response '200', '목록 반환 성공' do
+        schema type: :object,
+               properties: {
+                 items: {
+                   type: :array,
+                   items: {
+                     type: :object,
+                     properties: {
+                       id: { type: :string, description: 'Following uuid' },
+                       status: { type: :string, enum: %w[pending accepted] },
+                       actor: {
+                         type: :object,
+                         properties: {
+                           name: { type: :string },
+                           handle: { type: :string },
+                           avatar_url: { type: :string, nullable: true },
+                           profile_path: { type: :string, nullable: true }
+                         },
+                         required: %w[name handle avatar_url profile_path]
+                       }
+                     },
+                     required: %w[id status actor]
+                   }
+                 }
+               },
+               required: %w[items]
+
+        let(:Authorization) { auth_token(owner) }
+        let(:username) { owner.username }
+        let(:direction) { 'followers' }
+
+        before do
+          Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: owner.fedipub_actor, status: 'accepted')
+        end
+
+        run_test! do |response|
+          expect(response.parsed_body['items'].size).to eq(1)
+        end
+      end
+
+      response '401', '비로그인' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:username) { owner.username }
+        let(:direction) { 'followers' }
+
+        run_test!
+      end
+
+      response '403', '다른 사용자' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:Authorization) { auth_token(users(:jane)) }
+        let(:username) { owner.username }
+        let(:direction) { 'following' }
+
+        run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
+      end
+
+      response '404', '없는 사용자' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+        let(:Authorization) { auth_token(owner) }
+        let(:username) { 'no-such-user' }
+        let(:direction) { 'following' }
+
+        run_test!
+      end
+    end
+  end
+
   describe '프로필 카드' do
     it '본인 로그인일 때만 own이 true다' do
       get "/api/v1/users/#{owner.username}", headers: { 'Authorization' => auth_token(users(:jane)) }
@@ -190,7 +350,7 @@ RSpec.describe 'Users', type: :request do
     end
 
     it '허용되지 않은 탭은 라우팅 404다' do
-      get "/api/v1/users/#{owner.username}/likes"
+      get "/api/v1/users/#{owner.username}/unknown"
 
       expect(response).to have_http_status(:not_found)
     end
@@ -210,6 +370,64 @@ RSpec.describe 'Users', type: :request do
       get "/api/v1/users/#{owner.username}/boosts", headers: { 'Authorization' => auth_token(users(:jane)) }
       boosted = response.parsed_body['items'].to_h { |item| [ item['post']&.dig('id') || item['kind'], (item['post'] || item['article'])['boosted'] ] }
       expect(boosted).to eq(boosted_post.id => true, other_post.id => false, 'article' => false)
+    end
+  end
+
+  describe '본인 전용 탭' do
+    def get_as(user, path)
+      get path, headers: { 'Authorization' => auth_token(user) }
+    end
+
+    def remote_actor
+      Fedipub::Actor.create!(
+        federated_url: 'https://remote.example/@alice', username: 'alice', name: 'Alice', server: 'remote.example',
+        inbox_url: 'https://remote.example/users/alice/inbox', outbox_url: 'https://remote.example/users/alice/outbox',
+        followers_url: 'https://remote.example/users/alice/followers', followings_url: 'https://remote.example/users/alice/following',
+        profile_url: 'https://remote.example/@alice', actor_type: 'Person', local: false
+      )
+    end
+
+    it '팔로워는 대기·수락 모두 created_at desc로 내고 handle·profile_path를 정한다' do
+      accepted = Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: owner.fedipub_actor,
+                                            status: 'accepted', created_at: 2.hours.ago)
+      pending = Fedipub::Following.create!(actor: remote_actor, target_actor: owner.fedipub_actor,
+                                           status: 'pending', created_at: 1.hour.ago)
+
+      get_as(owner, "/api/v1/users/#{owner.username}/followers")
+
+      expect(response).to have_http_status(:ok)
+      items = response.parsed_body['items']
+      expect(items.map { |item| item.values_at('id', 'status') }).to eq([ [ pending.to_param, 'pending' ], [ accepted.to_param, 'accepted' ] ])
+      expect(items.first['actor']).to include('name' => 'Alice', 'handle' => '@alice@remote.example', 'avatar_url' => nil, 'profile_path' => nil)
+      expect(items.last['actor']).to include('handle' => "@#{users(:jane).username}", 'profile_path' => "/@#{users(:jane).username}")
+    end
+
+    it '팔로잉은 target_actor를 낸다' do
+      [ users(:jane), users(:john), users(:admin) ].each do |target|
+        Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: target.fedipub_actor)
+      end
+
+      get_as(owner, "/api/v1/users/#{owner.username}/following")
+
+      expect(response.parsed_body['items'].map { |item| item.dig('actor', 'profile_path') })
+        .to match_array(%i[jane john admin].map { |key| "/@#{users(key).username}" })
+    end
+
+    it 'actor가 없는 본인은 세 탭 모두 빈 목록 200이다' do
+      owner.fedipub_actor.destroy!
+      token = auth_token(owner)
+
+      %w[likes followers following].each do |tab|
+        get "/api/v1/users/#{owner.username}/#{tab}", headers: { 'Authorization' => token }
+        expect(response).to have_http_status(:ok), tab
+        expect(response.parsed_body['items']).to eq([]), tab
+      end
+    end
+
+    it '공개 탭은 지금처럼 비로그인도 200이다' do
+      get "/api/v1/users/#{owner.username}/posts"
+
+      expect(response).to have_http_status(:ok)
     end
   end
 end
