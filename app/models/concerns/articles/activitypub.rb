@@ -43,7 +43,7 @@ module Articles
       )
     end
 
-    # 공개 발행된(미폐기·확인됨·한국어 제목 있음) 기사만 ActivityPub 인용 요청을 자동 승인한다.
+    # 공개 발행된(미폐기·slug·title_ko가 모두 있음) 기사만 ActivityPub 인용 요청을 자동 승인한다.
     #: () -> bool
     def quote_approvable?
       return false unless kept?

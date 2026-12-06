@@ -46,25 +46,26 @@ class FedipubQuoteApprovableTest < ActiveSupport::TestCase
     }
   end
 
-  def create_federated_article(title_ko: "루비 뉴스 기사")
+  def create_federated_article(title_ko: "루비 뉴스 기사", slug: "ruby-quote-#{SecureRandom.hex(4)}")
     suffix = SecureRandom.hex(4)
     Article.create!(
       url: "https://example.com/ruby-quote-#{suffix}",
       origin_url: "https://example.com/ruby-quote-#{suffix}",
       title: "Ruby Quote Article",
       title_ko:,
-      slug: "ruby-quote-#{suffix}",
+      slug:,
       user: users(:admin)
     )
   end
 
-  def create_federated_post(status: :published, post_type: :short)
+  def create_federated_post(status: :published, post_type: :short, article: nil)
     attrs = {
       body: "<p>인용 테스트 글</p>",
       user: users(:john),
       fedipub_actor: fedipub_actors(:john_actor),
       status:,
-      post_type:
+      post_type:,
+      article:
     }
     if post_type == :blog
       attrs[:title] = "블로그 제목"
@@ -73,18 +74,25 @@ class FedipubQuoteApprovableTest < ActiveSupport::TestCase
     Post.create!(attrs)
   end
 
-  test "공개 기사는 PUBLIC 자동 승인 정책을 광고하고 인용 요청 수신 시 ApprovalStamp와 Accept를 생성한다" do
+  test "공개 기사는 PublishableResource에 PUBLIC 자동 승인 정책과 @context를 직렬화한다" do
     article = create_federated_article
-    policy = article.interaction_policy
+    serialized = Fedipub::Server::PublishableResource.new(article).serializable_hash
 
-    assert_equal [ Fediverse::Collection::PUBLIC ], policy.dig(:interactionPolicy, :canQuote, :automaticApproval)
+    assert_equal [ Fediverse::Collection::PUBLIC ], serialized.dig(:interactionPolicy, :canQuote, :automaticApproval)
+    assert serialized[:@context].any? { |entry| entry.is_a?(Hash) && entry.key?(:interactionPolicy) }
+  end
 
+  test "공개 기사에 Inbox로 인용 요청이 들어오면 ApprovalStamp와 Accept를 생성한다" do
+    article = create_federated_article
     payload = build_quote_request(article, instrument: :default)
-    request = nil
-    assert_difference("Fedipub::ApprovalStamp.count", 1) do
-      request = Fedipub::ActivityHandlers::QuoteRequestHandler.perform(payload)
+
+    Fediverse::Request.stub(:dereference, ->(value) { value }) do
+      assert_difference("Fedipub::ApprovalStamp.count", 1) do
+        assert Fediverse::Inbox.dispatch_request(payload)
+      end
     end
 
+    request = Fedipub::Activity.find_by!(action: "QuoteRequest", federated_url: payload["id"])
     stamp = Fedipub::ApprovalStamp.last
 
     assert_equal "QuoteAuthorization", stamp.approval_type
@@ -100,15 +108,13 @@ class FedipubQuoteApprovableTest < ActiveSupport::TestCase
     assert_equal stamp.federated_url, accept.result
   end
 
-  test "폐기된 기사는 PUBLIC 자동 승인을 광고하지 않고 인용 요청 수신 시 Reject를 생성한다" do
-    article = create_federated_article
-    article.discard!
+  test "폐기되거나 slug가 비어 있는 기사는 PUBLIC 자동 승인을 광고하지 않고 인용 요청 수신 시 Reject를 생성한다" do
+    discarded = create_federated_article
+    discarded.discard!
 
-    policy = article.interaction_policy
+    assert_equal [ discarded.fedipub_actor.federated_url ], discarded.interaction_policy.dig(:interactionPolicy, :canQuote, :automaticApproval)
 
-    assert_equal [ article.fedipub_actor.federated_url ], policy.dig(:interactionPolicy, :canQuote, :automaticApproval)
-
-    payload = build_quote_request(article, instrument: :default)
+    payload = build_quote_request(discarded, instrument: :default)
     request = nil
     assert_no_difference("Fedipub::ApprovalStamp.count") do
       request = Fedipub::ActivityHandlers::QuoteRequestHandler.perform(payload)
@@ -117,12 +123,25 @@ class FedipubQuoteApprovableTest < ActiveSupport::TestCase
     reject = Fedipub::Activity.find_by(action: "Reject", entity: request)
 
     assert_not_nil reject
-    assert_equal article.fedipub_actor, reject.actor
+    assert_equal discarded.fedipub_actor, reject.actor
     assert_equal [ @remote_actor.federated_url ], reject.to
     assert_nil Fedipub::Activity.find_by(action: "Accept", entity: request)
+
+    unsluggified = create_federated_article
+    unsluggified.update_columns(slug: nil)
+
+    assert_equal [ unsluggified.fedipub_actor.federated_url ], unsluggified.interaction_policy.dig(:interactionPolicy, :canQuote, :automaticApproval)
+
+    payload2 = build_quote_request(unsluggified, instrument: :default)
+    request2 = nil
+    assert_no_difference("Fedipub::ApprovalStamp.count") do
+      request2 = Fedipub::ActivityHandlers::QuoteRequestHandler.perform(payload2)
+    end
+
+    assert_not_nil Fedipub::Activity.find_by(action: "Reject", entity: request2)
   end
 
-  test "발행된 공개 글은 PUBLIC 자동 승인 정책을 광고하고 인용 요청 수신 시 ApprovalStamp와 Accept를 생성한다" do
+  test "발행된 공개 글과 댓글은 PUBLIC 자동 승인 정책을 광고하고 인용 요청 수신 시 ApprovalStamp와 Accept를 생성한다" do
     post = create_federated_post
     policy = post.interaction_policy
 
@@ -145,6 +164,13 @@ class FedipubQuoteApprovableTest < ActiveSupport::TestCase
     assert_equal post.fedipub_actor, accept.actor
     assert_equal [ @remote_actor.federated_url ], accept.to
     assert_equal stamp.federated_url, accept.result
+
+    comment = create_federated_post(post_type: :comment, article: articles(:ruby_article))
+    comment_payload = build_quote_request(comment, instrument: :default)
+
+    assert_difference("Fedipub::ApprovalStamp.count", 1) do
+      Fedipub::ActivityHandlers::QuoteRequestHandler.perform(comment_payload)
+    end
   end
 
   test "초안 또는 폐기된 글은 PUBLIC 자동 승인을 광고하지 않고 인용 요청 수신 시 Reject를 생성한다" do
@@ -167,7 +193,7 @@ class FedipubQuoteApprovableTest < ActiveSupport::TestCase
     assert_not_nil Fedipub::Activity.find_by(action: "Reject", entity: request)
   end
 
-  test "instrument가 문자열 URL인 인용 요청도 승인한다" do
+  test "instrument가 요청자 출처의 문자열 URL인 인용 요청도 승인한다" do
     post = create_federated_post
     quote_url = "https://remote.example/users/quoter/statuses/str-url"
     payload = build_quote_request(post, instrument: quote_url)
@@ -181,16 +207,42 @@ class FedipubQuoteApprovableTest < ActiveSupport::TestCase
     assert_not_nil Fedipub::Activity.find_by(action: "Accept", entity: request)
   end
 
-  test "instrument가 비어 있는 인용 요청은 예외 대신 Reject로 응답한다" do
-    post = create_federated_post
-    payload = build_quote_request(post, instrument: nil)
+  [
+    [ "nil", nil ],
+    [ "배열", [ "https://remote.example/users/quoter/statuses/arr" ] ],
+    [ "비 http 스킴", "javascript:alert(1)" ],
+    [ "다른 호스트 URL", "https://other.example/users/someone/statuses/1" ],
+    [ "문자열이 아닌 Hash id", { "id" => { "nested" => "https://remote.example/1" } } ]
+  ].each do |label, invalid_instrument|
+    test "instrument가 #{label}이면 예외 대신 Reject로 응답한다" do
+      post = create_federated_post
+      payload = build_quote_request(post, instrument: invalid_instrument)
 
-    request = nil
-    assert_no_difference("Fedipub::ApprovalStamp.count") do
-      request = Fedipub::ActivityHandlers::QuoteRequestHandler.perform(payload)
+      request = nil
+      assert_no_difference("Fedipub::ApprovalStamp.count") do
+        request = Fedipub::ActivityHandlers::QuoteRequestHandler.perform(payload)
+      end
+
+      assert_not_nil Fedipub::Activity.find_by(action: "Reject", entity: request)
+      assert_nil Fedipub::Activity.find_by(action: "Accept", entity: request)
+    end
+  end
+
+  test "fedipub_actor가 없으면 경고 로그를 남기고 예외 없이 건너뛴다" do
+    post = create_federated_post
+    request = Fedipub::Activity.new(id: 999, actor: @remote_actor, entity: post, action: "QuoteRequest")
+    output = StringIO.new
+
+    post.stub(:fedipub_actor, nil) do
+      Rails.stub(:logger, ActiveSupport::Logger.new(output)) do
+        assert_no_difference("Fedipub::ApprovalStamp.count") do
+          assert_no_difference("Fedipub::Activity.count") do
+            post.on_new_quote_request(request)
+          end
+        end
+      end
     end
 
-    assert_not_nil Fedipub::Activity.find_by(action: "Reject", entity: request)
-    assert_nil Fedipub::Activity.find_by(action: "Accept", entity: request)
+    assert_includes output.string, "missing fedipub_actor"
   end
 end
