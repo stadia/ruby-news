@@ -12,10 +12,10 @@ module PostThreads
   Loaded = Data.define(:post, :root, :posts, :liked_ids, :boosted_ids)
 
   class << self
-    # 없거나 볼 수 없으면 ActiveRecord::RecordNotFound.
+    # 없거나 볼 수 없으면 ActiveRecord::RecordNotFound. slug가 비어 있는 옛 글은 id로도 찾는다.
     #: (slug: String, viewer: User?) -> Loaded
     def find_short(slug:, viewer:)
-      thread_for(Post.where.not(post_type: :blog).includes(INCLUDES).find_by!(slug:), viewer:)
+      thread_for(Post.where.not(post_type: :blog).includes(INCLUDES).friendly.find(slug), viewer:)
     end
 
     # 대소문자·NFD로 달라진 slug도 같은 글을 찾는다(BlogSlug.lookup_key). 표준 slug는 loaded.post.slug다.

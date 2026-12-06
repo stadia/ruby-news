@@ -34,6 +34,15 @@ class PostThreadsTest < ActiveSupport::TestCase
     assert_equal @root, loaded.root
   end
 
+  test "slug가 비어 있는 옛 글은 id 문자열로 찾는다" do
+    @root.update_column(:slug, nil)
+
+    loaded = PostThreads.find_short(slug: @root.id.to_s, viewer: nil)
+
+    assert_equal @root, loaded.post
+    assert_equal @root, loaded.root
+  end
+
   test "find_short는 블로그·폐기 글·남의 초안을 찾지 않는다" do
     assert_raises(ActiveRecord::RecordNotFound) { PostThreads.find_short(slug: blog.slug, viewer: @john) }
 

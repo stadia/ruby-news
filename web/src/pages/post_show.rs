@@ -82,12 +82,19 @@ fn ThreadLoader(
         let path = path.get();
         let api_base = api_base.clone();
         async move {
-            match path {
-                Some(path) => api::get::<PostThread>(&api_base, &path).await,
+            let result = match path.as_deref() {
+                Some(p) => api::get::<PostThread>(&api_base, p).await,
                 None => Err(ApiError::NotFound),
-            }
+            };
+            (path, result)
         }
     });
+    let current_result = move || {
+        let active_path = path.get();
+        thread
+            .get()
+            .and_then(|(loaded_path, result)| (loaded_path == active_path).then_some(result))
+    };
     let last_thread = RwSignal::new(Option::<PostThread>::None);
     let reload_failed = RwSignal::new(false);
     // 경로가 바뀌면 이전 글 상태를 비운다.
@@ -101,7 +108,7 @@ fn ThreadLoader(
         }
         current_path
     });
-    Effect::new(move |_| match thread.get() {
+    Effect::new(move |_| match current_result() {
         Some(Ok(found)) => {
             if let Some(on_load) = on_load {
                 on_load.run(found.clone());
@@ -123,11 +130,10 @@ fn ThreadLoader(
         if let Some(id) = last_thread.with(|found| found.as_ref().map(|f| f.root.id)) {
             return Some(Ok(id));
         }
-        thread.get().map(|result| result.map(|found| found.root.id))
+        current_result().map(|result| result.map(|found| found.root.id))
     });
     let current = Signal::derive(move || {
-        thread
-            .get()
+        current_result()
             .and_then(Result::ok)
             .or_else(|| last_thread.get())
     });
