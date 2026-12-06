@@ -11,8 +11,8 @@ class FollowItemSerializer
   attributes :status
 
   attribute :actor do |following|
-    actor = params[:direction] == :followers ? following.actor : following.target_actor
-    local = actor.server.blank? || actor.server == URI.parse(Fedipub.configuration.site_host).host
+    actor = params.fetch(:direction) == :followers ? following.actor : following.target_actor
+    local = actor.server.blank? || actor.server == FediverseHandles.host
     user = actor.entity if local
     entity = actor.entity if actor.local?
     avatar_url = entity.avatar_url if entity.respond_to?(:avatar_url) && entity.avatar_attached?

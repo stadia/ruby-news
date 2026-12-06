@@ -1,6 +1,6 @@
-//! 팔로워·팔로잉 한 줄(Rails `Views::Profiles::FollowList#following_row`·`#action_buttons`):
+//! 팔로워·팔로잉 한 줄:
 //! 아바타 → 이름(로컬이면 프로필 링크)·handle → 동작. 팔로워 탭은 대기 행에만 수락·거절,
-//! 팔로잉 탭은 상태 배지(요청 중·팔로잉)와 언팔로우. 거절·언팔로우는 Rails처럼 확인 없이 실행한다.
+//! 팔로잉 탭은 상태 배지(요청 중·팔로잉)와 언팔로우. 거절·언팔로우는 확인 없이 바로 실행한다.
 
 use std::sync::Arc;
 
@@ -28,8 +28,8 @@ enum FollowAction {
     Remove,
 }
 
-// Rails 버튼(px-3 py-1 text-xs)에 44px 누름 영역(DESIGN.md §8)과 요청 중 표시를 더했다.
-const BUTTON: &str = "inline-flex min-h-11 items-center px-3 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+// 버튼 최소 44×44px 누름 영역(DESIGN.md §8)과 요청 중 표시.
+const BUTTON: &str = "inline-flex min-h-11 min-w-11 items-center justify-center px-3 py-1 text-xs font-medium rounded-lg transition-colors cursor-pointer aria-disabled:opacity-60 aria-disabled:cursor-default focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 const ACCEPT: &str = "bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground";
 const REJECT: &str = "bg-surface-muted hover:bg-surface text-content-secondary";
 const UNFOLLOW: &str =
@@ -100,12 +100,15 @@ pub fn FollowRow(
         }
     });
 
+    let actor_name = item.actor.name.clone();
     let pending = action.pending();
     let button = move |label: String, class: &'static str, kind: FollowAction| {
+        let aria_label = format!("{actor_name} {label}");
         view! {
             <button
                 type="button"
                 class=format!("{BUTTON} {class}")
+                aria-label=aria_label
                 // disabled는 포커스를 잃게 하므로 aria-disabled로 알리고 클릭만 무시한다.
                 aria-disabled=move || pending.get().to_string()
                 on:click=move |_| {

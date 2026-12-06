@@ -379,7 +379,7 @@ pub struct ActivityPage {
     pub count: u64,
 }
 
-/// 프로필 탭. 순서는 Rails `ActivityTabs`와 같다(공개 탭 넷 → 본인 전용 탭 셋).
+/// 프로필 탭(공개 탭 넷 → 본인 전용 탭 셋).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProfileTab {
     Posts,
@@ -447,7 +447,10 @@ impl ProfileTab {
 
     /// 본인에게만 탭이 보이고, 남이면 API가 403을 준다.
     pub fn is_own_only(self) -> bool {
-        matches!(self, Self::Followers | Self::Following | Self::Likes)
+        match self {
+            Self::Posts | Self::Comments | Self::Blog | Self::Boosts => false,
+            Self::Followers | Self::Following | Self::Likes => true,
+        }
     }
 
     /// 팔로워·팔로잉 탭이면 목록 방향. 나머지 탭은 `ActivityPage` 목록이다.
@@ -455,7 +458,7 @@ impl ProfileTab {
         match self {
             Self::Followers => Some(FollowDirection::Followers),
             Self::Following => Some(FollowDirection::Following),
-            _ => None,
+            Self::Posts | Self::Comments | Self::Blog | Self::Boosts | Self::Likes => None,
         }
     }
 }

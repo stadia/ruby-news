@@ -4647,3 +4647,43 @@ async fn follow_action_on_one_row_keeps_other_rows_state() {
         1
     );
 }
+
+/// 공개 탭이 403을 받아도 로딩에 갇히지 않고 오류·재시도를 보여 준다.
+#[wasm_bindgen_test]
+async fn public_tab_403_shows_error_instead_of_loading() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 200, profile_json(false)),
+        (
+            "/api/v1/users/john/posts?page=1",
+            403,
+            r#"{"error":"forbidden"}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john/posts");
+    wait_until(|| exists(&container, "[role=alert]")).await;
+
+    assert!(container.text_content().unwrap().contains("다시 시도"));
+}
+
+/// 좋아요 탭의 한 페이지가 필터링으로 전부 비어도 다음 페이지 이동 링크를 보여 준다.
+#[wasm_bindgen_test]
+async fn likes_tab_empty_page_with_more_pages_keeps_pagination() {
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/likes",
+        (
+            "/api/v1/users/john/likes?page=1",
+            200,
+            r#"{"items":[],"page":1,"pages":2,"count":20}"#.into(),
+        ),
+        &[],
+    )
+    .await;
+    wait_until(|| exists(&container, r#"a[href="/@john/likes?page=2"]"#)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("아직 좋아요한 글이 없습니다.")
+    );
+}

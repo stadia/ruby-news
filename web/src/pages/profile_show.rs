@@ -142,7 +142,7 @@ fn guard_own_tab(username: &str, failure: impl Fn() -> Option<ApiError> + 'stati
     let profile = profile_href(username, "");
     Effect::new(move |_| match failure() {
         Some(ApiError::Unauthorized) => api::redirect_to_login(&config.login_url),
-        Some(ApiError::Status(403, _)) => {
+        Some(ApiError::Status(403, Some(code))) if code == "forbidden" => {
             flash.push("alert", i18n.t("profiles.own_only"));
             navigate(
                 &profile,
@@ -158,10 +158,11 @@ fn guard_own_tab(username: &str, failure: impl Fn() -> Option<ApiError> + 'stati
 
 /// 이동·로그인으로 넘어가는 실패는 오류 대신 로딩 상태로 둔다(내용을 그리지 않는다).
 fn is_handed_off(error: &ApiError) -> bool {
-    matches!(error, ApiError::Unauthorized | ApiError::Status(403, _))
+    matches!(error, ApiError::Unauthorized)
+        || matches!(error, ApiError::Status(403, Some(code)) if code == "forbidden")
 }
 
-/// 프로필 탭 활동 목록: 비면 탭별 문구, 아니면 카드 목록 → 페이지 이동. 페이지 번호는 URL 값을 쓴다.
+/// 프로필 탭 목록: 팔로우 탭은 `FollowList`, 나머지는 활동 목록(비면 문구·필요 시 페이지 이동, 아니면 카드 → 페이지 이동).
 #[component]
 fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
     if let Some(direction) = tab.follow_direction() {
@@ -186,7 +187,7 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
     (move || {
         match result.get() {
         None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
-        Some(Err(error)) if is_handed_off(&error) => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+        Some(Err(error)) if tab.is_own_only() && is_handed_off(&error) => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
         Some(Err(_)) => view! {
             <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
             <button type="button" class="min-h-11 text-link" on:click=move |_| result.refetch()>{retry.clone()}</button>
@@ -222,7 +223,7 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
     .into_any()
 }
 
-/// Rails `FollowList#list_content`: 비면 방향별 문구, 아니면 행 목록. 페이지 없이 전체를 받는다.
+/// 팔로워·팔로잉 목록: 비면 방향별 문구, 아니면 행 목록. 페이지 없이 전체를 받는다.
 /// 수락은 그 행을 서버 응답으로 바꾸고, 거절·언팔로우·이미 처리된 행은 목록에서 지운다.
 #[component]
 fn FollowList(

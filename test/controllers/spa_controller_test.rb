@@ -706,6 +706,13 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "공개 프로필의 tab=likes 쿼리는 본인 전용 탭으로 오인하지 않는다" do
+    get "/@john?tab=likes"
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+  end
+
   test "존재하지 않는 사용자의 본인 전용 탭은 로그인한 사용자에게 404다" do
     sign_in users(:john)
 

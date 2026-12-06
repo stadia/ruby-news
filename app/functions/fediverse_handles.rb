@@ -5,9 +5,14 @@
 # 로컬 회원의 연합우주 handle(@username@site_host).
 module FediverseHandles
   class << self
-    #: (String?) -> String
+    #: () -> String?
+    def host
+      URI.parse(Fedipub.configuration.site_host).host
+    end
+
+    #: (String) -> String
     def for_username(username)
-      "@#{username}@#{URI.parse(Fedipub.configuration.site_host).host}"
+      "@#{username}@#{host}"
     end
   end
 end

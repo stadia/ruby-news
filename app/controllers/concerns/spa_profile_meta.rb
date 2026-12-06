@@ -10,7 +10,8 @@ module SpaProfileMeta
   #: (User user, tab: String?) -> SpaMeta::Page
   def spa_profile_meta(user, tab:)
     title = "@#{user.username} — #{tab ? t(tab, scope: "profiles.activity_tabs") : (user.name.presence || user.username)}"
-    fediverse_creator = FediverseHandles.for_username(user.username) if user.fedipub_actor
+    username = user.username
+    fediverse_creator = FediverseHandles.for_username(username) if user.fedipub_actor && username.present?
     spa_listing_meta(title).with(fediverse_creator:)
   end
 end

@@ -132,7 +132,7 @@ fn is_spa_path(path: &str) -> bool {
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
         ["", handle, "blog", slug] => is_handle(handle) && !slug.is_empty(),
-        // 점은 username에 올 수 있다. 본인 전용 탭도 SPA 화면이다(남이면 서버가 프로필로 돌려보낸다).
+        // 점은 username에 올 수 있다. 본인 전용 탭도 SPA 화면이다(남이면 셸·API가 프로필로 돌려보낸다).
         ["", handle] => is_handle(handle),
         ["", handle, tab] => is_handle(handle) && ProfileTab::from_segment(tab).is_some(),
         _ => false,

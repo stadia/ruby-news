@@ -420,8 +420,16 @@ RSpec.describe 'Users', type: :request do
       %w[likes followers following].each do |tab|
         get "/api/v1/users/#{owner.username}/#{tab}", headers: { 'Authorization' => token }
         expect(response).to have_http_status(:ok), tab
+        expect(response.headers['Cache-Control']).to eq('no-store'), tab
         expect(response.parsed_body['items']).to eq([]), tab
       end
+    end
+
+    it '프로필 조회에 tab=likes 쿼리가 붙어도 비로그인에게 200이다' do
+      get "/api/v1/users/#{owner.username}?tab=likes"
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.dig('user', 'username')).to eq(owner.username)
     end
 
     it '공개 탭은 지금처럼 비로그인도 200이다' do

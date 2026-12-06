@@ -86,7 +86,7 @@ class SpaController < ApplicationController
 
   #: () -> bool
   def own_only_tab?
-    OWN_ONLY_TABS.include?(params[:tab]) && params[:spa_page] == "profile"
+    OWN_ONLY_TABS.include?(request.path_parameters[:tab]) && request.path_parameters[:spa_page] == "profile"
   end
 
   # 남의 본인 전용 탭은 내용 없이 프로필로 돌려보낸다. 없는 사용자는 meta 조회처럼 404다.

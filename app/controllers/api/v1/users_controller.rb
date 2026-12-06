@@ -42,11 +42,16 @@ class Api::V1::UsersController < Api::V1::BaseController
 
   #: () -> bool
   def own_only?
-    action_name == "follows" || params[:tab] == "likes"
+    return true if action_name == "follows"
+    return false unless action_name == "activity"
+
+    request.path_parameters[:tab].to_s == "likes"
   end
 
   def require_own_profile
-    render json: { error: "forbidden" }, status: :forbidden unless current_user == @user
+    return render json: { error: "forbidden" }, status: :forbidden unless current_user == @user
+
+    response.headers["Cache-Control"] = "no-store"
   end
 
   def set_user
