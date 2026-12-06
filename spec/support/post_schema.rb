@@ -63,8 +63,8 @@ module PostSchema
     type: :object,
     properties: {
       root: ITEM,
-      replies: { type: :array, items: ITEM, description: 'root를 뺀 스레드 글. created_at 순' },
-      can_reply: { type: :boolean, description: 'root가 발행됐으면 true(로그인 여부는 SPA가 meta로 안다)' }
+      replies: { type: :array, items: ITEM, description: 'root를 뺀 스레드 글. [created_at, id] 순' },
+      can_reply: { type: :boolean, description: 'root가 발행됐으면 true(로그인 여부는 SPA가 /account로 안다)' }
     },
     required: %w[root replies can_reply]
   }.freeze

@@ -8,14 +8,14 @@ module PostThreadRendering
 
   private
 
-  # replies는 root를 뺀 스레드를 created_at 순으로 담는다. can_reply는 root 발행 여부다(로그인 여부는 SPA가 meta로 안다).
+  # replies는 root를 뺀 스레드를 [created_at, id] 순으로 담는다. can_reply는 root 발행 여부다(로그인 여부는 SPA가 /account로 안다).
   #: (PostThreads::Loaded loaded) -> Hash[Symbol, untyped]
   def thread_json(loaded)
     root = loaded.root
-    params = { liked_ids: loaded.liked_ids, boosted_ids: loaded.boosted_ids, viewer: current_user }
+    serializer_params = { liked_ids: loaded.liked_ids, boosted_ids: loaded.boosted_ids, viewer: current_user }
     {
-      root: PostSerializer.new(root, params:).serializable_hash,
-      replies: PostSerializer.new((loaded.posts - [ root ]).sort_by(&:created_at), params:).serializable_hash,
+      root: PostSerializer.new(root, params: serializer_params).serializable_hash,
+      replies: PostSerializer.new((loaded.posts - [ root ]).sort_by { |p| [ p.created_at, p.id ] }, params: serializer_params).serializable_hash,
       can_reply: root.published?
     }
   end

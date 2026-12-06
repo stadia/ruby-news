@@ -2945,8 +2945,9 @@ fn dialog_open(container: &web_sys::HtmlElement) -> bool {
 }
 
 /// 삭제는 확인 대화상자(RubyUI AlertDialog 마크업)를 거친다. 취소·Escape는 요청을 보내지 않는다.
+/// 삭제 알림은 Rails 블로그 목록 이동 시 서버 flash[:notice]로 전달된다(posts_spec에서 검증).
 #[wasm_bindgen_test]
-async fn blog_delete_confirms_then_moves_to_the_blog_with_a_notice() {
+async fn blog_delete_confirms_then_moves_to_the_blog() {
     let _fetch = mock_fetch_status(&[
         (
             "/api/v1/users/john/blog/lf-published",
@@ -3018,7 +3019,6 @@ async fn blog_delete_confirms_then_moves_to_the_blog_with_a_notice() {
     leptos::task::tick().await;
     leptos::task::tick().await;
 
-    assert_eq!(text(&container, "[role=status]"), "글을 삭제했습니다.");
     assert_eq!(writes(), [format!("DELETE /api/v1/posts/{BLOG_ID} ")]);
 }
 
@@ -3446,4 +3446,112 @@ async fn post_reply_disables_submit_while_pending() {
         .unwrap()
         .unchecked_into();
     assert!(area.read_only());
+}
+
+/// `.post-content mark` 초기화 규칙이 SPA CSS에 있어 브라우저 기본 노란 배경을 덮지 않는다.
+#[wasm_bindgen_test]
+async fn post_content_mark_resets_default_yellow_background() {
+    let css = include_str!("../style/app.css");
+    assert!(css.contains(".post-content mark"));
+    assert!(css.contains("background-color: transparent"));
+
+    let style = document().create_element("style").unwrap();
+    style.set_text_content(Some(
+        ".post-content mark { background-color: transparent; color: inherit; }",
+    ));
+    document().head().unwrap().append_child(&style).unwrap();
+
+    let mut thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/blog_thread.json")).unwrap();
+    thread["root"]["body_html"] =
+        r#"<p><mark style="color: rgb(180, 120, 255)">강조</mark></p>"#.into();
+    let _fetch = mock_fetch(&[("/api/v1/users/john/blog/lf-published", thread.to_string())]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| {
+        container
+            .query_selector(".post-content mark")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    let mark = container
+        .query_selector(".post-content mark")
+        .unwrap()
+        .unwrap();
+    let computed = web_sys::window()
+        .unwrap()
+        .get_computed_style(&mark)
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        computed.get_property_value("background-color").unwrap(),
+        "rgba(0, 0, 0, 0)"
+    );
+    style.remove();
+}
+
+/// inline 답글 대상이 그 사이 삭제돼 404가 오면 작성 중이던 본문을 원글 입력란으로 옮겨 보존한다.
+#[wasm_bindgen_test]
+async fn post_reply_preserves_inline_draft_in_root_composer_when_parent_is_deleted() {
+    let (container, _url, fetch) = open_reply_thread((404, r#"{"error":"not_found"}"#)).await;
+    click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+    leptos::task::tick().await;
+    input_text(
+        &container
+            .query_selector("#inline_reply_body")
+            .unwrap()
+            .unwrap(),
+        "삭제된 부모에 쓰던 답글",
+    );
+    submit(&container, "#inline_reply_form");
+    wait_until(|| thread_gets(&fetch) == 2).await;
+    wait_until(|| {
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    })
+    .await;
+
+    assert_eq!(
+        area_value(&container, "#post_body"),
+        "삭제된 부모에 쓰던 답글"
+    );
+}
+
+/// 답글 POST 503 뒤 스레드 재조회까지 실패해도 기존 스레드와 초안·잠금을 유지하고 재조회 오류 배너를 띄운다.
+#[wasm_bindgen_test]
+async fn post_reply_keeps_thread_and_draft_when_refetch_also_fails() {
+    let (container, _url, _initial_fetch) = open_reply_thread((503, "{}")).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "재조회 실패해도 보존",
+    );
+    let refetch_fail = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 503, "{}".into()),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ("/api/v1/posts", 503, "{}".into()),
+    ]);
+    submit(&container, "#post_form");
+    wait_until(|| thread_gets(&refetch_fail) == 1).await;
+    wait_until(|| {
+        container
+            .query_selector("[data-reload-error]")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert_eq!(area_value(&container, "#post_body"), "재조회 실패해도 보존");
+    assert!(alert_text(&container, "#post_form").contains("등록 여부를 확인하지 못했습니다"));
+    assert_eq!(
+        container
+            .query_selector("#post_form button[type=submit]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("aria-disabled")
+            .as_deref(),
+        Some("true")
+    );
 }

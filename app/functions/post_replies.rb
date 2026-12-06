@@ -10,13 +10,16 @@ module PostReplies
 
   class << self
     # 부모와 root가 삭제되지 않고 발행돼야 한다(아니면 ActiveRecord::RecordNotFound).
-    # 스레드 깊이 제한(CommentThread::MAX_DEPTH)은 두지 않는다. 검증 실패면 저장 안 된 Post를 돌려준다.
+    # 기사에 연결된 스레드는 Article.kept와 CommentThread::MAX_DEPTH를 따른다. 검증 실패면 저장 안 된 Post를 돌려준다.
     #: (user: User, parent_id: untyped, body: String?) -> Post
     def create(user:, parent_id:, body:)
       parent = Post.visible.find(parent_id)
       root = parent.root
       raise ActiveRecord::RecordNotFound unless root.kept? && root.published?
       raise InvalidParent unless in_visible_thread?(parent)
+      if root.article_id.present?
+        raise InvalidParent unless Article.kept.exists?(id: root.article_id) && CommentThread.can_reply?(parent.depth)
+      end
 
       user.posts.build(
         parent:, article_id: root.article_id, post_type: :short, status: :published, published_at: Time.current,

@@ -34,4 +34,16 @@ RSpec.describe PostSerializer do
 
     expect(json['media_attachments']).to eq([])
   end
+
+  it '작성자 name이 빈 문자열이면 username으로 대체한다' do
+    user = users(:john)
+    user.update!(name: '')
+    parent = minimal_post(user:)
+    reply = minimal_post(user: users(:jane), parent:)
+
+    json = JSON.parse(PostSerializer.new(reply).serialize)
+
+    expect(JSON.parse(PostSerializer.new(parent).serialize)['author_name']).to eq(user.username)
+    expect(json['parent_author_name']).to eq(user.username)
+  end
 end

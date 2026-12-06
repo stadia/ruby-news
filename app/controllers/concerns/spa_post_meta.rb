@@ -27,7 +27,9 @@ module SpaPostMeta
   #: (PostThreads::Loaded loaded) -> SpaMeta::Page
   def spa_post_meta(loaded)
     post = loaded.post
-    meta = spa_listing_meta(t("posts.show.title")).with(robots_noindex: !post.published?)
+    root = loaded.root
+    base_title = root.blog? ? (root.title.presence || t("posts.show.title")) : t("posts.show.title")
+    meta = spa_listing_meta(base_title).with(robots_noindex: !post.published?)
     return meta unless post.blog?
 
     og_image = spa_blog_og_image(post)

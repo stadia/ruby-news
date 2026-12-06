@@ -97,12 +97,12 @@
 - `GET /api/v1/posts/:slug` — 짧은 글 스레드. 블로그 글은 404(지금 `/posts/:id`와 같다).
 - `GET /api/v1/users/:username/blog/:slug` — 블로그 스레드. slug 표기가 다르면 표준 slug를 응답에 담아 SPA가 주소를 바꾼다(셸은 301을 그대로 낸다).
 - 두 경로 모두 `render_post_show`와 같은 규칙을 쓴다. 보기 권한(`viewable?`), `build_thread`, 좋아요·부스트 일괄 조회. 로직은 컨트롤러 concern에서 함수 모듈로 옮겨 HTML 셸·meta·API가 함께 쓴다.
-- 응답: `{ "root": Post, "replies": [Post…], "can_reply": bool }`. Post에는 `PostCard`가 쓰는 답글 수(`children_count`)도 담는다. `replies`는 지금 화면과 같은 `created_at` 순이다. `can_reply`는 root가 발행됐는지다(로그인 여부는 SPA가 meta로 안다).
+- 응답: `{ "root": Post, "replies": [Post…], "can_reply": bool }`. Post에는 `PostCard`가 쓰는 답글 수(`children_count`)도 담는다. `replies`는 `[created_at, id]` 순이다. `can_reply`는 root가 발행됐는지다(로그인 여부는 SPA가 `/account`로 안다).
 - `POST /api/v1/posts` — 답글 작성
   - 요청 `{ "post": { "body": "<p>…</p>", "parent_id": 123 } }`. `parent_id` 필수.
   - 로그인 필수, CSRF는 `Api::V1::BaseController` 규칙. 레이트리밋은 지금과 같은 시간당 20건, scope `posts`(기사 댓글·단문과 합산).
   - 검사는 지금 HTML 경로(`detail_reply_root`)와 같다. 부모와 root가 발행·미폐기여야 하고(아니면 404), 부모가 스레드에 보이는 글이어야 한다(`rendered_in_thread?`). HTML은 보이지 않는 부모면 root로 다시 붙이고 오류를 띄우지만, API는 다시 붙이지 않고 422로 거절한다(입력 위치를 되살릴 화면 상태가 API에는 없다). (설계 판단)
-  - 깊이 제한: 지금 HTML 경로처럼 `CommentThread::MAX_DEPTH`를 적용하지 않는다. MAX_DEPTH는 기사 댓글(`ArticleComments`)의 규칙이고, 글 스레드는 지금도 제한이 없다. 기사가 있는 글에 단 답글도 지금처럼 `short`로 저장되며 기사 댓글 목록에는 나오지 않는다. (설계 판단: 지금 동작 유지)
+  - 깊이 제한: 일반 글 스레드는 깊이 제한을 두지 않는다. 기사가 연결된 스레드는 `Post`의 `type_article_post_as_comment` 콜백으로 `comment`로 저장되어 기사 댓글 목록에 노출되므로, `Article.kept`와 `CommentThread::MAX_DEPTH`를 함께 강제하고 초과 시 422 `invalid_parent`로 거절한다.
   - 기사 상속과 멘션 자동 삽입(`reply_body_with_mention`)은 지금 로직을 함수로 옮겨 HTML 경로와 같이 쓴다.
   - 응답 `201 { "post": Post }`. 실패는 기존 형식: `422 { error: "validation_failed", messages: [...] }`, `429 { error: "rate_limited", message }`, `401`, `400 parameter_missing`.
 - `DELETE /api/v1/posts/:id` — 블로그 글 삭제(본인만). 지금 `BlogPostsController#destroy`처럼 soft delete(`discard`)라 복구 흐름이 그대로다. 남이면 403. HTML `destroy`는 `/account/blog`(Rails) 목록이 계속 쓰므로 남긴다.
@@ -119,7 +119,7 @@
 - 답글 입력: 기사 댓글의 `comment_form.rs` 상태 처리(초안 보존, 제출 중 비활성, 401 → 로그인 이동, 429·422 문구, 응답 불확실 문구)를 재사용한다. textarea로 받고 문단 HTML로 바꿔 보낸다(기사 댓글과 같다). 1000자 카운터.
 - 인라인 답글: 답글 카드의 "답글" 버튼이 그 카드 아래 입력란을 연다. 한 번에 하나만 열린다. 실패하면 그 위치에 입력과 오류를 남긴다.
 - 성공하면 스레드를 다시 불러온다.
-- 블로그 본인 컨트롤: "편집"은 Rails 편집 화면으로 전체 이동. "삭제"는 브라우저 확인창 대신 SPA 안의 확인 UI를 쓰고, 성공하면 본인 프로필 블로그 탭으로 이동하며 상단 알림을 띄운다(3단계에서 만든 알림 컨텍스트). 지금 HTML은 `/feed`로 보내지만 SPA는 블로그 탭으로 간다. (설계 판단)
+- 블로그 본인 컨트롤: "편집"은 Rails 편집 화면으로 전체 이동. "삭제"는 브라우저 확인창 대신 SPA 안의 확인 UI를 쓰고, 성공하면 본인 프로필 블로그 탭으로 이동하며 세션 쿠키 요청에서는 서버 flash로 삭제 알림을 전달한다. 지금 HTML은 `/feed`로 보내지만 SPA는 블로그 탭으로 간다. (설계 판단)
 - 비로그인이면 "로그인하고 답글 달기"(현재 경로를 return_to로).
 
 **삭제**

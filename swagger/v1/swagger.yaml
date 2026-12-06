@@ -2942,10 +2942,10 @@ paths:
                       - article
                       - children_count
                       - owned
-                    description: root를 뺀 스레드 글. created_at 순
+                    description: root를 뺀 스레드 글. [created_at, id] 순
                   can_reply:
                     type: boolean
-                    description: root가 발행됐으면 true(로그인 여부는 SPA가 meta로 안다)
+                    description: root가 발행됐으면 true(로그인 여부는 SPA가 /account로 안다)
                 required:
                 - root
                 - replies
@@ -3002,7 +3002,7 @@ paths:
                 required:
                 - error
         '404':
-          description: 블로그가 아닌 글
+          description: 블로그가 아닌 글 또는 남의 초안
           content:
             application/json:
               schema:
@@ -3020,9 +3020,9 @@ paths:
       tags:
       - Posts
       description: |
-        글 스레드에 답글을 씁니다. 부모와 원글(root)은 발행되고 삭제되지 않아야 합니다(아니면 404).
-        부모나 그 조상 중 공개되지 않은 글이 있으면 422 invalid_parent입니다. 깊이 제한은 없습니다.
-        원글에 기사가 있으면 답글도 그 기사를 잇고, 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
+        글 스레드에 답글을 씁니다. 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
+        직접 부모와 원글은 공개이지만 중간 조상에 비공개 글이 있거나, 기사 댓글 스레드에서 깊이 제한(CommentThread::MAX_DEPTH) 또는 폐기 기사를 위반하면 422 invalid_parent입니다.
+        원글에 기사가 있으면 답글도 그 기사를 잇고(comment 타입으로 저장), 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
         기사 댓글 API·단문 작성과 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
       security:
       - cookie_auth: []
@@ -3268,6 +3268,7 @@ paths:
                   - parent_id
               required:
               - post
+        required: true
   "/api/v1/sidebar":
     get:
       summary: 목록 화면 사이드바
@@ -3673,10 +3674,10 @@ paths:
                       - article
                       - children_count
                       - owned
-                    description: root를 뺀 스레드 글. created_at 순
+                    description: root를 뺀 스레드 글. [created_at, id] 순
                   can_reply:
                     type: boolean
-                    description: root가 발행됐으면 true(로그인 여부는 SPA가 meta로 안다)
+                    description: root가 발행됐으면 true(로그인 여부는 SPA가 /account로 안다)
                   canonical_slug:
                     type: string
                     description: 표준 slug

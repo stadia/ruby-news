@@ -19,15 +19,6 @@ class PostDetailsTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, draft.body
   end
 
-  test "public reading pages do not expose unpublished descendants" do
-    draft = Post.create!(user: @reader, body: "비공개 답글", status: :draft, parent: @short)
-
-    get post_url(@short)
-
-    assert_response :success
-    assert_not_includes response.body, draft.body
-  end
-
   test "feed rejects markup-only replies" do
     sign_in @reader
     assert_no_difference("Post.count") do

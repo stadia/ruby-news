@@ -454,6 +454,16 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.headers["Cache-Control"].to_s, "public"
   end
 
+  test "블로그 답글 주소에서도 root 블로그의 페이지 제목을 유지한다" do
+    blog = posts(:blog_published)
+    reply = Post.create!(body: "<p>블로그 답글</p>", user: users(:jane), parent: blog)
+
+    get post_path(reply)
+
+    assert_response :success
+    assert_select "title", blog.title
+  end
+
   test "블로그 경로의 짧은 글과 짧은 글 경로의 블로그는 404다" do
     get post_path(posts(:blog_published))
 

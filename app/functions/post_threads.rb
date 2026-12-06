@@ -8,7 +8,7 @@ module PostThreads
   # author_address·author_avatar_url가 user의 actor·아바타를 읽는다.
   INCLUDES = [ { user: [ :fedipub_actor, { avatar_attachment: :blob } ] }, :fedipub_actor, :article, :tags, { parent: [ :user, :fedipub_actor ] } ].freeze
 
-  # posts는 root를 포함해 [depth, created_at] 순으로 정렬한 스레드다.
+  # posts는 root를 포함해 [depth, created_at, id] 순으로 정렬한 스레드다.
   Loaded = Data.define(:post, :root, :posts, :liked_ids, :boosted_ids)
 
   class << self
@@ -43,7 +43,7 @@ module PostThreads
         ids.concat(children)
         queue = children
       end
-      Post.kept.where(id: ids).includes(INCLUDES).sort_by { |p| [ p.depth, p.created_at ] }
+      Post.kept.where(id: ids).includes(INCLUDES).sort_by { |p| [ p.depth, p.created_at, p.id ] }
     end
 
     # 이미 찾은 글의 스레드. 글이나 root를 볼 수 없으면 ActiveRecord::RecordNotFound.

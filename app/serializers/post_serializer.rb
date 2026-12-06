@@ -18,9 +18,9 @@ class PostSerializer
     params[:boosted_ids]&.include?(post.id) || false
   end
 
-  # Components::Posts::PostCard#author_name과 같은 규칙(HTML 화면과 SPA가 같은 이름을 보인다).
+  # 이름 → username → 원격 actor 이름 → 기본값 순으로 표시 이름을 고른다(빈 문자열도 다음 후보로 넘긴다).
   attribute :author_name do |post|
-    post.user&.name || post.fedipub_actor&.name || I18n.t("posts.post_card.unknown_author")
+    PostSerializer.display_author_name(post)
   end
 
   attribute :author_host do |post|
@@ -53,7 +53,7 @@ class PostSerializer
     post.blog? && user ? routes.user_profile_blog_post_path(username: user.username, slug: post) : routes.post_path(post)
   end
 
-  # 로컬 회원은 SPA 프로필(/@username), 원격 작성자는 Rails actor 화면으로 잇는다.
+  # 로컬 회원은 프로필(/@username), 원격 작성자는 Rails actor 화면으로 잇는다.
   attribute :author_username do |post|
     post.user&.username
   end
@@ -68,10 +68,9 @@ class PostSerializer
     (post.user&.fedipub_actor || post.fedipub_actor)&.at_address
   end
 
-  # Components::Posts::PostCard#parent_author_name과 같은 규칙.
   attribute :parent_author_name do |post|
     parent = post.parent
-    parent.user&.name || parent.fedipub_actor&.name || I18n.t("posts.post_card.unknown_author") if parent
+    PostSerializer.display_author_name(parent) if parent
   end
 
   # 저장 시 정제된 본문을 렌더 시점에 화면과 같은 규칙으로 한 번 더 정제한다(SEC-02).
@@ -100,5 +99,12 @@ class PostSerializer
   attribute :owned do |post|
     viewer = params[:viewer]
     viewer.present? && post.user_id == viewer.id
+  end
+
+  class << self
+    #: (Post post) -> String
+    def display_author_name(post)
+      post.user&.name.presence || post.user&.username.presence || post.fedipub_actor&.name.presence || I18n.t("posts.post_card.unknown_author")
+    end
   end
 end

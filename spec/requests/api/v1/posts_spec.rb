@@ -4,7 +4,7 @@ require 'swagger_helper'
 require_relative '../../../support/post_schema'
 
 RSpec.describe 'Posts', type: :request do
-  fixtures :users, :fedipub_actors
+  fixtures :users, :fedipub_actors, :articles, :sites
 
   def auth_token(user)
     post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
@@ -35,6 +35,8 @@ RSpec.describe 'Posts', type: :request do
                                  actor_type: 'Person')
         end
         let!(:later) { Post.create!(body: '<p>늦은 답글</p>', user: users(:jane), parent: root, created_at: 1.minute.from_now) }
+        let!(:same_time_first) { Post.create!(body: '<p>동률 첫 답글</p>', user: users(:jane), parent: root, created_at: 30.seconds.from_now) }
+        let!(:same_time_second) { Post.create!(body: '<p>동률 둘째 답글</p>', user: users(:jane), parent: root, created_at: same_time_first.created_at) }
         let!(:remote_reply) do
           Post.create!(body: '<p>원격 답글</p>', fedipub_actor: remote_actor, parent: root,
                        federated_url: 'https://remote.example/notes/1')
@@ -48,7 +50,7 @@ RSpec.describe 'Posts', type: :request do
                                           'author_username' => 'john', 'author_actor_path' => nil,
                                           'author_name' => '존 도',
                                           'liked' => false, 'boosted' => false, 'owned' => false)
-          expect(body['replies'].pluck('id')).to eq([ remote_reply.id, later.id ])
+          expect(body['replies'].pluck('id')).to eq([ remote_reply.id, same_time_first.id, same_time_second.id, later.id ])
           remote = body['replies'].first
           expect(remote).to include('author_username' => nil, 'author_actor_path' => "/actors/#{remote_actor.id}",
                                     'author_name' => '원격 작성자',
@@ -154,13 +156,25 @@ RSpec.describe 'Posts', type: :request do
         end
       end
 
-      response '404', '블로그가 아닌 글' do
+      response '404', '블로그가 아닌 글 또는 남의 초안' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:Authorization) { auth_token(users(:john)) }
-        let(:slug) { root.slug }
+        context '블로그가 아닌 글' do
+          let(:Authorization) { auth_token(users(:john)) }
+          let(:slug) { root.slug }
 
-        run_test! { expect(root.reload).not_to be_discarded }
+          run_test! { expect(root.reload).not_to be_discarded }
+        end
+
+        context '남의 초안 블로그' do
+          let(:Authorization) { auth_token(users(:jane)) }
+          let(:slug) { blog.tap { |p| p.update!(status: :draft) }.slug }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect(blog.reload).not_to be_discarded
+          end
+        end
       end
 
       response '401', '인증 실패' do
@@ -175,15 +189,15 @@ RSpec.describe 'Posts', type: :request do
     post '글 답글 작성' do
       tags 'Posts'
       description <<~DESC
-        글 스레드에 답글을 씁니다. 부모와 원글(root)은 발행되고 삭제되지 않아야 합니다(아니면 404).
-        부모나 그 조상 중 공개되지 않은 글이 있으면 422 invalid_parent입니다. 깊이 제한은 없습니다.
-        원글에 기사가 있으면 답글도 그 기사를 잇고, 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
+        글 스레드에 답글을 씁니다. 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
+        직접 부모와 원글은 공개이지만 중간 조상에 비공개 글이 있거나, 기사 댓글 스레드에서 깊이 제한(CommentThread::MAX_DEPTH) 또는 폐기 기사를 위반하면 422 invalid_parent입니다.
+        원글에 기사가 있으면 답글도 그 기사를 잇고(comment 타입으로 저장), 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
         기사 댓글 API·단문 작성과 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
-      parameter name: :payload, in: :body, schema: {
+      parameter name: :payload, in: :body, required: true, schema: {
         type: :object,
         properties: {
           post: {
@@ -255,6 +269,16 @@ RSpec.describe 'Posts', type: :request do
           let(:payload) do
             middle = Post.create!(body: '<p>중간 초안</p>', user: users(:jane), parent: root, status: :draft)
             { post: { body: '<p>답글</p>', parent_id: Post.create!(body: '<p>자식</p>', user: users(:jane), parent: middle).id } }
+          end
+
+          run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'invalid_parent') }
+        end
+
+        context '기사 댓글 깊이 제한 초과' do
+          let(:payload) do
+            article_root = Post.create!(body: '<p>기사 댓글</p>', user: users(:jane), article: articles(:ruby_article))
+            depth_one = Post.create!(body: '<p>깊이 1</p>', user: users(:jane), parent: article_root, article: articles(:ruby_article))
+            { post: { body: '<p>답글</p>', parent_id: depth_one.id } }
           end
 
           run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'invalid_parent') }
@@ -334,6 +358,17 @@ RSpec.describe 'Posts', type: :request do
         end.not_to change(Post, :count)
         expect(response).to have_http_status(:unprocessable_entity)
       end
+    end
+
+    it '세션 쿠키로 블로그를 삭제하면 Rails 이동 뒤 알림용 flash notice를 남긴다' do
+      sign_in users(:john)
+      blog = Post.create!(title: '긴 글', body: '<p>본문</p>', user: users(:john), post_type: :blog,
+                          status: :published, published_at: Time.current, slug: 'api-delete-flash-blog')
+
+      delete "/api/v1/posts/#{blog.id}", as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(flash[:notice]).to eq(I18n.t('posts.blog.deleted'))
     end
   end
 end

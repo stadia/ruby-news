@@ -1230,4 +1230,13 @@ class PostTest < ActiveSupport::TestCase
       assert_operator posts.third.slug.length, :<=, BlogSlug::MAX_LENGTH
     end
   end
+
+  test "blog_plain_text는 표 셀과 그림 캡션 사이에도 공백을 둔다" do
+    post = @user.posts.new(
+      post_type: :blog,
+      body: "<table><tr><th>도시</th><th>지역</th></tr><tr><td>서울</td><td>부산</td></tr></table><figure><figcaption>사진 1</figcaption></figure><p>본문</p>"
+    )
+
+    assert_equal "도시 지역 서울 부산 사진 1 본문", post.blog_plain_text
+  end
 end

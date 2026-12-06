@@ -16,14 +16,15 @@ class PostThreadsTest < ActiveSupport::TestCase
                  published_at: (Time.current if status == :published), slug:)
   end
 
-  test "find_short는 root와 [depth, created_at] 순 스레드를 돌려준다" do
-    later = Post.create!(body: "늦은 답글", user: @jane, parent: @root)
+  test "find_short는 root와 [depth, created_at, id] 순 스레드를 돌려준다" do
+    same_time = @reply.created_at
+    same_time_reply = Post.create!(body: "같은 시각 답글", user: @jane, parent: @root, created_at: same_time)
 
     loaded = PostThreads.find_short(slug: @root.slug, viewer: nil)
 
     assert_equal @root, loaded.post
     assert_equal @root, loaded.root
-    assert_equal [ @root, @reply, later, @nested ], loaded.posts
+    assert_equal [ @root, @reply, same_time_reply, @nested ], loaded.posts
   end
 
   test "답글의 slug로 찾으면 root가 원글이다" do

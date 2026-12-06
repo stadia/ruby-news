@@ -126,12 +126,6 @@ end
 # surface (`render`, `request`, `cookies`, `current_user`), and pinning to a
 # single subclass would be both narrower than the truth and wrong the moment a
 # second controller includes the module.
-module PostViewing
-  extend T::Helpers
-
-  requires_ancestor { ApplicationController }
-end
-
 module PostThreadRendering
   extend T::Helpers
 

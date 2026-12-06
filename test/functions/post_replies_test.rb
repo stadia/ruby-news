@@ -23,9 +23,7 @@ class PostRepliesTest < ActiveSupport::TestCase
   end
 
   test "root의 기사를 잇는다(기사 글은 모델 규칙으로 comment가 된다)" do
-    child = Post.create!(body: "기사 없는 자식", user: @jane, parent: @root)
-
-    reply = PostReplies.create(user: @john, parent_id: child.id, body: "답글")
+    reply = PostReplies.create(user: @john, parent_id: @root.id, body: "답글")
 
     assert_predicate reply, :persisted?
     assert_equal @root.article_id, reply.article_id
@@ -55,8 +53,25 @@ class PostRepliesTest < ActiveSupport::TestCase
     assert_predicate reply.errors, :any?
   end
 
-  test "CommentThread::MAX_DEPTH보다 깊어도 저장한다" do
-    deepest = (CommentThread::MAX_DEPTH + 1).times.reduce(@root) { |parent, i| Post.create!(body: "답글 #{i}", user: @jane, parent:) }
+  test "기사에 연결된 댓글은 CommentThread::MAX_DEPTH를 넘으면 InvalidParent" do
+    depth_one = Post.create!(body: "깊이 1 댓글", user: @jane, parent: @root, article: @root.article)
+
+    assert_raises(PostReplies::InvalidParent) do
+      PostReplies.create(user: @john, parent_id: depth_one.id, body: "깊은 답글")
+    end
+  end
+
+  test "폐기된 기사에 연결된 글의 답글은 InvalidParent" do
+    @root.article.discard
+
+    assert_raises(PostReplies::InvalidParent) do
+      PostReplies.create(user: @john, parent_id: @root.id, body: "답글")
+    end
+  end
+
+  test "기사가 없는 일반 글 스레드는 CommentThread::MAX_DEPTH보다 깊어도 저장한다" do
+    plain_root = Post.create!(body: "일반 원글", user: @jane)
+    deepest = (CommentThread::MAX_DEPTH + 1).times.reduce(plain_root) { |parent, i| Post.create!(body: "답글 #{i}", user: @jane, parent:) }
 
     reply = PostReplies.create(user: @john, parent_id: deepest.id, body: "깊은 답글")
 

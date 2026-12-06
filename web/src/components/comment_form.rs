@@ -53,7 +53,11 @@ impl CommentTarget {
                 (Some("comments.invalid_parent"), vec![], true, false)
             }
             (Self::PostThread { .. }, ApiError::Invalid { messages, .. }) => {
-                (None, messages.clone(), false, false)
+                if messages.is_empty() {
+                    (Some("comments.submit_failed"), vec![], false, false)
+                } else {
+                    (None, messages.clone(), false, false)
+                }
             }
             _ => {
                 let (key, should_reload, is_uncertain) = classify_submit_error(error);
@@ -70,6 +74,8 @@ pub struct CommentActions {
     pub target: CommentTarget,
     pub reload: Callback<()>,
     pub open_reply: RwSignal<Option<u64>>,
+    /// 글 스레드 원글 입력란의 초안. inline 부모 삭제 시 작성 중이던 본문을 이쪽으로 옮겨 보존한다.
+    pub root_draft: RwSignal<String>,
     pub reply_draft: RwSignal<String>,
     pub reply_error: RwSignal<Option<&'static str>>,
     /// 422 검증 오류의 서버 문구(글 스레드만 채운다).
@@ -92,6 +98,7 @@ impl CommentActions {
         reload: Callback<()>,
     ) -> Self {
         let open_reply = RwSignal::new(None);
+        let root_draft = RwSignal::new(String::new());
         let reply_draft = RwSignal::new(String::new());
         let reply_error = RwSignal::new(None);
         let reply_messages = RwSignal::new(Vec::new());
@@ -131,6 +138,7 @@ impl CommentActions {
             target,
             reload,
             open_reply,
+            root_draft,
             reply_draft,
             reply_error,
             reply_messages,
@@ -156,6 +164,13 @@ impl CommentActions {
                 let (key, messages, should_reload, is_uncertain) =
                     reply_done.target.classify(&error);
                 if key == Some("comments.invalid_parent") {
+                    // 글 스레드에서 inline 부모가 삭제되면 작성 중이던 본문을 원글 입력란으로 옮겨 보존한다.
+                    if matches!(reply_done.target, CommentTarget::PostThread { .. }) {
+                        let draft = reply_done.reply_draft.get_untracked();
+                        if !draft.is_empty() && reply_done.root_draft.get_untracked().is_empty() {
+                            reply_done.root_draft.set(draft);
+                        }
+                    }
                     // 부모 댓글이 사라지면 ReplyForm도 함께 사라지므로 안내를 섹션 배너로 올린다.
                     reply_done.finish_reply();
                     reply_done.section_alert.set(key);

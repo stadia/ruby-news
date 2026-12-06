@@ -41,4 +41,18 @@ class PostMentionsTest < ActiveSupport::TestCase
     assert_equal "답글", PostMentions.with_parent_mention(body: "답글", parent_id: nil)
     assert_equal "답글", PostMentions.with_parent_mention(body: "답글", parent_id: Post.maximum(:id).to_i + 1)
   end
+
+  test "HTML 속성 안의 주소는 링크로 바꾸지 않고 앞에 부모 멘션을 붙인다" do
+    body = %(<p title="#{@actor.at_address}">답글</p>)
+    result = PostMentions.with_parent_mention(body:, parent_id: @parent.id)
+
+    assert_equal "#{@link} #{body}", result
+  end
+
+  test "다른 작성자 주소의 접두사를 부모 멘션으로 바꾸지 않는다" do
+    body = "<p>안녕 #{@actor.short_at_address}tte 반가워</p>"
+    result = PostMentions.with_parent_mention(body:, parent_id: @parent.id)
+
+    assert_equal "#{@link} #{body}", result
+  end
 end

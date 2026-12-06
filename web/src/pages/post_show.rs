@@ -10,7 +10,6 @@ use leptos_router::hooks::{use_navigate, use_params_map};
 
 use crate::api::{self, ApiError, Method, blog_thread_path, encode_component, post_path};
 use crate::components::comment_form::{CommentActions, CommentTarget};
-use crate::components::flash_messages::Flash;
 use crate::components::icon::{ARROW_LEFT, Icon};
 use crate::components::like_boost_buttons::{ReactionTarget, Reactions};
 use crate::components::post_card::PostCard;
@@ -89,16 +88,45 @@ fn ThreadLoader(
             }
         }
     });
-    if let Some(on_load) = on_load {
-        Effect::new(move |_| {
-            if let Some(Ok(found)) = thread.get() {
-                on_load.run(found);
+    let last_thread = RwSignal::new(Option::<PostThread>::None);
+    let reload_failed = RwSignal::new(false);
+    // 경로가 바뀌면 이전 글 상태를 비운다.
+    Effect::new(move |prev_path: Option<Option<String>>| {
+        let current_path = path.get();
+        if let Some(prev) = prev_path
+            && prev != current_path
+        {
+            last_thread.set(None);
+            reload_failed.set(false);
+        }
+        current_path
+    });
+    Effect::new(move |_| match thread.get() {
+        Some(Ok(found)) => {
+            if let Some(on_load) = on_load {
+                on_load.run(found.clone());
             }
-        });
-    }
-    // root가 바뀔 때만 화면을 새로 만든다. 답글 뒤 재조회에서는 입력 초안과 열린 입력란을 그대로 둔다.
-    let shown = Memo::new(move |_| thread.get().map(|result| result.map(|found| found.root.id)));
-    let current = Signal::derive(move || thread.get().and_then(Result::ok));
+            last_thread.set(Some(found));
+            reload_failed.set(false);
+        }
+        Some(Err(_)) if last_thread.get_untracked().is_some() => {
+            reload_failed.set(true);
+        }
+        Some(Err(_)) | None => {}
+    });
+    // root가 바뀔 때만 화면을 새로 만든다. 재조회 실패 시에는 마지막 성공 스레드와 초안을 유지한다.
+    let shown = Memo::new(move |_| {
+        if let Some(id) = last_thread.with(|found| found.as_ref().map(|f| f.root.id)) {
+            return Some(Ok(id));
+        }
+        thread.get().map(|result| result.map(|found| found.root.id))
+    });
+    let current = Signal::derive(move || {
+        thread
+            .get()
+            .and_then(Result::ok)
+            .or_else(|| last_thread.get())
+    });
     let reload = Callback::new(move |_| thread.refetch());
     let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
@@ -107,7 +135,7 @@ fn ThreadLoader(
     view! {
         {move || match shown.get() {
             None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
-            Some(Ok(root_id)) => view! { <ThreadView root_id thread=current reload /> }.into_any(),
+            Some(Ok(root_id)) => view! { <ThreadView root_id thread=current reload reload_failed=reload_failed.into() /> }.into_any(),
             Some(Err(ApiError::NotFound)) => view! { <NotFound /> }.into_any(),
             Some(Err(_)) => view! {
                 <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
@@ -132,6 +160,7 @@ fn ThreadView(
     root_id: u64,
     thread: Signal<Option<PostThread>>,
     reload: Callback<()>,
+    reload_failed: Signal<bool>,
 ) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
@@ -206,6 +235,8 @@ fn ThreadView(
         _ => ().into_any(),
     };
     let i18n_alert = i18n.clone();
+    let reload_error_text = i18n.t("error.generic");
+    let reload_retry_text = i18n.t("retry");
     let replies = move || {
         thread.get().map(|found| {
             found
@@ -238,6 +269,14 @@ fn ThreadView(
                 {root_view}
                 {composer}
                 {move || section_alert.get().map(|key| view! { <p role="alert" class="text-sm text-danger-text">{i18n_alert.t(key)}</p> })}
+                {move || reload_failed.get().then(|| view! {
+                    <div data-reload-error="" class="flex flex-wrap items-center gap-3">
+                        <p role="alert" class="text-sm text-danger-text">{reload_error_text.clone()}</p>
+                        <button type="button" class="min-h-11 text-sm text-link hover:text-link-hover" on:click=move |_| reload.run(())>
+                            {reload_retry_text.clone()}
+                        </button>
+                    </div>
+                })}
                 <div id=format!("replies_{root_id}") class="space-y-4">
                     // 각 답글 카드 바로 뒤에 그 답글의 inline 입력란을 연다.
                     {replies}
@@ -288,7 +327,6 @@ const DIALOG_BUTTON: &str = "inline-flex min-h-11 items-center justify-center wh
 fn OwnerControls(post: Post) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
-    let flash = expect_context::<Flash>();
     let open = RwSignal::new(false);
     let failed = RwSignal::new(false);
     let trigger = NodeRef::<html::Button>::new();
@@ -307,14 +345,12 @@ fn OwnerControls(post: Post) -> impl IntoView {
         || "/feed".to_string(),
         |username| format!("/@{username}/blog"),
     );
-    let deleted = i18n.t("posts.blog.deleted");
     let login_url = config.login_url.clone();
     let navigate = use_navigate();
     Effect::new(move |_| match delete.value().get() {
         Some(Ok(_)) => {
             open.set(false);
-            flash.push("notice", deleted.clone());
-            // shortcut: 블로그 목록은 아직 Rails 화면이라 라우터가 전체 페이지로 이동하고, 그때 SPA 알림은 사라진다.
+            // 블로그 목록은 아직 Rails 화면이라 서버가 DELETE 응답 시 설정한 flash[:notice]로 알림을 보인다.
             navigate(&blog_index, Default::default());
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),

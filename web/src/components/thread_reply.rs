@@ -37,7 +37,12 @@ pub fn ThreadReplyForm(
         });
         (draft, actions.reply_action.pending(), on_submit)
     } else {
-        let draft = RootDraft::new();
+        let draft = RootDraft {
+            text: actions.root_draft,
+            error_key: RwSignal::new(None),
+            messages: RwSignal::new(Vec::new()),
+            uncertain_lock: RwSignal::new(false),
+        };
         let action = submit_root_action(draft);
         (
             draft,
