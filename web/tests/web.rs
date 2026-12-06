@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use news_spa::app::{AppRoutes, ServerNavigate};
+use news_spa::app::{AppRoutes, HistoryNavigation, ServerNavigate};
 use news_spa::components::article_card::{ArticleCard, CardSize};
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::article_summary::ArticleSummary;
@@ -17,6 +17,7 @@ use news_spa::components::like_boost_buttons::{ReactionTarget, Reactions};
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
 use news_spa::components::pagination::Pagination;
+use news_spa::components::post_card::PostCard;
 use news_spa::components::recent_comments_sidebar::RecentCommentsSidebar;
 use news_spa::components::search_tabs::SearchSource;
 use news_spa::components::site_footer::SiteFooter;
@@ -29,6 +30,7 @@ use news_spa::pages::article_new::ArticleNew;
 use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
+use news_spa::pages::feed::{FeedPage, FeedState};
 use news_spa::pages::home::HomeBody;
 use news_spa::pages::post_show::{BlogPostShow, PostShow};
 use news_spa::types::{
@@ -4694,4 +4696,230 @@ async fn likes_tab_empty_page_with_more_pages_keeps_pagination() {
             .unwrap()
             .contains("아직 좋아요한 글이 없습니다.")
     );
+}
+
+/// 피드 계약 fixture의 부스트 아닌 글을 본떠 `ids` 순서로 한 페이지를 만든다.
+fn feed_json(ids: &[u64], next_page: Option<u32>) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/feed.json")).unwrap();
+    let template = value["posts"][1].clone();
+    value["posts"] = ids
+        .iter()
+        .map(|id| {
+            let mut post = template.clone();
+            post["id"] = (*id).into();
+            post["slug"] = format!("feed-{id}").into();
+            post
+        })
+        .collect();
+    value["pagination"]["next_page"] = next_page.into();
+    value.to_string()
+}
+
+fn feed_page(ids: &[u64], next_page: Option<u32>) -> news_spa::types::FeedPage {
+    serde_json::from_str(&feed_json(ids, next_page)).unwrap()
+}
+
+/// 감시 콜백이 저절로 불리지 않도록 `IntersectionObserver`를 빈 클래스로 바꾼다. 사라질 때 되돌린다.
+struct StubObserver;
+
+impl StubObserver {
+    fn install() -> Self {
+        js_sys::eval(
+            "globalThis.__realObserver ??= globalThis.IntersectionObserver; \
+             globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };",
+        )
+        .unwrap();
+        StubObserver
+    }
+}
+
+impl Drop for StubObserver {
+    fn drop(&mut self) {
+        js_sys::eval("globalThis.IntersectionObserver = globalThis.__realObserver").unwrap();
+    }
+}
+
+/// 피드 화면을 그린다. `back`이 참이면 history 이동(뒤로 가기)으로 들어온 것처럼 한다.
+fn render_feed(state: FeedState, back: bool) -> (web_sys::HtmlElement, StubObserver) {
+    let observer = StubObserver::install();
+    let container = render(move || {
+        provide_context(state);
+        provide_context(HistoryNavigation(RwSignal::new(back)));
+        view! {
+            <leptos_router::components::Router>
+                <FeedPage />
+            </leptos_router::components::Router>
+        }
+    });
+    (container, observer)
+}
+
+/// 목록 카드의 id를 화면 순서대로.
+fn feed_ids(container: &web_sys::HtmlElement) -> Vec<String> {
+    let cards = container
+        .query_selector_all("#posts_list > [id^='post_']")
+        .unwrap();
+    (0..cards.length())
+        .map(|i| {
+            cards
+                .item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+                .id()
+        })
+        .collect()
+}
+
+fn feed_requests(mock: &FetchMock, page: u32) -> usize {
+    let path = format!("/api/v1/feed?page={page}");
+    logged(mock).iter().filter(|p| **p == path).count()
+}
+
+/// Rails `Views::Activities::Feed`: `max-w-2xl` 안에 `space-y-4` 목록, 응답 순서 그대로.
+#[wasm_bindgen_test]
+async fn feed_renders_cards_in_order() {
+    let _fetch = mock_fetch(&[("/api/v1/feed?page=1", feed_json(&[3, 2, 1], None))]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#post_1")).await;
+
+    assert_eq!(feed_ids(&container), ["post_3", "post_2", "post_1"]);
+    let list = container
+        .query_selector(".max-w-2xl #posts_list")
+        .unwrap()
+        .expect("목록은 max-w-2xl 안에 있다");
+    assert!(has_class(&list, "space-y-4"));
+}
+
+#[wasm_bindgen_test]
+async fn feed_empty_state() {
+    let _fetch = mock_fetch(&[("/api/v1/feed?page=1", feed_json(&[], None))]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#posts_list")).await;
+
+    let list = container.query_selector("#posts_list").unwrap().unwrap();
+    assert_eq!(list.child_element_count(), 1);
+    assert_eq!(
+        list.text_content().unwrap().trim(),
+        "표시할 포스트가 없습니다. 다른 사용자를 팔로우하거나 첫 포스트를 작성해보세요!"
+    );
+}
+
+/// Rails `boost_attribution`: 부스트한 사람 이름, 이름이 비면 "알 수 없음". 부스트가 아니면(null) 그리지 않는다.
+#[wasm_bindgen_test]
+async fn post_card_shows_booster() {
+    let card = |boosted_by: serde_json::Value| {
+        let mut post: serde_json::Value =
+            serde_json::from_str(include_str!("../contract/feed.json")).unwrap();
+        post["posts"][1]["boosted_by"] = boosted_by;
+        let post: news_spa::types::Post = serde_json::from_value(post["posts"][1].clone()).unwrap();
+        render(move || view! { <PostCard post /> })
+            .text_content()
+            .unwrap()
+    };
+
+    assert!(card("철수".into()).contains("철수님이 부스트함"));
+    assert!(card("".into()).contains("알 수 없음님이 부스트함"));
+    assert!(!card(serde_json::Value::Null).contains("부스트함"));
+}
+
+#[wasm_bindgen_test]
+async fn feed_skips_duplicate_ids_on_append() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/feed?page=1", feed_json(&[3, 2, 1], Some(2))),
+        ("/api/v1/feed?page=2", feed_json(&[1, 0], None)),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#load-more")).await;
+
+    click(&container, "#load-more");
+    wait_until(|| exists(&container, "#post_0")).await;
+
+    assert_eq!(
+        feed_ids(&container),
+        ["post_3", "post_2", "post_1", "post_0"]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn feed_stops_when_no_next_page() {
+    let _fetch = mock_fetch(&[("/api/v1/feed?page=1", feed_json(&[3, 2, 1], None))]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#post_1")).await;
+
+    assert!(!exists(&container, "#feed-sentinel"));
+    assert!(!exists(&container, "#load-more"));
+}
+
+#[wasm_bindgen_test]
+async fn feed_load_more_button_loads_next_page() {
+    let fetch = mock_fetch(&[
+        ("/api/v1/feed?page=1", feed_json(&[3, 2, 1], Some(2))),
+        ("/api/v1/feed?page=2", feed_json(&[0], None)),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#load-more") && exists(&container, "#feed-sentinel")).await;
+
+    click(&container, "#load-more");
+    click(&container, "#load-more");
+    wait_until(|| exists(&container, "#post_0")).await;
+
+    assert_eq!(feed_requests(&fetch, 2), 1);
+    assert_eq!(
+        feed_ids(&container),
+        ["post_3", "post_2", "post_1", "post_0"]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn feed_load_failure_shows_retry() {
+    let fetch = mock_fetch_status(&[
+        ("/api/v1/feed?page=1", 200, feed_json(&[3, 2, 1], Some(2))),
+        ("/api/v1/feed?page=2", 500, "{}".into()),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#load-more")).await;
+
+    click(&container, "#load-more");
+    wait_until(|| exists(&container, "#feed-retry")).await;
+    assert!(exists(&container, "[role=alert]"));
+    assert!(!exists(&container, "#load-more"));
+
+    click(&container, "#feed-retry");
+    wait_until(|| feed_requests(&fetch, 2) == 2).await;
+    assert_eq!(feed_requests(&fetch, 1), 1);
+}
+
+/// 뒤로 가기로 돌아오면 불러온 목록을 그대로 쓰고 다시 받지 않는다.
+#[wasm_bindgen_test]
+async fn feed_restores_state_on_back() {
+    let state = FeedState::new();
+    state.append_page(feed_page(&[5, 4, 3], Some(2)));
+    state.append_page(feed_page(&[2, 1], Some(3)));
+    state.loaded.set(true);
+    let fetch = mock_fetch(&[]);
+    let (container, _observer) = render_feed(state, true);
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert!(logged(&fetch).is_empty());
+    assert_eq!(
+        feed_ids(&container),
+        ["post_5", "post_4", "post_3", "post_2", "post_1"]
+    );
+    assert!(exists(&container, "#load-more"));
+}
+
+/// 헤더 링크 등 뒤로 가기가 아닌 진입은 보관한 목록을 버리고 1페이지부터 받는다.
+#[wasm_bindgen_test]
+async fn feed_refetches_when_not_back() {
+    let state = FeedState::new();
+    state.append_page(feed_page(&[5, 4], Some(2)));
+    state.loaded.set(true);
+    let fetch = mock_fetch(&[("/api/v1/feed?page=1", feed_json(&[9], None))]);
+    let (container, _observer) = render_feed(state, false);
+    wait_until(|| exists(&container, "#post_9")).await;
+
+    assert_eq!(feed_requests(&fetch, 1), 1);
+    assert_eq!(feed_ids(&container), ["post_9"]);
 }

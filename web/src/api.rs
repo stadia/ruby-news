@@ -122,6 +122,11 @@ pub fn following_path(id: &str) -> String {
     format!("/followings/{}", encode_component(id))
 }
 
+/// 피드 API 경로.
+pub fn feed_path(page: u32) -> String {
+    format!("/feed?page={page}")
+}
+
 /// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
 pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     let separator = if login_url.contains('?') { '&' } else { '?' };
@@ -307,6 +312,11 @@ mod tests {
             profile_tab_path("한", ProfileTab::Boosts, 2),
             "/users/%ED%95%9C/boosts?page=2"
         );
+    }
+
+    #[test]
+    fn builds_feed_path() {
+        assert_eq!(feed_path(2), "/feed?page=2");
     }
 
     #[test]

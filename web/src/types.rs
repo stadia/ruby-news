@@ -306,6 +306,9 @@ pub struct Post {
     pub article: Option<PostArticle>,
     /// 보는 사람이 작성자면 참.
     pub owned: bool,
+    /// 피드에 부스트로 올라온 글이면 부스트한 사람 표시 이름. 이름이 비면 서버가 null을 낸다.
+    #[serde(default)]
+    pub boosted_by: Option<String>,
 }
 
 impl Post {
@@ -365,6 +368,8 @@ pub struct ProfileResponse {
 /// 프로필 탭 목록 항목. 글 탭 셋은 `post`만, 부스트 탭은 두 종류가 섞인다.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
+// 한 페이지(20건)만 잠깐 들고 있는 응답 항목이라 Box로 나눌 이득이 없다.
+#[allow(clippy::large_enum_variant)]
 pub enum ActivityItem {
     Article { article: Article },
     Post { post: Post },
@@ -504,6 +509,19 @@ pub struct FollowPage {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct BlogDraft {
     pub draft_key: String,
+}
+
+/// `GET /feed?page=N` 응답. `next_page`가 없으면 마지막 페이지다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FeedPage {
+    pub posts: Vec<Post>,
+    pub pagination: FeedPagination,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FeedPagination {
+    pub next_page: Option<u32>,
+    pub limit: u32,
 }
 
 /// `PUT /followings/:id/accept` 응답.

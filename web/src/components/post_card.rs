@@ -7,7 +7,9 @@ use leptos::prelude::*;
 
 use crate::api::article_path;
 use crate::components::comment_tree::seconds_since;
-use crate::components::icon::{ARROW_UTURN_LEFT, CHAT_BUBBLE_LEFT, Icon, NEWSPAPER};
+use crate::components::icon::{
+    ARROW_UTURN_LEFT, ARROWS_RIGHT_LEFT, CHAT_BUBBLE_LEFT, Icon, NEWSPAPER,
+};
 use crate::components::like_boost_buttons::{ReactionTarget, Reactions, is_http_url};
 use crate::components::ui::{Badge, BadgeSize, UserAvatar};
 use crate::i18n::I18n;
@@ -114,6 +116,21 @@ pub fn PostCard(
         }
     });
 
+    // Rails `booster_name`처럼 이름이 비면 "알 수 없음"으로 대신한다.
+    let booster = post.boosted_by.as_deref().map(|name| {
+        let name = match name.trim() {
+            "" => i18n.t("posts.post_card.unknown_author"),
+            name => name.to_string(),
+        };
+        let label = i18n.t_with("posts.post_card.boosted_by", &[("name", &name)]);
+        view! {
+            <div class="flex items-center gap-1.5 text-xs text-content-muted">
+                <Icon path=ARROWS_RIGHT_LEFT class="size-3" />
+                {label}
+            </div>
+        }
+    });
+
     let reply_badge = show_reply_badge
         .then(|| post.parent_author_name.clone())
         .flatten()
@@ -131,6 +148,7 @@ pub fn PostCard(
         <div id=format!("post_{id}")>
             <div class="rounded-xl border bg-surface text-content border-border-muted shadow-sm hover:border-border-strong transition-all duration-200">
                 <div class="p-4 sm:p-5 space-y-3">
+                    {booster}
                     {reply_badge}
                     <div class="flex items-center gap-3">
                         <UserAvatar name=name.clone() src=post.author_avatar_url.clone() size="size-8 sm:size-10" />
