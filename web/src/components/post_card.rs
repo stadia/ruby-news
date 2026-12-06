@@ -7,9 +7,9 @@ use leptos::prelude::*;
 
 use crate::api::article_path;
 use crate::components::comment_tree::seconds_since;
-use crate::components::icon::{CHAT_BUBBLE_LEFT, Icon, NEWSPAPER};
+use crate::components::icon::{ARROW_UTURN_LEFT, CHAT_BUBBLE_LEFT, Icon, NEWSPAPER};
 use crate::components::like_boost_buttons::{ReactionTarget, Reactions, is_http_url};
-use crate::components::ui::UserAvatar;
+use crate::components::ui::{Badge, BadgeSize, UserAvatar};
 use crate::i18n::I18n;
 use crate::types::{MediaAttachment, Post, PostArticle};
 
@@ -35,6 +35,9 @@ pub fn PostCard(
     /// "답글" 버튼을 누르면 글 id로 부른다. 없으면 버튼을 그리지 않는다.
     #[prop(optional_no_strip)]
     on_reply: Option<Callback<u64>>,
+    /// 프로필 등 목록 화면에서 부모 글 작성자 배지를 표시한다(상세 화면은 false).
+    #[prop(default = false)]
+    show_reply_badge: bool,
 ) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let elapsed = seconds_since(&post.created_at)
@@ -111,10 +114,24 @@ pub fn PostCard(
         }
     });
 
+    let reply_badge = show_reply_badge
+        .then(|| post.parent_author_name.clone())
+        .flatten()
+        .map(|parent_name| {
+            let label = i18n.t_with("posts.post_card.reply_to", &[("name", &parent_name)]);
+            view! {
+                <Badge size=BadgeSize::Sm class="inline-flex items-center gap-1.5">
+                    <Icon path=ARROW_UTURN_LEFT class="size-3" />
+                    {label}
+                </Badge>
+            }
+        });
+
     view! {
         <div id=format!("post_{id}")>
             <div class="rounded-xl border bg-surface text-content border-border-muted shadow-sm hover:border-border-strong transition-all duration-200">
                 <div class="p-4 sm:p-5 space-y-3">
+                    {reply_badge}
                     <div class="flex items-center gap-3">
                         <UserAvatar name=name.clone() src=post.author_avatar_url.clone() size="size-8 sm:size-10" />
                         <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2">

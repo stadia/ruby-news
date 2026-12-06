@@ -110,6 +110,7 @@
   "posts.blog.read_more": "원문 읽기",
   "posts.post_card.linked_article": "연결된 기사",
   "posts.post_card.view_article": "기사 보기",
+  "posts.post_card.reply_to": "%{name}님에게 답글",
   "posts.post_form.reply_submit": "답글",
   "posts.post_form.cancel": "취소",
   "posts.post_form.replying_to": "답글 작성 중 ",

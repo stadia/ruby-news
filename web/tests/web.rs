@@ -4146,3 +4146,24 @@ async fn profile_out_of_range_page_keeps_link_back_to_first_page() {
             .contains("작성한 글이 없습니다")
     );
 }
+
+/// 프로필 목록에서 부모가 있는 답글 카드는 `~님에게 답글` 배지를 표시한다.
+#[wasm_bindgen_test]
+async fn profile_reply_card_shows_parent_author_badge() {
+    let mut page: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/profile_posts.json")).unwrap();
+    page["items"][0]["post"]["parent_author_name"] = "제인 스미스".into();
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        ("/api/v1/users/john/comments?page=1", page.to_string()),
+    ]);
+    let (container, _url) = render_app("/@john/comments");
+    wait_until(|| exists(&container, FIRST_POST)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("제인 스미스님에게 답글")
+    );
+}

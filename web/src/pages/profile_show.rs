@@ -184,7 +184,7 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
                         .into_iter()
                         .map(|item| match item {
                             ActivityItem::Article { article } => view! { <ArticleCard article /> }.into_any(),
-                            ActivityItem::Post { post } => view! { <PostCard post on_reply=None /> }.into_any(),
+                            ActivityItem::Post { post } => view! { <PostCard post on_reply=None show_reply_badge=true /> }.into_any(),
                         })
                         .collect_view()}
                 </div>

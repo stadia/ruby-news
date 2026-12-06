@@ -295,6 +295,9 @@ pub struct Post {
     pub author_username: Option<String>,
     /// 회원이 없는 원격 작성자면 `/actors/:id`.
     pub author_actor_path: Option<String>,
+    /// 답글이면 부모 작성자 표시 이름.
+    #[serde(default)]
+    pub parent_author_name: Option<String>,
     /// 서버가 정제한 본문 HTML.
     pub body_html: String,
     /// 블로그 요약.

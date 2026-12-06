@@ -110,6 +110,7 @@
   "posts.blog.read_more": "本文を読む",
   "posts.post_card.linked_article": "関連記事",
   "posts.post_card.view_article": "記事を見る",
+  "posts.post_card.reply_to": "%{name}さんへの返信",
   "posts.post_form.reply_submit": "返信",
   "posts.post_form.cancel": "キャンセル",
   "posts.post_form.replying_to": "返信中 ",
