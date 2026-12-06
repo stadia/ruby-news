@@ -22,14 +22,15 @@ module SpaPostMeta
     end
   end
 
-  # 글 상세. 짧은 글은 제목만, 블로그는 article OG(원격 인스턴스 프리뷰 카드용)에 BlogPosting을 더한다.
+  # 글 상세. 짧은 글은 제목과 본문 발췌, 블로그는 article OG(원격 인스턴스 프리뷰 카드용)에 BlogPosting을 더한다.
   # 초안 미리보기(작성자 본인)는 noindex이고 BlogPosting을 내지 않는다.
+  # 본문이 비어 있으면 description을 내지 않는다(사이트 공통 설명을 붙이지 않는다, #1199).
   #: (PostThreads::Loaded loaded) -> SpaMeta::Page
   def spa_post_meta(loaded)
     post = loaded.post
     root = loaded.root
     base_title = root.blog? ? (root.title.presence || t("posts.show.title")) : t("posts.show.title")
-    meta = spa_listing_meta(base_title).with(robots_noindex: !post.published?)
+    meta = spa_listing_meta(base_title, description: post.blog_summary.presence).with(robots_noindex: !post.published?)
     return meta unless post.blog?
 
     og_image = spa_blog_og_image(post)

@@ -50,8 +50,9 @@ module SpaMeta
     when "home" then spa_home_meta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_index_meta(search, page)
-    when "new", "others", "feed" then spa_titled_meta(action)
-    when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
+    when "new", "feed" then spa_titled_meta(action)
+    when "others" then spa_listing_meta(t("articles.others.title"), description: t("articles.others.description"))
+    when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword), description: t("articles.tagged.description", tag: keyword))
     when "post", "blog_post" then spa_post_meta(spa_find_post_thread(id:, username:, slug:))
     when "profile" then spa_profile_meta(User.find_by!(username: username.to_s), tab: route[:tab])
     end
@@ -73,6 +74,8 @@ module SpaMeta
     end
   end
 
+  # @page_description은 nil이어도 항상 대입한다. Layout::MetaTags는 이 ivar가 있는지로 구분해
+  # nil이면 description 태그를 내지 않고, 대입하지 않은 Rails 화면만 사이트 설명으로 폴백한다.
   #: (SpaMeta::Page page) -> void
   def assign_spa_meta(page)
     @robots_noindex = page.robots_noindex
@@ -86,16 +89,18 @@ module SpaMeta
     @breadcrumbs = page.breadcrumbs
   end
 
-  # 제목만 다른 정적 화면(등록·others·피드).
+  # 제목만 다른 로그인 전용 화면(등록·피드). 검색에 노출되지 않아 설명을 내지 않는다.
   #: (String action) -> SpaMeta::Page
   def spa_titled_meta(action)
-    spa_listing_meta(t({ "new" => "articles.new.title", "others" => "articles.others.title", "feed" => "activities.feed.title" }.fetch(action)))
+    spa_listing_meta(t({ "new" => "articles.new.title", "feed" => "activities.feed.title" }.fetch(action)))
   end
 
-  #: (String title) -> SpaMeta::Page
-  def spa_listing_meta(title)
+  # description이 nil이면 셸과 SPA 모두 description 태그를 내지 않는다. 화면 목적과 다른
+  # 사이트 공통 설명을 반복해 붙이지 않기 위해서다(#1199). 홈만 사이트 설명을 쓴다.
+  #: (String title, ?description: String?) -> SpaMeta::Page
+  def spa_listing_meta(title, description: nil)
     Page.new(
-      title:, description: t("layout.default_description"), keywords: nil, robots_noindex: false,
+      title:, description:, keywords: nil, robots_noindex: false,
       og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil,
       extra_json_ld: [], preload_image: nil, blog_posting: nil, fediverse_creator: nil
     )
@@ -107,7 +112,7 @@ module SpaMeta
   # 그 셸은 @spa_meta_degraded로 표시해 공개 캐시하지 않는다.
   #: (String? search, untyped page) -> SpaMeta::Page
   def spa_index_meta(search, page)
-    meta = spa_listing_meta(t("articles.index.title"))
+    meta = spa_listing_meta(t("articles.index.title"), description: t("articles.index.description"))
     return meta if search.nil? || params[:source] == "google"
 
     page = spa_search_page(page)
@@ -143,7 +148,8 @@ module SpaMeta
       extra_json_ld << Articles::ItemListSchema.payload(name: t("home.index.item_list_name"), urls: articles.map { article_url(it) }).to_h
     end
 
-    spa_listing_meta(t("home.index.title")).with(extra_json_ld:, preload_image: spa_hero_preload(featured.first))
+    spa_listing_meta(t("home.index.title"), description: t("layout.default_description"))
+      .with(extra_json_ld:, preload_image: spa_hero_preload(featured.first))
   end
 
   #: (Article? article) -> SpaMeta::PreloadImage?
