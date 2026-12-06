@@ -109,6 +109,8 @@ Rails.application.routes.draw do
     get "articles/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "show" }, as: nil
   end
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
+  # 피드도 셸이다. `feed_path`·`feed_url`은 이 라우트가 정의하고, 셸은 로그인한 사용자에게만 응답한다(SpaController).
+  get "feed", to: "spa#show", format: false, defaults: { spa_page: "feed" }, as: :feed
   get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: :tag
   # 글 상세도 셸이다. Rails 글 상세는 지웠으므로 `post_path`·`post_url`은 이 라우트가 정의하고(`as: :post`),
   # `id: /[^\/.]+/` 제약으로 점이 든 경로(.json 등)는 404다. 블로그 상세는 프로필 라우트 쪽에 있다.
@@ -196,8 +198,6 @@ Rails.application.routes.draw do
       get :lookup
     end
   end
-
-  get "/feed", to: "feed#show", as: :feed
 
   mount Fedipub::Engine => "/"
 end

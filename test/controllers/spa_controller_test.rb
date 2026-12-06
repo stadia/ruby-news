@@ -227,6 +227,23 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_equal "/articles/new", session["user_return_to"]
   end
 
+  test "로그인한 사용자의 피드 경로는 SPA 셸을 공개 캐시 없이 응답한다" do
+    sign_in_as users(:john)
+    get "/feed"
+
+    assert_response :success
+    assert_includes response.body, %(src="/spa-assets/news-spa-test.js")
+    assert_select "title", I18n.t("activities.feed.title")
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "비로그인 피드 경로는 로그인 화면으로 보내고 돌아올 경로를 저장한다" do
+    get "/feed"
+
+    assert_redirected_to new_user_session_path
+    assert_equal "/feed", session["user_return_to"]
+  end
+
   test "기사 마크다운 응답은 기존 경로를 유지한다" do
     get "/articles/#{articles(:ruby_article).slug}.md"
 

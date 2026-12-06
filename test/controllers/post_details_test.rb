@@ -27,15 +27,6 @@ class PostDetailsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "feed composer retains turbo and blog switching" do
-    sign_in @reader
-    get feed_url
-
-    assert_response :success
-    assert_select "#post_form form[data-turbo='true']"
-    assert_select "#post_form button[formaction=?]", new_blog_post_path
-  end
-
   test "rate limited feed HTML redirects with localized feedback" do
     sign_in @reader
 

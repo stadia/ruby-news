@@ -50,7 +50,7 @@ module SpaMeta
     when "home" then spa_home_meta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_index_meta(search, page)
-    when "new", "others" then spa_titled_meta(action)
+    when "new", "others", "feed" then spa_titled_meta(action)
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
     when "post", "blog_post" then spa_post_meta(spa_find_post_thread(id:, username:, slug:))
     when "profile" then spa_profile_meta(User.find_by!(username: username.to_s), tab: route[:tab])
@@ -86,10 +86,10 @@ module SpaMeta
     @breadcrumbs = page.breadcrumbs
   end
 
-  # 제목만 다른 정적 화면(등록·others).
+  # 제목만 다른 정적 화면(등록·others·피드).
   #: (String action) -> SpaMeta::Page
   def spa_titled_meta(action)
-    spa_listing_meta(action == "new" ? t("articles.new.title") : t("articles.others.title"))
+    spa_listing_meta(t({ "new" => "articles.new.title", "others" => "articles.others.title", "feed" => "activities.feed.title" }.fetch(action)))
   end
 
   #: (String title) -> SpaMeta::Page

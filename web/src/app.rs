@@ -134,7 +134,7 @@ fn is_spa_path(path: &str) -> bool {
     let path = path.trim_end_matches('/');
     match path.split('/').collect::<Vec<_>>().as_slice() {
         [""] => true,
-        ["", "articles" | "others"] => true,
+        ["", "articles" | "others" | "feed"] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
@@ -266,6 +266,7 @@ mod tests {
             "/",
             "/articles",
             "/others",
+            "/feed",
             "/tag/ruby",
             "/articles/ruby-3",
             "/articles/new",

@@ -8,7 +8,7 @@ class SpaController < ApplicationController
   include SpaMeta
   include WebOnlyFormats
 
-  # 기사 등록 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
+  # 기사 등록·피드 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
   # 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
   skip_before_action :authenticate_user!, unless: :login_required_page?
   before_action :redirect_to_profile_unless_owner, if: :own_only_tab?
@@ -81,7 +81,7 @@ class SpaController < ApplicationController
 
   #: () -> bool
   def login_required_page?
-    params[:spa_page] == "new" || own_only_tab?
+    %w[new feed].include?(params[:spa_page]) || own_only_tab?
   end
 
   #: () -> bool

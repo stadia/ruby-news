@@ -969,7 +969,13 @@ fn account_menu_shows_server_links_for_logged_in_user() {
         .unwrap()
         .expect("/articles/new link");
     assert_eq!(new_article.get_attribute("rel"), None);
-    for href in ["/feed", "/@john", "/account/edit", "/logout"] {
+    // 피드도 SPA 화면이다.
+    let feed = container
+        .query_selector(r#"a[href="/feed"]"#)
+        .unwrap()
+        .expect("/feed link");
+    assert_eq!(feed.get_attribute("rel"), None);
+    for href in ["/@john", "/account/edit", "/logout"] {
         let link = container
             .query_selector(&format!(r#"a[href="{href}"]"#))
             .unwrap()

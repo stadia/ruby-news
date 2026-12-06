@@ -4,7 +4,7 @@
 
 module Feeds
   # 홈 피드(팔로잉 + 로컬 + 본인 + 부스트된 포스트)의 조회 로직.
-  # 웹(FeedController)과 API(Api::V1::FeedController)가 같은 타임라인을 보도록
+  # API(Api::V1::FeedController)가 쓰는 타임라인을
   # 컨트롤러 바깥으로 뽑았다. 페이지네이션은 호출부(pagy)가 담당한다.
   module Timeline
     INCLUDES = [ { user: :fedipub_actor }, :fedipub_actor, :article, :tags, { parent: [ :user, :fedipub_actor ] } ].freeze
