@@ -59,10 +59,10 @@ pub fn RecentCommentsSidebar(comments: Vec<RecentComment>) -> impl IntoView {
         .collect_view();
     view! {
         <aside class="recent-comments-sidebar">
-            <h3 class=HEADING>
+            <h2 class=HEADING>
                 <Icon path=CHAT_BUBBLE_LEFT_RIGHT class="size-5 text-accent-text" />
                 {i18n.t("recent_comments_sidebar.heading")}
-            </h3>
+            </h2>
             <div class="space-y-3">{cards}</div>
         </aside>
     }

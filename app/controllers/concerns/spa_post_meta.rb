@@ -22,21 +22,23 @@ module SpaPostMeta
     end
   end
 
-  # 글 상세. 짧은 글은 제목만, 블로그는 article OG(원격 인스턴스 프리뷰 카드용)에 BlogPosting을 더한다.
+  # 글 상세. 짧은 글은 제목과 본문 발췌, 블로그는 article OG(원격 인스턴스 프리뷰 카드용)에 BlogPosting을 더한다.
   # 초안 미리보기(작성자 본인)는 noindex이고 BlogPosting을 내지 않는다.
   # .jp(ja)의 한국어 전용 블로그 글은 열람은 유지하되 noindex, follow로 .dev 원본만 검색 노출되게 한다(#1198).
+  # 본문이 비어 있으면 description을 내지 않는다(사이트 공통 설명을 붙이지 않는다, #1199).
   #: (PostThreads::Loaded loaded) -> SpaMeta::Page
   def spa_post_meta(loaded)
     post = loaded.post
     root = loaded.root
     base_title = root.blog? ? (root.title.presence || t("posts.show.title")) : t("posts.show.title")
-    korean_only_ja = I18n.locale == :ja && post.korean_only_blog?
+    korean_only_ja = post.korean_only_blog? && I18n.locale == :ja
     robots_noindex = !post.published? || korean_only_ja
-    meta = spa_listing_meta(base_title).with(robots_noindex:)
-    return meta unless post.blog?
-
+    # 본문 평문은 한 번만 만들어 짧은 글 발췌·블로그 요약·BlogPosting 본문에 함께 쓴다.
     plain_text = post.blog_plain_text
     description = plain_text.truncate(Posts::Blog::BLOG_SUMMARY_LENGTH)
+    meta = spa_listing_meta(base_title, description: description.presence).with(robots_noindex:)
+    return meta unless post.blog?
+
     og_image = spa_blog_og_image(post)
     og_article = {
       # 발행일이 비어 있으면 SPA 화면처럼 작성일로 대신한다(BlogPosting은 datePublished가 필수다).

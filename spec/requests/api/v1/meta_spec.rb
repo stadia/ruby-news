@@ -229,6 +229,28 @@ RSpec.describe 'API V1 Meta', type: :request do
       end
     end
 
+    # 셸과 같은 spa_meta_for를 쓰므로 클라이언트 이동에도 같은 설명이 간다(#1199).
+    {
+      '/' => [ 'layout.default_description', {} ],
+      '/articles' => [ 'articles.index.description', {} ],
+      '/others' => [ 'articles.others.description', {} ],
+      '/tag/active_record' => [ 'articles.tagged.description', { tag: 'active_record' } ]
+    }.each do |path, (key, options)|
+      it "#{path}는 화면 고유 설명을 준다" do
+        get '/api/v1/meta', params: { path: }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['description']).to eq(I18n.t(key, **options))
+      end
+    end
+
+    it '고유 설명이 없는 프로필 목록은 description이 null이다' do
+      get '/api/v1/meta', params: { path: '/@john/blog' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['description']).to be_nil
+    end
+
     it '삭제된 기사 path는 404' do
       get '/api/v1/meta', params: { path: "/articles/#{articles(:deleted_article).slug}" }
       expect(response).to have_http_status(:not_found)

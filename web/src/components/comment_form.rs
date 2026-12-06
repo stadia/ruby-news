@@ -517,10 +517,10 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
     };
     view! {
         <div class="rounded-xl border border-border-muted bg-surface-muted p-6 text-content shadow">
-            <h4 class="mb-4 flex items-center text-lg font-semibold text-content">
+            <h3 class="mb-4 flex items-center text-lg font-semibold text-content">
                 <Icon path=PENCIL_SQUARE class="mr-2 size-5 text-info-text" />
                 {i18n.t("comments.form_title")}
-            </h4>
+            </h3>
             {body}
         </div>
     }
@@ -550,10 +550,11 @@ pub fn ReplyForm(parent_id: u64, on_close: Callback<()>) -> impl IntoView {
     view! {
         <div class="bg-surface/50">
             <div id=format!("reply_form_{parent_id}") class="p-4 lg:p-5">
-                <h5 class="mb-3 flex items-center text-xs font-semibold tracking-wide text-content-secondary uppercase">
+                // 섹션이 아니라 양식 이름이라 제목으로 두지 않는다. 같은 이름은 sr-only label이 낭독한다(#1200).
+                <p data-reply-title aria-hidden="true" class="mb-3 flex items-center text-xs font-semibold tracking-wide text-content-secondary uppercase">
                     <Icon path=ARROW_UTURN_LEFT class="mr-1.5 size-3 text-info-text" />
                     {i18n.t("comments.reply_title")}
-                </h5>
+                </p>
                 <form
                     class="space-y-3"
                     on:submit=move |event| {
