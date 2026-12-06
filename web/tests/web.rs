@@ -5427,6 +5427,29 @@ async fn composer_uncertain_failure_reloads_feed_and_locks_same_body() {
     assert_eq!(submit_disabled().as_deref(), Some("false"));
 }
 
+/// 다음 페이지를 받는 중에 재조회가 일어나도 1페이지를 다시 받고, 늦게 온 옛 페이지는 버린다.
+#[wasm_bindgen_test]
+async fn composer_reload_while_next_page_pending_refetches_first_page() {
+    let mut first: serde_json::Value =
+        serde_json::from_str(&composer_feed_json(&[3, 2, 1])).unwrap();
+    first["pagination"]["next_page"] = 2.into();
+    let fetch = mock_fetch_status(&[
+        ("/api/v1/feed?page=1", 200, first.to_string()),
+        ("/api/v1/feed?page=2", 0, String::new()),
+        ("/api/v1/posts", 500, r#"{"error":"internal"}"#.into()),
+    ]);
+    let (container, _observer, _nav) = render_feed_navigating(FeedState::new(), false);
+    wait_until(|| exists(&container, "#post_1")).await;
+
+    click(&container, "#load-more");
+    wait_until(|| feed_requests(&fetch, 2) == 1).await;
+    type_body(&container, "불확실한 글");
+    submit(&container, "#post_form");
+
+    wait_until(|| feed_requests(&fetch, 1) == 2).await;
+    wait_until(|| feed_ids(&container) == ["post_3", "post_2", "post_1"]).await;
+}
+
 #[wasm_bindgen_test]
 async fn composer_bfcache_pageshow_unlocks_after_blog_handoff() {
     let (container, _observer, navigated, _fetch) = open_composer(

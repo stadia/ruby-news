@@ -131,14 +131,19 @@ pub fn FeedPage() -> impl IntoView {
             fetch.dispatch(page);
         }
     };
+    // 비우고 1페이지부터 다시 받는다. 진행 중인 요청이 있어도 기다리지 않는다:
+    // Action은 마지막 dispatch의 결과만 value에 반영하므로 늦게 온 옛 페이지는 버려진다.
+    let reload = move || {
+        state.reset();
+        fetch.dispatch(1);
+    };
 
     let history = use_context::<HistoryNavigation>().is_some_and(|h| h.0.get_untracked());
     if state.loaded.get_untracked() && history {
         let y = state.scroll_y.get_untracked();
         let _ = request_animation_frame(move || window().scroll_to_with_x_and_y(0.0, y));
     } else {
-        state.reset();
-        load_next();
+        reload();
     }
     // 떠날 때 읽으면 새 화면으로 바뀌며 줄어든 문서 높이에 잘린 값이 나올 수 있어 스크롤마다 기록한다.
     let scroll = window_event_listener(leptos::ev::scroll, move |_| {
@@ -175,10 +180,7 @@ pub fn FeedPage() -> impl IntoView {
         }
     });
 
-    let on_reload = Callback::new(move |()| {
-        state.reset();
-        load_next();
-    });
+    let on_reload = Callback::new(move |()| reload());
 
     view! {
         <div class="max-w-2xl mx-auto">
