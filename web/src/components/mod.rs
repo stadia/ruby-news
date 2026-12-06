@@ -4,6 +4,7 @@ pub mod article_summary;
 pub mod comment_form;
 pub mod comment_tree;
 pub mod featured_articles;
+pub mod feed_composer;
 pub mod flash_messages;
 pub mod follow_row;
 pub mod google_search;

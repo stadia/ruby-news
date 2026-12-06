@@ -30,9 +30,13 @@ web-sys = { version = "0.3", features = [
   "IntersectionObserverEntry",
   "IntersectionObserverInit",
   "Location",
+  "MediaQueryList",
   "Navigator",
   "Node",
   "NodeList",
+  "ScrollBehavior",
+  "ScrollIntoViewOptions",
+  "ScrollLogicalPosition",
   "Storage",
   "Window",
 ] }

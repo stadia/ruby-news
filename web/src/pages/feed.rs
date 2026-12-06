@@ -10,6 +10,7 @@ use wasm_bindgen::closure::Closure;
 
 use crate::api::{self, ApiError};
 use crate::app::HistoryNavigation;
+use crate::components::feed_composer::{FeedComposer, ReplyTarget};
 use crate::components::load_more::LoadMore;
 use crate::components::post_card::PostCard;
 use crate::config::Config;
@@ -132,10 +133,22 @@ pub fn FeedPage() -> impl IntoView {
     let empty = i18n.t("activities.feed.empty");
     let error = i18n.t("error.generic");
     let retry = i18n.t("retry");
+    let reply = RwSignal::new(None::<ReplyTarget>);
+    // 카드는 id만 넘기므로 목록에서 그 글을 찾아 답글 대상으로 삼는다.
+    let on_reply = Callback::new(move |id: u64| {
+        if let Some(target) = state.posts.with_untracked(|posts| {
+            posts
+                .iter()
+                .find(|p| p.id == id)
+                .map(ReplyTarget::from_post)
+        }) {
+            reply.set(Some(target));
+        }
+    });
 
     view! {
         <div class="max-w-2xl mx-auto">
-            // 작성창 자리.
+            <FeedComposer reply />
             <Show when=move || state.loaded.get()>
                 <div id="posts_list" class="space-y-4">
                     <Show
@@ -150,7 +163,7 @@ pub fn FeedPage() -> impl IntoView {
                         }
                     >
                         <For each=move || state.posts.get() key=|post| post.id let:post>
-                            <PostCard post show_reply_badge=true />
+                            <PostCard post on_reply=Some(on_reply) show_reply_badge=true />
                         </For>
                     </Show>
                 </div>

@@ -4742,17 +4742,28 @@ impl Drop for StubObserver {
 
 /// 피드 화면을 그린다. `back`이 참이면 history 이동(뒤로 가기)으로 들어온 것처럼 한다.
 fn render_feed(state: FeedState, back: bool) -> (web_sys::HtmlElement, StubObserver) {
+    let (container, observer, _) = render_feed_navigating(state, back);
+    (container, observer)
+}
+
+/// `render_feed`와 같되 서버 화면으로의 전체 이동을 `ServerNavigate` 신호로 받는다.
+fn render_feed_navigating(
+    state: FeedState,
+    back: bool,
+) -> (web_sys::HtmlElement, StubObserver, RwSignal<Option<String>>) {
     let observer = StubObserver::install();
+    let navigated = RwSignal::new(None::<String>);
     let container = render(move || {
         provide_context(state);
         provide_context(HistoryNavigation(RwSignal::new(back)));
+        provide_context(ServerNavigate(navigated));
         view! {
             <leptos_router::components::Router>
                 <FeedPage />
             </leptos_router::components::Router>
         }
     });
-    (container, observer)
+    (container, observer, navigated)
 }
 
 /// 목록 카드의 id를 화면 순서대로.
@@ -4952,4 +4963,265 @@ async fn feed_retry_ignores_clicks_while_pending() {
     leptos::task::tick().await;
 
     assert_eq!(feed_requests(&pending, 2), 1);
+}
+
+/// 작성창 테스트용 피드: 카드마다 작성자·본문이 달라 답글 배너를 구별할 수 있다.
+fn composer_feed_json(ids: &[u64]) -> String {
+    let mut value: serde_json::Value = serde_json::from_str(&feed_json(ids, None)).unwrap();
+    for post in value["posts"].as_array_mut().unwrap() {
+        let id = post["id"].as_u64().unwrap();
+        post["author_name"] = format!("작성자{id}").into();
+        post["body_html"] = format!("<p>본문</p><p>{id}</p>").into();
+    }
+    value.to_string()
+}
+
+/// `POST /posts` 201 응답(`{ post }`).
+fn created_feed_post_json(id: u64) -> String {
+    let value: serde_json::Value = serde_json::from_str(&composer_feed_json(&[id])).unwrap();
+    serde_json::json!({ "post": value["posts"][0] }).to_string()
+}
+
+/// 작성창이 있는 피드를 띄우고 첫 페이지(3, 2, 1)가 그려질 때까지 기다린다.
+async fn open_composer(
+    posts: (u16, String),
+    drafts: (u16, String),
+) -> (
+    web_sys::HtmlElement,
+    StubObserver,
+    RwSignal<Option<String>>,
+    FetchMock,
+) {
+    let fetch = mock_fetch_status(&[
+        ("/api/v1/feed?page=1", 200, composer_feed_json(&[3, 2, 1])),
+        ("/api/v1/posts", posts.0, posts.1),
+        ("/api/v1/blog_drafts", drafts.0, drafts.1),
+    ]);
+    let (container, observer, navigated) = render_feed_navigating(FeedState::new(), false);
+    wait_until(|| exists(&container, "#post_1")).await;
+    (container, observer, navigated, fetch)
+}
+
+fn type_body(container: &web_sys::HtmlElement, value: &str) {
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        value,
+    );
+}
+
+fn submit_label(container: &web_sys::HtmlElement) -> String {
+    text(container, "#post_form button[type=submit]")
+        .trim()
+        .to_string()
+}
+
+fn blog_draft_requests(mock: &FetchMock) -> usize {
+    logged(mock)
+        .iter()
+        .filter(|p| *p == "/api/v1/blog_drafts")
+        .count()
+}
+
+#[wasm_bindgen_test]
+async fn composer_posts_new_post_and_prepends() {
+    let (container, _observer, _nav, _fetch) =
+        open_composer((201, created_feed_post_json(9)), (404, "{}".into())).await;
+    assert_eq!(submit_label(&container), "게시");
+
+    type_body(&container, "새 글");
+    submit(&container, "#post_form");
+    wait_until(|| exists(&container, "#post_9") && !writes().is_empty()).await;
+
+    assert_eq!(
+        writes(),
+        [r#"POST /api/v1/posts {"post":{"body":"<p>새 글</p>"}}"#]
+    );
+    assert_eq!(
+        feed_ids(&container),
+        ["post_9", "post_3", "post_2", "post_1"]
+    );
+    assert!(area_value(&container, "#post_body").is_empty());
+}
+
+#[wasm_bindgen_test]
+async fn composer_reply_mode_from_card() {
+    let (container, _observer, _nav, _fetch) =
+        open_composer((201, created_feed_post_json(9)), (404, "{}".into())).await;
+    assert!(!exists(&container, "#post_reply_banner"));
+
+    click(&container, "#post_2 button[data-reply]");
+    wait_until(|| exists(&container, "#post_reply_banner")).await;
+    assert_eq!(text(&container, "[data-reply-label]"), "작성자2");
+    assert_eq!(text(&container, "[data-reply-preview]"), "본문 2");
+    assert!(text(&container, "#post_reply_banner").contains("답글 작성 중 : 작성자2"));
+    assert_eq!(submit_label(&container), "답글");
+    let focused = document().active_element().map(|el| el.id());
+    assert_eq!(focused.as_deref(), Some("post_body"));
+
+    type_body(&container, "답글이에요");
+    submit(&container, "#post_form");
+    wait_until(|| exists(&container, "#post_9") && !writes().is_empty()).await;
+
+    assert_eq!(
+        writes(),
+        [r#"POST /api/v1/posts {"post":{"body":"<p>답글이에요</p>","parent_id":2}}"#]
+    );
+    wait_until(|| !exists(&container, "#post_reply_banner")).await;
+    assert_eq!(submit_label(&container), "게시");
+}
+
+/// 답글 모드에서 취소 없이 다른 카드의 "답글"을 누르면 대상만 바뀌고 입력은 남는다.
+#[wasm_bindgen_test]
+async fn composer_reply_target_switches() {
+    let (container, _observer, _nav, _fetch) =
+        open_composer((201, created_feed_post_json(9)), (404, "{}".into())).await;
+    click(&container, "#post_2 button[data-reply]");
+    wait_until(|| exists(&container, "#post_reply_banner")).await;
+    type_body(&container, "쓰던 글");
+
+    click(&container, "#post_3 button[data-reply]");
+    wait_until(|| text(&container, "[data-reply-label]") == "작성자3").await;
+
+    assert_eq!(text(&container, "[data-reply-preview]"), "본문 3");
+    assert_eq!(area_value(&container, "#post_body"), "쓰던 글");
+}
+
+#[wasm_bindgen_test]
+async fn composer_cancel_reply() {
+    let (container, _observer, _nav, _fetch) =
+        open_composer((201, created_feed_post_json(9)), (404, "{}".into())).await;
+    click(&container, "#post_2 button[data-reply]");
+    wait_until(|| exists(&container, "#post_reply_banner")).await;
+
+    click(&container, "#post_reply_cancel");
+    wait_until(|| !exists(&container, "#post_reply_banner")).await;
+
+    assert_eq!(submit_label(&container), "게시");
+}
+
+#[wasm_bindgen_test]
+async fn composer_failure_keeps_body() {
+    let (container, _observer, _nav, fetch) = open_composer(
+        (
+            422,
+            r#"{"error":"validation_failed","messages":["본문이 너무 깁니다"]}"#.into(),
+        ),
+        (404, "{}".into()),
+    )
+    .await;
+    type_body(&container, "실패할 글");
+    submit(&container, "#post_form");
+    wait_until(|| text(&container, "#post_form [role=alert]").contains("본문이 너무 깁니다")).await;
+    assert_eq!(area_value(&container, "#post_body"), "실패할 글");
+    drop(fetch);
+
+    let _limited = mock_fetch_status(&[(
+        "/api/v1/posts",
+        429,
+        r#"{"error":"rate_limited","message":"너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요."}"#
+            .into(),
+    )]);
+    submit(&container, "#post_form");
+    wait_until(|| {
+        text(&container, "#post_form [role=alert]")
+            .contains("너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요.")
+    })
+    .await;
+    assert!(!text(&container, "#post_form [role=alert]").contains("본문이 너무 깁니다"));
+    assert_eq!(area_value(&container, "#post_body"), "실패할 글");
+    assert_eq!(feed_ids(&container), ["post_3", "post_2", "post_1"]);
+}
+
+#[wasm_bindgen_test]
+async fn composer_blog_handoff_navigates_with_key() {
+    let (container, _observer, navigated, _fetch) =
+        open_composer((404, "{}".into()), (201, r#"{"draft_key":"abcd"}"#.into())).await;
+    type_body(&container, "블로그로");
+
+    click(&container, "#post_blog");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+
+    assert_eq!(
+        navigated.get_untracked().as_deref(),
+        Some("/blog_posts/new?draft_key=abcd")
+    );
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [r#"POST /api/v1/blog_drafts {"body":"<p>블로그로</p>"}"#]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn composer_blog_handoff_empty_body_skips_stash() {
+    let (container, _observer, navigated, fetch) =
+        open_composer((404, "{}".into()), (201, r#"{"draft_key":"abcd"}"#.into())).await;
+
+    click(&container, "#post_blog");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+
+    assert_eq!(
+        navigated.get_untracked().as_deref(),
+        Some("/blog_posts/new")
+    );
+    assert_eq!(blog_draft_requests(&fetch), 0);
+}
+
+#[wasm_bindgen_test]
+async fn composer_blog_handoff_failure_stays() {
+    let (container, _observer, navigated, failing) = open_composer(
+        (404, "{}".into()),
+        (
+            503,
+            r#"{"error":"draft_stash_failed","message":"편집기로 초안을 넘기지 못했습니다. 다시 시도해 주세요."}"#
+                .into(),
+        ),
+    )
+    .await;
+    type_body(&container, "남을 글");
+
+    click(&container, "#post_blog");
+    wait_until(|| {
+        text(&container, "#post_form [role=alert]")
+            .contains("편집기로 초안을 넘기지 못했습니다. 다시 시도해 주세요.")
+    })
+    .await;
+    assert_eq!(navigated.get_untracked(), None);
+    assert_eq!(area_value(&container, "#post_body"), "남을 글");
+    drop(failing);
+
+    // 응답하지 않는 보관 요청으로 붙잡아 두고 연타한다.
+    let pending = mock_fetch_status(&[("/api/v1/blog_drafts", 0, String::new())]);
+    let blog: web_sys::HtmlElement = container
+        .query_selector("#post_blog")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    blog.click();
+    leptos::task::tick().await;
+    assert_eq!(blog.get_attribute("aria-disabled").as_deref(), Some("true"));
+    blog.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert_eq!(blog_draft_requests(&pending), 1);
+    assert_eq!(navigated.get_untracked(), None);
+}
+
+#[wasm_bindgen_test]
+async fn composer_counter() {
+    let (container, _observer, _nav, _fetch) =
+        open_composer((404, "{}".into()), (404, "{}".into())).await;
+    assert_eq!(
+        text(&container, "#post_form [data-counter]").trim(),
+        "0/1000"
+    );
+
+    type_body(&container, "가나다");
+    leptos::task::tick().await;
+
+    assert_eq!(
+        text(&container, "#post_form [data-counter]").trim(),
+        "3/1000"
+    );
 }
