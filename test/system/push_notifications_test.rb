@@ -18,6 +18,19 @@ class PushNotificationsTest < ApplicationSystemTestCase
     end
   end
 
+  # 실제 브라우저가 사이트 데이터를 차단하면 window.localStorage 접근 자체가 SecurityError를 던진다.
+  test "저장소 접근 자체가 차단돼도 푸시 알림 안내를 표시하고 닫을 수 있다" do
+    with_push_prompt_page(storage_mode: :block_access) do
+      assert_selector "[data-push-notifications-target='modal']:not(.hidden)"
+
+      click_button I18n.t("push_notifications.prompt_modal.later")
+
+      assert_selector "[data-push-notifications-target='modal'].hidden", visible: :all
+      assert page.evaluate_script("window.__storageAttempts.access"), "localStorage 접근을 시도해야 한다"
+      assert_equal [], page.evaluate_script("window.__unhandledErrors")
+    end
+  end
+
   test "저장소 쓰기가 차단돼도 푸시 알림 안내를 닫을 수 있다" do
     with_push_prompt_page(storage_mode: :block_write) do
       assert_selector "[data-push-notifications-target='modal']:not(.hidden)"
@@ -33,6 +46,13 @@ class PushNotificationsTest < ApplicationSystemTestCase
           return window.Stimulus.getControllerForElementAndIdentifier(el, 'push-notifications').shouldPrompt();
         })()
       JS
+
+      # 같은 문서 안의 Turbo 이동 뒤 새 컨트롤러에서도 닫은 시각(메모리)이 유지된다.
+      page.execute_script("window.__sameDocument = true; Turbo.visit(location.href)")
+
+      assert_selector "[data-push-notifications-target='modal'].hidden", visible: :all
+      assert page.evaluate_script("window.__sameDocument"), "Turbo 이동이어야 한다"
+      assert_no_selector "[data-push-notifications-target='modal']:not(.hidden)"
     end
   end
 
@@ -57,13 +77,12 @@ class PushNotificationsTest < ApplicationSystemTestCase
 
     Configs::WebPush.stub(:configured?, true) do
       Configs::WebPush.stub(:public_key, TEST_VAPID_PUBLIC_KEY) do
-        visit edit_user_registration_path
         browser = page.driver.browser
         script = browser.execute_cdp(
           "Page.addScriptToEvaluateOnNewDocument",
           source: push_test_bootstrap_script(storage_mode)
         )
-        page.refresh
+        visit edit_user_registration_path
         yield
       end
     end
@@ -75,10 +94,23 @@ class PushNotificationsTest < ApplicationSystemTestCase
     <<~JS
       window.__unhandledErrors = [];
       window.__pushSubscriptionSaved = false;
-      window.__storageAttempts = { getItem: false, setItem: false, removeItem: false };
+      window.__storageAttempts = { access: false, getItem: false, setItem: false, removeItem: false };
 
       window.addEventListener("error", (event) => {
         window.__unhandledErrors.push(event.error?.name || event.message || "Error");
+      });
+      // Stimulus는 액션 예외를 console.error 뒤 window.onerror를 직접 호출해 보고하고,
+      // 직접 호출은 "error" 이벤트 리스너를 깨우지 않는다. 앱이 onerror를 바꿔도 기록하도록 감싼다.
+      let assignedOnError = null;
+      Object.defineProperty(window, "onerror", {
+        configurable: true,
+        get() {
+          return (message, source, line, column, error) => {
+            window.__unhandledErrors.push(error?.name || String(message));
+            return assignedOnError ? assignedOnError(message, source, line, column, error) : false;
+          };
+        },
+        set(handler) { assignedOnError = handler; }
       });
       window.addEventListener("unhandledrejection", (event) => {
         window.__unhandledErrors.push(event.reason?.name || String(event.reason));
@@ -128,6 +160,8 @@ class PushNotificationsTest < ApplicationSystemTestCase
       Object.defineProperty(window, "localStorage", {
         configurable: true,
         get() {
+          window.__storageAttempts.access = true;
+          if (mode === "block_access") throw new DOMException("Blocked", "SecurityError");
           return {
             getItem(key) {
               window.__storageAttempts.getItem = true;
