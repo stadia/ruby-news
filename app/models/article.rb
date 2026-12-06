@@ -32,6 +32,7 @@ class Article < ApplicationRecord
   include Fedipub::DataEntity
   include FedipubLikeable
   include FedipubBoostable
+  include FedipubQuoteApprovable
   include Articles::LocalizedDisplay
   include Articles::Activitypub
   include Articles::Searchable

@@ -117,6 +117,35 @@ module FedipubLikeable
   end
 end
 
+# Fedipub::Concerns::HasInteractionPolicy가 included 블록 안에서 def self.automatically_approve_quotes_from을
+# 동적으로 정의하므로, Sorbet이 includer 클래스(Article·Post)에서 해당 DSL 메서드를 인식하도록 선언한다.
+class Article
+  sig { params(arg: T.untyped).void }
+  def self.automatically_approve_quotes_from(arg); end
+end
+
+module FedipubQuoteApprovable
+  extend T::Helpers
+
+  requires_ancestor { ActiveRecord::Base }
+
+  sig { returns(T.nilable(Fedipub::Actor)) }
+  def fedipub_actor; end
+
+  sig { returns(T::Boolean) }
+  def quote_approvable?; end
+
+  class << self
+    sig do
+      params(
+        base: T.untyped,
+        block: T.nilable(T.proc.bind(T.class_of(Article)).void)
+      ).returns(T.untyped)
+    end
+    def included(base = T.unsafe(nil), &block); end
+  end
+end
+
 # `ClassMethods` modules are `extend`ed, so their `self` is the includer's
 # singleton class and `requires_ancestor` (which constrains instances) cannot
 # describe it. Both reach for `logger`, declared here as the contract they
