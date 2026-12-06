@@ -5162,7 +5162,7 @@ async fn composer_blog_handoff_navigates_with_key() {
 /// 보관이 끝나 이동을 시작한 뒤에는 "게시"가 같은 본문을 짧은 글로 올리지 않는다.
 #[wasm_bindgen_test]
 async fn composer_blocks_actions_after_blog_handoff_starts() {
-    let (container, _observer, navigated, _fetch) = open_composer(
+    let (container, _observer, navigated, fetch) = open_composer(
         (201, created_feed_post_json(9)),
         (201, r#"{"draft_key":"abcd"}"#.into()),
     )
@@ -5192,10 +5192,9 @@ async fn composer_blocks_actions_after_blog_handoff_starts() {
     leptos::task::tick().await;
     leptos::task::tick().await;
 
-    assert_eq!(
-        writes(),
-        [r#"POST /api/v1/blog_drafts {"body":"<p>블로그로</p>"}"#]
-    );
+    // 전역 쓰기 로그는 앞 테스트의 늦은 기록이 섞이므로, 이 테스트가 건 가짜 fetch의 동기 로그로 센다.
+    assert_eq!(blog_draft_requests(&fetch), 1);
+    assert!(!logged(&fetch).iter().any(|p| p == "/api/v1/posts"));
 }
 
 #[wasm_bindgen_test]
