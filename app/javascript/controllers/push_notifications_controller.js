@@ -1,4 +1,8 @@
 import { Controller } from "@hotwired/stimulus";
+
+// 저장소 쓰기가 차단된 환경에서도 같은 문서 내 Turbo 이동 사이에 닫기 시각을 유지한다.
+let memoryDismissedAt = null;
+
 export default class extends Controller {
   static targets = ["modal"];
 
@@ -132,15 +136,33 @@ export default class extends Controller {
   }
 
   rememberDismissedAt() {
-    localStorage.setItem(this.dismissedAtKey, String(Date.now()));
+    const now = Date.now();
+    try {
+      localStorage.setItem(this.dismissedAtKey, String(now));
+      memoryDismissedAt = null;
+    } catch {
+      memoryDismissedAt = now;
+    }
   }
 
   clearDismissedAt() {
-    localStorage.removeItem(this.dismissedAtKey);
+    memoryDismissedAt = null;
+    try {
+      localStorage.removeItem(this.dismissedAtKey);
+    } catch {
+      // 저장소 접근이 차단돼도 구독 완료 후 처리를 중단하지 않는다.
+    }
   }
 
   get dismissedAt() {
-    const raw = localStorage.getItem(this.dismissedAtKey);
+    if (memoryDismissedAt !== null) return memoryDismissedAt;
+
+    let raw = null;
+    try {
+      raw = localStorage.getItem(this.dismissedAtKey);
+    } catch {
+      return null;
+    }
     if (!raw) return null;
 
     const value = Number(raw);
