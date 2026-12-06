@@ -675,6 +675,17 @@ fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
             .unwrap()
             .is_none()
     );
+    // 설명이 없는 화면으로 이동하면 앞 화면의 설명이 남지 않는다(셸과 같은 결과, #1199).
+    for selector in [
+        "meta[name=description]",
+        "meta[property='og:description']",
+        "meta[name='twitter:description']",
+    ] {
+        assert!(
+            document.query_selector(selector).unwrap().is_none(),
+            "{selector}"
+        );
+    }
 
     meta::apply(&article);
     assert!(

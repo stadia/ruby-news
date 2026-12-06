@@ -46,6 +46,7 @@ ko:
   articles:
     default_summary: 새로운 Ruby 관련 글이 올라왔습니다.
     index:
+      description: Ruby-News가 모은 Ruby·Rails 글을 최신순으로 봅니다. 글마다 핵심 내용을 요약해 함께 보여 줍니다.
       heading: 지난 글들
       item_list_name: Ruby-News 지난 글 모음
       title: 지난 글 모음 | Ruby-News
@@ -60,8 +61,10 @@ ko:
     new:
       title: 새 글 등록
     others:
+      description: Ruby·Rails와 직접 관련이 없는 개발·기술 뉴스를 최신순으로 모았습니다.
       title: 그 밖의 뉴스 | Ruby-News
     tagged:
+      description: "#%{tag} 태그가 붙은 글을 최신순으로 모았습니다."
       title: "#%{tag} 태그 글 | Ruby-News"
   errors:
     format: "%{attribute} %{message}"

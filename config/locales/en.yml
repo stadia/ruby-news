@@ -46,6 +46,7 @@ en:
   articles:
     default_summary: A new Ruby-related article has been posted.
     index:
+      description: Browse Ruby and Rails articles collected by Ruby-News, newest first, each with a short summary of its key points.
       heading: Past Articles
       item_list_name: Ruby-News Past Articles
       title: Past Articles | Ruby-News
@@ -60,8 +61,10 @@ en:
     new:
       title: Submit Article
     others:
+      description: Development and tech news not directly about Ruby or Rails, newest first.
       title: Other News | Ruby-News
     tagged:
+      description: "Articles tagged #%{tag}, newest first."
       title: "#%{tag} Tagged Articles | Ruby-News"
   errors:
     format: "%{attribute} %{message}"

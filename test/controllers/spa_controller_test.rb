@@ -33,6 +33,52 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_select %(meta[name="viewport"]), count: 1
   end
 
+  # 목록마다 목적에 맞는 설명을 내고, 고유 설명이 없는 화면은 사이트 공통 설명을 붙이지 않는다(#1199).
+  { "ruby-news.dev" => :ko, "ruby-news.jp" => :ja }.each do |host, locale|
+    test "#{locale} 홈은 사이트 설명을 유지한다" do
+      host! host
+      HomeFeed.stub(:featured, []) { HomeFeed.stub(:latest, []) { get "/" } }
+
+      assert_select 'meta[name="description"]', count: 1
+      assert_select 'meta[name="description"][content=?]', I18n.t("layout.default_description", locale:)
+    end
+
+    {
+      "/articles" => [ "articles.index.description", {} ],
+      "/others" => [ "articles.others.description", {} ],
+      "/tag/active_record" => [ "articles.tagged.description", { tag: "active_record" } ]
+    }.each do |path, (key, options)|
+      test "#{locale} #{path}는 목록 고유 설명을 낸다" do
+        host! host
+        get path
+
+        expected = I18n.t(key, locale:, **options)
+
+        assert_not_equal I18n.t("layout.default_description", locale:), expected
+        assert_select 'meta[name="description"]', count: 1
+        assert_select 'meta[name="description"][content=?]', expected
+        assert_select 'meta[property="og:description"][content=?]', expected
+      end
+    end
+
+    test "#{locale} 작성자 블로그 목록은 공통 설명을 붙이지 않는다" do
+      host! host
+      get "/@john/blog"
+
+      assert_select 'meta[name="description"]', count: 0
+      assert_select 'meta[property="og:description"]', count: 0
+      assert_select 'meta[name="twitter:description"]', count: 0
+    end
+  end
+
+  test "기사 상세는 기사 요약을 설명으로 낸다" do
+    article = articles(:ruby_article)
+    get "/articles/#{article.slug}"
+
+    assert_select 'meta[name="description"]', count: 1
+    assert_select 'meta[name="description"][content=?]', article.summary_key_preview
+  end
+
   test "html lang을 요청 locale로 바꾼다" do
     host! "ruby-news.jp"
     get "/articles"
@@ -459,6 +505,32 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     Rails.configuration.stub(:x, -> { unset }) do
       assert_equal Rails.public_path.join("spa-assets/index.html"), SpaController.shell_path
     end
+  end
+
+  # 짧은 글은 고유 설명을 낼 수 있어 본문 발췌를 쓴다(SNS·연합우주 링크 카드, #1199).
+  test "짧은 글은 본문 발췌를 설명으로 낸다" do
+    post = posts(:short_with_article)
+    get post_path(post)
+
+    assert_select 'meta[name="description"]', count: 1
+    assert_select 'meta[name="description"][content=?]', post.blog_summary
+    assert_select 'meta[property="og:description"][content=?]', post.blog_summary
+  end
+
+  { "/feed" => "피드", "/articles/new" => "기사 등록" }.each do |path, label|
+    test "로그인 전용 #{label} 셸은 공통 설명을 붙이지 않는다" do
+      sign_in_as users(:john)
+      get path
+
+      assert_select 'meta[name="description"]', count: 0
+      assert_select 'meta[property="og:description"]', count: 0
+    end
+  end
+
+  test "description을 정하지 않은 Rails 화면은 사이트 설명으로 폴백한다" do
+    get new_user_session_path
+
+    assert_select 'meta[name="description"][content=?]', I18n.t("layout.default_description")
   end
 
   test "짧은 글은 SPA 셸에 글 제목을 넣고 공개 캐시하지 않는다" do
