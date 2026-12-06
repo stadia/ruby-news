@@ -507,6 +507,32 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # 짧은 글은 고유 설명을 낼 수 있어 본문 발췌를 쓴다(SNS·연합우주 링크 카드, #1199).
+  test "짧은 글은 본문 발췌를 설명으로 낸다" do
+    post = posts(:short_with_article)
+    get post_path(post)
+
+    assert_select 'meta[name="description"]', count: 1
+    assert_select 'meta[name="description"][content=?]', post.blog_summary
+    assert_select 'meta[property="og:description"][content=?]', post.blog_summary
+  end
+
+  { "/feed" => "피드", "/articles/new" => "기사 등록" }.each do |path, label|
+    test "로그인 전용 #{label} 셸은 공통 설명을 붙이지 않는다" do
+      sign_in_as users(:john)
+      get path
+
+      assert_select 'meta[name="description"]', count: 0
+      assert_select 'meta[property="og:description"]', count: 0
+    end
+  end
+
+  test "description을 정하지 않은 Rails 화면은 사이트 설명으로 폴백한다" do
+    get new_user_session_path
+
+    assert_select 'meta[name="description"][content=?]', I18n.t("layout.default_description")
+  end
+
   test "짧은 글은 SPA 셸에 글 제목을 넣고 공개 캐시하지 않는다" do
     get post_path(posts(:short_with_article))
 

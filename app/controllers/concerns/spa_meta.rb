@@ -74,6 +74,8 @@ module SpaMeta
     end
   end
 
+  # @page_description은 nil이어도 항상 대입한다. Layout::MetaTags는 이 ivar가 있는지로 구분해
+  # nil이면 description 태그를 내지 않고, 대입하지 않은 Rails 화면만 사이트 설명으로 폴백한다.
   #: (SpaMeta::Page page) -> void
   def assign_spa_meta(page)
     @robots_noindex = page.robots_noindex
