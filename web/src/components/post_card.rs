@@ -33,7 +33,7 @@ fn media_url(attachment: &MediaAttachment) -> Option<String> {
 pub fn PostCard(
     post: Post,
     /// "답글" 버튼을 누르면 글 id로 부른다. 없으면 버튼을 그리지 않는다.
-    #[prop(optional)]
+    #[prop(optional_no_strip)]
     on_reply: Option<Callback<u64>>,
 ) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
@@ -101,6 +101,7 @@ pub fn PostCard(
             // Rails 버튼(p-0 아이콘)과 같은 모양에 44px 누름 영역을 둔다.
             <button
                 type="button"
+                data-reply=""
                 class="inline-flex min-h-11 min-w-11 items-center gap-1 md:-my-3.5 text-content-muted hover:text-info-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 on:click=move |_| on_reply.run(id)
             >

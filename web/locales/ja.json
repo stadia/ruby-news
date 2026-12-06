@@ -110,5 +110,12 @@
   "posts.blog.delete_failed": "投稿を削除できませんでした。しばらくしてからもう一度お試しください。",
   "posts.blog.read_more": "本文を読む",
   "posts.post_card.linked_article": "関連記事",
-  "posts.post_card.view_article": "記事を見る"
+  "posts.post_card.view_article": "記事を見る",
+  "posts.post_form.reply_submit": "返信",
+  "posts.post_form.cancel": "キャンセル",
+  "posts.post_form.replying_to": "返信中 ",
+  "posts.show.reply_body": "返信内容",
+  "posts.show.sign_in_to_reply": "ログインして返信する",
+  "posts.rate_limit_exceeded": "投稿が多すぎます。しばらくしてから再試行してください。",
+  "helpers.placeholder.post.body": "いま何を考えていますか?"
 }

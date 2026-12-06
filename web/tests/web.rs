@@ -7,7 +7,7 @@ use leptos::prelude::*;
 use news_spa::components::article_card::{ArticleCard, CardSize};
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::article_summary::ArticleSummary;
-use news_spa::components::comment_form::{CommentActions, CommentForm};
+use news_spa::components::comment_form::{CommentActions, CommentForm, CommentTarget};
 use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
 use news_spa::components::flash_messages::{Flash, FlashMessages};
@@ -684,7 +684,7 @@ fn meta_apply_replaces_article_tags_when_navigating_to_a_listing() {
 
 fn comment_actions() -> CommentActions {
     CommentActions::new(
-        "ruby-3-4-features".to_string(),
+        CommentTarget::Article("ruby-3-4-features".to_string()),
         "/api/v1".to_string(),
         "/login".to_string(),
         Callback::new(|_| {}),
@@ -3088,4 +3088,362 @@ async fn meta_sync_sends_the_encoded_blog_path() {
         meta_requests(),
         ["/api/v1/meta?path=%2F%40john%2Fblog%2F%25EB%25A3%25A8%25EB%25B9%2584"]
     );
+}
+
+const ACCOUNT_JSON: &str = include_str!("../contract/account.json");
+const REPLY_A: u64 = 1019006647;
+const REPLY_B: u64 = 1019006648;
+
+fn short_thread_with(can_reply: bool) -> String {
+    let mut thread: serde_json::Value = serde_json::from_str(&short_thread_json()).unwrap();
+    thread["can_reply"] = can_reply.into();
+    thread.to_string()
+}
+
+/// 로그인한 사용자로 짧은 글 스레드를 연다. `post_status`는 `POST /api/v1/posts`의 (상태, 본문)이다.
+async fn open_reply_thread(
+    post_status: (u16, &str),
+) -> (web_sys::HtmlElement, RestoreUrl, FetchMock) {
+    let fetch = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 200, short_thread_with(true)),
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ("/api/v1/posts", post_status.0, post_status.1.into()),
+    ]);
+    let (container, url) = render_post_show("/posts/abc");
+    wait_until(|| container.query_selector("#post_body").unwrap().is_some()).await;
+    (container, url, fetch)
+}
+
+fn area_value(container: &web_sys::HtmlElement, selector: &str) -> String {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("{selector} not found"))
+        .unchecked_into::<web_sys::HtmlTextAreaElement>()
+        .value()
+}
+
+fn submit(container: &web_sys::HtmlElement, form: &str) {
+    click(container, &format!("{form} button[type=submit]"));
+}
+
+/// Rails `Views::Posts::Show`: 로그인하고 root가 발행 글이면 root 아래 입력란, 비로그인이면 로그인 링크, 그 밖에는 아무것도 없다.
+#[wasm_bindgen_test]
+async fn post_reply_composer_follows_login_and_can_reply() {
+    {
+        let (container, _url, _fetch) = open_reply_thread((201, "{}")).await;
+        let form = container.query_selector("#post_form").unwrap().unwrap();
+        // root 카드 다음, 답글 목록 앞.
+        assert_eq!(
+            form.previous_element_sibling().unwrap().id(),
+            format!("post_{SHORT_ROOT_ID}")
+        );
+        assert_eq!(
+            form.next_element_sibling().unwrap().id(),
+            format!("replies_{SHORT_ROOT_ID}")
+        );
+        assert_eq!(text(&container, "label[for=post_body]"), "댓글 내용");
+        let area = container.query_selector("#post_body").unwrap().unwrap();
+        assert_eq!(
+            area.get_attribute("placeholder").as_deref(),
+            Some("무슨 생각을 하고 계신가요?")
+        );
+        assert_eq!(area.get_attribute("maxlength").as_deref(), Some("1000"));
+        assert_eq!(text(&container, "#post_form [data-counter]"), "0/1000");
+        assert_eq!(text(&container, "#post_form button[type=submit]"), "답글");
+        assert!(
+            container
+                .query_selector("#post_form button[type=button]")
+                .unwrap()
+                .is_none()
+        );
+        assert_eq!(
+            container
+                .query_selector_all("button[data-reply]")
+                .unwrap()
+                .length(),
+            3
+        );
+    }
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/posts/abc", 200, short_thread_with(true)),
+            ("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into()),
+        ]);
+        let (container, _url) = render_post_show("/posts/abc");
+        wait_until(|| {
+            container
+                .query_selector("#sign_in_to_reply")
+                .unwrap()
+                .is_some()
+        })
+        .await;
+        let link = container
+            .query_selector("#sign_in_to_reply")
+            .unwrap()
+            .unwrap();
+        assert_eq!(link.text_content().as_deref(), Some("로그인하고 댓글 쓰기"));
+        assert_eq!(
+            link.get_attribute("href").as_deref(),
+            Some("/login?return_to=%2Fposts%2Fabc")
+        );
+        assert!(container.query_selector("textarea").unwrap().is_none());
+        assert!(
+            container
+                .query_selector("button[data-reply]")
+                .unwrap()
+                .is_none()
+        );
+    }
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/posts/abc", 200, short_thread_with(false)),
+            ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        ]);
+        let (container, _url) = render_post_show("/posts/abc");
+        wait_until(|| {
+            container
+                .query_selector(&format!("#post_{REPLY_B}"))
+                .unwrap()
+                .is_some()
+        })
+        .await;
+        // 계정 응답이 와도 입력란·링크·답글 버튼이 없다.
+        wait_until(|| logged(&_fetch).iter().any(|path| path == "/api/v1/account")).await;
+        leptos::task::tick().await;
+        assert!(container.query_selector("textarea").unwrap().is_none());
+        assert!(
+            container
+                .query_selector("#sign_in_to_reply")
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            container
+                .query_selector("button[data-reply]")
+                .unwrap()
+                .is_none()
+        );
+    }
+}
+
+/// 답글 카드의 "답글"은 그 카드 바로 아래에 입력란 하나를 연다. 다른 카드로 옮기면 빈 입력란이 된다.
+#[wasm_bindgen_test]
+async fn post_reply_inline_form_moves_between_cards() {
+    let (container, _url, _fetch) = open_reply_thread((201, "{}")).await;
+    click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+    leptos::task::tick().await;
+    let form = container
+        .query_selector("#inline_reply_form")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        form.previous_element_sibling().unwrap().id(),
+        format!("post_{REPLY_A}")
+    );
+    assert!(
+        form.text_content()
+            .unwrap()
+            .contains("답글 작성 중 : 제인 스미스")
+    );
+    let area = container
+        .query_selector("#inline_reply_body")
+        .unwrap()
+        .unwrap();
+    assert_eq!(document().active_element().as_ref(), Some(&area));
+    input_text(&area, "앞 답글 초안");
+
+    click(&container, &format!("#post_{REPLY_B} button[data-reply]"));
+    leptos::task::tick().await;
+    assert_eq!(
+        container
+            .query_selector_all("#inline_reply_form")
+            .unwrap()
+            .length(),
+        1
+    );
+    let form = container
+        .query_selector("#inline_reply_form")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        form.previous_element_sibling().unwrap().id(),
+        format!("post_{REPLY_B}")
+    );
+    assert!(form.text_content().unwrap().contains("원격 작성자"));
+    assert_eq!(area_value(&container, "#inline_reply_body"), "");
+
+    // 취소하면 닫히고 그 카드의 답글 버튼으로 포커스가 돌아간다.
+    let cancel = container
+        .query_selector("#inline_reply_form button[type=button]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(cancel.text_content().as_deref(), Some("취소"));
+    cancel.unchecked_ref::<web_sys::HtmlElement>().click();
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        document().active_element(),
+        container
+            .query_selector(&format!("#post_{REPLY_B} button[data-reply]"))
+            .unwrap()
+    );
+
+    // root 카드의 "답글"은 root 입력란으로 포커스만 옮긴다.
+    click(
+        &container,
+        &format!("#post_{SHORT_ROOT_ID} button[data-reply]"),
+    );
+    leptos::task::tick().await;
+    assert!(
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        document().active_element(),
+        container.query_selector("#post_body").unwrap()
+    );
+}
+
+fn thread_gets(mock: &FetchMock) -> usize {
+    logged(mock)
+        .iter()
+        .filter(|path| *path == "/api/v1/posts/abc")
+        .count()
+}
+
+/// 제출은 parent_id(원글 입력은 root id)를 담아 보내고, 성공하면 입력을 비우고 스레드를 다시 읽는다.
+#[wasm_bindgen_test]
+async fn post_reply_submits_with_parent_and_refetches() {
+    let created = include_str!("../contract/created_post.json");
+    let (container, _url, fetch) = open_reply_thread((201, created)).await;
+    let area = container.query_selector("#post_body").unwrap().unwrap();
+    input_text(&area, "원글에 답글");
+    submit(&container, "#post_form");
+    wait_until(|| thread_gets(&fetch) == 2 && !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"POST /api/v1/posts {{"post":{{"body":"<p>원글에 답글</p>","parent_id":{SHORT_ROOT_ID}}}}}"#
+        )]
+    );
+    wait_until(|| area_value(&container, "#post_body").is_empty()).await;
+
+    click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+    leptos::task::tick().await;
+    let inline = container
+        .query_selector("#inline_reply_body")
+        .unwrap()
+        .unwrap();
+    input_text(&inline, "답글에 답글");
+    submit(&container, "#inline_reply_form");
+    wait_until(|| thread_gets(&fetch) == 3 && writes().len() == 2).await;
+    assert_eq!(
+        writes()[1],
+        format!(
+            r#"POST /api/v1/posts {{"post":{{"body":"<p>답글에 답글</p>","parent_id":{REPLY_A}}}}}"#
+        )
+    );
+    wait_until(|| {
+        container
+            .query_selector("#inline_reply_form")
+            .unwrap()
+            .is_none()
+    })
+    .await;
+}
+
+fn alert_text(container: &web_sys::HtmlElement, form: &str) -> String {
+    text(container, &format!("{form} [role=alert]"))
+}
+
+/// 실패하면 문구가 그 입력란 아래에 뜨고 입력한 본문이 남는다.
+#[wasm_bindgen_test]
+async fn post_reply_failures_keep_the_draft_under_the_form() {
+    {
+        let (container, _url, _fetch) =
+            open_reply_thread((429, r#"{"error":"rate_limited","message":"server text"}"#)).await;
+        input_text(
+            &container.query_selector("#post_body").unwrap().unwrap(),
+            "많이 씀",
+        );
+        submit(&container, "#post_form");
+        wait_until(|| !alert_text(&container, "#post_form").is_empty()).await;
+        assert_eq!(
+            alert_text(&container, "#post_form"),
+            "너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요."
+        );
+        assert_eq!(area_value(&container, "#post_body"), "많이 씀");
+    }
+    {
+        let (container, _url, _fetch) = open_reply_thread((
+            422,
+            r#"{"error":"validation_failed","messages":["본문을 입력하세요","너무 깁니다"]}"#,
+        ))
+        .await;
+        click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
+        leptos::task::tick().await;
+        input_text(
+            &container
+                .query_selector("#inline_reply_body")
+                .unwrap()
+                .unwrap(),
+            "검증 실패",
+        );
+        submit(&container, "#inline_reply_form");
+        wait_until(|| !alert_text(&container, "#inline_reply_form").is_empty()).await;
+        assert_eq!(
+            alert_text(&container, "#inline_reply_form"),
+            "본문을 입력하세요너무 깁니다"
+        );
+        assert_eq!(alert_text(&container, "#post_form"), "");
+        assert_eq!(area_value(&container, "#inline_reply_body"), "검증 실패");
+    }
+    {
+        // 5xx는 저장 여부를 모르므로 불확실 문구를 띄우고 스레드를 다시 읽는다. 재조회 뒤에도 초안이 남는다.
+        let (container, _url, fetch) = open_reply_thread((503, "{}")).await;
+        input_text(
+            &container.query_selector("#post_body").unwrap().unwrap(),
+            "불확실",
+        );
+        submit(&container, "#post_form");
+        wait_until(|| thread_gets(&fetch) == 2).await;
+        wait_until(|| !alert_text(&container, "#post_form").is_empty()).await;
+        leptos::task::tick().await;
+        assert!(alert_text(&container, "#post_form").contains("등록 여부를 확인하지 못했습니다"));
+        assert_eq!(area_value(&container, "#post_body"), "불확실");
+    }
+}
+
+/// 제출 중에는 버튼이 비활성이고 입력란은 읽기 전용이다.
+#[wasm_bindgen_test]
+async fn post_reply_disables_submit_while_pending() {
+    let (container, _url, _fetch) = open_reply_thread((0, "")).await;
+    input_text(
+        &container.query_selector("#post_body").unwrap().unwrap(),
+        "보내는 중",
+    );
+    submit(&container, "#post_form");
+    wait_until(|| !writes().is_empty()).await;
+    let button = container
+        .query_selector("#post_form button[type=submit]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        button.get_attribute("aria-disabled").as_deref(),
+        Some("true")
+    );
+    let area: web_sys::HtmlTextAreaElement = container
+        .query_selector("#post_body")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert!(area.read_only());
 }

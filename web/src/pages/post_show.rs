@@ -9,14 +9,17 @@ use leptos_router::NavigateOptions;
 use leptos_router::hooks::{use_navigate, use_params_map};
 
 use crate::api::{self, ApiError, Method, blog_thread_path, encode_component, post_path};
+use crate::components::comment_form::{CommentActions, CommentTarget};
 use crate::components::flash_messages::Flash;
 use crate::components::icon::{ARROW_LEFT, Icon};
 use crate::components::like_boost_buttons::{ReactionTarget, Reactions};
 use crate::components::post_card::PostCard;
+use crate::components::site_header::AccountState;
+use crate::components::thread_reply::ThreadReplyForm;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::not_found::NotFound;
-use crate::types::{DeletedComment, Post, PostThread};
+use crate::types::{Account, DeletedComment, Post, PostThread};
 
 /// `/posts/:slug`(블로그가 아닌 글).
 #[component]
@@ -93,46 +96,138 @@ fn ThreadLoader(
             }
         });
     }
+    // root가 바뀔 때만 화면을 새로 만든다. 답글 뒤 재조회에서는 입력 초안과 열린 입력란을 그대로 둔다.
+    let shown = Memo::new(move |_| thread.get().map(|result| result.map(|found| found.root.id)));
+    let current = Signal::derive(move || thread.get().and_then(Result::ok));
+    let reload = Callback::new(move |_| thread.refetch());
     let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
 
     view! {
-        <Transition fallback=move || view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }>
-            {move || {
-                thread
-                    .get()
-                    .map(|result| match result {
-                        Ok(found) => view! { <ThreadView thread=found /> }.into_any(),
-                        Err(ApiError::NotFound) => view! { <NotFound /> }.into_any(),
-                        Err(_) => view! {
-                            <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
-                            <button type="button" class="min-h-11 text-link" on:click=move |_| thread.refetch()>{retry.clone()}</button>
-                        }.into_any(),
-                    })
-            }}
-        </Transition>
+        {move || match shown.get() {
+            None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+            Some(Ok(root_id)) => view! { <ThreadView root_id thread=current reload /> }.into_any(),
+            Some(Err(ApiError::NotFound)) => view! { <NotFound /> }.into_any(),
+            Some(Err(_)) => view! {
+                <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
+                <button type="button" class="min-h-11 text-link" on:click=move |_| thread.refetch()>{retry.clone()}</button>
+            }.into_any(),
+        }}
+    }
+}
+
+fn focus_field(container: NodeRef<html::Div>, selector: &str) {
+    if let Some(Ok(Some(element))) = container
+        .get_untracked()
+        .map(|container| container.query_selector(selector))
+    {
+        let _ =
+            leptos::wasm_bindgen::JsCast::unchecked_into::<web_sys::HtmlElement>(element).focus();
     }
 }
 
 #[component]
-fn ThreadView(thread: PostThread) -> impl IntoView {
+fn ThreadView(
+    root_id: u64,
+    thread: Signal<Option<PostThread>>,
+    reload: Callback<()>,
+) -> impl IntoView {
+    let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
-    let PostThread { root, replies, .. } = thread;
-    let width = if root.is_blog() {
+    let actions = CommentActions::new(
+        CommentTarget::PostThread { root_id },
+        config.api_base.clone(),
+        config.login_url.clone(),
+        reload,
+    );
+    provide_context(actions.clone());
+    // 스레드 응답의 can_reply는 root 발행 여부뿐이라 로그인 여부는 헤더와 같은 `/account`로 안다.
+    let api_base = config.api_base.clone();
+    let account = LocalResource::new(move || {
+        let api_base = api_base.clone();
+        async move { api::get::<Account>(&api_base, "/account").await }
+    });
+    let viewer = Memo::new(move |_| AccountState::from_result(account.get()));
+    let can_reply = Memo::new(move |_| {
+        thread.with(|found| found.as_ref().is_some_and(|found| found.can_reply))
+    });
+    let can_write =
+        Memo::new(move |_| can_reply.get() && matches!(viewer.get(), AccountState::User(_)));
+    let open_reply = actions.open_reply;
+    let container = NodeRef::<html::Div>::new();
+    let section_alert = actions.section_alert;
+    // Rails thread-reply#open: root는 원글 입력란으로, 열린 카드는 그 입력란으로 포커스하고, 다른 카드는 입력란을 옮긴다.
+    let on_reply = Callback::new(move |id: u64| {
+        if id == root_id {
+            focus_field(container, "#post_body");
+        } else if open_reply.get_untracked() == Some(id) {
+            focus_field(container, "#inline_reply_body");
+        } else {
+            actions.toggle_reply(id);
+        }
+    });
+    let reply_button = move || can_write.get().then_some(on_reply);
+    let width = if thread
+        .with_untracked(|found| found.as_ref().is_some_and(|found| found.root.is_blog()))
+    {
         "max-w-4xl"
     } else {
         "max-w-2xl"
     };
-    let root_id = root.id;
-    let root_view = if root.is_blog() {
-        view! { <BlogArticle post=root /> }.into_any()
-    } else {
-        view! { <PostCard post=root /> }.into_any()
+    let root_view = move || {
+        thread.get().map(|found| {
+            if found.root.is_blog() {
+                view! { <BlogArticle post=found.root /> }.into_any()
+            } else {
+                view! { <PostCard post=found.root on_reply=reply_button() /> }.into_any()
+            }
+        })
+    };
+    let login_url = config.login_url.clone();
+    let sign_in = i18n.t("posts.show.sign_in_to_reply");
+    let composer = move || match (can_reply.get(), viewer.get()) {
+        (true, AccountState::User(_)) => view! { <ThreadReplyForm parent_id=root_id /> }.into_any(),
+        (true, AccountState::Anonymous) => {
+            let location = window().location();
+            let return_to = format!(
+                "{}{}",
+                location.pathname().unwrap_or_default(),
+                location.search().unwrap_or_default()
+            );
+            view! {
+                // 로그인은 서버 화면이므로 라우터를 거치지 않는다.
+                <a id="sign_in_to_reply" href=api::login_redirect_url(&login_url, &return_to) rel="external" class="inline-flex min-h-11 items-center text-sm text-link hover:text-link-hover hover:underline">
+                    {sign_in.clone()}
+                </a>
+            }
+            .into_any()
+        }
+        _ => ().into_any(),
+    };
+    let i18n_alert = i18n.clone();
+    let replies = move || {
+        thread.get().map(|found| {
+            found
+                .replies
+                .into_iter()
+                .map(|post| {
+                    let id = post.id;
+                    let author = post.author_name.clone();
+                    view! {
+                        <PostCard post on_reply=reply_button() />
+                        {move || {
+                            (can_write.get() && open_reply.get() == Some(id))
+                                .then(|| view! { <ThreadReplyForm parent_id=id reply_to=author.clone() /> })
+                        }}
+                    }
+                })
+                .collect_view()
+        })
     };
 
     view! {
-        <div class=format!("{width} mx-auto space-y-4")>
+        <div node_ref=container class=format!("{width} mx-auto space-y-4")>
             <div class="mb-2">
                 <a href="/feed" class="inline-flex min-h-11 items-center gap-1.5 text-sm text-content-muted hover:text-content transition-colors">
                     <Icon path=ARROW_LEFT />
@@ -141,10 +236,11 @@ fn ThreadView(thread: PostThread) -> impl IntoView {
             </div>
             <div class="space-y-4">
                 {root_view}
-                // root 답글 입력란 자리(can_reply일 때 PostCard 다음, 답글 목록 앞).
+                {composer}
+                {move || section_alert.get().map(|key| view! { <p role="alert" class="text-sm text-danger-text">{i18n_alert.t(key)}</p> })}
                 <div id=format!("replies_{root_id}") class="space-y-4">
-                    // 각 답글 카드 바로 뒤가 그 답글의 입력란 자리다.
-                    {replies.into_iter().map(|post| view! { <PostCard post /> }).collect_view()}
+                    // 각 답글 카드 바로 뒤에 그 답글의 inline 입력란을 연다.
+                    {replies}
                 </div>
             </div>
         </div>

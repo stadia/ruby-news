@@ -16,4 +16,5 @@ pub mod recent_comments_sidebar;
 pub mod search_tabs;
 pub mod site_footer;
 pub mod site_header;
+pub mod thread_reply;
 pub mod ui;

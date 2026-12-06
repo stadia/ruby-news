@@ -110,5 +110,12 @@
   "posts.blog.delete_failed": "글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   "posts.blog.read_more": "원문 읽기",
   "posts.post_card.linked_article": "연결된 기사",
-  "posts.post_card.view_article": "기사 보기"
+  "posts.post_card.view_article": "기사 보기",
+  "posts.post_form.reply_submit": "답글",
+  "posts.post_form.cancel": "취소",
+  "posts.post_form.replying_to": "답글 작성 중 ",
+  "posts.show.reply_body": "댓글 내용",
+  "posts.show.sign_in_to_reply": "로그인하고 댓글 쓰기",
+  "posts.rate_limit_exceeded": "너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요.",
+  "helpers.placeholder.post.body": "무슨 생각을 하고 계신가요?"
 }

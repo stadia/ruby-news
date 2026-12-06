@@ -98,12 +98,6 @@ pub struct Comments {
     pub can_comment: bool,
 }
 
-/// `POST /articles/:slug/posts` 응답.
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct CreatedComment {
-    pub post: Comment,
-}
-
 /// `DELETE /articles/:slug/posts/:id`·`DELETE /posts/:id`(블로그) 응답.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct DeletedComment {

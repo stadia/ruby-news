@@ -11,41 +11,93 @@ use crate::api::{self, ApiError, Method};
 use crate::components::icon::{ARROW_UTURN_LEFT, INFORMATION_CIRCLE, Icon, PENCIL_SQUARE};
 use crate::config::Config;
 use crate::i18n::I18n;
-use crate::types::{CreatedComment, DeletedComment};
+use crate::types::DeletedComment;
 
 /// Rails `Post::MAX_BODY_LENGTH`. 서버는 길이를 검증하지 않고 화면 카운터만 쓴다.
 pub const MAX_BODY_LENGTH: usize = 1000;
+
+/// 작성 대상. 기사 댓글은 `/articles/:slug/posts`에, 글 스레드 답글은 `/posts`에 보낸다.
+#[derive(Clone, Debug, PartialEq)]
+pub enum CommentTarget {
+    Article(String),
+    /// 원글 입력은 `parent_id`를 root id로 보낸다. 삭제는 기사 댓글에서만 쓴다.
+    PostThread {
+        root_id: u64,
+    },
+}
+
+impl CommentTarget {
+    fn posts_path(&self) -> String {
+        match self {
+            Self::Article(slug) => api::article_path(slug, "/posts"),
+            Self::PostThread { .. } => "/posts".to_string(),
+        }
+    }
+
+    fn root_parent_id(&self) -> Option<u64> {
+        match self {
+            Self::Article(_) => None,
+            Self::PostThread { root_id } => Some(*root_id),
+        }
+    }
+
+    /// 작성 실패를 `(안내 문구 키, 서버 검증 문구, 재조회 여부, 잠금 여부)`로 나눈다.
+    /// 글 스레드는 Rails `PostForm`처럼 429는 posts 문구로, 422 검증 오류는 서버 문구 그대로 보인다.
+    fn classify(&self, error: &ApiError) -> (Option<&'static str>, Vec<String>, bool, bool) {
+        match (self, error) {
+            (Self::PostThread { .. }, ApiError::Status(429, _) | ApiError::RateLimited(_)) => {
+                (Some("posts.rate_limit_exceeded"), vec![], false, false)
+            }
+            (Self::PostThread { .. }, ApiError::Invalid { messages, .. }) => {
+                (None, messages.clone(), false, false)
+            }
+            _ => {
+                let (key, should_reload, is_uncertain) = classify_submit_error(error);
+                (Some(key), vec![], should_reload, is_uncertain)
+            }
+        }
+    }
+}
 
 /// 댓글 영역이 제공하는 문맥. 작성·답글·삭제 뒤 `reload`로 목록을 다시 불러오고,
 /// 답글·삭제 요청 Action과 진행·오류·초안·섹션 알림은 목록 재생성 범위 밖에 두어 재조회 중에도 보존한다.
 #[derive(Clone)]
 pub struct CommentActions {
-    pub slug: String,
+    pub target: CommentTarget,
     pub reload: Callback<()>,
     pub open_reply: RwSignal<Option<u64>>,
     pub reply_draft: RwSignal<String>,
     pub reply_error: RwSignal<Option<&'static str>>,
+    /// 422 검증 오류의 서버 문구(글 스레드만 채운다).
+    pub reply_messages: RwSignal<Vec<String>>,
     pub reply_uncertain: RwSignal<bool>,
     pub reply_needs_focus: RwSignal<bool>,
     pub section_alert: RwSignal<Option<&'static str>>,
-    pub reply_action: Action<(u64, String), Result<CreatedComment, ApiError>>,
+    /// 생성 응답 본문은 쓰지 않고 성공 여부만 본다.
+    pub reply_action: Action<(u64, String), Result<(), ApiError>>,
     pub deleting_id: RwSignal<Option<u64>>,
     pub delete_failed_id: RwSignal<Option<u64>>,
     pub delete_action: Action<u64, (u64, Result<DeletedComment, ApiError>)>,
 }
 
 impl CommentActions {
-    pub fn new(slug: String, api_base: String, login_url: String, reload: Callback<()>) -> Self {
+    pub fn new(
+        target: CommentTarget,
+        api_base: String,
+        login_url: String,
+        reload: Callback<()>,
+    ) -> Self {
         let open_reply = RwSignal::new(None);
         let reply_draft = RwSignal::new(String::new());
         let reply_error = RwSignal::new(None);
+        let reply_messages = RwSignal::new(Vec::new());
         let reply_uncertain = RwSignal::new(false);
         let reply_needs_focus = RwSignal::new(false);
         let section_alert = RwSignal::new(None);
         let deleting_id = RwSignal::new(None);
         let delete_failed_id = RwSignal::new(None);
 
-        let posts_path = api::article_path(&slug, "/posts");
+        let posts_path = target.posts_path();
         let reply_path = posts_path.clone();
         let reply_api_base = api_base.clone();
         let reply_action = Action::new_local(move |(parent_id, body): &(u64, String)| {
@@ -56,7 +108,7 @@ impl CommentActions {
                     parent_id: Some(*parent_id),
                 },
             };
-            async move { api::send_json::<CreatedComment, _>(&api_base, &path, &payload).await }
+            async move { send_new_comment(&api_base, &path, &payload).await }
         });
 
         let delete_action = Action::new_local(move |id: &u64| {
@@ -72,11 +124,12 @@ impl CommentActions {
         });
 
         let actions = Self {
-            slug,
+            target,
             reload,
             open_reply,
             reply_draft,
             reply_error,
+            reply_messages,
             reply_uncertain,
             reply_needs_focus,
             section_alert,
@@ -96,13 +149,15 @@ impl CommentActions {
             }
             Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&reply_login_url),
             Some(Err(error)) => {
-                let (key, should_reload, is_uncertain) = classify_submit_error(&error);
-                if key == "comments.invalid_parent" {
+                let (key, messages, should_reload, is_uncertain) =
+                    reply_done.target.classify(&error);
+                if key == Some("comments.invalid_parent") {
                     // 부모 댓글이 사라지면 ReplyForm도 함께 사라지므로 안내를 섹션 배너로 올린다.
                     reply_done.finish_reply();
-                    reply_done.section_alert.set(Some(key));
+                    reply_done.section_alert.set(key);
                 } else {
-                    reply_done.reply_error.set(Some(key));
+                    reply_done.reply_error.set(key);
+                    reply_done.reply_messages.set(messages);
                     reply_done.reply_uncertain.set(is_uncertain);
                 }
                 if should_reload {
@@ -155,6 +210,7 @@ impl CommentActions {
         self.open_reply.set(next);
         self.reply_draft.set(String::new());
         self.reply_error.set(None);
+        self.reply_messages.set(Vec::new());
         self.reply_uncertain.set(false);
         self.reply_needs_focus.set(next.is_some());
     }
@@ -172,6 +228,7 @@ impl CommentActions {
         self.open_reply.set(None);
         self.reply_draft.set(String::new());
         self.reply_error.set(None);
+        self.reply_messages.set(Vec::new());
         self.reply_uncertain.set(false);
         self.reply_needs_focus.set(false);
     }
@@ -184,14 +241,15 @@ impl CommentActions {
             return;
         }
         self.reply_error.set(None);
+        self.reply_messages.set(Vec::new());
         self.section_alert.set(None);
         self.reply_action.dispatch((parent_id, body));
     }
 }
 
-const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted";
+pub(crate) const FOCUS_RING: &str = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted";
 /// lexxy 편집기 상자(테두리·반경 10px·안쪽 여백 12px 14px·최소 높이 120px)와 같은 모양.
-const TEXTAREA: &str = "block min-h-30.5 w-full resize-y rounded-[10px] border border-border-strong bg-surface px-3.5 py-3 text-sm/6 text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted";
+pub(crate) const TEXTAREA: &str = "block min-h-30.5 w-full resize-y rounded-[10px] border border-border-strong bg-surface px-3.5 py-3 text-sm/6 text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface-muted";
 
 /// 입력한 글을 줄마다 `<p>` 문단으로 바꾼다. 빈 줄은 버린다(lexxy는 `<p><br></p>`로 남기는 점이 다르다).
 pub fn plain_text_to_html(text: &str) -> String {
@@ -221,6 +279,17 @@ struct NewCommentBody {
     parent_id: Option<u64>,
 }
 
+/// 작성 요청을 보내고 성공 여부만 돌려준다(응답 모양은 기사 댓글과 글 답글이 다르다).
+async fn send_new_comment(
+    api_base: &str,
+    path: &str,
+    payload: &NewComment,
+) -> Result<(), ApiError> {
+    api::send_json::<serde::de::IgnoredAny, _>(api_base, path, payload)
+        .await
+        .map(|_| ())
+}
+
 /// 작성 실패를 `(안내 문구 키, 목록 재조회 여부, 중복 방지 잠금 여부)`로 분류한다.
 fn classify_submit_error(error: &ApiError) -> (&'static str, bool, bool) {
     match error {
@@ -237,40 +306,65 @@ fn classify_submit_error(error: &ApiError) -> (&'static str, bool, bool) {
     }
 }
 
-/// 루트 댓글 작성 Action. 성공·201 디코드 실패 시 입력을 비우고 목록을 다시 불러온다.
-/// 401은 로그인으로 이동하고, 429·네트워크/5xx·기타 오류는 `classify_submit_error`에 따라 안내한다.
-fn submit_root_action(
-    text: RwSignal<String>,
-    error_key: RwSignal<Option<&'static str>>,
-    uncertain_lock: RwSignal<bool>,
-) -> Action<String, Result<CreatedComment, ApiError>> {
+/// 맨 위 입력란(기사 댓글 카드·글 스레드 원글 입력)의 초안·오류 상태.
+#[derive(Clone, Copy)]
+pub(crate) struct RootDraft {
+    pub text: RwSignal<String>,
+    pub error_key: RwSignal<Option<&'static str>>,
+    pub messages: RwSignal<Vec<String>>,
+    pub uncertain_lock: RwSignal<bool>,
+}
+
+impl RootDraft {
+    pub fn new() -> Self {
+        Self {
+            text: RwSignal::new(String::new()),
+            error_key: RwSignal::new(None),
+            messages: RwSignal::new(Vec::new()),
+            uncertain_lock: RwSignal::new(false),
+        }
+    }
+}
+
+/// 루트 입력 작성 Action. 성공·201 디코드 실패 시 입력을 비우고 목록을 다시 불러온다.
+/// 401은 로그인으로 이동하고, 그 밖의 실패는 `CommentTarget::classify`에 따라 안내한다.
+pub(crate) fn submit_root_action(draft: RootDraft) -> Action<String, Result<(), ApiError>> {
+    let RootDraft {
+        text,
+        error_key,
+        messages,
+        uncertain_lock,
+    } = draft;
     let config = expect_context::<Arc<Config>>();
     let actions = expect_context::<CommentActions>();
-    let path = api::article_path(&actions.slug, "/posts");
+    let path = actions.target.posts_path();
+    let parent_id = actions.target.root_parent_id();
     let api_base = config.api_base.clone();
     let action = Action::new_local(move |body: &String| {
         let (api_base, path) = (api_base.clone(), path.clone());
         let payload = NewComment {
             post: NewCommentBody {
                 body: body.clone(),
-                parent_id: None,
+                parent_id,
             },
         };
-        async move { api::send_json::<CreatedComment, _>(&api_base, &path, &payload).await }
+        async move { send_new_comment(&api_base, &path, &payload).await }
     });
     let login_url = config.login_url.clone();
     Effect::new(move |_| match action.value().get() {
         Some(Ok(_) | Err(ApiError::Decode(_))) => {
             text.set(String::new());
             error_key.set(None);
+            messages.set(Vec::new());
             uncertain_lock.set(false);
             actions.section_alert.set(None);
             actions.reload.run(());
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
         Some(Err(error)) => {
-            let (key, should_reload, is_uncertain) = classify_submit_error(&error);
-            error_key.set(Some(key));
+            let (key, found, should_reload, is_uncertain) = actions.target.classify(&error);
+            error_key.set(key);
+            messages.set(found);
             uncertain_lock.set(is_uncertain);
             if should_reload {
                 actions.reload.run(());
@@ -282,25 +376,27 @@ fn submit_root_action(
 }
 
 /// 루트 댓글 제출 이벤트를 받아 보낸다. 보낼 내용이 없거나 요청 중·불확실 잠금 중이면 무시한다.
-fn on_root_submit(
-    action: Action<String, Result<CreatedComment, ApiError>>,
-    text: RwSignal<String>,
-    error_key: RwSignal<Option<&'static str>>,
-    uncertain_lock: RwSignal<bool>,
+pub(crate) fn on_root_submit(
+    action: Action<String, Result<(), ApiError>>,
+    draft: RootDraft,
 ) -> impl Fn(leptos::ev::SubmitEvent) {
     move |event| {
         event.prevent_default();
-        let body = plain_text_to_html(&text.get_untracked());
-        if body.is_empty() || action.pending().get_untracked() || uncertain_lock.get_untracked() {
+        let body = plain_text_to_html(&draft.text.get_untracked());
+        if body.is_empty()
+            || action.pending().get_untracked()
+            || draft.uncertain_lock.get_untracked()
+        {
             return;
         }
-        error_key.set(None);
+        draft.error_key.set(None);
+        draft.messages.set(Vec::new());
         action.dispatch(body);
     }
 }
 
 #[component]
-fn CharacterCounter(text: RwSignal<String>) -> impl IntoView {
+pub(crate) fn CharacterCounter(text: RwSignal<String>) -> impl IntoView {
     view! {
         <div data-counter class="text-right text-xs text-content-secondary">
             // HTML maxlength와 같은 UTF-16 코드 단위로 센다.
@@ -338,13 +434,17 @@ fn LoginPrompt(before: String, after: String) -> impl IntoView {
 pub fn CommentForm(can_comment: bool) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let body = if can_comment {
-        let text = RwSignal::new(String::new());
-        let error_key = RwSignal::new(None);
-        let uncertain_lock = RwSignal::new(false);
-        let action = submit_root_action(text, error_key, uncertain_lock);
+        let draft = RootDraft::new();
+        let RootDraft {
+            text,
+            error_key,
+            uncertain_lock,
+            ..
+        } = draft;
+        let action = submit_root_action(draft);
         let i18n_err = i18n.clone();
         view! {
-            <form class="space-y-4" on:submit=on_root_submit(action, text, error_key, uncertain_lock)>
+            <form class="space-y-4" on:submit=on_root_submit(action, draft)>
                 <div class="flex flex-col gap-2">
                     <label for="comment_body" class="text-sm leading-none font-medium">{i18n.t("comments.body_label")}</label>
                     <textarea
@@ -521,6 +621,48 @@ mod tests {
         assert_eq!(
             reply,
             serde_json::json!({ "post": { "body": "<p>답글</p>", "parent_id": 42 } })
+        );
+    }
+
+    #[test]
+    fn post_thread_target_posts_to_posts_with_the_root_as_parent() {
+        let thread = CommentTarget::PostThread { root_id: 7 };
+        assert_eq!(thread.posts_path(), "/posts");
+        assert_eq!(thread.root_parent_id(), Some(7));
+        let article = CommentTarget::Article("a b".into());
+        assert_eq!(article.posts_path(), "/articles/a%20b/posts");
+        assert_eq!(article.root_parent_id(), None);
+    }
+
+    #[test]
+    fn post_thread_target_uses_posts_copy_and_server_messages() {
+        let thread = CommentTarget::PostThread { root_id: 7 };
+        let article = CommentTarget::Article("a".into());
+        let rate_limited = ApiError::RateLimited("server".into());
+        let invalid = ApiError::Invalid {
+            messages: vec!["본문".into()],
+            url_messages: vec![],
+        };
+        assert_eq!(
+            thread.classify(&rate_limited),
+            (Some("posts.rate_limit_exceeded"), vec![], false, false)
+        );
+        assert_eq!(
+            thread.classify(&invalid),
+            (None, vec!["본문".to_string()], false, false)
+        );
+        assert_eq!(
+            thread.classify(&ApiError::Network("x".into())),
+            (Some("comments.submit_uncertain"), vec![], true, true)
+        );
+        // 기사 댓글은 지금과 같다.
+        assert_eq!(
+            article.classify(&rate_limited),
+            (Some("comments.rate_limited"), vec![], false, false)
+        );
+        assert_eq!(
+            article.classify(&invalid),
+            (Some("comments.submit_failed"), vec![], false, false)
         );
     }
 
