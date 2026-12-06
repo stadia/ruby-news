@@ -5,10 +5,13 @@
 # 피드·글 스레드 API의 글 항목. params: liked_ids·boosted_ids·boosters_by_post_id·viewer(로그인 사용자, 없으면 nil).
 class PostSerializer
   include Alba::Resource
-  attributes :id, :slug, :body, :post_type, :status,
+  attributes :id, :body, :post_type, :status,
              :created_at, :updated_at,
              :likes_count, :boosts_count,
              :title, :depth, :parent_id, :published_at, :children_count
+
+  # slug 도입 전 글은 slug가 비어 있다. to_param은 그때 id를 돌려주고, friendly.find도 id로 찾는다.
+  attribute :slug, &:to_param
 
   attribute :liked do |post|
     params[:liked_ids]&.include?(post.id) || false
@@ -36,7 +39,7 @@ class PostSerializer
   end
 
   attribute :parent_slug do |post|
-    post.parent&.slug
+    post.parent&.to_param
   end
 
   attribute :boosted_by do |post|

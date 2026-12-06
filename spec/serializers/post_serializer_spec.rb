@@ -27,6 +27,18 @@ RSpec.describe PostSerializer do
     )
   end
 
+  it 'slug가 비어 있는 옛 글은 id를 slug로 낸다(SPA는 slug를 문자열로 읽는다)' do
+    parent = minimal_post
+    parent.update_column(:slug, nil)
+    reply = minimal_post(parent:)
+    reply.update_column(:slug, nil)
+
+    json = JSON.parse(PostSerializer.new(reply.reload).serialize)
+
+    expect(json['slug']).to eq(reply.id.to_s)
+    expect(json['parent_slug']).to eq(parent.id.to_s)
+  end
+
   it '첨부가 없으면 빈 배열을 직렬화한다' do
     post = minimal_post
 
