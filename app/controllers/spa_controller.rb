@@ -35,7 +35,32 @@ class SpaController < ApplicationController
       @shell ||= read_shell
     end
 
+    # 배포마다 덮어쓰는 SPA 런타임 설정(Dockerfile이 config/spa로 교체한다).
+    #: () -> Pathname
+    def config_path
+      Rails.configuration.x.spa_config_path.presence || Rails.public_path.join("spa-assets/config.json")
+    end
+
+    # 셸 head에 싣는 설정 JSON. 없거나 깨졌으면 nil이고, SPA가 config.json을 직접 받아 같은 오류 화면을 그린다(#1279).
+    #: () -> String?
+    def config_json
+      return read_config unless Rails.env.production?
+      return @config_json if defined?(@config_json)
+
+      @config_json = read_config
+    end
+
     private
+
+    #: () -> String?
+    def read_config
+      JSON.generate(JSON.parse(config_path.read))
+    rescue Errno::ENOENT
+      nil
+    rescue JSON::ParserError => e
+      Rails.logger.error("SPA 설정을 읽지 못했다(#{config_path}): #{e.message}")
+      nil
+    end
 
     #: () -> String
     def read_shell
@@ -99,7 +124,8 @@ class SpaController < ApplicationController
   #: (SpaMeta::Page page, flash_messages: Array[SpaFlash::Message]) -> void
   def render_spa_shell(page, flash_messages:)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
-                                blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:)
+                                blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:,
+                                config_json: self.class.config_json)
     head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.

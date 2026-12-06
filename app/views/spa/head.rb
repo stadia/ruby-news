@@ -7,14 +7,15 @@
 class Views::Spa::Head < Views::Base
   include Phlex::Rails::Helpers::ContentFor
 
-  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?, ?blog_posting: SchemaDotOrg::BlogPosting?, ?fediverse_creator: String?, ?flash_messages: Array[SpaFlash::Message]) -> void
-  def initialize(title:, extra_json_ld:, preload_image:, blog_posting: nil, fediverse_creator: nil, flash_messages: [])
+  #: (title: String, extra_json_ld: Array[Hash[String, untyped]], preload_image: SpaMeta::PreloadImage?, ?blog_posting: SchemaDotOrg::BlogPosting?, ?fediverse_creator: String?, ?flash_messages: Array[SpaFlash::Message], ?config_json: String?) -> void
+  def initialize(title:, extra_json_ld:, preload_image:, blog_posting: nil, fediverse_creator: nil, flash_messages: [], config_json: nil)
     @title = title
     @fediverse_creator = fediverse_creator
     @blog_posting = blog_posting
     @extra_json_ld = extra_json_ld
     @preload_image = preload_image
     @flash_messages = flash_messages
+    @config_json = config_json
   end
 
   def view_template
@@ -24,6 +25,8 @@ class Views::Spa::Head < Views::Base
     end
     # 속성 값은 Phlex가 이스케이프한다. SPA가 읽어 상단 알림으로 그린다.
     meta(name: "spa-flash", content: JSON.generate(@flash_messages.map(&:to_h))) if @flash_messages.any?
+    # SPA가 config.json을 따로 받지 않고 바로 그리도록 런타임 설정을 싣는다(#1279).
+    meta(name: "spa-config", content: @config_json) if @config_json
     meta(name: "fediverse:creator", content: @fediverse_creator) if @fediverse_creator
     render Components::Layout::MetaTags.new(viewport: false)
     render Components::Layout::StructuredData.new

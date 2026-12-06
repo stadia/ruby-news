@@ -1,0 +1,7 @@
+{
+  "service_name": "Ruby-News",
+  "logo_url": null,
+  "login_url": "/login",
+  "api_base": "/api/v1",
+  "service_subtitle": { "ko": "<루비> & \"AI\" 뉴스" }
+}
