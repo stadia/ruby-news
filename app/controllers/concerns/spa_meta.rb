@@ -13,11 +13,12 @@ require "schema_dot_org/creative_work"
 # request·url helper·I18n이 필요해 함수 모듈이 아닌 컨트롤러 concern이다.
 module SpaMeta
   include Pagy::Method
+  include SpaPostMeta
 
   Page = Data.define(
     :title, :description, :keywords, :robots_noindex,
     :og_type, :og_image, :og_article, :news_article, :breadcrumbs,
-    :extra_json_ld, :preload_image
+    :extra_json_ld, :preload_image, :blog_posting
   )
   # 셸 <head>의 <link rel="preload" as="image"> 값. SPA 히어로 <img>와 같은 srcset·sizes다.
   PreloadImage = Data.define(:srcset, :sizes)
@@ -28,7 +29,8 @@ module SpaMeta
   private
 
   # SPA 경로 하나에 대한 Page. 해당 없는 경로면 nil.
-  # 기사 상세에서 기사가 없으면 ActiveRecord::RecordNotFound를 그대로 올린다.
+  # 기사·글 상세에서 글이 없거나 볼 수 없으면 ActiveRecord::RecordNotFound를 그대로 올린다.
+  # 글 상세는 찾은 스레드를 @spa_post_thread에 남긴다(셸이 블로그 slug 표준 URL 301에 쓴다).
   # search·page는 셸만 넘긴다(검색 결과 ItemList). meta API는 검색을 돌리지 않는다.
   #: (String path, ?search: String?, ?page: untyped) -> SpaMeta::Page?
   def spa_meta_for(path, search: nil, page: nil)
@@ -41,9 +43,7 @@ module SpaMeta
     # .md·.json 같은 포맷 경로는 SPA가 대체하지 않는 별도 응답이다.
     return if action.nil? || route.key?(:format)
 
-    # recognize_path는 퍼센트 디코딩한 값을 바이너리로 돌려준다. 잘못된 UTF-8·제어문자는 DB/I18n에서 터지므로 거른다.
-    id, keyword = route.values_at(:id, :keyword).map { |v| v&.dup&.force_encoding(Encoding::UTF_8) }
-    return if [ id, keyword ].compact.any? { |v| !v.valid_encoding? || v.match?(/[[:cntrl:]]/) }
+    id, keyword, username, slug = spa_route_values(route) || return
 
     case action
     when "home" then spa_home_meta
@@ -51,7 +51,15 @@ module SpaMeta
     when "index" then spa_index_meta(search, page)
     when "new", "others" then spa_titled_meta(action)
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword))
+    when "post", "blog_post" then spa_post_meta(spa_find_post_thread(id:, username:, slug:))
     end
+  end
+
+  # recognize_path는 퍼센트 디코딩한 값을 바이너리로 돌려준다. 잘못된 UTF-8·제어문자는 DB/I18n에서 터지므로 nil로 거른다.
+  #: (Hash[Symbol, untyped] route) -> Array[untyped]?
+  def spa_route_values(route)
+    values = route.values_at(:id, :keyword, :username, :slug).map { |v| v&.dup&.force_encoding(Encoding::UTF_8) }
+    values unless values.compact.any? { |v| !v.valid_encoding? || v.match?(/[[:cntrl:]]/) }
   end
 
   # 기사 경로의 articles 액션 이름. SPA 셸 라우트(spa#show)는 spa_page로 같은 이름을 넘긴다.
@@ -87,7 +95,7 @@ module SpaMeta
     Page.new(
       title:, description: t("layout.default_description"), keywords: nil, robots_noindex: false,
       og_type: "website", og_image: nil, og_article: nil, news_article: nil, breadcrumbs: nil,
-      extra_json_ld: [], preload_image: nil
+      extra_json_ld: [], preload_image: nil, blog_posting: nil
     )
   end
 
@@ -174,7 +182,8 @@ module SpaMeta
         { name: title }
       ]),
       extra_json_ld: [],
-      preload_image: nil
+      preload_image: nil,
+      blog_posting: nil
     )
   end
 

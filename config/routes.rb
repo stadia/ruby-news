@@ -72,10 +72,6 @@ Rails.application.routes.draw do
   end
 
   resource :push_subscription, only: %i[ create destroy ]
-  resources :posts, only: [ :show, :create ] do
-    resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
-    resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
-  end
   resources :blog_posts, only: [ :create, :edit, :update, :destroy ] do
     member do
       patch :publish
@@ -86,7 +82,7 @@ Rails.application.routes.draw do
   # Renders the editor for an unsaved draft (lazy creation). GET opens a blank
   # editor; POST carries an in-progress body over from the composer.
   match "blog_posts/new", to: "blog_posts#new", as: :new_blog_post, via: [ :get, :post ]
-  # 홈(/)과 기사 목록·검색·등록·상세·태그·others 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
+  # 홈(/)과 기사 목록·검색·등록·상세·태그·others, 글·블로그 상세 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
   # - 홈과 기사 목록은 검색어가 있어도 셸이다. 검색 결과 화면은 SPA가 그린다.
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
   # - Rails에 남는 기사 화면은 .md 응답(articles#show)뿐이다. 등록은 POST /api/v1/articles가 맡는다.
@@ -105,9 +101,15 @@ Rails.application.routes.draw do
   end
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
   get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: :tag
+  # 글 상세도 셸이다. `post_path`는 아래 `resources :posts`가 만들므로 `as: nil`, 블로그 상세는 프로필 라우트 쪽에 있다.
+  get "posts/:id", to: "spa#show", format: false, defaults: { spa_page: "post" }, as: nil
   resources :articles, only: %i[show] do
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
+  end
+  resources :posts, only: [ :show, :create ] do
+    resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
+    resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
   end
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
@@ -160,7 +162,8 @@ Rails.application.routes.draw do
   get "/@:username/likes",    to: "profiles#likes",    as: :user_profile_likes, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/boosts",   to: "profiles#boosts",   as: :user_profile_boosts, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/blog", to: "profiles#blog", as: :user_profile_blog, format: false, constraints: { username: /[^\/]+/ }
-  get "/@:username/blog/:slug", to: "blogs#show", as: :user_profile_blog_post, format: false, constraints: { username: /[^\/]+/ }
+  # 블로그 상세는 SPA 셸이다(SpaController가 표기 다른 slug를 표준 URL로 301 보낸다).
+  get "/@:username/blog/:slug", to: "spa#show", defaults: { spa_page: "blog_post" }, as: :user_profile_blog_post, format: false, constraints: { username: /[^\/]+/ }
   # 2. 헬퍼 메서드 오버라이드 (URL 생성 로직)
   direct :user_profile do |user|
     # user 객체에서 username을 뽑아 위에서 정의한 경로로 보냅니다.

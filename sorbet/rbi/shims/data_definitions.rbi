@@ -210,6 +210,9 @@ module SpaMeta
 
     sig { returns(T.nilable(SpaMeta::PreloadImage)) }
     def preload_image; end
+
+    sig { returns(T.nilable(SchemaDotOrg::BlogPosting)) }
+    def blog_posting; end
   end
 
   class PreloadImage

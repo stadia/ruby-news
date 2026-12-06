@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others, 글·블로그 상세)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
@@ -50,6 +50,10 @@ class SpaController < ApplicationController
     search = Articles::SearchTerm.normalize(params[:search])
     page = spa_meta_for(request.path, search:, page: params[:page])
     raise ActionController::RoutingError, request.path unless page
+    # 대소문자·NFD로 달라진 블로그 slug는 같은 글을 찾았으므로 표준 URL로 보낸다.
+    if params[:spa_page] == "blog_post" && (post = @spa_post_thread&.post) && post.slug != params[:slug]
+      return redirect_to user_profile_blog_post_url(username: params[:username], slug: post), status: :moved_permanently
+    end
 
     # flash는 meta로 SPA에 넘기고(상단 알림), 남겨 두면 엉뚱한 다음 Rails 화면에 뜨므로 지운다.
     # flash가 있던 응답은 공개 캐시하지 않아야(세션도 skip하지 않아야) 삭제가 세션에 반영된다. 추출은 discard보다 먼저 한다.
@@ -59,7 +63,8 @@ class SpaController < ApplicationController
     # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸만 캐시한다. 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
     cacheable_page! if !flash_pending && !@spa_meta_degraded && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
     assign_spa_meta(page)
-    head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image, flash_messages:)
+    head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
+                                blog_posting: page.blog_posting, flash_messages:)
     head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.

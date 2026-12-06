@@ -220,3 +220,11 @@ module SpaMeta
 
   requires_ancestor { ApplicationController }
 end
+
+# SpaMeta가 include하는 글 상세 부분. SpaMeta의 spa_listing_meta와 컨트롤러 헬퍼를 쓴다.
+module SpaPostMeta
+  extend T::Helpers
+
+  requires_ancestor { ApplicationController }
+  requires_ancestor { SpaMeta }
+end

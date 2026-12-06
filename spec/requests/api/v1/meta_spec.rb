@@ -11,7 +11,8 @@ RSpec.describe 'API V1 Meta', type: :request do
       description <<~DESC
         SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
         셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
-        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}. 그 밖의 경로나 없는 기사는 404입니다.
+        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}, /posts/{slug}, /@{username}/blog/{slug}. 그 밖의 경로나 없는 기사·볼 수 없는 글은 404입니다.
+        블로그 글의 BlogPosting JSON-LD는 셸 HTML에만 있고 json_ld에는 없습니다. 한글 slug는 퍼센트 인코딩한 경로로 보냅니다.
         preload_image는 홈(/)의 대표 기사 첫 번째에 썸네일이 있을 때만 값이 있고, 셸은 이를 <link rel="preload" as="image">로 렌더링합니다.
         path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
       DESC
@@ -222,6 +223,38 @@ RSpec.describe 'API V1 Meta', type: :request do
 
     it '삭제된 기사 path는 404' do
       get '/api/v1/meta', params: { path: "/articles/#{articles(:deleted_article).slug}" }
+      expect(response).to have_http_status(:not_found)
+    end
+
+    it '블로그 path는 글 제목·article OG를 주고 BlogPosting은 셸에만 둔다' do
+      blog = users(:john).posts.new(post_type: :blog, title: '발행된 긴 글', body: '<p>장문 본문</p>')
+      blog.publish!
+
+      # 브라우저 location.pathname처럼 퍼센트 인코딩한 경로다(한글 slug).
+      get '/api/v1/meta', params: { path: "/@#{blog.user.username}/blog/#{ERB::Util.url_encode(blog.slug)}" }
+
+      expect(response).to have_http_status(:ok)
+      body = response.parsed_body
+      expect(body['title']).to eq(blog.title)
+      expect(body['description']).to eq(blog.blog_summary)
+      expect(body['og']).to include('type' => 'article', 'published_time' => blog.published_at.iso8601)
+      expect(body['json_ld'].map { |j| j['@type'] }).not_to include('BlogPosting')
+    end
+
+    it '짧은 글 path는 글 제목을 준다' do
+      short = Post.create!(body: '<p>단문</p>', user: users(:john))
+
+      get '/api/v1/meta', params: { path: "/posts/#{short.slug}" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['title']).to eq(I18n.t('posts.show.title'))
+    end
+
+    it '초안 블로그 path는 비로그인에게 404' do
+      draft = Post.create!(title: '초안', body: '<p>초안</p>', user: users(:john), post_type: :blog, status: :draft, slug: 'meta-draft')
+
+      get '/api/v1/meta', params: { path: "/@#{draft.user.username}/blog/#{draft.slug}" }
+
       expect(response).to have_http_status(:not_found)
     end
 

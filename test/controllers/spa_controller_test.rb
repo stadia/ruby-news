@@ -444,6 +444,145 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "짧은 글은 SPA 셸에 글 제목을 넣고 공개 캐시하지 않는다" do
+    get post_path(posts(:short_with_article))
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    assert_select "title", I18n.t("posts.show.title")
+    assert_no_match(/"@type":\s*"BlogPosting"/, response.body)
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "블로그 경로의 짧은 글과 짧은 글 경로의 블로그는 404다" do
+    get post_path(posts(:blog_published))
+
+    assert_response :not_found
+  end
+
+  test "없는 글은 404다" do
+    get "/posts/no-such-post"
+
+    assert_response :not_found
+  end
+
+  test "블로그 셸은 글 제목·article OG를 넣고 공개 캐시하지 않는다" do
+    blog = posts(:blog_published)
+    blog.update!(body: %(<p>#{"가" * 600}</p><img src="/uploads/cover.png">))
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    assert_response :success
+    assert_select "title", blog.title
+    assert_select %(meta[property="og:type"][content="article"])
+    assert_select %(meta[property="og:description"][content=?]), blog.blog_summary
+    assert_select %(meta[property="og:image"][content="http://www.example.com/uploads/cover.png"])
+    assert_select %(meta[property="article:published_time"][content=?]), blog.published_at.iso8601
+    assert_select 'meta[name="robots"][content="noindex, follow"]', count: 0
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "블로그 셸의 BlogPosting은 작성자·표준 URL·본문 앞부분을 담는다" do
+    blog = posts(:blog_published)
+    blog.update!(body: %(<p>#{"가" * 600}</p><img src="/uploads/cover.png">))
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    posting = css_select(%(script[type="application/ld+json"])).map { JSON.parse(it.text) }.find { it["@type"] == "BlogPosting" }
+
+    assert_equal blog.title, posting["headline"]
+    assert_equal blog.user.name, posting.dig("author", "name")
+    assert_equal user_profile_url(blog.user), posting.dig("author", "url")
+    assert_equal blog.published_at.iso8601, posting["datePublished"]
+    assert_equal user_profile_blog_post_url(username: blog.user.username, slug: blog), posting["url"]
+    assert_equal "http://www.example.com/uploads/cover.png", posting["image"]
+    assert_operator posting["articleBody"].length, :<=, 500
+    assert posting["articleBody"].start_with?("가가가")
+  end
+
+  test "블로그 제목의 </script>는 BlogPosting JSON-LD를 벗어나지 않는다" do
+    blog = posts(:blog_published)
+    blog.update_columns(title: "</script><script>alert(1)</script>")
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    assert_response :success
+    refute_includes response.body, "<script>alert(1)"
+  end
+
+  test "표기가 다른 블로그 slug는 표준 URL로 301 보낸다" do
+    post = users(:john).posts.new(post_type: :blog, title: "Ruby 소식", body: "<p>본문</p>")
+    post.publish!
+
+    get "/@john/blog/#{ERB::Util.url_encode('RUBY-소식')}"
+
+    assert_response :moved_permanently
+    assert_redirected_to "http://www.example.com/@john/blog/#{ERB::Util.url_encode('ruby-소식')}"
+  end
+
+  test "NFD 한글 블로그 slug는 표준 NFC URL로 301 보낸다" do
+    post = users(:john).posts.new(post_type: :blog, title: "한글 소식", body: "<p>본문</p>")
+    post.publish!
+
+    get "/@john/blog/#{ERB::Util.url_encode('한글-소식'.unicode_normalize(:nfd))}"
+
+    assert_response :moved_permanently
+    assert_redirected_to "http://www.example.com/@john/blog/#{ERB::Util.url_encode('한글-소식')}"
+  end
+
+  test "퍼센트 인코딩한 한글 표준 slug는 셸로 응답한다" do
+    post = users(:john).posts.new(post_type: :blog, title: "한글 제목, 그리고 Rails!", body: "<p>본문</p>")
+    post.publish!
+
+    get "/@john/blog/#{ERB::Util.url_encode('한글-제목-그리고-rails')}"
+
+    assert_response :success
+    assert_select "title", "한글 제목, 그리고 Rails!"
+  end
+
+  test "제목을 바꿔도 처음 slug로 셸을 응답한다" do
+    post = users(:john).posts.new(post_type: :blog, title: "원래 제목", body: "<p>본문</p>")
+    post.publish!
+    post.update!(title: "수정한 제목")
+
+    get user_profile_blog_post_path(username: "john", slug: "원래-제목")
+
+    assert_response :success
+    assert_select "title", "수정한 제목"
+  end
+
+  test "없는 블로그·다른 사용자 경로·폐기 글·남의 초안은 404다" do
+    blog = posts(:blog_published)
+    draft = posts(:blog_draft)
+    sign_in users(:jane)
+
+    get "/@john/blog/no-such-blog"
+
+    assert_response :not_found
+    get user_profile_blog_post_path(username: "jane", slug: blog)
+
+    assert_response :not_found
+    get user_profile_blog_post_path(username: draft.user.username, slug: draft)
+
+    assert_response :not_found
+    blog.discard!
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    assert_response :not_found
+  end
+
+  test "본인 초안 블로그는 noindex 셸이고 BlogPosting이 없다" do
+    draft = posts(:blog_draft)
+    sign_in draft.user
+
+    get user_profile_blog_post_path(username: draft.user.username, slug: draft)
+
+    assert_response :success
+    assert_select 'meta[name="robots"][content="noindex, follow"]'
+    assert_no_match(/"@type":\s*"BlogPosting"/, response.body)
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
   private
 
   # ItemList가 셸 응답에서 나왔는지 먼저 확인한다.

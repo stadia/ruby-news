@@ -10,65 +10,7 @@ class PostDetailsTest < ActionDispatch::IntegrationTest
     @short.update!(slug: "detail-short")
   end
 
-  test "published blog shows reaction buttons and anonymous reply login" do
-    get blog_url(@blog)
-
-    assert_response :success
-    assert_select "form[action=?]", post_like_path(@blog)
-    assert_select "form[action=?]", post_boost_path(@blog)
-    assert_select "a[href=?]", new_user_session_path, text: I18n.t("posts.show.sign_in_to_reply")
-    assert_select "#post_form", count: 0
-  end
-
-  test "blog reflects reaction counts and undo states" do
-    sign_in @reader
-    @reader.like!(@blog)
-    @reader.boost!(@blog)
-
-    get blog_url(@blog)
-
-    assert_select "#like_post_#{@blog.id} input[name='_method'][value='delete']"
-    assert_select "#boost_post_#{@blog.id} input[name='_method'][value='delete']"
-    assert_select "#like_post_#{@blog.id} button span:not(.sr-only)", text: "1"
-    assert_select "#boost_post_#{@blog.id} button span:not(.sr-only)", text: "1"
-  end
-
-  test "both reading pages provide a reply composer bound to their root" do
-    sign_in @reader
-
-    [ @blog, @short ].each do |root|
-      get detail_url(root)
-
-      assert_response :success
-      assert_select "#post_form input[name='return_to_post'][value=?]", root.id.to_s
-      assert_select "#post_form input[name='post[parent_id]'][value=?]", root.id.to_s
-      assert_select "#post_form button[formaction=?]", new_blog_post_path, count: 0
-      assert_select "#post_form lexxy-editor[attachments='false']"
-    end
-  end
-
-  test "short post provides anonymous reply login" do
-    get post_url(@short)
-
-    assert_response :success
-    assert_select "a[href=?]", new_user_session_path, text: I18n.t("posts.show.sign_in_to_reply")
-    assert_select "#post_form", count: 0
-  end
-
-  test "draft preview keeps owner controls without interaction controls" do
-    draft = posts(:blog_draft)
-    sign_in draft.user
-
-    get blog_url(draft)
-
-    assert_response :success
-    assert_select "a[href=?]", edit_blog_post_path(draft)
-    assert_select "form[action=?]", post_like_path(draft), count: 0
-    assert_select "form[action=?]", post_boost_path(draft), count: 0
-    assert_select "#post_form", count: 0
-  end
-
-  test "detail replies return to each original reading page with the new reply" do
+  test "detail replies return to each original reading page" do
     sign_in @reader
 
     [ @blog, @short ].each do |root|
@@ -76,12 +18,8 @@ class PostDetailsTest < ActionDispatch::IntegrationTest
         submit_reply(root: root, parent: root, body: "상세 화면에서 작성한 댓글")
       end
       assert_response :see_other
+      # 상세 화면은 SPA 셸이 그린다. 새 답글이 스레드에 보이는지는 스레드 API·SPA 테스트가 맡는다.
       assert_redirected_to detail_url(root)
-      follow_redirect!
-
-      assert_includes response.body, "상세 화면에서 작성한 댓글"
-      assert_select "#post_form input[name='post[parent_id]'][value=?]", root.id.to_s
-      assert_select "h1", text: @blog.title if root.blog?
     end
   end
 
@@ -148,25 +86,6 @@ class PostDetailsTest < ActionDispatch::IntegrationTest
     assert_select "#inline_reply_form lexxy-editor[name='post[body]'][value=?]", body
     assert_select "#post_form [role='alert']", count: 0
     assert_select "#post_form input[name='post[parent_id]'][value=?]", @short.id.to_s
-  end
-
-  test "reading pages reply without a reply banner" do
-    sign_in @reader
-
-    [ @blog, @short ].each do |root|
-      get detail_url(root)
-
-      assert_select "[data-post-form-target='replyBanner']", count: 0
-      assert_select "#post_form[data-action*='post-form:reply']", count: 0
-      assert_select "template[data-thread-reply-target='template']"
-    end
-  end
-
-  test "anonymous readers get an inline sign in prompt" do
-    get detail_url(@short)
-
-    assert_select "template[data-thread-reply-target='template'] #inline_reply_form a[href=?]", new_user_session_path
-    assert_select "#replies_#{@short.id} #inline_reply_form", count: 0
   end
 
   test "detail replies reject a child under an unpublished root" do
