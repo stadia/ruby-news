@@ -161,14 +161,14 @@ Rails.application.routes.draw do
   get ":provider/install", to: "oauth#install", as: :oauth_install
   get ":provider/result", to: "oauth#result", as: :oauth_result
 
-  # 프로필(`/@username`)과 공개 탭은 위 SPA 블록이 맡는다(ActivityPub profile_url도 `user_profile_base`).
-  # 1. 여기 `profiles#` 라우트는 본인 전용 탭(followers·following·likes)뿐이다.
+  # 프로필(`/@username`)과 공개 탭은 위 SPA 블록이 맡는다(fedipub의 profile_url도 `user_profile_url` → `user_profile_base`를 쓴다).
+  # 본인 전용 탭(followers·following·likes)은 Rails가 그대로 렌더링한다.
   get "/@:username/followers", to: "profiles#followers", as: :user_profile_followers, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/following", to: "profiles#following", as: :user_profile_following, format: false, constraints: { username: /[^\/]+/ }
   get "/@:username/likes",    to: "profiles#likes",    as: :user_profile_likes, format: false, constraints: { username: /[^\/]+/ }
   # 블로그 상세는 SPA 셸이다(SpaController가 표기 다른 slug를 표준 URL로 301 보낸다).
   get "/@:username/blog/:slug", to: "spa#show", defaults: { spa_page: "blog_post" }, as: :user_profile_blog_post, format: false, constraints: { username: /[^\/]+/ }
-  # 2. 헬퍼 메서드 오버라이드 (URL 생성 로직)
+  # user 객체로 프로필 경로를 만드는 헬퍼(`user_profile_path(user)` → `user_profile_base`).
   direct :user_profile do |user|
     # user 객체에서 username을 뽑아 SPA 블록에 정의된 `user_profile_base`로 보냅니다.
     route_for(:user_profile_base, username: (user.is_a?(Array) ? user.first : user).username)

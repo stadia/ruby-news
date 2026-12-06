@@ -162,7 +162,7 @@ RSpec.describe 'Users', type: :request do
                    published_at: Time.current, slug: 'users-spec-blog')
       Boost.create!(actor: owner.fedipub_actor, boostable: article)
 
-      # 글 탭은 지금 ProfilesController처럼 발행된 블로그도 포함한다(standalone.visible).
+      # 글 탭은 발행된 블로그도 포함한다(standalone.visible).
       { 'posts' => %w[post post], 'comments' => %w[post], 'blog' => %w[post], 'boosts' => %w[article] }.each do |tab, kinds|
         get "/api/v1/users/#{owner.username}/#{tab}"
         expect(response).to have_http_status(:ok)

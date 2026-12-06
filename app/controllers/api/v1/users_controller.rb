@@ -33,12 +33,15 @@ class Api::V1::UsersController < Api::V1::BaseController
 
   #: (Article | Post, ProfileActivity::Page) -> Hash[Symbol, untyped]
   def item_json(item, result)
-    if item.is_a?(Article)
+    case item
+    when Article
       ids = { liked_ids: result.liked_ids["Article"], boosted_ids: result.boosted_ids["Article"] }
       { kind: "article", article: ArticleSerializer.new(item, params: ids).serializable_hash }
-    else
+    when Post
       ids = { liked_ids: result.liked_ids["Post"], boosted_ids: result.boosted_ids["Post"], viewer: current_user }
       { kind: "post", post: PostSerializer.new(item, params: ids).serializable_hash }
+    else
+      T.absurd(item)
     end
   end
 end

@@ -4097,3 +4097,24 @@ async fn profile_route_hands_server_paths_to_the_server() {
     assert_eq!(text(&container, "[role=status]"), "로딩 중...");
     assert!(!exists(&container, "[role=alert]"));
 }
+
+/// 한 페이지의 항목이 모두 걸러져 `items`가 비어도 다른 페이지가 있으면 페이지 이동을 남긴다.
+#[wasm_bindgen_test]
+async fn profile_empty_page_keeps_pagination_when_other_pages_exist() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        (
+            "/api/v1/users/john/boosts?page=1",
+            r#"{"items":[],"page":1,"pages":2,"count":20}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john/boosts");
+    wait_until(|| exists(&container, r#"a[href="/@john/boosts?page=2"]"#)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("부스트한 글이 없습니다")
+    );
+}

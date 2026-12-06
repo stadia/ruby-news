@@ -13,11 +13,14 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
 
   test "GET followers as owner renders followers list" do
     user = users(:john)
+    follower = users(:jane)
+    Fedipub::Following.create!(actor: follower.fedipub_actor, target_actor: user.fedipub_actor, status: :accepted)
     sign_in user
 
     get "/@#{user.username}/followers"
 
     assert_response :success
+    assert_select %(a[href="/@#{follower.username}"][data-turbo-frame="_top"])
   end
 
   test "GET followers as other user redirects" do

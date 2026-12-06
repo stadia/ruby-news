@@ -412,7 +412,7 @@ impl ProfileTab {
         }
     }
 
-    /// Rails `ActivityList::EMPTY_KEYS`처럼 탭 이름(복수)과 키(단수)가 달라 명시한다.
+    /// 탭 이름은 복수, 문구 키는 단수라 명시한다.
     pub fn empty_key(self) -> &'static str {
         match self {
             Self::Posts => "profiles.post_list.empty",

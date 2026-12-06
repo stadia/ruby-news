@@ -66,7 +66,7 @@ class Views::Profiles::FollowList < Views::Base
 
       div(class: "flex-1 min-w-0") do
         if is_local && (local_user = actor.entity)
-          a(href: "/@#{local_user.username}", class: "text-content font-semibold hover:text-link-hover transition-colors block truncate") do
+          a(href: "/@#{local_user.username}", data: { turbo_frame: "_top" }, class: "text-content font-semibold hover:text-link-hover transition-colors block truncate") do
             plain actor.name.presence || actor.username
           end
         else

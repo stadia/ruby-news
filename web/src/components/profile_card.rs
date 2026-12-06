@@ -72,10 +72,10 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
             <div class="px-6 pb-8 sm:px-10 sm:pb-10">
                 <div class="flex flex-col sm:flex-row items-center sm:items-end gap-6 -mt-12 mb-8">
                     <span class="inline-flex shrink-0 rounded-full bg-app ring-4 ring-app shadow-xl">
-                        <UserAvatar name=avatar_name src=profile.avatar_url.clone() size="size-24" text="text-3xl" />
+                        <UserAvatar name=avatar_name.clone() src=profile.avatar_url.clone() size="size-24" text="text-3xl" />
                     </span>
                     <div class="text-center sm:text-left pb-1">
-                        <h1 class="text-3xl font-bold text-content tracking-tight">{profile.name.clone()}</h1>
+                        <h1 class="text-3xl font-bold text-content tracking-tight">{avatar_name}</h1>
                         <p class="text-content-muted font-mono text-sm mt-1">{format!("@{}", profile.username)}</p>
                         {own_links}
                         {counts}

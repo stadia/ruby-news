@@ -21,7 +21,7 @@ class Boost < ApplicationRecord
     def for_actor(actor)
       return none if actor.nil?
 
-      where(actor: actor, boostable_type: %w[Article Post]).order(created_at: :desc)
+      where(actor: actor, boostable_type: %w[Article Post]).order(created_at: :desc, id: :desc)
     end
 
     #: (booster: (User | Fedipub::Actor)?, boostable_type: String, boostable_ids: Array[Integer]) -> Array[Integer]

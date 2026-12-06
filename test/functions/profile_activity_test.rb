@@ -130,4 +130,23 @@ class ProfileActivityTest < ActiveSupport::TestCase
     assert_equal [ post, @article ], ProfileActivity.resolve(pairs)
     assert_equal [], ProfileActivity.resolve([])
   end
+
+  test "same timestamp posts split cleanly across offset pages by id desc" do
+    same_time = Time.current.change(usec: 0)
+    created = 16.times.map { |i| Post.create!(body: "동시 글 #{i}", user: @owner, created_at: same_time) }
+    pagy_for = ->(page_no) {
+      ->(rel) {
+        pagy = Pagy::Offset.new(count: rel.count, page: page_no, limit: 15)
+        [ pagy, rel.offset(pagy.offset).limit(pagy.limit).to_a ]
+      }
+    }
+
+    page1 = ProfileActivity.page(user: @owner, tab: :posts, viewer: nil, pagy: pagy_for.call(1)).items.map(&:id)
+    page2 = ProfileActivity.page(user: @owner, tab: :posts, viewer: nil, pagy: pagy_for.call(2)).items.map(&:id)
+
+    assert_equal 15, page1.size
+    assert_equal 1, page2.size
+    assert_empty(page1 & page2)
+    assert_equal created.map(&:id).sort.reverse, page1 + page2
+  end
 end

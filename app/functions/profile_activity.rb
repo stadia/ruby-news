@@ -33,9 +33,9 @@ module ProfileActivity
     #: (User, Symbol) -> ActiveRecord::Relation
     def scope(user, tab)
       case tab
-      when :posts then user.posts.standalone.visible.includes(PostThreads::INCLUDES).order(created_at: :desc)
-      when :comments then user.posts.comments.kept.includes(PostThreads::INCLUDES).order(created_at: :desc)
-      when :blog then user.posts.published_blog.kept.includes(PostThreads::INCLUDES).order(published_at: :desc)
+      when :posts then user.posts.standalone.visible.includes(PostThreads::INCLUDES).order(created_at: :desc, id: :desc)
+      when :comments then user.posts.comments.kept.includes(PostThreads::INCLUDES).order(created_at: :desc, id: :desc)
+      when :blog then user.posts.published_blog.kept.includes(PostThreads::INCLUDES).order(published_at: :desc, id: :desc)
       when :boosts then Boost.for_actor(user.fedipub_actor)
       else raise ArgumentError, "Unknown tab: #{tab}"
       end
