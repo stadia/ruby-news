@@ -83,5 +83,6 @@
       ]
     }
   ],
-  "preload_image": null
+  "preload_image": null,
+  "fediverse_creator": null
 }

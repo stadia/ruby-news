@@ -22,7 +22,7 @@ const PAGE_TAGS: &str = concat!(
     "meta[property='og:title'], meta[property='og:description'], meta[property='og:type'], ",
     "meta[property='og:url'], meta[property='og:image'], meta[property^='article:'], ",
     "meta[name='twitter:title'], meta[name='twitter:description'], meta[name='twitter:image'], ",
-    "script[type='application/ld+json']"
+    "script[type='application/ld+json'], meta[name='fediverse:creator']"
 );
 
 fn clear_page_tags(head: &HtmlHeadElement) {
@@ -143,6 +143,9 @@ pub fn apply(meta: &Meta) {
         for tag in &og.tag {
             add("property", "article:tag", tag);
         }
+    }
+    if let Some(creator) = &meta.fediverse_creator {
+        add("name", "fediverse:creator", creator);
     }
     for data in &meta.json_ld {
         append_tag(

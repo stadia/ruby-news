@@ -10,20 +10,15 @@ class Views::Profiles::Show < Views::Base
 
   def initialize(user:, actor:, followers_count: 0, following_count: 0,
                  follow_actors: nil,
-                 active_tab: :posts, posts: nil, likeables: nil, boostables: nil, pagy: nil,
-                 liked_post_ids: [], boosted_post_ids: [])
+                 active_tab: :likes, likeables: nil, pagy: nil)
     @user = user
     @actor = actor
     @followers_count = followers_count
     @following_count = following_count
     @follow_actors = follow_actors
     @active_tab = active_tab
-    @posts = posts
     @likeables = likeables
-    @boostables = boostables
     @pagy = pagy
-    @liked_post_ids = liked_post_ids
-    @boosted_post_ids = boosted_post_ids
   end
 
   def view_template
@@ -108,20 +103,9 @@ class Views::Profiles::Show < Views::Base
 
   def activity_content
     case @active_tab
-    when :posts, :comments, :blog
-      render Views::Profiles::ActivityList.new(
-        user: @user, posts: @posts || [], pagy: @pagy,
-        active_tab: @active_tab,
-        liked_post_ids: @liked_post_ids, boosted_post_ids: @boosted_post_ids,
-        embedded: true
-      )
     when :likes
       render Views::Profiles::LikeList.new(
         user: @user, likeables: @likeables || [], pagy: @pagy, embedded: true
-      )
-    when :boosts
-      render Views::Profiles::BoostList.new(
-        user: @user, boostables: @boostables || [], pagy: @pagy, embedded: true
       )
     when :followers, :following
       render Views::Profiles::FollowList.new(

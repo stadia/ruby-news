@@ -1,4 +1,4 @@
-//! 검색 결과 페이지 이동. Rails `Components::Pagination`(RubyUI Pagination)의 구조와 순서를 따른다.
+//! 검색 결과·프로필 탭 페이지 이동. Rails `Components::Pagination`(RubyUI Pagination)의 구조와 순서를 따른다.
 //! 문구는 로케일로 옮겼고, 좁은 화면 이름(`sr-only`)·비활성(`aria-disabled`)·터치 영역은 Rails와 다르다.
 
 use std::sync::Arc;
@@ -28,9 +28,14 @@ pub fn page_window(current: u32, last: u32) -> (u32, u32) {
     (end.saturating_sub(2).max(1), end)
 }
 
-/// 검색 화면 링크(`source`는 붙이지 않는다).
-pub fn page_href(search: &str, page: u32) -> String {
-    format!("/articles?search={}&page={page}", encode_component(search))
+/// 검색 화면 링크의 앞부분(`source`는 붙이지 않는다).
+pub fn search_href_base(search: &str) -> String {
+    format!("/articles?search={}&", encode_component(search))
+}
+
+/// `href_base`는 `?`나 `&`로 끝난다.
+pub fn page_href(href_base: &str, page: u32) -> String {
+    format!("{href_base}page={page}")
 }
 
 /// `href`가 없으면 비활성 항목(포커스되지 않는 `a`)이다.
@@ -66,14 +71,14 @@ fn ellipsis(label: String) -> impl IntoView {
 }
 
 #[component]
-pub fn Pagination(search: String, page: u32, pages: u32) -> impl IntoView {
-    if pages <= 1 {
+pub fn Pagination(href_base: String, page: u32, pages: u32) -> impl IntoView {
+    if pages == 0 || (pages == 1 && page <= 1) {
         return ().into_any();
     }
     let i18n = expect_context::<Arc<I18n>>();
     let more = i18n.t("pagination.more_pages");
     let (start, end) = page_window(page, pages);
-    let href = |target: u32| Some(page_href(&search, target));
+    let href = |target: u32| Some(page_href(&href_base, target));
     // 범위를 넘은 페이지에서도 이전은 마지막 페이지를 가리킨다.
     let prev = (page > 1).then(|| (page - 1).min(pages)).and_then(href);
     let next = (page < pages).then(|| page + 1).and_then(href);
@@ -115,8 +120,13 @@ mod tests {
     #[test]
     fn page_href_encodes_search_without_source() {
         assert_eq!(
-            page_href("루비 3", 2),
+            page_href(&search_href_base("루비 3"), 2),
             "/articles?search=%EB%A3%A8%EB%B9%84%203&page=2"
         );
+    }
+
+    #[test]
+    fn page_href_appends_page_to_the_profile_base() {
+        assert_eq!(page_href("/@ruby/posts?", 3), "/@ruby/posts?page=3");
     }
 }

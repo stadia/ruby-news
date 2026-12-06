@@ -286,15 +286,10 @@ ko:
     blog_list:
       drafts_empty: 작성 중인 초안이 없습니다.
       drafts_heading: 작성 중 초안
-      empty: 아직 발행한 블로그 글이 없습니다.
       published_empty: 발행한 블로그가 없습니다.
       published_heading: 발행됨
       trash_empty: 휴지통이 비어 있습니다.
       trash_heading: 휴지통
-    boost_list:
-      empty: 아직 부스트한 글이 없습니다.
-    comment_list:
-      empty: 아직 작성한 댓글이 없습니다.
     follow_list:
       accept: 수락
       empty_followers: 아직 팔로워가 없습니다.
@@ -306,8 +301,6 @@ ko:
       unfollow: 언팔로우
     like_list:
       empty: 아직 좋아요한 글이 없습니다.
-    post_list:
-      empty: 아직 작성한 글이 없습니다.
     show:
       feed: Feed
       find_follow: 팔로우 검색

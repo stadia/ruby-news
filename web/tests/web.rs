@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
+use news_spa::app::{AppRoutes, ServerNavigate};
 use news_spa::components::article_card::{ArticleCard, CardSize};
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::article_summary::ArticleSummary;
@@ -1955,10 +1956,17 @@ impl Drop for RestoreUrl {
 }
 
 /// 조건이 맞을 때까지 타이머 틱을 기다린다(가짜 fetch의 Promise와 리소스 갱신이 끝나도록).
-async fn wait_until(mut ready: impl FnMut() -> bool) {
+async fn wait_until(ready: impl FnMut() -> bool) {
+    if !wait_for(ready).await {
+        panic!("condition not met in time");
+    }
+}
+
+/// `wait_until`과 같되 시간이 지나면 패닉 대신 거짓을 돌려준다(실패 메시지에 상태를 담을 때).
+async fn wait_for(mut ready: impl FnMut() -> bool) -> bool {
     for _ in 0..200 {
         if ready() {
-            return;
+            return true;
         }
         let promise = js_sys::Promise::new(&mut |resolve, _| {
             web_sys::window()
@@ -1968,7 +1976,7 @@ async fn wait_until(mut ready: impl FnMut() -> bool) {
         });
         wasm_bindgen_futures::JsFuture::from(promise).await.unwrap();
     }
-    panic!("condition not met in time");
+    ready()
 }
 
 fn search_json(articles: bool, count: u32, page: u32, pages: u32, suggestions: &[&str]) -> String {
@@ -2133,7 +2141,9 @@ async fn article_search_paginates_with_the_url_page() {
 
 #[wasm_bindgen_test]
 fn pagination_renders_nothing_for_a_single_page() {
-    let container = render(|| view! { <Pagination search="rails".to_string() page=1 pages=1 /> });
+    let container = render(
+        || view! { <Pagination href_base="/articles?search=rails&".to_string() page=1 pages=1 /> },
+    );
     assert!(container.query_selector("nav, a").unwrap().is_none());
 }
 
@@ -3615,5 +3625,545 @@ async fn post_reply_keeps_thread_and_draft_when_refetch_also_fails() {
             .get_attribute("aria-disabled")
             .as_deref(),
         Some("true")
+    );
+}
+
+// --- 프로필(`/@:username`, `/@:username/:tab`) ---
+
+/// 셸과 같은 경로표(`AppRoutes`)를 `path`에서 그린다. 기사 등록 화면이 쓰는 Flash 문맥도 셸처럼 둔다.
+fn render_app(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
+        .unwrap();
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    (container, RestoreUrl)
+}
+
+fn profile_json(own: bool) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/profile.json")).unwrap();
+    value["user"]["own"] = own.into();
+    value["user"]["followers_count"] = 3.into();
+    value["user"]["following_count"] = 5.into();
+    value.to_string()
+}
+
+fn posts_page_json(page: u32, pages: u32) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/profile_posts.json")).unwrap();
+    value["page"] = page.into();
+    value["pages"] = pages.into();
+    value.to_string()
+}
+
+const EMPTY_ACTIVITY: &str = r#"{"items":[],"page":1,"pages":1,"count":0}"#;
+const FIRST_POST: &str = "#post_1019006656";
+
+fn exists(container: &web_sys::HtmlElement, selector: &str) -> bool {
+    container.query_selector(selector).unwrap().is_some()
+}
+
+/// 탭 링크(Rails `ActivityTabs`의 `data-state`)의 (글자, href, rel) 목록.
+fn profile_tabs(container: &web_sys::HtmlElement) -> Vec<(String, String, Option<String>)> {
+    let links = container.query_selector_all("a[data-state]").unwrap();
+    (0..links.length())
+        .map(|i| {
+            let a: web_sys::Element = links.item(i).unwrap().unchecked_into();
+            (
+                a.text_content().unwrap_or_default(),
+                a.get_attribute("href").unwrap_or_default(),
+                a.get_attribute("rel"),
+            )
+        })
+        .collect()
+}
+
+fn precedes(container: &web_sys::HtmlElement, first: &str, second: &str) -> bool {
+    let a = container.query_selector(first).unwrap().unwrap();
+    let b = container.query_selector(second).unwrap().unwrap();
+    a.compare_document_position(&b) & web_sys::Node::DOCUMENT_POSITION_FOLLOWING != 0
+}
+
+async fn rendered_profile(own: bool) -> web_sys::HtmlElement {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(own)),
+        ("/api/v1/users/john/posts?page=1", posts_page_json(1, 2)),
+    ]);
+    let (container, _url) = render_app("/@john");
+    wait_until(|| exists(&container, "h1") && exists(&container, FIRST_POST)).await;
+    container
+}
+
+/// Rails `Views::Profiles::Show`: 카드(이름·@username·팔로워/팔로잉) → fediverse 배지 → 탭 → 글 목록 → 페이지 이동.
+#[wasm_bindgen_test]
+async fn profile_renders_card_then_tabs_then_list() {
+    let container = rendered_profile(false).await;
+
+    assert_eq!(text(&container, "h1"), "존 도");
+    assert!(container.text_content().unwrap().contains("@john"));
+    for (href, label) in [
+        ("/@john/followers", "3 팔로워"),
+        ("/@john/following", "5 팔로잉"),
+    ] {
+        let link = container
+            .query_selector(&format!("a[href=\"{href}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{href}"));
+        assert_eq!(link.text_content().as_deref(), Some(label));
+        assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
+    }
+    assert!(text(&container, "[data-fediverse]").contains("@john@localhost"));
+    let tabs: Vec<(String, String)> = profile_tabs(&container)
+        .into_iter()
+        .map(|(label, href, _)| (label, href))
+        .collect();
+    assert_eq!(
+        tabs,
+        [
+            ("글", "/@john/posts"),
+            ("댓글", "/@john/comments"),
+            ("블로그", "/@john/blog"),
+            ("부스트", "/@john/boosts"),
+        ]
+        .map(|(label, href)| (label.to_string(), href.to_string()))
+    );
+    assert_eq!(text(&container, "a[data-state][aria-current=page]"), "글");
+    assert_eq!(
+        container
+            .query_selector_all("nav[aria-label=\"활동 탭\"] a[data-state]")
+            .unwrap()
+            .length(),
+        4
+    );
+    let next = "nav a[href=\"/@john/posts?page=2\"]";
+    assert!(exists(&container, next));
+    assert!(precedes(&container, "h1", "[data-fediverse]"));
+    assert!(precedes(&container, "[data-fediverse]", "a[data-state]"));
+    assert!(precedes(&container, "a[data-state]", FIRST_POST));
+    assert!(precedes(&container, FIRST_POST, next));
+}
+
+#[wasm_bindgen_test]
+async fn profile_own_links_only_for_owner() {
+    let other = rendered_profile(false).await;
+    assert!(!exists(&other, "a[href=\"/account/edit\"]"));
+    assert!(!exists(&other, "a[href=\"/actors/lookup\"]"));
+    assert_eq!(profile_tabs(&other).len(), 4);
+
+    let own = rendered_profile(true).await;
+    for href in ["/account/edit", "/actors/lookup"] {
+        let link = own
+            .query_selector(&format!("a[href=\"{href}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{href}"));
+        assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
+    }
+    assert_eq!(text(&own, "a[href=\"/account/edit\"]"), "설정");
+    assert_eq!(text(&own, "a[href=\"/actors/lookup\"]"), "팔로우 검색");
+    let tabs = profile_tabs(&own);
+    let labels: Vec<&str> = tabs.iter().map(|(label, ..)| label.as_str()).collect();
+    assert_eq!(
+        labels,
+        [
+            "글",
+            "댓글",
+            "블로그",
+            "부스트",
+            "팔로워",
+            "팔로잉",
+            "좋아요"
+        ]
+    );
+    // 본인 전용 탭은 서버 화면이라 전체 이동한다.
+    for (tab, suffix) in tabs[4..].iter().zip(["followers", "following", "likes"]) {
+        assert_eq!(tab.1, format!("/@john/{suffix}"));
+        assert_eq!(tab.2.as_deref(), Some("external"));
+    }
+    assert!(tabs[..4].iter().all(|tab| tab.2.is_none()));
+}
+
+/// 탭 이동에서 카드 요청은 1회뿐이다. 링크 클릭 대신 같은 Router의 navigate로 탭 href에 간다
+/// (앞선 테스트가 남긴 Router들이 링크 클릭을 먼저 가로채기 때문이다. href는 따로 단언한다).
+#[wasm_bindgen_test]
+async fn profile_tab_switch_via_router_navigate_keeps_card() {
+    let fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        ("/api/v1/users/john/posts?page=1", posts_page_json(1, 2)),
+        (
+            "/api/v1/users/john/comments?page=1",
+            EMPTY_ACTIVITY.to_string(),
+        ),
+    ]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
+        .unwrap();
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-comments" on:click=|_| leptos_router::hooks::use_navigate()("/@john/comments", Default::default())>"comments"</button>
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| exists(&container, FIRST_POST)).await;
+    let heading = container.query_selector("h1").unwrap().unwrap();
+    assert!(exists(
+        &container,
+        "a[data-state][href=\"/@john/comments\"]"
+    ));
+
+    click(&container, "#go-comments");
+    wait_until(|| {
+        container
+            .text_content()
+            .unwrap()
+            .contains("아직 작성한 댓글이 없습니다.")
+    })
+    .await;
+
+    let requests = logged(&fetch);
+    assert_eq!(
+        requests
+            .iter()
+            .filter(|r| *r == "/api/v1/users/john")
+            .count(),
+        1,
+        "{requests:?}"
+    );
+    assert!(requests.contains(&"/api/v1/users/john/comments?page=1".to_string()));
+    assert!(container.contains(Some(&heading)));
+    assert_eq!(text(&container, "a[data-state][aria-current=page]"), "댓글");
+    assert!(!exists(&container, FIRST_POST));
+}
+
+#[wasm_bindgen_test]
+async fn profile_boosts_mixes_articles_and_posts() {
+    let mut boosts: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/profile_boosts.json")).unwrap();
+    boosts["items"][0]["post"]["boosted"] = true.into();
+    boosts["items"][1]["article"]["boosted"] = false.into();
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        ("/api/v1/users/john/boosts?page=1", boosts.to_string()),
+    ]);
+    let (container, _url) = render_app("/@john/boosts");
+    wait_until(|| exists(&container, "article")).await;
+
+    let cards = container
+        .query_selector_all("[id^=post_], article")
+        .unwrap();
+    let kinds: Vec<String> = (0..cards.length())
+        .map(|i| {
+            let card: web_sys::Element = cards.item(i).unwrap().unchecked_into();
+            card.tag_name().to_lowercase()
+        })
+        .collect();
+    assert_eq!(kinds, ["div", "article"]);
+    let buttons = container
+        .query_selector_all("button[aria-pressed]")
+        .unwrap();
+    let boosted: Vec<String> = (0..buttons.length())
+        .map(|i| {
+            buttons
+                .item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+        })
+        .filter(|button| {
+            button
+                .text_content()
+                .unwrap_or_default()
+                .starts_with("부스트")
+        })
+        .map(|button| button.get_attribute("aria-pressed").unwrap())
+        .collect();
+    assert_eq!(boosted, ["true", "false"]);
+    assert_eq!(
+        text(&container, "a[data-state][aria-current=page]"),
+        "부스트"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn profile_empty_tab_shows_locale_copy() {
+    for (tab, copy) in [
+        ("posts", "아직 작성한 글이 없습니다."),
+        ("comments", "아직 작성한 댓글이 없습니다."),
+        ("blog", "아직 발행한 블로그 글이 없습니다."),
+        ("boosts", "아직 부스트한 글이 없습니다."),
+    ] {
+        let list = format!("/api/v1/users/john/{tab}?page=1");
+        let _fetch = mock_fetch(&[
+            ("/api/v1/users/john", profile_json(false)),
+            (list.as_str(), EMPTY_ACTIVITY.to_string()),
+        ]);
+        let (container, _url) = render_app(&format!("/@john/{tab}"));
+        wait_until(|| container.text_content().unwrap().contains(copy)).await;
+        assert!(
+            !exists(&container, "nav[aria-label=\"페이지 이동\"]"),
+            "{tab}"
+        );
+    }
+}
+
+#[wasm_bindgen_test]
+async fn profile_unknown_user_shows_not_found() {
+    let _fetch = mock_fetch(&[]);
+    let (container, _url) = render_app("/@ghost");
+    wait_until(|| {
+        exists(&container, "[role=alert]")
+            && text(&container, "[role=alert]") == "찾을 수 없는 페이지입니다."
+    })
+    .await;
+
+    assert_eq!(
+        container
+            .query_selector_all("[role=alert]")
+            .unwrap()
+            .length(),
+        1
+    );
+    assert!(!exists(&container, "a[data-state]"));
+}
+
+#[wasm_bindgen_test]
+async fn profile_non_at_handle_is_not_found_without_request() {
+    for path in ["/ruby", "/ruby/posts", "/@john/unknown"] {
+        let fetch = mock_fetch(&[]);
+        let (container, _url) = render_app(path);
+        wait_until(|| exists(&container, "[role=alert]")).await;
+        assert_eq!(
+            text(&container, "[role=alert]"),
+            "찾을 수 없는 페이지입니다."
+        );
+        assert!(logged(&fetch).is_empty(), "{path}");
+    }
+}
+
+/// 프로필 경로를 맨 끝에 두어 기존 화면이 `/:handle`·`/:handle/:tab`에 먹히지 않는다.
+#[wasm_bindgen_test]
+async fn app_routes_keep_existing_pages_ahead_of_profiles() {
+    for (path, request) in [
+        ("/articles", "/api/v1/articles"),
+        ("/others", "/api/v1/articles/others"),
+        ("/tag/x", "/api/v1/articles/tag/x"),
+        ("/posts/x", "/api/v1/posts/x"),
+    ] {
+        let fetch = mock_fetch(&[]);
+        let (_container, _url) = render_app(path);
+        let requested = || {
+            logged(&fetch)
+                .iter()
+                .any(|r| r.split('?').next() == Some(request))
+        };
+        assert!(wait_for(requested).await, "{path}: {:?}", logged(&fetch));
+        assert!(
+            logged(&fetch)
+                .iter()
+                .all(|r| !r.starts_with("/api/v1/users/")),
+            "{path}"
+        );
+    }
+    let fetch = mock_fetch(&[]);
+    let (container, _url) = render_app("/articles/new");
+    wait_until(|| exists(&container, "form")).await;
+    assert!(
+        logged(&fetch)
+            .iter()
+            .all(|r| !r.starts_with("/api/v1/users/"))
+    );
+}
+
+#[wasm_bindgen_test]
+async fn fediverse_creator_meta_follows_route() {
+    let creator = || {
+        document()
+            .query_selector("head meta[name='fediverse:creator']")
+            .unwrap()
+            .and_then(|tag| tag.get_attribute("content"))
+    };
+    // 서버가 채운 head가 없어야 MetaSync가 첫 경로의 /meta를 부른다.
+    let clear_head = || {
+        let tags = document()
+            .query_selector_all("head link[rel=canonical], head meta[name='fediverse:creator']")
+            .unwrap();
+        for i in 0..tags.length() {
+            tags.item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+                .remove();
+        }
+    };
+    clear_head();
+    let _fetch = mock_fetch(&[
+        (
+            "/api/v1/meta?path=%2F%40john",
+            include_str!("../contract/meta_profile.json").to_string(),
+        ),
+        (
+            "/api/v1/meta?path=%2Farticles",
+            include_str!("../contract/meta_home.json").to_string(),
+        ),
+    ]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
+        .unwrap();
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-articles" on:click=|_| leptos_router::hooks::use_navigate()("/articles", Default::default())>"articles"</button>
+                <news_spa::meta::MetaSync />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| creator().is_some()).await;
+    assert_eq!(creator().as_deref(), Some("@john@localhost"));
+
+    click(&container, "#go-articles");
+    wait_until(|| {
+        creator().is_none()
+            && document()
+                .query_selector("head link[rel=canonical]")
+                .unwrap()
+                .is_some()
+    })
+    .await;
+    clear_head();
+}
+
+/// 목록은 카드 응답을 기다리지 않고 함께 요청한다.
+#[wasm_bindgen_test]
+async fn profile_list_loads_in_parallel_with_card() {
+    let fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 0, String::new()),
+        (
+            "/api/v1/users/john/posts?page=1",
+            200,
+            posts_page_json(1, 2),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john");
+    wait_until(|| exists(&container, FIRST_POST)).await;
+    assert!(logged(&fetch).contains(&"/api/v1/users/john".to_string()));
+    // 카드가 아직 오지 않아 탭(본인 여부가 필요)은 없다.
+    assert!(!exists(&container, "a[data-state]"));
+}
+
+/// `/:handle/:tab?`가 1~2단 주소를 모두 받으므로, SPA 화면이 아닌 프로필 하위 주소(본인 전용 탭 등)는
+/// NotFound가 아니라 서버 화면으로 넘긴다.
+#[wasm_bindgen_test]
+async fn profile_route_hands_server_paths_to_the_server() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(true)),
+        ("/api/v1/users/john/posts?page=1", posts_page_json(1, 1)),
+    ]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
+        .unwrap();
+    let replaced = RwSignal::new(None::<String>);
+    let container = render(move || {
+        provide_context(ServerNavigate(replaced));
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-likes" on:click=|_| leptos_router::hooks::use_navigate()("/@john/likes", Default::default())>"likes"</button>
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| exists(&container, FIRST_POST)).await;
+
+    click(&container, "#go-likes");
+    wait_until(|| replaced.get_untracked().is_some()).await;
+    let origin = web_sys::window().unwrap().location().origin().unwrap();
+    assert_eq!(
+        replaced.get_untracked(),
+        Some(format!("{origin}/@john/likes"))
+    );
+    assert_eq!(text(&container, "[role=status]"), "로딩 중...");
+    assert!(!exists(&container, "[role=alert]"));
+}
+
+/// 한 페이지의 항목이 모두 걸러져 `items`가 비어도 다른 페이지가 있으면 페이지 이동을 남긴다.
+#[wasm_bindgen_test]
+async fn profile_empty_page_keeps_pagination_when_other_pages_exist() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        (
+            "/api/v1/users/john/boosts?page=1",
+            r#"{"items":[],"page":1,"pages":2,"count":20}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john/boosts");
+    wait_until(|| exists(&container, r#"a[href="/@john/boosts?page=2"]"#)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("부스트한 글이 없습니다")
+    );
+}
+
+/// 1페이지만 있는 목록의 범위 밖 페이지(?page=2)로 진입해도 1페이지로 돌아가는 링크를 보여 준다.
+#[wasm_bindgen_test]
+async fn profile_out_of_range_page_keeps_link_back_to_first_page() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        (
+            "/api/v1/users/john/posts?page=2",
+            r#"{"items":[],"page":2,"pages":1,"count":3}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john/posts?page=2");
+    wait_until(|| exists(&container, r#"a[href="/@john/posts?page=1"]"#)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("작성한 글이 없습니다")
+    );
+}
+
+/// 프로필 목록에서 부모가 있는 답글 카드는 `~님에게 답글` 배지를 표시한다.
+#[wasm_bindgen_test]
+async fn profile_reply_card_shows_parent_author_badge() {
+    let mut page: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/profile_posts.json")).unwrap();
+    page["items"][0]["post"]["parent_author_name"] = "제인 스미스".into();
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        ("/api/v1/users/john/comments?page=1", page.to_string()),
+    ]);
+    let (container, _url) = render_app("/@john/comments");
+    wait_until(|| exists(&container, FIRST_POST)).await;
+
+    assert!(
+        container
+            .text_content()
+            .unwrap()
+            .contains("제인 스미스님에게 답글")
     );
 }

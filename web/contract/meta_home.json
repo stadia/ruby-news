@@ -107,5 +107,6 @@
   "preload_image": {
     "srcset": "/rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NDgxLCJwdXIiOiJibG9iX2lkIn19--d1e73912bdf36f6d0dd214744c39bb6d66624c2f/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzYwMCwzMzhdfSwicHVyIjoidmFyaWF0aW9uIn19--33ec4fc226ad2c085bd1b6e588cb8c85cb077da7/home.png 600w, /rails/active_storage/representations/redirect/eyJfcmFpbHMiOnsiZGF0YSI6NDgxLCJwdXIiOiJibG9iX2lkIn19--d1e73912bdf36f6d0dd214744c39bb6d66624c2f/eyJfcmFpbHMiOnsiZGF0YSI6eyJmb3JtYXQiOiJwbmciLCJyZXNpemVfdG9fZmlsbCI6WzEyMDAsNjc1XX0sInB1ciI6InZhcmlhdGlvbiJ9fQ==--67cb7efb281aa1816eb8a2bf1a0966e552c5baab/home.png 1200w",
     "sizes": "(min-width: 1024px) 66vw, 100vw"
-  }
+  },
+  "fediverse_creator": null
 }

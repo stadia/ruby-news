@@ -22,6 +22,8 @@ use crate::pages::articles_tag::ArticlesTag;
 use crate::pages::home::Home;
 use crate::pages::not_found::NotFound;
 use crate::pages::post_show::{BlogPostShow, PostShow};
+use crate::pages::profile_show::ProfileShow;
+use crate::types::ProfileTab;
 
 pub fn start() {
     leptos::mount::mount_to_body(App);
@@ -78,8 +80,6 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
     }
     provide_context(config);
     let i18n = expect_context::<Arc<I18n>>();
-    let initial_path = current_pathname();
-    let fallback = move || view! { <ServerFallback initial_path /> };
     view! {
         <Router>
             <a
@@ -95,19 +95,31 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             // max-w-350(1400px)·px-4·py-8은 Rails 레이아웃 main(`container` 1400px + px-4 py-8)과 같다.
             <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-350 grow px-4 py-8">
                 <FlashMessages />
-                <Routes fallback>
-                    <Route path=path!("/") view=Home />
-                    <Route path=path!("/articles") view=ArticlesIndex />
-                    <Route path=path!("/others") view=ArticlesOthers />
-                    <Route path=path!("/tag/:keyword") view=ArticlesTag />
-                    <Route path=path!("/articles/new") view=ArticleNew />
-                    <Route path=path!("/articles/:slug") view=ArticleShow />
-                    <Route path=path!("/posts/:slug") view=PostShow />
-                    <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
-                </Routes>
+                <AppRoutes />
             </main>
             <SiteFooter />
         </Router>
+    }
+}
+
+/// SPA 경로표. leptos_router는 선언 순서대로 맞춰 보므로 프로필(`/:handle/:tab?`)은 맨 끝에 둔다.
+#[component]
+pub fn AppRoutes() -> impl IntoView {
+    provide_context(InitialPath(current_pathname()));
+    let fallback = || view! { <ServerFallback /> };
+    view! {
+        <Routes fallback>
+            <Route path=path!("/") view=Home />
+            <Route path=path!("/articles") view=ArticlesIndex />
+            <Route path=path!("/others") view=ArticlesOthers />
+            <Route path=path!("/tag/:keyword") view=ArticlesTag />
+            <Route path=path!("/articles/new") view=ArticleNew />
+            <Route path=path!("/articles/:slug") view=ArticleShow />
+            <Route path=path!("/posts/:slug") view=PostShow />
+            <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
+            // 한 Route로 두어야 `/@u` ↔ `/@u/comments` 이동에서 화면(카드)이 다시 만들어지지 않는다.
+            <Route path=path!("/:handle/:tab?") view=ProfileShow />
+        </Routes>
     }
 }
 
@@ -119,11 +131,16 @@ fn is_spa_path(path: &str) -> bool {
         ["", "tag", keyword] => !keyword.is_empty(),
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
-        ["", handle, "blog", slug] => {
-            handle.len() > 1 && handle.starts_with('@') && !slug.is_empty()
-        }
+        ["", handle, "blog", slug] => is_handle(handle) && !slug.is_empty(),
+        // 점은 username에 올 수 있다. 본인 전용 탭(followers·following·likes)은 서버 화면이다.
+        ["", handle] => is_handle(handle),
+        ["", handle, tab] => is_handle(handle) && ProfileTab::from_segment(tab).is_some(),
         _ => false,
     }
+}
+
+fn is_handle(segment: &str) -> bool {
+    segment.len() > 1 && segment.starts_with('@')
 }
 
 fn mark_server_link(event: web_sys::MouseEvent) {
@@ -141,8 +158,21 @@ fn mark_server_link(event: web_sys::MouseEvent) {
     }
 }
 
+/// 셸이 처음 받은 경로. 이 경로가 SPA에 없으면 서버도 이미 SPA 셸을 준 것이라 다시 요청하지 않는다.
+#[derive(Clone)]
+struct InitialPath(String);
+
+/// 서버 화면으로의 전체 이동을 바꿔 끼운다. 테스트 전용(실제 이동은 테스트 페이지를 떠난다).
+/// 없으면 `location.replace`를 쓴다.
+#[derive(Clone, Copy)]
+pub struct ServerNavigate(pub RwSignal<Option<String>>);
+
+/// SPA 경로표에 없는 주소(또는 프로필 경로 모양이지만 SPA 화면이 아닌 주소)를 서버 화면으로 넘긴다.
 #[component]
-fn ServerFallback(initial_path: String) -> impl IntoView {
+pub fn ServerFallback() -> impl IntoView {
+    let initial_path = use_context::<InitialPath>()
+        .map(|path| path.0)
+        .unwrap_or_else(current_pathname);
     let location = use_url();
     let destination = location.read_untracked();
     // 주소 표시줄은 아직 이전 경로일 수 있으므로 라우터의 목표 URL을 쓴다.
@@ -160,7 +190,14 @@ fn ServerFallback(initial_path: String) -> impl IntoView {
         );
         // 서버 화면이 뜰 때까지 NotFound 대신 로딩 상태를 보여 준다(취소·지연 시 빈 화면 방지).
         // 이동이 거부되면(SecurityError 등) 원인을 남기고 NotFound로 둔다.
-        match window.location().replace(&target) {
+        let replaced = match use_context::<ServerNavigate>() {
+            Some(ServerNavigate(target_signal)) => {
+                target_signal.set(Some(target.clone()));
+                Ok(())
+            }
+            None => window.location().replace(&target),
+        };
+        match replaced {
             Ok(()) => {
                 let loading = expect_context::<Arc<I18n>>().t("loading");
                 return view! { <p role="status" class="text-sm text-content-muted">{loading}</p> }
@@ -205,14 +242,24 @@ mod tests {
             "/articles/new",
             "/posts/x",
             "/@ruby/blog/hello",
+            "/@ruby",
+            "/@ruby.kr",
+            "/@ruby/posts",
+            "/@ruby/comments",
+            "/@ruby/blog",
+            "/@ruby/boosts",
         ] {
             assert!(is_spa_path(path), "{path}");
         }
         for path in [
             "/about",
             "/posts",
-            "/@ruby",
-            "/@ruby/blog",
+            "/@",
+            "/ruby",
+            "/@ruby/likes",
+            "/@ruby/followers",
+            "/@ruby/following",
+            "/@ruby/unknown",
             "/ruby/blog/hello",
             "/@/blog/hello",
             "/articles/new.md",

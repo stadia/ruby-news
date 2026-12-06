@@ -8,7 +8,7 @@ use crate::api::{self, encode_component};
 use crate::components::article_card::ArticleCard;
 use crate::components::google_search::GoogleSearch;
 use crate::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
-use crate::components::pagination::Pagination;
+use crate::components::pagination::{Pagination, search_href_base};
 use crate::components::search_tabs::{SearchSource, SearchTabs};
 use crate::config::Config;
 use crate::i18n::I18n;
@@ -146,7 +146,7 @@ fn SearchBody(data: SearchPage, search: String, page: u32) -> impl IntoView {
         <div id="articlesList" class="space-y-6 lg:space-y-8">
             {suggestions}
             {data.articles.into_iter().map(|article| view! { <ArticleCard article /> }).collect_view()}
-            <Pagination search page pages=data.pages />
+            <Pagination href_base=search_href_base(&search) page pages=data.pages />
         </div>
     }
 }

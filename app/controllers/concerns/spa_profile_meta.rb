@@ -1,0 +1,16 @@
+# typed: true
+# frozen_string_literal: true
+# rbs_inline: enabled
+
+# SpaMeta의 프로필(/@user, /@user/{posts,comments,blog,boosts}) 부분. SpaMeta가 include한다.
+module SpaProfileMeta
+  private
+
+  # 제목은 Rails 프로필 화면(Views::Profiles::Show)과 같다. tab은 탭 경로면 탭 이름, /@user면 nil이다.
+  #: (User user, tab: String?) -> SpaMeta::Page
+  def spa_profile_meta(user, tab:)
+    title = "@#{user.username} — #{tab ? t(tab, scope: "profiles.activity_tabs") : (user.name.presence || user.username)}"
+    fediverse_creator = "@#{user.username}@#{URI.parse(Fedipub.configuration.site_host).host}" if user.fedipub_actor
+    spa_listing_meta(title).with(fediverse_creator:)
+  end
+end

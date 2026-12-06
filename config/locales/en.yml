@@ -272,15 +272,10 @@ en:
     blog_list:
       drafts_empty: No drafts in progress.
       drafts_heading: Drafts in progress
-      empty: No published blog posts yet.
       published_empty: No published blog posts.
       published_heading: Published
       trash_empty: Trash is empty.
       trash_heading: Trash
-    boost_list:
-      empty: No boosted articles yet.
-    comment_list:
-      empty: No comments yet.
     follow_list:
       accept: Accept
       empty_followers: No followers yet.
@@ -292,8 +287,6 @@ en:
       unfollow: Unfollow
     like_list:
       empty: No liked articles yet.
-    post_list:
-      empty: No posts yet.
     show:
       feed: Feed
       find_follow: Find & Follow

@@ -1,0 +1,15 @@
+{
+  "lang": "ko",
+  "title": "@john — 존 도",
+  "description": "최신 Ruby, Rails 관련 뉴스와 트렌드를 한곳에서 만나보세요",
+  "keywords": null,
+  "robots": "index, follow",
+  "canonical": "http://www.example.com/@john",
+  "og": {
+    "type": "website",
+    "image": null
+  },
+  "json_ld": [],
+  "preload_image": null,
+  "fediverse_creator": "@john@localhost"
+}

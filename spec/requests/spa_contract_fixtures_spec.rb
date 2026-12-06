@@ -78,10 +78,20 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     Post.create!(body: '<p>스레드 답글</p>', user: users(:jane), parent: thread_root)
     capture 'post_thread', "/api/v1/posts/#{thread_root.slug}", operation: '/api/v1/posts/{slug}'
     capture 'blog_thread', '/api/v1/users/john/blog/lf-published', operation: '/api/v1/users/{username}/blog/{slug}'
+    capture 'profile', '/api/v1/users/john', operation: '/api/v1/users/{username}'
+    # 픽스처 글이 없는 사용자로 17건을 만들어 2페이지(2건)를 받는다.
+    profile_owner = users(:korean_user)
+    17.times { |i| Post.create!(body: "<p>프로필 글 #{i}</p>", user: profile_owner) }
+    capture 'profile_posts', "/api/v1/users/#{profile_owner.username}/posts?page=2", operation: '/api/v1/users/{username}/{tab}'
+    Boost.create!(actor: profile_owner.fedipub_actor, boostable: article)
+    Boost.create!(actor: profile_owner.fedipub_actor, boostable: thread_root)
+    capture 'profile_boosts', "/api/v1/users/#{profile_owner.username}/boosts", operation: '/api/v1/users/{username}/{tab}'
     capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
     # 홈 대표 기사(recent-article-0)에 썸네일이 있어 preload_image가 채워진다.
     capture 'meta_home', '/api/v1/meta?path=/', operation: '/api/v1/meta'
+    # actor가 있는 사용자라 fediverse_creator가 채워진다.
+    capture 'meta_profile', '/api/v1/meta?path=/@john', operation: '/api/v1/meta'
     # id와 시각이 재생성마다 바뀌지 않게 고정한다.
     users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }
