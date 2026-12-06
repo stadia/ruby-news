@@ -4551,14 +4551,14 @@ paths:
                     type: string
                 required:
                 - error
-  "/api/v1/users/{username}/{direction}":
+  "/api/v1/users/{username}/followers":
     get:
-      summary: 프로필 팔로워·팔로잉 목록(본인 전용)
+      summary: 프로필 팔로워 목록(본인 전용)
       tags:
       - Users
       description: |
-        본인의 팔로워 또는 팔로잉 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
-        followers는 나를 팔로우하는 actor, following은 내가 팔로우하는 actor입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
+        본인의 팔로워 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
+        followers는 나를 팔로우하는 actor입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
         원격 actor는 handle이 @username@server이고 profile_path가 null입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
       security:
       - cookie_auth: []
@@ -4570,15 +4570,103 @@ paths:
         description: 회원 username
         schema:
           type: string
-      - name: direction
+      responses:
+        '200':
+          description: 목록 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: Following uuid
+                        status:
+                          type: string
+                          enum:
+                          - pending
+                          - accepted
+                        actor:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            handle:
+                              type: string
+                            avatar_url:
+                              type: string
+                              nullable: true
+                            profile_path:
+                              type: string
+                              nullable: true
+                          required:
+                          - name
+                          - handle
+                          - avatar_url
+                          - profile_path
+                      required:
+                      - id
+                      - status
+                      - actor
+                required:
+                - items
+        '401':
+          description: 비로그인
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '403':
+          description: 다른 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 없는 사용자
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/users/{username}/following":
+    get:
+      summary: 프로필 팔로잉 목록(본인 전용)
+      tags:
+      - Users
+      description: |
+        본인의 팔로잉 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
+        following는 내가 팔로우하는 actor입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
+        원격 actor는 handle이 @username@server이고 profile_path가 null입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: username
         in: path
+        required: true
+        description: 회원 username
         schema:
           type: string
-          enum:
-          - followers
-          - following
-        required: true
-        description: 방향
       responses:
         '200':
           description: 목록 반환 성공

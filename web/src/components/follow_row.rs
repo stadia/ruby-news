@@ -149,8 +149,8 @@ pub fn FollowRow(
     let actor = item.actor;
     let name = match actor.profile_path {
         Some(href) => view! {
-            <a href=href class="text-content font-semibold hover:text-link-hover transition-colors block truncate">
-                {actor.name.clone()}
+            <a href=href class="inline-flex min-h-11 min-w-11 max-w-full items-center text-content font-semibold hover:text-link-hover transition-colors">
+                <span class="truncate">{actor.name.clone()}</span>
             </a>
         }
         .into_any(),

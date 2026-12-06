@@ -44,6 +44,7 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
   end
 
   def login_token(user)
+    reset!
     post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
     response.headers['Authorization']
   end
@@ -98,7 +99,7 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     )
     Fedipub::Following.create!(actor: remote, target_actor: profile_owner.fedipub_actor, status: 'pending', created_at: 1.hour.ago)
     Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: profile_owner.fedipub_actor, status: 'accepted', created_at: 2.hours.ago)
-    capture 'profile_followers', "/api/v1/users/#{profile_owner.username}/followers", operation: '/api/v1/users/{username}/{direction}', headers: owner_headers
+    capture 'profile_followers', "/api/v1/users/#{profile_owner.username}/followers", operation: '/api/v1/users/{username}/followers', headers: owner_headers
     capture 'sidebar', '/api/v1/sidebar'
     capture 'meta_article', "/api/v1/meta?path=/articles/#{article.slug}", operation: '/api/v1/meta'
     # 홈 대표 기사(recent-article-0)에 썸네일이 있어 preload_image가 채워진다.

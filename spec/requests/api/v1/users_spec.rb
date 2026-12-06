@@ -200,86 +200,90 @@ RSpec.describe 'Users', type: :request do
     end
   end
 
-  path '/api/v1/users/{username}/{direction}' do
-    get '프로필 팔로워·팔로잉 목록(본인 전용)' do
-      tags 'Users'
-      description <<~DESC
-        본인의 팔로워 또는 팔로잉 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
-        followers는 나를 팔로우하는 actor, following은 내가 팔로우하는 actor입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
-        원격 actor는 handle이 @username@server이고 profile_path가 null입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
-      DESC
-      produces 'application/json'
-      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
-      parameter name: :username, in: :path, type: :string, required: true, description: '회원 username'
-      parameter name: :direction, in: :path, schema: { type: :string, enum: %w[followers following] }, required: true, description: '방향'
+  {
+    'followers' => [ '프로필 팔로워 목록(본인 전용)', '나를 팔로우하는 actor' ],
+    'following' => [ '프로필 팔로잉 목록(본인 전용)', '내가 팔로우하는 actor' ]
+  }.each do |direction, (summary, actor_desc)|
+    path "/api/v1/users/{username}/#{direction}" do
+      get summary do
+        tags 'Users'
+        description <<~DESC
+          본인의 #{direction == 'followers' ? '팔로워' : '팔로잉'} 전체를 대기·수락 상태 모두 담아 반환합니다. 페이지 없이 created_at desc, id desc 순입니다.
+          #{direction}는 #{actor_desc}입니다. 로컬 회원은 handle이 @username이고 profile_path가 /@username,
+          원격 actor는 handle이 @username@server이고 profile_path가 null입니다. 본인만 볼 수 있습니다(비로그인 401, 다른 사용자 403).
+        DESC
+        produces 'application/json'
+        security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+        parameter name: :username, in: :path, type: :string, required: true, description: '회원 username'
 
-      response '200', '목록 반환 성공' do
-        schema type: :object,
-               properties: {
-                 items: {
-                   type: :array,
+        response '200', '목록 반환 성공' do
+          schema type: :object,
+                 properties: {
                    items: {
-                     type: :object,
-                     properties: {
-                       id: { type: :string, description: 'Following uuid' },
-                       status: { type: :string, enum: %w[pending accepted] },
-                       actor: {
-                         type: :object,
-                         properties: {
-                           name: { type: :string },
-                           handle: { type: :string },
-                           avatar_url: { type: :string, nullable: true },
-                           profile_path: { type: :string, nullable: true }
-                         },
-                         required: %w[name handle avatar_url profile_path]
-                       }
-                     },
-                     required: %w[id status actor]
+                     type: :array,
+                     items: {
+                       type: :object,
+                       properties: {
+                         id: { type: :string, description: 'Following uuid' },
+                         status: { type: :string, enum: %w[pending accepted] },
+                         actor: {
+                           type: :object,
+                           properties: {
+                             name: { type: :string },
+                             handle: { type: :string },
+                             avatar_url: { type: :string, nullable: true },
+                             profile_path: { type: :string, nullable: true }
+                           },
+                           required: %w[name handle avatar_url profile_path]
+                         }
+                       },
+                       required: %w[id status actor]
+                     }
                    }
-                 }
-               },
-               required: %w[items]
+                 },
+                 required: %w[items]
 
-        let(:Authorization) { auth_token(owner) }
-        let(:username) { owner.username }
-        let(:direction) { 'followers' }
+          let(:Authorization) { auth_token(owner) }
+          let(:username) { owner.username }
 
-        before do
-          Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: owner.fedipub_actor, status: 'accepted')
+          before do
+            if direction == 'followers'
+              Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: owner.fedipub_actor, status: 'accepted')
+            else
+              Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: users(:jane).fedipub_actor, status: 'accepted')
+            end
+          end
+
+          run_test! do |response|
+            expect(response.parsed_body['items'].size).to eq(1)
+          end
         end
 
-        run_test! do |response|
-          expect(response.parsed_body['items'].size).to eq(1)
+        response '401', '비로그인' do
+          schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+
+          let(:username) { owner.username }
+
+          run_test!
         end
-      end
 
-      response '401', '비로그인' do
-        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        response '403', '다른 사용자' do
+          schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:username) { owner.username }
-        let(:direction) { 'followers' }
+          let(:Authorization) { auth_token(users(:jane)) }
+          let(:username) { owner.username }
 
-        run_test!
-      end
+          run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
+        end
 
-      response '403', '다른 사용자' do
-        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        response '404', '없는 사용자' do
+          schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:Authorization) { auth_token(users(:jane)) }
-        let(:username) { owner.username }
-        let(:direction) { 'following' }
+          let(:Authorization) { auth_token(owner) }
+          let(:username) { 'no-such-user' }
 
-        run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
-      end
-
-      response '404', '없는 사용자' do
-        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
-
-        let(:Authorization) { auth_token(owner) }
-        let(:username) { 'no-such-user' }
-        let(:direction) { 'following' }
-
-        run_test!
+          run_test!
+        end
       end
     end
   end
