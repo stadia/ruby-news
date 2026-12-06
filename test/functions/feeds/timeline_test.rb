@@ -110,4 +110,38 @@ class Feeds::TimelineTest < ActiveSupport::TestCase
 
     assert_includes Feeds::Timeline.posts_for(@john), post
   end
+
+  test "피드는 본인의 임시 저장 블로그 글을 제외한다" do
+    draft = posts(:blog_draft)
+
+    assert_not_includes Feeds::Timeline.posts_for(users(:john)), draft
+  end
+
+  test "피드는 팔로우하지 않은 원격 액터의 글을 제외한다" do
+    excluded = Post.create!(
+      body: "excluded unfollowed remote post",
+      fedipub_actor: @stranger,
+      federated_url: "https://remote.example/notes/excluded"
+    )
+
+    assert_not_includes Feeds::Timeline.posts_for(@john), excluded
+  end
+
+  test "피드는 팔로우하지 않은 로컬 사용자의 글을 포함한다" do
+    post = Post.create!(body: "local unfollowed post", user: users(:admin))
+
+    refute Fedipub::Following.accepted.exists?(actor: @john_actor, target_actor: fedipub_actors(:admin_actor)),
+      "test premise: john must not follow admin"
+    assert_includes Feeds::Timeline.posts_for(@john), post
+  end
+
+  test "피드는 답글을 평평한 글로 포함하고 최신순으로 정렬한다" do
+    root = Post.create!(body: "root post", user: @john, created_at: 2.hours.ago, updated_at: 2.hours.ago)
+    reply = Post.create!(body: "reply post", user: users(:jane), parent: root, created_at: 10.minutes.ago, updated_at: 10.minutes.ago)
+    older_followed = Post.create!(body: "older followed post", user: users(:jane), created_at: 3.hours.ago, updated_at: 3.hours.ago)
+
+    ids = Feeds::Timeline.posts_for(@john).where(id: [ root.id, reply.id, older_followed.id ]).map(&:id)
+
+    assert_equal [ reply.id, root.id, older_followed.id ], ids
+  end
 end

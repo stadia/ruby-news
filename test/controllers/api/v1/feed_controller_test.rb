@@ -43,8 +43,20 @@ class Api::V1::FeedControllerTest < ActionDispatch::IntegrationTest
     assert own_post_data.key?("author_avatar_url"), "Post should expose author_avatar_url key"
   end
 
-  # 응답 포맷 분리 고정: JSON 본문은 api/v1만 내놓는다. 웹 `/feed`는 406이고
-  # (FeedControllerTest), 여기서 HTML 뷰가 되돌아오면 media_type이 어긋난다.
+  test "GET feed as JSON looks up likes in a single query" do
+    Like.create!(actor: @user.fedipub_actor, likeable: Post.create!(body: "liked feed post", user: @user), created_at: Time.current)
+
+    sign_in_as(@user)
+    like_queries = capture_like_queries do
+      get api_v1_feed_path, headers: { "Accept" => "application/json" }
+    end
+
+    assert_response :success
+    assert_includes @response.body, "liked feed post"
+    assert_equal 1, like_queries.size
+  end
+
+  # 응답 포맷 분리 고정: JSON 본문은 api/v1만 내놓는다. 여기서 HTML 뷰가 되돌아오면 media_type이 어긋난다.
   test "api/v1 피드는 HTML을 요청해도 JSON으로 답한다" do
     sign_in_as(@user)
 
@@ -52,5 +64,24 @@ class Api::V1::FeedControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "application/json", response.media_type
+  end
+
+  private
+
+  def capture_like_queries
+    queries = []
+    callback = lambda do |_name, _start, _finish, _id, payload|
+      sql = payload[:sql]
+      next unless sql&.include?('"likes"')
+      next unless payload[:name] != "SCHEMA"
+
+      queries << sql
+    end
+
+    ActiveSupport::Notifications.subscribed(callback, "sql.active_record") do
+      yield
+    end
+
+    queries
   end
 end
