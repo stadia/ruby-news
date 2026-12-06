@@ -17,7 +17,7 @@ use crate::components::post_card::PostCard;
 use crate::components::site_header::AccountState;
 use crate::components::thread_reply::ThreadReplyForm;
 use crate::config::Config;
-use crate::i18n::I18n;
+use crate::i18n::{I18n, Locale};
 use crate::pages::not_found::NotFound;
 use crate::types::{Account, DeletedComment, Post, PostThread};
 
@@ -300,11 +300,61 @@ fn ThreadView(
     }
 }
 
+/// UI 로케일이 한국어가 아닐 때(.jp 등) 한국어 전용 블로그 제목·본문에 붙일 `lang` 값(WCAG 3.1.2).
+/// Ruby `Posts::Blog#korean_only_blog?`와 같은 기준(한글 있음 + 히라가나·가타카나 없음)을 따른다.
+/// 제목은 평문 그대로 검사하고, HTML 태그는 `body_html`에서만 건너뛴다.
+pub fn content_lang_for_blog(
+    locale: Locale,
+    title: Option<&str>,
+    body_html: &str,
+) -> Option<&'static str> {
+    if locale == Locale::Ko {
+        return None;
+    }
+    let mut has_hangul = false;
+    for ch in title.unwrap_or_default().chars() {
+        if is_japanese_kana(ch) {
+            return None;
+        }
+        if is_hangul(ch) {
+            has_hangul = true;
+        }
+    }
+    let mut in_tag = false;
+    for ch in body_html.chars() {
+        match ch {
+            '<' => in_tag = true,
+            '>' if in_tag => in_tag = false,
+            _ if in_tag => {}
+            c if is_japanese_kana(c) => return None,
+            c if is_hangul(c) => has_hangul = true,
+            _ => {}
+        }
+    }
+    has_hangul.then_some("ko")
+}
+
+fn is_hangul(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{AC00}'..='\u{D7A3}' | '\u{1100}'..='\u{11FF}' | '\u{3130}'..='\u{318F}'
+    )
+}
+
+/// Ruby `[\p{Hiragana}\p{Katakana}･-ﾟ]`에 맞춰 가나 글자만 판정한다(`ー`·`・`·`゛` 등 공용 기호 제외).
+fn is_japanese_kana(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{3041}'..='\u{3096}' | '\u{30A1}'..='\u{30FA}' | '\u{FF65}'..='\u{FF9F}'
+    )
+}
+
 /// 블로그 root 본문 블록. 발행 글만 반응 버튼을, 작성자에게만 수정·삭제를 보인다.
 #[component]
 fn BlogArticle(post: Post) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let date = i18n.format_time_short(post.published_at.as_deref().unwrap_or(&post.created_at));
+    let content_lang = content_lang_for_blog(i18n.locale(), post.title.as_deref(), &post.body_html);
     let reactions = post.is_published().then(|| {
         view! {
             <div class="flex flex-wrap items-center gap-4 text-sm text-content-muted">
@@ -323,10 +373,10 @@ fn BlogArticle(post: Post) -> impl IntoView {
         .then(|| view! { <OwnerControls post=post.clone() /> });
     view! {
         <article class="rounded-lg border border-border-muted bg-surface p-5 sm:p-8 space-y-5">
-            <h1 class="text-3xl font-bold text-content">{post.title.clone()}</h1>
+            <h1 lang=content_lang class="text-3xl font-bold text-content">{post.title.clone()}</h1>
             <div class="text-sm text-content-muted">{date}</div>
             // body_html은 서버가 BlogBody::SCRUBBER로 정제한 HTML이다(계약).
-            <div class="post-content prose prose-lg dark:prose-invert max-w-none text-content wrap-break-word" inner_html=post.body_html.clone()></div>
+            <div lang=content_lang class="post-content prose prose-lg dark:prose-invert max-w-none text-content wrap-break-word" inner_html=post.body_html.clone()></div>
             {reactions}
             {owner}
         </article>
@@ -477,5 +527,48 @@ fn OwnerControls(post: Post) -> impl IntoView {
                 </div>
             </div>
         })}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn content_lang_marks_korean_only_blog_on_ja_locale() {
+        assert_eq!(
+            content_lang_for_blog(
+                Locale::Ja,
+                Some("2026 하반기 오프라인 모임 제안"),
+                "<p>함께 모여요</p>"
+            ),
+            Some("ko")
+        );
+        assert_eq!(
+            content_lang_for_blog(Locale::Ko, Some("한국어 제목"), "<p>본문</p>"),
+            None
+        );
+        assert_eq!(
+            content_lang_for_blog(Locale::Ja, Some("Ruby 3.4の新機能"), "<p>日本語です</p>"),
+            None
+        );
+        assert_eq!(
+            content_lang_for_blog(Locale::Ja, Some("English only"), "<p>Hello Ruby</p>"),
+            None
+        );
+        // 제목은 평문이므로 `<`가 포함돼도 태그로 무시하지 않는다.
+        assert_eq!(
+            content_lang_for_blog(Locale::Ja, Some("Ruby <한국어>"), "<p>English body</p>"),
+            Some("ko")
+        );
+        // 장음 기호(ー)·가운뎃점(・)은 가나 글자로 취급하지 않아 Ruby와 일치한다.
+        assert_eq!(
+            content_lang_for_blog(Locale::Ja, Some("루비・레일즈ー모임"), "<p>안내</p>"),
+            Some("ko")
+        );
+        assert_eq!(
+            content_lang_for_blog(Locale::Ja, Some("한국어와 ありがとう"), "<p>혼합</p>"),
+            None
+        );
     }
 }

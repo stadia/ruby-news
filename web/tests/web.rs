@@ -2961,6 +2961,75 @@ async fn blog_show_renders_the_article_without_owner_controls() {
             .is_none()
     );
     assert!(!article.text_content().unwrap().contains("삭제"));
+    // ko 로케일에서는 문서 lang과 같으므로 제목·본문에 중복 lang 속성을 붙이지 않는다.
+    assert_eq!(
+        container
+            .query_selector("article h1")
+            .unwrap()
+            .unwrap()
+            .get_attribute("lang"),
+        None
+    );
+}
+
+#[wasm_bindgen_test]
+async fn blog_show_marks_korean_only_content_lang_on_ja_locale() {
+    let _fetch = mock_fetch(&[(
+        "/api/v1/users/john/blog/lf-published",
+        blog_thread_json(false),
+    )]);
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(
+            &wasm_bindgen::JsValue::NULL,
+            "",
+            Some("/@john/blog/lf-published"),
+        )
+        .unwrap();
+    let _restore = RestoreUrl;
+    let container = render(|| {
+        provide_context(Arc::new(news_spa::i18n::I18n::new(
+            news_spa::i18n::Locale::Ja,
+        )));
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <leptos_router::components::Routes fallback=|| ()>
+                    <leptos_router::components::Route path=leptos_router::path!("/:handle/blog/:slug") view=BlogPostShow />
+                </leptos_router::components::Routes>
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
+
+    assert_eq!(
+        container
+            .query_selector("article")
+            .unwrap()
+            .unwrap()
+            .get_attribute("lang"),
+        None
+    );
+    assert_eq!(
+        container
+            .query_selector("article h1")
+            .unwrap()
+            .unwrap()
+            .get_attribute("lang")
+            .as_deref(),
+        Some("ko")
+    );
+    assert_eq!(
+        container
+            .query_selector("article .post-content")
+            .unwrap()
+            .unwrap()
+            .get_attribute("lang")
+            .as_deref(),
+        Some("ko")
+    );
 }
 
 #[wasm_bindgen_test]

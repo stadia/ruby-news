@@ -715,6 +715,47 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.headers["Cache-Control"].to_s, "public"
   end
 
+  test ".jp에서 한국어 전용 블로그 글은 열람을 유지하되 noindex, follow와 ko-KR 언어 표기를 적용한다" do
+    host! "ruby-news.jp"
+    blog = posts(:blog_published)
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    assert_response :success
+    assert_select 'meta[name="robots"][content="noindex, follow"]'
+    assert_includes response.body, %("inLanguage":"ko-KR")
+  end
+
+  test ".dev에서 한국어 전용 블로그 글은 noindex 없이 색인 가능하다" do
+    host! "ruby-news.dev"
+    blog = posts(:blog_published)
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    assert_response :success
+    assert_select 'meta[name="robots"]', count: 0
+    assert_includes response.body, %("inLanguage":"ko-KR")
+  end
+
+  test ".jp에서 일본어 블로그 글에는 noindex를 적용하지 않는다" do
+    host! "ruby-news.jp"
+    blog = Post.create!(
+      user: users(:john),
+      title: "Ruby 3.4の新機能まとめ",
+      body: "<p>日本語のブログ記事です。</p>",
+      post_type: :blog,
+      status: :published,
+      published_at: 1.day.ago,
+      slug: "ruby-3-4-ja-blog"
+    )
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    assert_response :success
+    assert_select 'meta[name="robots"]', count: 0
+    assert_includes response.body, %("inLanguage":"ja-JP")
+  end
+
   test "프로필과 공개 탭 4개는 SPA 셸을 공개 캐시 없이 응답한다" do
     user = users(:john)
 
