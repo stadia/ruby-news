@@ -84,8 +84,13 @@ pub fn FeedPage() -> impl IntoView {
         _ => {}
     });
     let pending = fetch.pending();
-    let failed =
-        Memo::new(move |_| !pending.get() && fetch.value().with(|v| matches!(v, Some(Err(_)))));
+    // 401은 로그인으로 넘어가므로 실패 문구를 띄우지 않는다.
+    let failed = Memo::new(move |_| {
+        !pending.get()
+            && fetch
+                .value()
+                .with(|v| matches!(v, Some(Err(error)) if *error != ApiError::Unauthorized))
+    });
 
     // 감시 요소·"더 보기"·다시 시도가 모두 이 함수를 부른다. 요청 중이면 무시한다.
     let load_next = move || {

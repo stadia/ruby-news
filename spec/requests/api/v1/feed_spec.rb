@@ -69,19 +69,25 @@ RSpec.describe 'Feed', type: :request do
           end
           let(:boosted_item) { JSON.parse(response.body)['posts'].find { |post| post['id'] == boosted_post.id } }
 
+          let!(:own_post) { Post.create!(body: 'own', user: users(:john)) }
+
           before { Boost.create!(actor: users(:john).fedipub_actor, boostable: boosted_post) }
 
           let(:Authorization) { auth_token(users(:john)) }
 
-          run_test! do
+          run_test! do |response|
+            own_item = JSON.parse(response.body)['posts'].find { |post| post['id'] == own_post.id }
+
             expect(boosted_item['boosted_by']).to eq(users(:john).name)
+            expect(own_item).to include('boosted_by' => nil)
           end
 
+          # null은 "부스트 아님"이라 이름이 비면 빈 문자열을 내고, SPA가 "알 수 없음"으로 대신한다.
           context '부스트한 사람의 이름이 비었으면' do
             before { users(:john).update_column(:name, '') }
 
             run_test! do
-              expect(boosted_item).to include('boosted_by' => nil)
+              expect(boosted_item).to include('boosted_by' => '')
             end
           end
         end

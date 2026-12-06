@@ -4923,3 +4923,33 @@ async fn feed_refetches_when_not_back() {
     assert_eq!(feed_requests(&fetch, 1), 1);
     assert_eq!(feed_ids(&container), ["post_9"]);
 }
+
+/// 다시 시도를 요청 중에 또 눌러도 `load_next`가 요청을 하나만 보낸다(LoadMore의 pending 가드와 별개).
+#[wasm_bindgen_test]
+async fn feed_retry_ignores_clicks_while_pending() {
+    let failing = mock_fetch_status(&[
+        ("/api/v1/feed?page=1", 200, feed_json(&[3, 2, 1], Some(2))),
+        ("/api/v1/feed?page=2", 500, "{}".into()),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#load-more")).await;
+    click(&container, "#load-more");
+    wait_until(|| exists(&container, "#feed-retry")).await;
+    drop(failing);
+
+    // 응답하지 않는 2페이지로 바꿔 요청을 붙잡아 둔다.
+    let pending = mock_fetch_status(&[("/api/v1/feed?page=2", 0, String::new())]);
+    let retry: web_sys::HtmlElement = container
+        .query_selector("#feed-retry")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    retry.click();
+    // 화면 갱신은 비동기라 두 번째 클릭도 붙어 있는 버튼(위임 이벤트)에 닿는다.
+    assert!(retry.is_connected());
+    retry.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert_eq!(feed_requests(&pending, 2), 1);
+}

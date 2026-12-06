@@ -42,9 +42,10 @@ class PostSerializer
     post.parent&.to_param
   end
 
-  # 부스트한 사람의 표시 이름. 이름이 비면 null이고 SPA가 대체 문구를 쓴다.
+  # 부스트한 사람의 표시 이름. null은 부스트 아님, 이름이 비면 ""(SPA가 대체 문구를 쓴다).
   attribute :boosted_by do |post|
-    params[:boosters_by_post_id]&.dig(post.id)&.name.presence
+    booster = params[:boosters_by_post_id]&.dig(post.id)
+    booster && (booster.name.presence || "")
   end
 
   attribute :media_attachments do |post|

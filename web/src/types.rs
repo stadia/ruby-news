@@ -306,7 +306,7 @@ pub struct Post {
     pub article: Option<PostArticle>,
     /// 보는 사람이 작성자면 참.
     pub owned: bool,
-    /// 피드에 부스트로 올라온 글이면 부스트한 사람 표시 이름. 이름이 비면 서버가 null을 낸다.
+    /// 피드에 부스트로 올라온 글이면 부스트한 사람 표시 이름. 이름이 비면 서버가 빈 문자열을 낸다(null은 부스트 아님).
     #[serde(default)]
     pub boosted_by: Option<String>,
 }
