@@ -100,8 +100,20 @@ fn blog_editor_url(draft_key: Option<&str>) -> String {
     }
 }
 
+fn feed_error_key(key: Option<&'static str>) -> Option<&'static str> {
+    match key {
+        Some("comments.invalid_parent") => Some("posts.post_form.invalid_parent"),
+        Some("comments.submit_uncertain") => Some("posts.post_form.submit_uncertain"),
+        Some("comments.submit_failed") => Some("posts.post_form.submit_failed"),
+        other => other,
+    }
+}
+
 #[component]
-pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
+pub fn FeedComposer(
+    reply: RwSignal<Option<ReplyTarget>>,
+    on_reload: Callback<()>,
+) -> impl IntoView {
     let state = expect_context::<FeedState>();
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
@@ -137,6 +149,15 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
         error_key.set(None);
         messages.set(Vec::new());
     };
+    let submitted_parent = RwSignal::new(None::<u64>);
+    let submitted_body = RwSignal::new(None::<String>);
+    let uncertain_body = RwSignal::new(None::<String>);
+    let clear_matching_reply = move || {
+        let target = submitted_parent.get_untracked();
+        if target.is_some() && reply.with_untracked(|r| r.as_ref().map(|r| r.parent_id)) == target {
+            reply.set(None);
+        }
+    };
     let login_url = config.login_url.clone();
     Effect::new(move |_| match submit.value().get() {
         // 201 본문을 못 읽어도(Decode) 저장은 끝났으므로 입력을 비운다. 목록에 넣을 글이 없을 뿐이다.
@@ -148,23 +169,43 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
                 state.prepend(created.post);
             }
             text.set(String::new());
-            reply.set(None);
+            clear_matching_reply();
             clear_errors();
+            uncertain_body.set(None);
             uncertain_lock.set(false);
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
         Some(Err(error)) => {
-            // 글 스레드 답글과 같은 /posts 쓰기라 오류 분류도 같다(root_id는 분류에 쓰지 않는다).
-            let (key, found, _, is_uncertain) =
+            // 글 스레드 답글과 같은 /posts 쓰기라 오류 분류를 재사용하고 피드 문구로 바꾼다(root_id는 분류에 쓰지 않는다).
+            let (key, found, should_reload, is_uncertain) =
                 CommentTarget::PostThread { root_id: 0 }.classify(&error);
-            error_key.set(key);
+            error_key.set(feed_error_key(key));
             messages.set(found);
-            uncertain_lock.set(is_uncertain);
+            if should_reload {
+                clear_matching_reply();
+            }
+            if is_uncertain {
+                uncertain_body.set(submitted_body.get_untracked());
+                uncertain_lock.set(true);
+            } else {
+                uncertain_body.set(None);
+                uncertain_lock.set(false);
+            }
+            if should_reload || is_uncertain {
+                on_reload.run(());
+            }
         }
         None => {}
     });
     // 보관이 끝나 이동을 시작한 뒤에는 페이지가 내려갈 때까지 버튼·입력을 다시 열지 않는다(같은 본문이 짧은 글로 올라가는 것을 막는다).
+    // 브라우저 뒤로 가기(bfcache 복원)로 돌아오면 pageshow(persisted)에서 잠금을 푼다.
     let leaving = RwSignal::new(false);
+    let pageshow = window_event_listener(leptos::ev::pageshow, move |event| {
+        if event.persisted() {
+            leaving.set(false);
+        }
+    });
+    on_cleanup(move || pageshow.remove());
     let login_url = config.login_url.clone();
     Effect::new(move |_| match stash.value().get() {
         Some(Ok(draft)) => {
@@ -195,6 +236,8 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
         }
         clear_errors();
         let parent_id = reply.with_untracked(|r| r.as_ref().map(|r| r.parent_id));
+        submitted_parent.set(parent_id);
+        submitted_body.set(Some(body.clone()));
         submit.dispatch((body, parent_id));
     };
     let on_blog = move |_| {
@@ -280,8 +323,13 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
                             readonly=move || pending.get() || stashing.get() || leaving.get()
                             prop:value=move || text.get()
                             on:input=move |event| {
-                                text.set(event_target_value(&event));
-                                uncertain_lock.set(false);
+                                let value = event_target_value(&event);
+                                let same_as_uncertain = uncertain_body.with_untracked(|prev| {
+                                    prev.as_deref()
+                                        .is_some_and(|body| body == plain_text_to_html(&value))
+                                });
+                                text.set(value);
+                                uncertain_lock.set(same_as_uncertain);
                             }
                         ></textarea>
                         <div class="flex items-center justify-between">

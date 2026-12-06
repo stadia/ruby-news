@@ -24,7 +24,7 @@ module Feeds
           .or(Post.where(user_id: user.id))
           .or(Post.where(id: boosted_post_ids(actor, following_ids)))
           .visible
-          .order(created_at: :desc)
+          .order(created_at: :desc, id: :desc)
       end
 
       # 팔로우 중인(또는 본인) 액터의 부스트 때문에 피드에 올라온 포스트만
@@ -47,7 +47,7 @@ module Feeds
 
         Boost
           .where(boostable_type: "Post", boostable_id: attribution_post_ids, actor_id: candidate_actor_ids)
-          .order(created_at: :desc)
+          .order(created_at: :desc, id: :desc)
           .includes(:actor)
           .each_with_object({}) do |boost, memo|
             memo[boost.boostable_id] ||= boost.actor

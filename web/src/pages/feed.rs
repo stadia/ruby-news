@@ -175,9 +175,14 @@ pub fn FeedPage() -> impl IntoView {
         }
     });
 
+    let on_reload = Callback::new(move |()| {
+        state.reset();
+        load_next();
+    });
+
     view! {
         <div class="max-w-2xl mx-auto">
-            <FeedComposer reply />
+            <FeedComposer reply on_reload />
             <Show when=move || state.loaded.get()>
                 <div id="posts_list" class="space-y-4">
                     <Show
@@ -209,7 +214,14 @@ pub fn FeedPage() -> impl IntoView {
             <Show when=move || failed.get()>
                 <div class="mt-6 flex flex-col items-center gap-2">
                     <p role="alert" class="text-sm text-danger-text">{error.clone()}</p>
-                    <button id="feed-retry" type="button" class="min-h-11 text-link" on:click=move |_| load_next()>{retry.clone()}</button>
+                    <button
+                        id="feed-retry"
+                        type="button"
+                        class="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-3 text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                        on:click=move |_| load_next()
+                    >
+                        {retry.clone()}
+                    </button>
                 </div>
             </Show>
         </div>

@@ -34,6 +34,7 @@ web-sys = { version = "0.3", features = [
   "Navigator",
   "Node",
   "NodeList",
+  "PageTransitionEvent",
   "ScrollBehavior",
   "ScrollIntoViewOptions",
   "ScrollLogicalPosition",
@@ -43,7 +44,7 @@ web-sys = { version = "0.3", features = [
 
 [dev-dependencies]
 wasm-bindgen-test = "0.3"
-web-sys = { version = "0.3", features = ["History", "KeyboardEventInit"] }
+web-sys = { version = "0.3", features = ["History", "KeyboardEventInit", "PageTransitionEventInit"] }
 
 [profile.release]
 opt-level = "z"

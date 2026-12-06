@@ -144,4 +144,29 @@ class Feeds::TimelineTest < ActiveSupport::TestCase
 
     assert_equal [ reply.id, root.id, older_followed.id ], ids
   end
+
+  test "같은 시각에 작성된 글은 id 내림차순으로 정렬한다" do
+    same_time = 1.hour.ago.change(usec: 0)
+    first = Post.create!(body: "same time first", user: @john, created_at: same_time, updated_at: same_time)
+    second = Post.create!(body: "same time second", user: users(:jane), created_at: same_time, updated_at: same_time)
+
+    ids = Feeds::Timeline.posts_for(@john).where(id: [ first.id, second.id ]).map(&:id)
+
+    assert_equal [ second.id, first.id ], ids
+  end
+
+  test "같은 시각에 부스트된 글은 id가 큰 부스트의 액터를 귀속한다" do
+    same_time = 1.hour.ago.change(usec: 0)
+    post = Post.create!(
+      body: "stranger post boosted twice at same time",
+      fedipub_actor: @stranger,
+      federated_url: "https://remote.example/notes/double-boosted"
+    )
+    Boost.create!(actor: @jane_actor, boostable: post, created_at: same_time)
+    Boost.create!(actor: @followed_remote, boostable: post, created_at: same_time)
+
+    boosters = Feeds::Timeline.boosters_for(posts: [ post ], user: @john)
+
+    assert_equal({ post.id => @followed_remote }, boosters)
+  end
 end

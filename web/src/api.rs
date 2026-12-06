@@ -158,7 +158,9 @@ pub fn assign_location(url: &str, server: Option<ServerNavigate>) {
     match server {
         Some(ServerNavigate(target)) => target.set(Some(url.to_string())),
         None => {
-            let _ = web_sys::window().expect("window").location().assign(url);
+            if let Err(error) = web_sys::window().expect("window").location().assign(url) {
+                leptos::logging::error!("location.assign({url}) failed: {error:?}");
+            }
         }
     }
 }

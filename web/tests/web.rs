@@ -5365,3 +5365,106 @@ async fn composer_counter() {
         "3/1000"
     );
 }
+
+#[wasm_bindgen_test]
+async fn composer_invalid_parent_clears_reply_and_reloads_feed() {
+    let (container, _observer, _nav, fetch) = open_composer(
+        (422, r#"{"error":"invalid_parent"}"#.into()),
+        (404, "{}".into()),
+    )
+    .await;
+    assert_eq!(feed_requests(&fetch, 1), 1);
+
+    click(&container, "#post_2 button[data-reply]");
+    wait_until(|| exists(&container, "#post_reply_banner")).await;
+    type_body(&container, "지워진 글에 답글");
+    submit(&container, "#post_form");
+
+    wait_until(|| {
+        text(&container, "#post_form [role=alert]")
+            .contains("답글을 달 수 없는 글입니다. 목록을 새로고침했습니다.")
+    })
+    .await;
+    assert!(!exists(&container, "#post_reply_banner"));
+    assert_eq!(area_value(&container, "#post_body"), "지워진 글에 답글");
+    wait_until(|| feed_requests(&fetch, 1) >= 2).await;
+}
+
+#[wasm_bindgen_test]
+async fn composer_uncertain_failure_reloads_feed_and_locks_same_body() {
+    let (container, _observer, _nav, fetch) =
+        open_composer((500, r#"{"error":"internal"}"#.into()), (404, "{}".into())).await;
+    assert_eq!(feed_requests(&fetch, 1), 1);
+
+    type_body(&container, "불확실한 글");
+    submit(&container, "#post_form");
+
+    wait_until(|| {
+        text(&container, "#post_form [role=alert]").contains(
+            "등록 여부를 확인하지 못했습니다. 목록을 새로고침했으니 확인한 뒤 다시 시도해 주세요.",
+        )
+    })
+    .await;
+    wait_until(|| feed_requests(&fetch, 1) >= 2).await;
+
+    let submit_disabled = || {
+        container
+            .query_selector("#post_form button[type=submit]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("aria-disabled")
+    };
+    assert_eq!(submit_disabled().as_deref(), Some("true"));
+
+    // 공백만 붙여 같은 본문으로 입력하면 잠금이 유지된다.
+    type_body(&container, "불확실한 글  ");
+    leptos::task::tick().await;
+    assert_eq!(submit_disabled().as_deref(), Some("true"));
+
+    // 본문을 바꾸면 잠금이 풀린다.
+    type_body(&container, "불확실한 글 수정");
+    leptos::task::tick().await;
+    assert_eq!(submit_disabled().as_deref(), Some("false"));
+}
+
+#[wasm_bindgen_test]
+async fn composer_bfcache_pageshow_unlocks_after_blog_handoff() {
+    let (container, _observer, navigated, _fetch) = open_composer(
+        (201, created_feed_post_json(9)),
+        (201, r#"{"draft_key":"abcd"}"#.into()),
+    )
+    .await;
+    type_body(&container, "블로그로");
+    click(&container, "#post_blog");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    leptos::task::tick().await;
+
+    assert!(
+        container
+            .query_selector("#post_body[readonly]")
+            .unwrap()
+            .is_some()
+    );
+
+    let init = web_sys::PageTransitionEventInit::new();
+    init.set_persisted(true);
+    let event = web_sys::PageTransitionEvent::new_with_event_init_dict("pageshow", &init).unwrap();
+    window().dispatch_event(&event).unwrap();
+    leptos::task::tick().await;
+
+    assert!(
+        container
+            .query_selector("#post_body[readonly]")
+            .unwrap()
+            .is_none()
+    );
+    assert_eq!(
+        container
+            .query_selector("#post_form button[type=submit]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("aria-disabled")
+            .as_deref(),
+        Some("false")
+    );
+}

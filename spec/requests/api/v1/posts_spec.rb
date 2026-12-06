@@ -94,6 +94,17 @@ RSpec.describe 'Posts', type: :request do
           run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'not_found') }
         end
 
+        context '초안 root의 발행된 자식' do
+          let!(:draft_root) { Post.create!(body: '<p>비공개 초안 원글</p>', user: users(:john), status: :draft) }
+          let!(:published_child) { Post.create!(body: '<p>발행된 답글</p>', user: users(:jane), parent: draft_root) }
+          let(:slug) { published_child.slug }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect(response.body).not_to include('비공개 초안 원글')
+          end
+        end
+
         context '폐기된 글' do
           let(:slug) { root.tap(&:discard).slug }
 
@@ -190,7 +201,7 @@ RSpec.describe 'Posts', type: :request do
     post '글 작성' do
       tags 'Posts'
       description <<~DESC
-        parent_id가 없거나 빈 문자열이면 새 단문을 씁니다(멘션·태그 없음, 바로 발행). parent_id가 있으면 글 스레드에 답글을 씁니다.
+        parent_id가 없으면 새 단문을 씁니다(멘션·태그 없음, 바로 발행). parent_id가 있으면 글 스레드에 답글을 씁니다(키를 넣었는데 null·빈 문자열이면 422 invalid_parent).
         답글은 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
         직접 부모와 원글은 공개이지만 중간 조상에 비공개 글이 있거나, 기사 댓글 스레드에서 깊이 제한(CommentThread::MAX_DEPTH) 또는 폐기 기사를 위반하면 422 invalid_parent입니다.
         원글에 기사가 있으면 답글도 그 기사를 잇고(comment 타입으로 저장), 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
@@ -206,7 +217,7 @@ RSpec.describe 'Posts', type: :request do
             type: :object,
             properties: {
               body: { type: :string, description: 'HTML 본문' },
-              parent_id: { type: :integer, description: '답글을 달 글 id. 없거나 빈 문자열이면 새 글을 쓴다' }
+              parent_id: { type: :integer, description: '답글을 달 글 id. 생략하면 새 글을 쓴다' }
             },
             required: %w[body]
           }
@@ -242,14 +253,6 @@ RSpec.describe 'Posts', type: :request do
           expect(created.body.to_s).not_to include('@john')
           expect(created.tag_list).to be_empty
         end
-      end
-
-      response '201', '글 작성 성공' do
-        schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
-
-        let(:payload) { { post: { body: '<p>안녕</p>', parent_id: '' } } }
-
-        run_test! { |response| expect(JSON.parse(response.body)['post']).to include('parent_id' => nil, 'post_type' => 'short') }
       end
 
       response '401', '인증 실패' do
@@ -309,6 +312,22 @@ RSpec.describe 'Posts', type: :request do
             body = JSON.parse(response.body)
             expect(body['error']).to eq('validation_failed')
             expect(body['messages']).not_to be_empty
+          end
+        end
+
+        context 'parent_id가 빈 문자열' do
+          let(:payload) { { post: { body: '<p>안녕</p>', parent_id: '' } } }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'invalid_parent')
+          end
+        end
+
+        context 'parent_id가 null' do
+          let(:payload) { { post: { body: '<p>안녕</p>', parent_id: nil } } }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'invalid_parent')
           end
         end
 

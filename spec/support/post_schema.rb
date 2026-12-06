@@ -19,7 +19,7 @@ module PostSchema
     author_avatar_url: { type: :string, nullable: true },
     article_slug: { type: :string, nullable: true },
     parent_slug: { type: :string, nullable: true },
-    boosted_by: { type: :string, nullable: true },
+    boosted_by: { type: :string, nullable: true, description: '부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""' },
     media_attachments: {
       type: :array,
       items: {
