@@ -118,6 +118,9 @@ pub struct Meta {
     /// 홈 LCP 이미지 preload용 srcset·sizes. 없으면 preload하지 않는다.
     #[serde(default)]
     pub preload_image: Option<PreloadImage>,
+    /// 프로필 화면의 `meta[name="fediverse:creator"]` 값. actor가 없으면 없다.
+    #[serde(default)]
+    pub fediverse_creator: Option<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -335,6 +338,42 @@ pub struct PostThread {
     /// 블로그 응답에만 있다. 경로의 slug와 다르면 주소를 이 값으로 바꾼다.
     #[serde(default)]
     pub canonical_slug: Option<String>,
+}
+
+/// `GET /users/:username` 프로필 카드.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct Profile {
+    pub username: String,
+    pub name: String,
+    pub avatar_url: Option<String>,
+    pub followers_count: u64,
+    pub following_count: u64,
+    /// `@username@site_host`. actor가 없으면 없다.
+    pub fediverse_handle: Option<String>,
+    /// 로그인한 본인이면 참.
+    pub own: bool,
+}
+
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ProfileResponse {
+    pub user: Profile,
+}
+
+/// 프로필 탭 목록 항목. 글 탭 셋은 `post`만, 부스트 탭은 두 종류가 섞인다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(tag = "kind", rename_all = "lowercase")]
+pub enum ActivityItem {
+    Article { article: Article },
+    Post { post: Post },
+}
+
+/// `GET /users/:username/:tab?page=N`. 범위 밖 page는 빈 `items`다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct ActivityPage {
+    pub items: Vec<ActivityItem>,
+    pub page: u32,
+    pub pages: u32,
+    pub count: u64,
 }
 
 #[cfg(test)]

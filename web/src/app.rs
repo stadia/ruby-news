@@ -22,6 +22,7 @@ use crate::pages::articles_tag::ArticlesTag;
 use crate::pages::home::Home;
 use crate::pages::not_found::NotFound;
 use crate::pages::post_show::{BlogPostShow, PostShow};
+use crate::pages::profile_show::{ProfileShow, ProfileTab};
 
 pub fn start() {
     leptos::mount::mount_to_body(App);
@@ -78,8 +79,6 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
     }
     provide_context(config);
     let i18n = expect_context::<Arc<I18n>>();
-    let initial_path = current_pathname();
-    let fallback = move || view! { <ServerFallback initial_path /> };
     view! {
         <Router>
             <a
@@ -95,19 +94,31 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             // max-w-350(1400px)·px-4·py-8은 Rails 레이아웃 main(`container` 1400px + px-4 py-8)과 같다.
             <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-350 grow px-4 py-8">
                 <FlashMessages />
-                <Routes fallback>
-                    <Route path=path!("/") view=Home />
-                    <Route path=path!("/articles") view=ArticlesIndex />
-                    <Route path=path!("/others") view=ArticlesOthers />
-                    <Route path=path!("/tag/:keyword") view=ArticlesTag />
-                    <Route path=path!("/articles/new") view=ArticleNew />
-                    <Route path=path!("/articles/:slug") view=ArticleShow />
-                    <Route path=path!("/posts/:slug") view=PostShow />
-                    <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
-                </Routes>
+                <AppRoutes />
             </main>
             <SiteFooter />
         </Router>
+    }
+}
+
+/// SPA 경로표. leptos_router는 선언 순서대로 맞춰 보므로 프로필(`/:handle/:tab?`)은 맨 끝에 둔다.
+#[component]
+pub fn AppRoutes() -> impl IntoView {
+    let initial_path = current_pathname();
+    let fallback = move || view! { <ServerFallback initial_path /> };
+    view! {
+        <Routes fallback>
+            <Route path=path!("/") view=Home />
+            <Route path=path!("/articles") view=ArticlesIndex />
+            <Route path=path!("/others") view=ArticlesOthers />
+            <Route path=path!("/tag/:keyword") view=ArticlesTag />
+            <Route path=path!("/articles/new") view=ArticleNew />
+            <Route path=path!("/articles/:slug") view=ArticleShow />
+            <Route path=path!("/posts/:slug") view=PostShow />
+            <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
+            // 한 Route로 두어야 `/@u` ↔ `/@u/comments` 이동에서 화면(카드)이 다시 만들어지지 않는다.
+            <Route path=path!("/:handle/:tab?") view=ProfileShow />
+        </Routes>
     }
 }
 
@@ -119,11 +130,16 @@ fn is_spa_path(path: &str) -> bool {
         ["", "tag", keyword] => !keyword.is_empty(),
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
-        ["", handle, "blog", slug] => {
-            handle.len() > 1 && handle.starts_with('@') && !slug.is_empty()
-        }
+        ["", handle, "blog", slug] => is_handle(handle) && !slug.is_empty(),
+        // 점은 username에 올 수 있다. 본인 전용 탭(followers·following·likes)은 서버 화면이다.
+        ["", handle] => is_handle(handle),
+        ["", handle, tab] => is_handle(handle) && ProfileTab::from_segment(tab).is_some(),
         _ => false,
     }
+}
+
+fn is_handle(segment: &str) -> bool {
+    segment.len() > 1 && segment.starts_with('@')
 }
 
 fn mark_server_link(event: web_sys::MouseEvent) {
@@ -205,14 +221,24 @@ mod tests {
             "/articles/new",
             "/posts/x",
             "/@ruby/blog/hello",
+            "/@ruby",
+            "/@ruby.kr",
+            "/@ruby/posts",
+            "/@ruby/comments",
+            "/@ruby/blog",
+            "/@ruby/boosts",
         ] {
             assert!(is_spa_path(path), "{path}");
         }
         for path in [
             "/about",
             "/posts",
-            "/@ruby",
-            "/@ruby/blog",
+            "/@",
+            "/ruby",
+            "/@ruby/likes",
+            "/@ruby/followers",
+            "/@ruby/following",
+            "/@ruby/unknown",
             "/ruby/blog/hello",
             "/@/blog/hello",
             "/articles/new.md",

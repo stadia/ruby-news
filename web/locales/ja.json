@@ -116,5 +116,20 @@
   "posts.show.reply_body": "返信内容",
   "posts.show.sign_in_to_reply": "ログインして返信する",
   "posts.rate_limit_exceeded": "投稿が多すぎます。しばらくしてから再試行してください。",
-  "helpers.placeholder.post.body": "いま何を考えていますか?"
+  "helpers.placeholder.post.body": "いま何を考えていますか?",
+  "profiles.activity_tabs.posts": "投稿",
+  "profiles.activity_tabs.comments": "コメント",
+  "profiles.activity_tabs.blog": "ブログ",
+  "profiles.activity_tabs.boosts": "ブースト",
+  "profiles.activity_tabs.followers": "フォロワー",
+  "profiles.activity_tabs.following": "フォロー中",
+  "profiles.activity_tabs.likes": "いいね",
+  "profiles.post_list.empty": "まだ投稿がありません。",
+  "profiles.comment_list.empty": "まだコメントを書いていません。",
+  "profiles.blog_list.empty": "まだ公開されたブログ記事がありません。",
+  "profiles.boost_list.empty": "まだブーストした記事がありません。",
+  "profiles.show.settings": "設定",
+  "profiles.show.find_follow": "フォロー検索",
+  "profiles.show.followers_suffix": " フォロワー",
+  "profiles.show.following_suffix": " フォロー中"
 }

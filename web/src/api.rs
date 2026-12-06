@@ -4,6 +4,7 @@ use gloo_net::http::{Request, RequestBuilder};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::pages::profile_show::ProfileTab;
 use crate::types::ErrorBody;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -83,6 +84,20 @@ pub fn blog_thread_path(username: &str, slug: &str) -> String {
         "/users/{}/blog/{}",
         encode_component(username),
         encode_component(slug)
+    )
+}
+
+/// 프로필 카드 API 경로.
+pub fn profile_path(username: &str) -> String {
+    format!("/users/{}", encode_component(username))
+}
+
+/// 프로필 공개 탭 목록 API 경로.
+pub fn profile_tab_path(username: &str, tab: ProfileTab, page: u32) -> String {
+    format!(
+        "{}/{}?page={page}",
+        profile_path(username),
+        tab.as_segment()
     )
 }
 
@@ -250,6 +265,16 @@ mod tests {
         assert_eq!(
             blog_thread_path("john", "루비"),
             "/users/john/blog/%EB%A3%A8%EB%B9%84"
+        );
+    }
+
+    #[test]
+    fn builds_profile_paths() {
+        assert_eq!(profile_path("ruby.kr"), "/users/ruby.kr");
+        assert_eq!(profile_path("한"), "/users/%ED%95%9C");
+        assert_eq!(
+            profile_tab_path("한", ProfileTab::Boosts, 2),
+            "/users/%ED%95%9C/boosts?page=2"
         );
     }
 

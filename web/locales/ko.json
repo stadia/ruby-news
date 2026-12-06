@@ -116,5 +116,20 @@
   "posts.show.reply_body": "댓글 내용",
   "posts.show.sign_in_to_reply": "로그인하고 댓글 쓰기",
   "posts.rate_limit_exceeded": "너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요.",
-  "helpers.placeholder.post.body": "무슨 생각을 하고 계신가요?"
+  "helpers.placeholder.post.body": "무슨 생각을 하고 계신가요?",
+  "profiles.activity_tabs.posts": "글",
+  "profiles.activity_tabs.comments": "댓글",
+  "profiles.activity_tabs.blog": "블로그",
+  "profiles.activity_tabs.boosts": "부스트",
+  "profiles.activity_tabs.followers": "팔로워",
+  "profiles.activity_tabs.following": "팔로잉",
+  "profiles.activity_tabs.likes": "좋아요",
+  "profiles.post_list.empty": "아직 작성한 글이 없습니다.",
+  "profiles.comment_list.empty": "아직 작성한 댓글이 없습니다.",
+  "profiles.blog_list.empty": "아직 발행한 블로그 글이 없습니다.",
+  "profiles.boost_list.empty": "아직 부스트한 글이 없습니다.",
+  "profiles.show.settings": "설정",
+  "profiles.show.find_follow": "팔로우 검색",
+  "profiles.show.followers_suffix": " 팔로워",
+  "profiles.show.following_suffix": " 팔로잉"
 }

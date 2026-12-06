@@ -8,3 +8,4 @@ pub mod articles_tag;
 pub mod home;
 pub mod not_found;
 pub mod post_show;
+pub mod profile_show;

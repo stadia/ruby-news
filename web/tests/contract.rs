@@ -2,8 +2,8 @@
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
 use news_spa::types::{
-    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, HomeFeed, Meta, PostThread,
-    SearchPage, Sidebar, SimilarArticles,
+    Account, ActivityItem, ActivityPage, ArticleEnvelope, ArticlesPage, Comments, ErrorBody,
+    HomeFeed, Meta, PostThread, ProfileResponse, SearchPage, Sidebar, SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -143,4 +143,51 @@ fn blog_thread_fixture() {
     assert_eq!(thread.root.permalink, "/@john/blog/lf-published");
     assert_eq!(thread.canonical_slug.as_deref(), Some("lf-published"));
     assert!(thread.replies.is_empty());
+}
+
+#[test]
+fn profile_fixture() {
+    let profile: ProfileResponse = fixture(include_str!("../contract/profile.json"));
+    assert_eq!(profile.user.username, "john");
+    assert_eq!(profile.user.avatar_url, None);
+    assert_eq!(
+        profile.user.fediverse_handle.as_deref(),
+        Some("@john@localhost")
+    );
+    assert!(!profile.user.own);
+}
+
+#[test]
+fn profile_posts_fixture() {
+    let page: ActivityPage = fixture(include_str!("../contract/profile_posts.json"));
+    assert_eq!((page.page, page.pages, page.count), (2, 2, 17));
+    assert!(!page.items.is_empty());
+    assert!(
+        page.items
+            .iter()
+            .all(|item| matches!(item, ActivityItem::Post { .. }))
+    );
+}
+
+#[test]
+fn profile_boosts_fixture_mixes_both_kinds() {
+    let page: ActivityPage = fixture(include_str!("../contract/profile_boosts.json"));
+    assert!(
+        page.items
+            .iter()
+            .any(|item| matches!(item, ActivityItem::Post { .. }))
+    );
+    assert!(
+        page.items
+            .iter()
+            .any(|item| matches!(item, ActivityItem::Article { .. }))
+    );
+}
+
+#[test]
+fn meta_profile_fixture_has_fediverse_creator() {
+    let meta: Meta = fixture(include_str!("../contract/meta_profile.json"));
+    assert_eq!(meta.fediverse_creator.as_deref(), Some("@john@localhost"));
+    let article: Meta = fixture(include_str!("../contract/meta_article.json"));
+    assert_eq!(article.fediverse_creator, None);
 }
