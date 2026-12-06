@@ -6,7 +6,7 @@
 module SpaProfileMeta
   private
 
-  # 제목은 Rails 프로필 화면(Views::Profiles::Show)과 같다. tab은 탭 경로면 탭 이름, /@user면 nil이다.
+  # 제목은 예전 Rails 프로필 화면과 같다. tab은 탭 경로면 탭 이름, /@user면 nil이다.
   #: (User user, tab: String?) -> SpaMeta::Page
   def spa_profile_meta(user, tab:)
     title = "@#{user.username} — #{tab ? t(tab, scope: "profiles.activity_tabs") : (user.name.presence || user.username)}"

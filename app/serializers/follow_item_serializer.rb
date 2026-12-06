@@ -3,7 +3,7 @@
 # rbs_inline: enabled
 
 # 팔로워·팔로잉 한 줄(Fedipub::Following). params: direction(:followers | :following).
-# actor 선택·handle·아바타 규칙은 Views::Profiles::FollowList와 같다.
+# actor 선택·handle·아바타 규칙은 예전 Rails 팔로우 목록과 같았다.
 class FollowItemSerializer
   include Alba::Resource
 

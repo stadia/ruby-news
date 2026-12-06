@@ -290,24 +290,10 @@ ko:
       published_heading: 발행됨
       trash_empty: 휴지통이 비어 있습니다.
       trash_heading: 휴지통
-    follow_list:
-      accept: 수락
-      empty_followers: 아직 팔로워가 없습니다.
-      empty_following: 아직 팔로잉하는 계정이 없습니다.
-      followers: 팔로워
-      following: 팔로잉
-      reject: 거절
-      requested: 요청 중
-      unfollow: 언팔로우
-    like_list:
-      empty: 아직 좋아요한 글이 없습니다.
     own_only: 본인만 볼 수 있습니다
     show:
-      feed: Feed
-      find_follow: 팔로우 검색
       followers_suffix: " 팔로워"
       following_suffix: " 팔로잉"
-      settings: 설정
   push_notifications:
     prompt_modal:
       body_line1: 내 댓글에 답글이 달리면 바로 알 수 있도록
