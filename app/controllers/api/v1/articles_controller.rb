@@ -6,7 +6,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   include Pagy::Method
   include RateLimiting
 
-  skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown comments]
+  skip_before_action :authenticate_user!, only: %i[index search others tag show similar markdown]
   # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
   # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다. 한도 값은 RateLimiting 상수다.
   # scope "articles"는 지운 HTML 등록과 카운터를 공유하던 값이다. 바꾸면 진행 중인 카운터가 초기화된다.
@@ -28,10 +28,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     result = Articles::Search.index_html(search: term, pagy: ->(relation) { pagy(:offset, relation) })
     articles = result.articles
     render json: {
-      articles: ArticleSerializer.new(articles, params: {
-        liked_ids: liked_article_ids(articles),
-        boosted_ids: boosted_article_ids(articles)
-      }).serializable_hash,
+      articles: serialize_articles(articles),
       count: result.pagy.count,
       page: result.pagy.page,
       pages: result.pagy.pages,
@@ -54,43 +51,19 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   def show
     article = Article.kept.friendly.find(params[:id])
     render json: {
-      article: ArticleDetailSerializer.new(article, params: {
-        liked_ids: liked_article_ids([ article ]),
-        boosted_ids: boosted_article_ids([ article ])
-      }).serializable_hash
+      article: ArticleDetailSerializer.new(article, params: article_reaction_params([ article ])).serializable_hash
     }
   end
 
   def similar
     article = Article.kept.friendly.find(params[:id])
     articles = Articles::Similar.for(article).to_a
-    render json: {
-      articles: ArticleSerializer.new(articles, params: {
-        liked_ids: liked_article_ids(articles),
-        boosted_ids: boosted_article_ids(articles)
-      }).serializable_hash
-    }
+    render json: { articles: serialize_articles(articles) }
   end
 
   # SPA의 마크다운 복사용 API(클라이언트 fetch용). 브라우저의 직접 `/articles/:slug.md` 요청은 `ArticlesController#show`가 응답한다.
   def markdown
     render markdown: Article.kept.friendly.find(params[:id])
-  end
-
-  # 라우트 이름은 posts(스펙 경로), 액션은 comments다(PostsController와 혼동 방지).
-  def comments
-    article = Article.kept.friendly.find(params[:id])
-    entries = CommentThread.flatten(article.posts.comments.kept.includes(:article, :tags, :fedipub_actor, { parent: [ :user, :fedipub_actor ] }, user: [ :fedipub_actor, { avatar_attachment: :blob } ]).to_a)
-    posts = entries.map(&:comment)
-    render json: {
-      posts: CommentSerializer.new(posts, params: {
-        depths: entries.to_h { |e| [ e.comment.id, e.depth ] },
-        liked_ids: Like.liked_ids_for(liker: current_user, likeable_type: "Post", likeable_ids: posts.map(&:id)),
-        boosted_ids: Boost.boosted_ids_for(booster: current_user, boostable_type: "Post", boostable_ids: posts.map(&:id)),
-        viewer: current_user
-      }).serializable_hash,
-      can_comment: current_user.present?
-    }
   end
 
   def create
@@ -152,10 +125,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     # count는 페이지네이션 전 scope의 전체 개수다. without_toast의 select 목록 대신 COUNT(*)를 쓴다.
     def serialize_collection(articles, pagy, scope)
       {
-        articles: ArticleSerializer.new(articles, params: {
-          liked_ids: liked_article_ids(articles),
-          boosted_ids: boosted_article_ids(articles)
-        }).serializable_hash,
+        articles: serialize_articles(articles),
         pagination: {
           page: pagy.page,
           next_page: pagy.next,
@@ -165,19 +135,15 @@ class Api::V1::ArticlesController < Api::V1::BaseController
       }
     end
 
-    def liked_article_ids(articles)
-      Like.liked_ids_for(
-        liker: current_user,
-        likeable_type: "Article",
-        likeable_ids: articles.map(&:id)
-      )
+    def serialize_articles(articles)
+      ArticleSerializer.new(articles, params: article_reaction_params(articles)).serializable_hash
     end
 
-    def boosted_article_ids(articles)
-      Boost.boosted_ids_for(
-        booster: current_user,
-        boostable_type: "Article",
-        boostable_ids: articles.map(&:id)
-      )
+    def article_reaction_params(articles)
+      ids = articles.map(&:id)
+      {
+        liked_ids: Like.liked_ids_for(liker: current_user, likeable_type: "Article", likeable_ids: ids),
+        boosted_ids: Boost.boosted_ids_for(booster: current_user, boostable_type: "Article", boostable_ids: ids)
+      }
     end
 end

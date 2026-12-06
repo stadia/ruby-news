@@ -298,9 +298,6 @@ module GeneratedUrlHelpersModule
   def post_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def posts_api_v1_article_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def privacy_policy_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

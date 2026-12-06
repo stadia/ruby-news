@@ -52,19 +52,48 @@ class SpaController < ApplicationController
     search = Articles::SearchTerm.normalize(params[:search])
     page = spa_meta_for(request.path, search:, page: params[:page])
     raise ActionController::RoutingError, request.path unless page
-    # 대소문자·NFD로 달라진 블로그 slug는 같은 글을 찾았으므로 표준 URL로 보낸다.
-    if params[:spa_page] == "blog_post" && (post = @spa_post_thread&.post) && post.slug != params[:slug]
-      return redirect_to user_profile_blog_post_url(username: params[:username], slug: post), status: :moved_permanently
+    if (canonical_url = canonical_blog_post_url)
+      return redirect_to canonical_url, status: :moved_permanently
     end
 
-    # flash는 meta로 SPA에 넘기고(상단 알림), 남겨 두면 엉뚱한 다음 Rails 화면에 뜨므로 지운다.
-    # flash가 있던 응답은 공개 캐시하지 않아야(세션도 skip하지 않아야) 삭제가 세션에 반영된다. 추출은 discard보다 먼저 한다.
+    flash_messages, flash_pending = extract_flash
+    cacheable_page! if cacheable_spa_page?(search:, flash_pending:)
+    assign_spa_meta(page)
+    render_spa_shell(page, flash_messages:)
+  end
+
+  private
+
+  # 대소문자·NFD로 달라진 블로그 slug는 같은 글을 찾았으므로 표준 URL로 보낸다.
+  #: () -> String?
+  def canonical_blog_post_url
+    return unless params[:spa_page] == "blog_post"
+
+    post = @spa_post_thread&.post
+    user_profile_blog_post_url(username: params[:username], slug: post) if post && post.slug != params[:slug]
+  end
+
+  # flash는 meta로 SPA에 넘기고(상단 알림), 남겨 두면 엉뚱한 다음 Rails 화면에 뜨므로 지운다.
+  # flash가 있던 응답은 공개 캐시하지 않아야(세션도 skip하지 않아야) 삭제가 세션에 반영된다. 추출은 discard보다 먼저 한다.
+  #: () -> [Array[SpaFlash::Message], bool]
+  def extract_flash
     flash_messages = SpaFlash.messages(flash)
     flash_pending = flash.any?
     flash.discard
-    # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸만 캐시한다. 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
-    cacheable_page! if !flash_pending && !@spa_meta_degraded && (params[:spa_page] == "home" || (params[:spa_page] == "index" && search))
-    assign_spa_meta(page)
+    [ flash_messages, flash_pending ]
+  end
+
+  # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸만 캐시한다. 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
+  #: (search: String?, flash_pending: bool) -> bool
+  def cacheable_spa_page?(search:, flash_pending:)
+    return false if flash_pending || @spa_meta_degraded
+    return true if params[:spa_page] == "home"
+
+    params[:spa_page] == "index" ? search.present? : false
+  end
+
+  #: (SpaMeta::Page page, flash_messages: Array[SpaFlash::Message]) -> void
+  def render_spa_shell(page, flash_messages:)
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:)
     head_html = render_to_string(head, layout: false)
@@ -75,10 +104,6 @@ class SpaController < ApplicationController
     render html: html.html_safe, layout: false # rubocop:disable Rails/OutputSafety -- 빌드 산출물 + 서버 렌더링 조각
   end
 
-  private
-
-  OWN_ONLY_TABS = %w[likes followers following].freeze
-
   #: () -> bool
   def login_required_page?
     %w[new feed].include?(params[:spa_page]) || own_only_tab?
@@ -86,7 +111,7 @@ class SpaController < ApplicationController
 
   #: () -> bool
   def own_only_tab?
-    OWN_ONLY_TABS.include?(request.path_parameters[:tab]) && request.path_parameters[:spa_page] == "profile"
+    ProfileTabs.own_only?(request.path_parameters[:tab]) && request.path_parameters[:spa_page] == "profile"
   end
 
   # 남의 본인 전용 탭은 내용 없이 프로필로 돌려보낸다. 없는 사용자는 meta 조회처럼 404다.
