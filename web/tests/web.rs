@@ -821,8 +821,16 @@ async fn comment_actions_show_delete_and_toggle_reply_form() {
         Some("true")
     );
     // 답글 양식 이름은 섹션 제목이 아니라 라벨이다(#1200).
-    assert_eq!(text(&container, "[data-reply-title]"), "답글 작성");
-    assert!(heading_levels(&container).iter().all(|&level| level <= 3));
+    let title = root.query_selector("[data-reply-title]").unwrap().unwrap();
+    assert_eq!(title.text_content().as_deref(), Some("답글 작성"));
+    // 보이는 이름은 낭독에서 빼고, textarea의 sr-only label이 같은 이름을 한 번만 읽는다.
+    assert_eq!(title.get_attribute("aria-hidden").as_deref(), Some("true"));
+    let area_id = root.query_selector("textarea").unwrap().unwrap().id();
+    assert_eq!(
+        text(&container, &format!("label[for='{area_id}']")),
+        "답글 작성"
+    );
+    assert!(heading_levels(&container).is_empty());
     let area = root.query_selector("textarea").unwrap().unwrap();
     assert_eq!(
         area.get_attribute("placeholder").as_deref(),
@@ -1623,6 +1631,7 @@ fn render_home(feed: HomeFeed, sidebar: Option<Sidebar>) -> web_sys::HtmlElement
 #[wasm_bindgen_test]
 fn home_orders_sections_like_rails() {
     let container = render_home(home_feed(), Some(sidebar_fixture()));
+    assert_heading_order(&container);
     let html = container.inner_html();
     let at = |needle: &str| {
         html.find(needle)
@@ -2033,8 +2042,10 @@ async fn article_search_orders_heading_tabs_count_and_cards_like_rails() {
             .query_selector("#articlesList article")
             .unwrap()
             .is_some()
+            && exists(&container, "aside h2")
     })
     .await;
+    assert_heading_order(&container);
 
     let html = container.inner_html();
     let at = |needle: &str| {
@@ -5615,8 +5626,9 @@ async fn article_list_headings_do_not_skip_levels() {
     assert_heading_order(&container);
 }
 
-async fn rendered_article_show(posts: &str) -> web_sys::HtmlElement {
-    let _fetch = mock_fetch(&[
+/// 반환한 FetchMock·RestoreUrl을 호출부가 쥐고 있어야 이후 요청도 mock으로 간다.
+async fn rendered_article_show(posts: &str) -> (web_sys::HtmlElement, FetchMock, RestoreUrl) {
+    let fetch = mock_fetch(&[
         (
             "/api/v1/articles/ruby-3-4-features",
             include_str!("../contract/article_show.json").to_string(),
@@ -5630,25 +5642,16 @@ async fn rendered_article_show(posts: &str) -> web_sys::HtmlElement {
             posts.to_string(),
         ),
     ]);
-    let (container, _url) = render_app("/articles/ruby-3-4-features");
-    wait_until(|| {
-        exists(&container, "#comments-heading") && exists(&container, "#similar-heading")
-    })
-    .await;
-    wait_until(|| {
-        heading_levels(&container).contains(&3)
-            && container
-                .text_content()
-                .unwrap_or_default()
-                .contains("댓글 작성")
-    })
-    .await;
-    container
+    let (container, url) = render_app("/articles/ruby-3-4-features");
+    wait_until(|| exists(&container, "#similar-heading") && exists(&container, "#comments h3"))
+        .await;
+    (container, fetch, url)
 }
 
 #[wasm_bindgen_test]
 async fn article_show_with_comments_headings_do_not_skip_levels() {
-    let container = rendered_article_show(include_str!("../contract/article_posts.json")).await;
+    let (container, _fetch, _url) =
+        rendered_article_show(include_str!("../contract/article_posts.json")).await;
     wait_until(|| exists(&container, "li[data-depth] article")).await;
 
     assert_heading_order(&container);
@@ -5656,7 +5659,8 @@ async fn article_show_with_comments_headings_do_not_skip_levels() {
 
 #[wasm_bindgen_test]
 async fn article_show_without_comments_headings_do_not_skip_levels() {
-    let container = rendered_article_show(r#"{"can_comment":false,"posts":[]}"#).await;
+    let (container, _fetch, _url) =
+        rendered_article_show(r#"{"can_comment":false,"posts":[]}"#).await;
 
     assert_heading_order(&container);
 }
