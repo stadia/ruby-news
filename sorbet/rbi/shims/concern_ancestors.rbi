@@ -38,6 +38,17 @@ module Articles::Activitypub
   requires_ancestor { Article }
 end
 
+module Articles::Searchable
+  extend T::Helpers
+
+  requires_ancestor { Article }
+
+  class << self
+    sig { params(base: T.untyped, block: T.nilable(T.proc.bind(T.class_of(Article)).void)).returns(T.untyped) }
+    def included(base = T.unsafe(nil), &block); end
+  end
+end
+
 module Posts::Federation
   extend T::Helpers
 
