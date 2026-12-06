@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe PostSerializer do
-  fixtures :users
+  fixtures :users, :fedipub_actors, :articles, :sites
 
   def minimal_post(overrides = {})
     Post.create!(
@@ -57,5 +57,16 @@ RSpec.describe PostSerializer do
 
     expect(JSON.parse(PostSerializer.new(parent).serialize)['author_name']).to eq(user.username)
     expect(json['parent_author_name']).to eq(user.username)
+  end
+
+  it '연결된 기사의 slug가 비어 있으면 id(to_param)로 대체한다' do
+    article = articles(:ruby_article)
+    article.update_column(:slug, nil)
+    post = minimal_post(article:)
+
+    json = JSON.parse(PostSerializer.new(post).serialize)
+
+    expect(json['article_slug']).to eq(article.id.to_s)
+    expect(json['article']).to eq('slug' => article.id.to_s, 'title' => article.display_title)
   end
 end

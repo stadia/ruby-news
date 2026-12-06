@@ -35,7 +35,7 @@ class PostSerializer
   end
 
   attribute :article_slug do |post|
-    post.article&.slug
+    post.article&.to_param
   end
 
   attribute :parent_slug do |post|
@@ -96,7 +96,7 @@ class PostSerializer
 
   attribute :article do |post|
     article = post.article
-    { slug: article.slug, title: article.display_title } if article
+    { slug: article.to_param, title: article.display_title } if article
   end
 
   attribute :owned do |post|
