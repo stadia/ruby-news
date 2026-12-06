@@ -37,16 +37,18 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
             </div>
         }
     });
+    // 본인 전용 탭이라 본인에게는 클라이언트 이동, 남에게는 서버가 프로필로 돌려보내도록 전체 로드한다.
+    let external = (!profile.own).then_some("external");
     let count_link = |suffix: &str, count: u64, label: String| {
         view! {
-            <a href=profile_href(&profile.username, suffix) rel="external" class=MUTED_LINK>
+            <a href=profile_href(&profile.username, suffix) rel=external class=MUTED_LINK>
                 <span class="font-semibold text-content">{count.to_string()}</span>
                 {label}
             </a>
         }
     };
     let counts = view! {
-        <div class="flex items-center gap-4 mt-2">
+        <div data-profile-counts="" class="flex items-center gap-4 mt-2">
             {count_link("/followers", profile.followers_count, i18n.t("profiles.show.followers_suffix"))}
             {count_link("/following", profile.following_count, i18n.t("profiles.show.following_suffix"))}
         </div>

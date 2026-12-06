@@ -62,10 +62,8 @@ class Components::Posts::PostCard < Components::Base
 
       div(class: "flex-1 min-w-0") do
         span(class: "font-semibold text-content text-sm") { author_name }
-        # PostCard renders inside the profile "activity-list" turbo frame, so
-        # navigations to a full show page must break out with turbo_frame: "_top"
-        # (otherwise the frame is replaced with "Content missing"). In non-frame
-        # contexts like the feed this is just a normal full-page navigation.
+        # 피드 무한 스크롤은 다음 페이지를 `feed_page_N` turbo frame으로 불러온다. 그 안에서 상세로 가는
+        # 이 카드의 링크는 모두 frame을 벗어나야 해서(안 그러면 "Content missing") turbo_frame: "_top"을 단다.
         link_to(post_permalink_path(@post), class: "block text-xs text-content-muted hover:text-content transition-colors", data: { turbo_frame: "_top" }) do
           time(
             datetime: @post.created_at.iso8601,

@@ -77,10 +77,7 @@ class BlogPostsTest < ApplicationSystemTestCase
   test "owner re-opens a draft in the editor" do
     draft = posts(:blog_draft)
 
-    # 초안은 프로필의 "장문" 탭(작성 중 초안 섹션)에 편집기 링크로 노출된다.
-    # 이 영역은 프로필의 "activity-list" 터보 프레임 안에 있지만, 링크에
-    # data-turbo-frame="_top" 이 있어 클릭 시 전체 페이지 네비게이션으로
-    # 편집기가 정상적으로 열린다.
+    # 초안은 내 블로그 관리 화면(/account/blog)에 편집기 링크로 노출된다.
     visit account_blog_path
     click_link draft.title
 

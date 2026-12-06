@@ -13,12 +13,7 @@ class Api::V1::FollowingsController < Api::V1::BaseController
   end
 
   def accept
-    @following.with_lock do
-      if @following.pending?
-        follow_activity = @following.follow_activity
-        return render json: { error: "accept_failed" }, status: :unprocessable_entity unless follow_activity && @following.accept!(follow_activity:)
-      end
-    end
+    return render json: { error: "accept_failed" }, status: :unprocessable_entity unless FollowAcceptance.accept(@following)
 
     render json: { following: FollowItemSerializer.new(@following, params: { direction: :followers }).serializable_hash }
   end
