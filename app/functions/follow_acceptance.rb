@@ -8,6 +8,7 @@ module FollowAcceptance
   class << self
     # 이미 수락된 요청은 Accept activity를 다시 보내지 않고 성공으로 본다(두 탭에서 동시에 수락하는 경우).
     # follow_activity를 이미 가진 호출자(after_followed 콜백)는 넘겨서 다시 조회하지 않는다.
+    # 넘기는 쪽이 그 following의 Follow activity임을 보장한다(여기서는 다시 확인하지 않는다).
     #: (Fedipub::Following following, ?follow_activity: Fedipub::Activity?) -> bool
     def accept(following, follow_activity: nil)
       following.with_lock do

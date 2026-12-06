@@ -128,6 +128,28 @@ class Articles::SearchTest < ActiveSupport::TestCase
     end
   end
 
+  # MMR 점수가 같으면 선택된 후보와 덜 비슷한(패널티가 낮은) 후보를 먼저 고른다.
+  # b와 c는 쿼리 유사도가 같고, a와의 유사도는 b가 더 크다.
+  test "MMR 점수가 같으면 다양성 패널티가 낮은 후보가 먼저다" do
+    result = Articles::Search.rerank(
+      query_vector: [ 1.0, 0.0, 0.0 ],
+      candidates: [ { id: :a, vector: [ 2.0, 1.0, 0.0 ] }, { id: :b, vector: [ 1.0, 1.0, 0.0 ] }, { id: :c, vector: [ 1.0, -1.0, 0.0 ] } ],
+      lambda: 1.0, limit: 3
+    )
+
+    assert_equal %i[a c b], result
+  end
+
+  test "정수 lambda와 영벡터 후보도 처리한다" do
+    result = Articles::Search.rerank(
+      query_vector: [ 1.0, 0.0 ],
+      candidates: [ { id: :a, vector: [ 1.0, 0.0 ] }, { id: :z, vector: [ 0.0, 0.0 ] }, { id: :c, vector: [ 0.0, 1.0 ] } ],
+      lambda: 1, limit: 3
+    )
+
+    assert_equal %i[a z c], result
+  end
+
   # ── index_html ──────────────────────────────────────────────────
   # index_html은 pagy callable을 투명하게 호출해 결과를 그대로 전달만 한다.
   # Pagy 9에서 Pagy는 deprecated shim이므로 실제 paginator인 Pagy::Offset 사용.
