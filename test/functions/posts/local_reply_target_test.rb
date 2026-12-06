@@ -9,7 +9,8 @@ class Posts::LocalReplyTargetTest < ActiveSupport::TestCase
     @host = Rails.application.routes.default_url_options[:host] || "www.example.com"
   end
 
-  test "local_url? matches the routing host exactly and ignores case" do
+  test "local_url? matches Hosts.local_host? and the routing host exactly ignoring case" do
+    assert Posts::LocalReplyTarget.local_url?("https://ruby-news.dev/posts/1")
     assert Posts::LocalReplyTarget.local_url?("https://#{@host.upcase}/posts/1")
     assert_not Posts::LocalReplyTarget.local_url?("https://#{@host}.attacker.example/posts/1")
     assert_not Posts::LocalReplyTarget.local_url?("/posts/1")
@@ -27,10 +28,13 @@ class Posts::LocalReplyTargetTest < ActiveSupport::TestCase
 
   test "find resolves published, slug and blog routes" do
     post = posts(:root_post)
+    post.update!(slug: "root-post-slug")
     article = articles(:ruby_article)
     blog = posts(:blog_published)
 
     assert_equal post, Posts::LocalReplyTarget.find("https://#{@host}/federation/published/posts/#{post.id}")
+    assert_equal post, Posts::LocalReplyTarget.find("https://#{@host}/posts/#{post.slug}")
+    assert_equal post, Posts::LocalReplyTarget.find("https://#{@host}/posts/#{post.id}.html")
     assert_equal article, Posts::LocalReplyTarget.find("https://#{@host}/federation/published/articles/#{article.id}/")
     assert_equal article, Posts::LocalReplyTarget.find("https://#{@host}/articles/#{article.slug}.md")
     assert_equal blog, Posts::LocalReplyTarget.find(blog.public_url)

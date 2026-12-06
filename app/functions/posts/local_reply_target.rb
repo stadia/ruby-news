@@ -3,8 +3,11 @@
 # rbs_inline: enabled
 
 # 인박스가 받은 inReplyTo URL이 이 서버가 내보내거나 서비스하는 글·기사를 가리키는지 가리고,
-# 가리키면 그 레코드를 찾는다. Posts::FederationIngest(수신 파싱)와 인박스 필터가 같은 판정을 쓴다.
+# 가리키면 그 레코드를 찾는다. Posts::FederationIngest의 reply_target_attributes(수신 파싱)와
+# handle_federated_object?(인박스 필터)가 같은 판정을 쓴다.
 module Posts::LocalReplyTarget
+  extend FunctionLogger
+
   class << self
     # Exact host match, not substring: a URL merely embedding a local host
     # (ruby-news.dev.attacker.example) must not count as local. The app serves
@@ -24,14 +27,15 @@ module Posts::LocalReplyTarget
     rescue URI::InvalidURIError => e
       # 파싱 불가 URL은 원격으로 처리되지만, 조용히 삼키면 잘못된 발신자를
       # 추적할 수 없다. 로그 문구는 분리 전 메서드 이름을 그대로 둔다(기존 로그 검색 호환).
-      Rails.logger.warn { "local_reply_target?: unparseable inReplyTo #{in_reply_to.inspect}: #{e.message}" }
+      logger.warn { "local_reply_target?: unparseable inReplyTo #{in_reply_to.inspect}: #{e.message}" }
       false
     end
 
+    # local_url?가 true인 URL만 넘긴다. URI.parse에 rescue가 없는 것은 호출부가
+    # local_url?로 파싱 가능한 로컬 URL만 먼저 거르기 때문이다.
     # Only routes we publish or serve locally may resolve to a local target.
     # The public post/article routes use slugs; fedipub's published routes use IDs.
-    # 경로만 보므로 query·fragment는 대상 판정에 끼지 않는다. URI.parse에 rescue가
-    # 없는 것은 호출부가 local_url?로 파싱 가능한 로컬 URL만 넘기기 때문이다.
+    # 경로만 보므로 query·fragment는 대상 판정에 끼지 않는다.
     #: (String) -> (Post | Article)?
     def find(in_reply_to)
       path = URI.parse(in_reply_to).path
@@ -82,7 +86,7 @@ module Posts::LocalReplyTarget
       identifier = URI::DEFAULT_PARSER.unescape(escaped_identifier)
       return identifier if identifier.valid_encoding? && !identifier.include?("\0")
 
-      Rails.logger.warn { "unescape_identifier: invalid UTF-8 or NUL in identifier #{escaped_identifier.truncate(200).inspect}; treating as missing target" }
+      logger.warn { "unescape_identifier: invalid UTF-8 or NUL in identifier #{escaped_identifier.truncate(200).inspect}; treating as missing target" }
       nil
     end
   end
