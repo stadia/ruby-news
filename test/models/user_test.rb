@@ -352,27 +352,29 @@ class UserTest < ActiveSupport::TestCase
   end
 
   test "bot 사용자는 follow를 자동 수락한다" do
-    called_with = nil
-    following = Object.new
-    following.define_singleton_method(:accept!) do |**kwargs|
-      called_with = kwargs
-      true
+    accepts = -> { Fedipub::Activity.where(action: "Accept", actor: @user.fedipub_actor).count }
+
+    following = nil
+    assert_difference accepts, 1 do
+      following = Fedipub::Following.create!(actor: fedipub_actors(:admin_actor), target_actor: @user.fedipub_actor)
     end
+    assert_predicate following.reload, :accepted?
 
-    @user.accept_follow(following, follow_activity: :follow_activity)
-
-    assert_equal({ follow_activity: :follow_activity }, called_with)
+    # 화면에서 같은 요청을 다시 수락해도 Accept activity를 또 보내지 않는다.
+    assert_no_difference accepts do
+      assert FollowAcceptance.accept(following)
+      @user.accept_follow(following, follow_activity: following.follow_activity)
+    end
   end
 
   test "bot이 아닌 사용자는 follow를 자동 수락하지 않는다" do
     user = users(:user_with_spaces)
-    called = false
-    following = Object.new
-    following.define_singleton_method(:accept!) { |**| called = true }
 
-    user.accept_follow(following, follow_activity: :follow_activity)
-
-    assert_not called
+    following = nil
+    assert_no_difference -> { Fedipub::Activity.where(action: "Accept").count } do
+      following = Fedipub::Following.create!(actor: fedipub_actors(:admin_actor), target_actor: user.fedipub_actor)
+    end
+    assert_predicate following.reload, :pending?
   end
 
   test "이미지가 아닌 아바타는 유효하지 않다" do
