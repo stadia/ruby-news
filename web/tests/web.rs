@@ -721,7 +721,7 @@ async fn comment_form_matches_rails_and_counts_characters() {
         provide_context(comment_actions());
         view! { <CommentForm can_comment=true /> }
     });
-    assert_eq!(text(&container, "h4"), "댓글 작성");
+    assert_eq!(text(&container, "h3"), "댓글 작성");
     assert_eq!(text(&container, "label"), "댓글 내용");
     let area = container.query_selector("textarea").unwrap().unwrap();
     assert_eq!(
@@ -756,7 +756,7 @@ fn comment_form_shows_login_prompt_when_signed_out() {
         provide_context(comment_actions());
         view! { <CommentForm can_comment=false /> }
     });
-    assert_eq!(text(&container, "h4"), "댓글 작성");
+    assert_eq!(text(&container, "h3"), "댓글 작성");
     assert!(container.query_selector("textarea").unwrap().is_none());
     assert!(
         container
@@ -824,14 +824,24 @@ async fn comment_actions_show_delete_and_toggle_reply_form() {
         toggle.get_attribute("aria-expanded").as_deref(),
         Some("false")
     );
-    assert!(root.query_selector("h5").unwrap().is_none());
+    assert!(root.query_selector("[data-reply-title]").unwrap().is_none());
     toggle.unchecked_ref::<web_sys::HtmlElement>().click();
     leptos::task::tick().await;
     assert_eq!(
         toggle.get_attribute("aria-expanded").as_deref(),
         Some("true")
     );
-    assert_eq!(text(&container, "h5"), "답글 작성");
+    // 답글 양식 이름은 섹션 제목이 아니라 라벨이다(#1200).
+    let title = root.query_selector("[data-reply-title]").unwrap().unwrap();
+    assert_eq!(title.text_content().as_deref(), Some("답글 작성"));
+    // 보이는 이름은 낭독에서 빼고, textarea의 sr-only label이 같은 이름을 한 번만 읽는다.
+    assert_eq!(title.get_attribute("aria-hidden").as_deref(), Some("true"));
+    let area_id = root.query_selector("textarea").unwrap().unwrap().id();
+    assert_eq!(
+        text(&container, &format!("label[for='{area_id}']")),
+        "답글 작성"
+    );
+    assert!(heading_levels(&container).is_empty());
     let area = root.query_selector("textarea").unwrap().unwrap();
     assert_eq!(
         area.get_attribute("placeholder").as_deref(),
@@ -847,7 +857,7 @@ async fn comment_actions_show_delete_and_toggle_reply_form() {
     assert_eq!(cancel.text_content().as_deref(), Some("취소"));
     cancel.click();
     leptos::task::tick().await;
-    assert!(root.query_selector("h5").unwrap().is_none());
+    assert!(root.query_selector("[data-reply-title]").unwrap().is_none());
     assert_eq!(document().active_element().as_ref(), Some(&toggle));
 }
 
@@ -1297,7 +1307,7 @@ fn tags_sidebar_links_tags_and_marks_the_current_one() {
     let tags = sidebar().tags;
     let container =
         render(move || view! { <TagsSidebar tags current_tag=Some("rails".to_string()) /> });
-    assert_eq!(text(&container, "h3"), "태그");
+    assert_eq!(text(&container, "aside h2"), "태그");
     let links = container.query_selector_all("a").unwrap();
     assert_eq!(links.length(), 4);
     let ruby = container
@@ -1331,7 +1341,7 @@ fn tags_sidebar_shows_empty_message_without_tags() {
 fn recent_blog_posts_sidebar_links_author_and_post() {
     let posts = sidebar().recent_blog_posts;
     let container = render(move || view! { <RecentBlogPostsSidebar posts /> });
-    assert_eq!(text(&container, "h3"), "최신 블로그 글");
+    assert_eq!(text(&container, "aside h2"), "최신 블로그 글");
     let title = container
         .query_selector("a[href='/@john/blog/lf-published']")
         .unwrap()
@@ -1559,7 +1569,7 @@ fn recent_comment_card_shows_excerpt_time_and_article_link() {
         .query_selector("aside.recent-comments-sidebar")
         .unwrap()
         .unwrap();
-    assert_eq!(text(&container, "aside h3"), "최근 댓글");
+    assert_eq!(text(&container, "aside h2"), "최근 댓글");
     let card = aside
         .query_selector("div.space-y-3 > div")
         .unwrap()
@@ -1632,6 +1642,7 @@ fn render_home(feed: HomeFeed, sidebar: Option<Sidebar>) -> web_sys::HtmlElement
 #[wasm_bindgen_test]
 fn home_orders_sections_like_rails() {
     let container = render_home(home_feed(), Some(sidebar_fixture()));
+    assert_heading_order(&container);
     let html = container.inner_html();
     let at = |needle: &str| {
         html.find(needle)
@@ -1684,7 +1695,7 @@ fn home_mobile_block_shows_one_blog_and_one_comment() {
         .query_selector("div.lg\\:hidden.mb-6")
         .unwrap()
         .expect("mobile block");
-    assert_eq!(mobile.query_selector_all("h3").unwrap().length(), 2);
+    assert_eq!(mobile.query_selector_all("h2").unwrap().length(), 2);
     // 블로그 1개 + 댓글 1개
     assert_eq!(mobile.query_selector_all("time").unwrap().length(), 2);
     let desktop = container
@@ -2042,8 +2053,10 @@ async fn article_search_orders_heading_tabs_count_and_cards_like_rails() {
             .query_selector("#articlesList article")
             .unwrap()
             .is_some()
+            && exists(&container, "aside h2")
     })
     .await;
+    assert_heading_order(&container);
 
     let html = container.inner_html();
     let at = |needle: &str| {
@@ -5575,4 +5588,90 @@ async fn composer_bfcache_pageshow_unlocks_after_blog_handoff() {
             .as_deref(),
         Some("false")
     );
+}
+
+/// 렌더링된 제목의 단계(h1=1 … h6=6)를 문서 순서대로.
+fn heading_levels(container: &web_sys::HtmlElement) -> Vec<u32> {
+    let headings = container
+        .query_selector_all("h1, h2, h3, h4, h5, h6")
+        .unwrap();
+    (0..headings.length())
+        .map(|i| {
+            let element: web_sys::Element = headings.item(i).unwrap().unchecked_into();
+            element.tag_name()[1..].parse().unwrap()
+        })
+        .collect()
+}
+
+/// h1로 시작하고, 내려갈 때 단계를 건너뛰지 않는다(W3C 제목 구조, #1200).
+fn assert_heading_order(container: &web_sys::HtmlElement) {
+    let levels = heading_levels(container);
+    assert_eq!(
+        levels.first(),
+        Some(&1),
+        "첫 제목이 h1이 아니다: {levels:?}"
+    );
+    for pair in levels.windows(2) {
+        assert!(pair[1] <= pair[0] + 1, "제목 단계를 건너뛰었다: {levels:?}");
+    }
+}
+
+#[wasm_bindgen_test]
+async fn article_list_headings_do_not_skip_levels() {
+    let _fetch = mock_fetch(&[
+        (
+            "/api/v1/articles",
+            include_str!("../contract/articles_index.json").to_string(),
+        ),
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").to_string(),
+        ),
+    ]);
+    let (container, _url) = render_app("/articles");
+    wait_until(|| {
+        exists(&container, "h1") && exists(&container, "aside h2") && exists(&container, "li h2")
+    })
+    .await;
+
+    assert_heading_order(&container);
+}
+
+/// 반환한 FetchMock·RestoreUrl을 호출부가 쥐고 있어야 이후 요청도 mock으로 간다.
+async fn rendered_article_show(posts: &str) -> (web_sys::HtmlElement, FetchMock, RestoreUrl) {
+    let fetch = mock_fetch(&[
+        (
+            "/api/v1/articles/ruby-3-4-features",
+            include_str!("../contract/article_show.json").to_string(),
+        ),
+        (
+            "/api/v1/articles/ruby-3-4-features/similar",
+            include_str!("../contract/article_similar.json").to_string(),
+        ),
+        (
+            "/api/v1/articles/ruby-3-4-features/posts",
+            posts.to_string(),
+        ),
+    ]);
+    let (container, url) = render_app("/articles/ruby-3-4-features");
+    wait_until(|| exists(&container, "#similar-heading") && exists(&container, "#comments h3"))
+        .await;
+    (container, fetch, url)
+}
+
+#[wasm_bindgen_test]
+async fn article_show_with_comments_headings_do_not_skip_levels() {
+    let (container, _fetch, _url) =
+        rendered_article_show(include_str!("../contract/article_posts.json")).await;
+    wait_until(|| exists(&container, "li[data-depth] article")).await;
+
+    assert_heading_order(&container);
+}
+
+#[wasm_bindgen_test]
+async fn article_show_without_comments_headings_do_not_skip_levels() {
+    let (container, _fetch, _url) =
+        rendered_article_show(r#"{"can_comment":false,"posts":[]}"#).await;
+
+    assert_heading_order(&container);
 }
