@@ -69,7 +69,7 @@ AI 에이전트를 위한 프로젝트 룰북입니다.
 
 ## SPA(`web/`) 규칙
 
-- SPA로 대체하는 경로(`/`, `/articles`(검색어 포함), `/articles/new`, `/others`, `/tag/:keyword`, `/articles/:slug`)의 화면은 `web/`(Leptos)에서 작성한다. 경로 전환은 `config/routes.rb`의 SPA 블록 하나에 모여 있다. 대체된 Phlex 화면(`Views::Home::Index`, `Views::Articles::Index/New/Others/Tagged/Show`)은 지웠으므로 롤백은 블록 삭제가 아니라 해당 PR(홈은 #1245·#1246, 기사 화면은 #1242 등, 검색·등록 화면은 #1248~#1251 스택 역순)을 revert로 한다(블록만 지우면 `/articles/:slug` 301 루프와 `articles_path`·`new_article_path`·`others_path`·`tag_path` `NameError`가 발생한다). Rails에 남는 기사 화면은 `/articles/:slug.md`뿐이고, 기사 등록은 `POST /api/v1/articles`가 맡는다.
+- SPA로 대체하는 경로(`/`, `/articles`(검색어 포함), `/articles/new`, `/others`, `/tag/:keyword`, `/articles/:slug`, `/posts/:id`, `/@:username/blog/:slug`)의 화면은 `web/`(Leptos)에서 작성한다. 경로 전환은 `config/routes.rb`의 SPA 블록 하나에 모여 있다(블로그 상세만 프로필 라우트 쪽에 있다). 대체된 Phlex 화면(`Views::Home::Index`, `Views::Articles::Index/New/Others/Tagged/Show`, `Views::Posts::Show`)은 지웠으므로 롤백은 블록 삭제가 아니라 해당 PR(홈은 #1245·#1246, 기사 화면은 #1242 등, 검색·등록 화면은 #1248~#1251 스택 역순, 글·블로그 상세는 `feat/spa-posts` PR)을 revert로 한다(블록만 지우면 `/articles/:slug` 301 루프와 `articles_path`·`new_article_path`·`others_path`·`tag_path`·`post_path` `NameError`가 발생한다). Rails에 남는 글 쪽 HTML은 피드 작성(`POST /posts`)과 `/account/blog`이고, 답글 작성·블로그 삭제는 `/api/v1/posts`가 맡는다. Rails에 남는 기사 화면은 `/articles/:slug.md`뿐이고, 기사 등록은 `POST /api/v1/articles`가 맡는다.
 - `web/`은 바깥 파일을 참조하지 않는다. 백엔드와는 `swagger/v1/swagger.yaml`, meta 계약, 같은 출처 세션 쿠키로만 연결된다.
 - SPA 문구는 `web/locales/{ko,ja}.json`에 추가한다(새 번역 키는 `config/locales/ko.yml`에 둔다는 규칙의 예외).
 - 디자인 토큰·접근성 규칙(`DESIGN.md`)은 SPA에도 똑같이 적용한다. `web/style/tokens.css`는 런타임에 Rails 파일을 참조하지 않는 사본이며, 공통 토큰을 바꾸면 두 파일을 같은 PR에서 동기화한다.

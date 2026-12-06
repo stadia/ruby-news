@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 글 하나의 스레드 조회와 보기 권한. HTML 글 상세(PostViewing)와 스레드 API가 함께 쓴다.
+# 글 하나의 스레드 조회와 보기 권한. 글 상세 API와 SPA 셸 메타가 함께 쓴다.
 # 짧은 글은 /posts/:slug, 블로그는 /@user/blog/:slug에서 찾는다.
 module PostThreads
   # author_address·author_avatar_url가 user의 actor·아바타를 읽는다.

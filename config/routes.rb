@@ -89,7 +89,7 @@ Rails.application.routes.draw do
   # - /articles/new는 SPA 상세보다 먼저 매칭되도록 명시한다. 셸은 로그인한 사용자에게만 응답한다(SpaController).
   # - `id: /[^\/.]+/` 제약으로 점이 든 확장자 경로(.md·.html·.json)는 모두 `articles#show`로 보내고,
   #   `Accept: text/markdown` 헤더 요청은 람다 제약으로 `articles#show`로 넘긴다.
-  # - `articles_path`·`new_article_path`·`others_path`·`tag_path`는 이 블록이 정의한다(`as:`).
+  # - `articles_path`·`new_article_path`·`others_path`·`tag_path`·`post_path`는 이 블록이 정의한다(`as:`).
   #   `article_path`는 아래 `resources :articles`가 만들므로 상세 라우트는 `as: nil`로 둔다.
   # - spa_page는 SpaMeta가 경로를 기사 화면 이름으로 해석하도록 넘기는 값이다.
   root "spa#show", defaults: { spa_page: "home" }
@@ -101,13 +101,14 @@ Rails.application.routes.draw do
   end
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
   get "tag/:keyword", to: "spa#show", format: false, constraints: { keyword: /[^\/]+/ }, defaults: { spa_page: "tag" }, as: :tag
-  # 글 상세도 셸이다. `post_path`는 아래 `resources :posts`가 만들므로 `as: nil`, 블로그 상세는 프로필 라우트 쪽에 있다.
-  get "posts/:id", to: "spa#show", format: false, defaults: { spa_page: "post" }, as: nil
+  # 글 상세도 셸이다. Rails 글 상세는 지웠으므로 `post_path`·`post_url`은 이 라우트가 정의하고(`as: :post`),
+  # `id: /[^\/.]+/` 제약으로 점이 든 경로(.json 등)는 404다. 블로그 상세는 프로필 라우트 쪽에 있다.
+  get "posts/:id", to: "spa#show", format: false, constraints: { id: /[^\/.]+/ }, defaults: { spa_page: "post" }, as: :post
   resources :articles, only: %i[show] do
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
   end
-  resources :posts, only: [ :show, :create ] do
+  resources :posts, only: %i[create] do
     resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }
     resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Post" }
   end

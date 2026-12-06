@@ -4,7 +4,6 @@ import { scrollBehavior } from "utils/motion"
 
 // Connects to data-controller="post-form"
 export default class extends Controller {
-  static values = { defaultParentId: Number }
   static targets = ["parentId", "replyBanner", "replyLabel", "replyPreview", "body"]
 
   connect() {
@@ -69,8 +68,7 @@ export default class extends Controller {
   }
 
   clearReplyState() {
-    // 상세 root 폼은 root로 되돌리고, 피드에서는 답글 모드를 해제한다.
-    if (this.hasParentIdTarget) this.parentIdTarget.value = this.defaultParentIdValue || ""
+    if (this.hasParentIdTarget) this.parentIdTarget.value = ""
     if (this.hasReplyLabelTarget) this.replyLabelTarget.textContent = ""
     if (this.hasReplyPreviewTarget) this.replyPreviewTarget.textContent = ""
     this.syncReplyState()

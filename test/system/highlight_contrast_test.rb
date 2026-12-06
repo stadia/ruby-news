@@ -43,15 +43,6 @@ class HighlightContrastTest < ApplicationSystemTestCase
     @user = users(:john)
   end
 
-  test "어두운 테마의 글 화면에서 하이라이트 글자는 본문 배경 대비 4.5:1 이상이다" do
-    post = posts(:blog_published)
-    post.update!(body: HIGHLIGHTED_BODY)
-
-    visit_in_dark_theme user_profile_blog_post_path(username: @user.username, slug: post)
-
-    assert_readable highlight_contrasts(".post-content mark", "article:has(.post-content)")
-  end
-
   test "어두운 테마의 편집기에서 하이라이트 글자는 편집기 배경 대비 4.5:1 이상이다" do
     login_as @user, scope: :user
     draft = posts(:blog_draft)
@@ -64,7 +55,8 @@ class HighlightContrastTest < ApplicationSystemTestCase
   end
 
   test "밝은 테마에서는 Lexxy 원래 하이라이트 글자색을 유지한다" do
-    visit user_profile_blog_post_path(username: @user.username, slug: posts(:blog_published))
+    login_as @user, scope: :user
+    visit edit_blog_post_path(posts(:blog_draft))
     page.execute_script("localStorage.theme = 'light'")
     page.refresh
 

@@ -9,7 +9,7 @@
 # 이 앱은 ActionText를 쓰지 않아 그 태그를 렌더링할 방법이 없고 허용 목록에도 없으므로,
 # 정제 전에 <figure><img><figcaption>으로 바꿔 둔다. 그대로 두면 태그째 지워진다.
 #
-# 본문은 저장할 때(sanitize)와 화면에 그릴 때(Views::Posts::Show의 sanitize 헬퍼) 두 번
+# 본문은 저장할 때(sanitize)와 API로 내보낼 때(PostSerializer의 sanitize 헬퍼) 두 번
 # 정제된다. 헬퍼는 HTML5 파서를 쓰므로 저장 쪽도 같은 파서(SANITIZER)로 맞춰, 저장본을
 # 다시 정제해도 어느 경로에서든 모양이 그대로이게 한다(#1026).
 module BlogBody

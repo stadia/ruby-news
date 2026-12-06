@@ -466,6 +466,16 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # Rails 글 상세(posts#show)를 지웠으므로 점이 든 경로는 어떤 라우트에도 닿지 않는다.
+  test "점이 든 글 경로는 404다" do
+    slug = posts(:short_with_article).slug
+    %w[json html md].each do |ext|
+      get "/posts/#{slug}.#{ext}"
+
+      assert_response :not_found
+    end
+  end
+
   test "블로그 셸은 글 제목·article OG를 넣고 공개 캐시하지 않는다" do
     blog = posts(:blog_published)
     blog.update!(body: %(<p>#{"가" * 600}</p><img src="/uploads/cover.png">))

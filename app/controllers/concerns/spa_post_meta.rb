@@ -22,7 +22,7 @@ module SpaPostMeta
     end
   end
 
-  # 글 상세. 짧은 글은 제목만, 블로그는 PostViewing#assign_blog_meta_tags와 같은 article OG에 BlogPosting을 더한다.
+  # 글 상세. 짧은 글은 제목만, 블로그는 article OG(원격 인스턴스 프리뷰 카드용)에 BlogPosting을 더한다.
   # 초안 미리보기(작성자 본인)는 noindex이고 BlogPosting을 내지 않는다.
   #: (PostThreads::Loaded loaded) -> SpaMeta::Page
   def spa_post_meta(loaded)
@@ -46,7 +46,7 @@ module SpaPostMeta
     )
   end
 
-  # 본문 첫 이미지를 카드 썸네일로 쓴다(PostViewing#blog_og_image와 같은 규칙).
+  # 본문 첫 이미지를 카드 썸네일로 쓴다. 없으면 레이아웃 기본 이미지로 폴백한다.
   #: (Post post) -> String?
   def spa_blog_og_image(post)
     src = Nokogiri::HTML5.fragment(post.body.to_s).at_css("img")&.[]("src")

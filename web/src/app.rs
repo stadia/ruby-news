@@ -117,8 +117,8 @@ fn is_spa_path(path: &str) -> bool {
         [""] => true,
         ["", "articles" | "others"] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
-        ["", "articles", slug] => !slug.is_empty() && !slug.contains('.'),
-        ["", "posts", slug] => !slug.is_empty(),
+        // 점이 든 경로(.md·.json 등)는 서버 응답이다.
+        ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
         ["", handle, "blog", slug] => {
             handle.len() > 1 && handle.starts_with('@') && !slug.is_empty()
         }
@@ -217,6 +217,7 @@ mod tests {
             "/@/blog/hello",
             "/articles/new.md",
             "/articles/ruby.md",
+            "/posts/x.json",
         ] {
             assert!(!is_spa_path(path), "{path}");
         }

@@ -133,7 +133,7 @@ class BlogBodyTest < ActiveSupport::TestCase
     assert_equal once, render_sanitize(once)
   end
 
-  # 화면(Views::Posts::Show)은 Rails 헬퍼 sanitize로 같은 스크러버를 한 번 더 통과시킨다.
+  # API(PostSerializer)는 Rails 헬퍼 sanitize로 같은 스크러버를 한 번 더 통과시킨다.
   # 헬퍼는 HTML5 파서를 쓰므로, 저장 경로도 같은 파서여야 두 결과가 같다.
   FORMATTED_BODIES = {
     "tbody 없는 표" => %(<figure class="lexxy-content__table-wrapper"><table><tr><th>머리</th><td>칸</td></tr></table></figure>),
