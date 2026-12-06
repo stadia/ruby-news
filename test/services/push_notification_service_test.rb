@@ -99,4 +99,39 @@ class PushNotificationServiceTest < ActiveSupport::TestCase
 
     assert_not PushSubscription.exists?(@subscription.id)
   end
+
+  def deliver_raising(error)
+    Configs::WebPush.stub(:configured?, true) do
+      WebPush.stub(:payload_send, ->(**_kwargs) { raise error }) do
+        @service.notify_user(user: @user, title: "title", body: "body", path: "/articles/test")
+      end
+    end
+  end
+
+  # 구독 문제가 아닌 실패는 구독을 남기고 오류 시각만 기록한 뒤 예외를 다시 던진다.
+  {
+    "VAPID 불일치가 아닌 401" => -> { WebPush::Unauthorized.new(Struct.new(:code, :body).new("401", "denied"), "example.com") },
+    "404·410이 아닌 응답 오류" => -> { WebPush::ResponseError.new(Struct.new(:code, :body).new("500", "oops"), "example.com") }
+  }.each do |label, build_error|
+    test "#{label}는 구독을 남기고 last_error_at을 기록한 뒤 다시 던진다" do
+      @subscription.update_columns(last_sent_at: nil, last_error_at: nil)
+      error = build_error.call
+
+      raised = assert_raises(error.class) { deliver_raising(error) }
+
+      assert_same error, raised
+      @subscription.reload
+
+      assert_not_nil @subscription.last_error_at
+      assert_nil @subscription.last_sent_at
+    end
+  end
+
+  [ WebPush::ExpiredSubscription, WebPush::InvalidSubscription ].each do |error_class|
+    test "#{error_class.name.demodulize}이면 구독을 삭제한다" do
+      deliver_raising(error_class.new(Struct.new(:code, :body).new("410", "gone"), "example.com"))
+
+      assert_not PushSubscription.exists?(@subscription.id)
+    end
+  end
 end

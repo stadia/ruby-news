@@ -298,9 +298,6 @@ module GeneratedPathHelpersModule
   def post_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def posts_api_v1_article_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def privacy_policy_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

@@ -45,7 +45,7 @@ class Api::V1::UsersController < Api::V1::BaseController
     return true if action_name == "follows"
     return false unless action_name == "activity"
 
-    request.path_parameters[:tab].to_s == "likes"
+    ProfileTabs.own_only?(request.path_parameters[:tab])
   end
 
   def require_own_profile

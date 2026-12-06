@@ -43,6 +43,14 @@ module Articles
       )
     end
 
+    # 공개 발행된(미폐기·slug·title_ko가 모두 있음) 기사만 ActivityPub 인용 요청을 자동 승인한다.
+    #: () -> bool
+    def quote_approvable?
+      return false unless kept?
+
+      slug.present? && title_ko.present?
+    end
+
     class_methods do
       #: (Hash[String, untyped]) -> Hash[Symbol, untyped]
       def from_activitypub_object(hash)

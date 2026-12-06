@@ -11,18 +11,9 @@ class SlackController < ApplicationController
   before_action :verify_slack_signature, only: [ :events ]
 
   def callback
-    unless valid_oauth_state?(:slack_oauth_state)
-      redirect_to oauth_result_path(provider: "slack", success: "false", error: t("oauth.errors.invalid_state"))
-      return
-    end
-
-    unless Configs::Slack.configured?
-      logger.warn("Slack OAuth callback: client_id/client_secret not configured")
-      redirect_to oauth_result_path(provider: "slack", success: "false", error: t("oauth.errors.slack_not_configured"))
-      return
-    end
-
-    return if redirect_provider_error?("slack")
+    return redirect_invalid_state("slack") unless valid_oauth_state?(:slack_oauth_state)
+    return if redirect_unready_callback?("slack", Configs::Slack, settings: "client_id/client_secret",
+                                                                   not_configured_key: "oauth.errors.slack_not_configured")
 
     oauth = SlackClient.exchange_code(
       params[:code],
@@ -34,24 +25,11 @@ class SlackController < ApplicationController
     team = oauth.fetch("team")
     incoming_webhook = oauth.fetch("incoming_webhook")
 
-    # Assigned before the transaction rather than inside it, so `channel` is
-    # never nil afterwards. The previous `channel = nil` + `channel&.` pair
-    # type-checked but meant a nil would have rendered the success page with a
-    # blank channel name -- telling the user Slack was connected when it was
-    # not. `find_or_initialize_by` only reads, so it does not need to be in the
-    # transaction; the write below still is.
+    # 성공 화면이 채널 이름을 쓰므로 channel은 nil이 되지 않게 잠금 밖에서 만든다.
+    # find_or_initialize_by는 읽기만 하고, 쓰기는 NotificationChannelLinks.link!가 잠근다.
     channel = SlackChannel.find_or_initialize_by(remote_id: team.fetch("id"))
-    channel.with_lock do
-      channel.ensure_relink_allowed!(incoming_webhook.fetch("channel_id"))
-      channel.assign_attributes(
-        name: team.fetch("name"),
-        webhook_url: incoming_webhook.fetch("url"),
-        channel_id: incoming_webhook.fetch("channel_id"),
-        channel_name: incoming_webhook.fetch("channel"),
-        last_verified_at: Time.current
-      )
-      channel.save!
-    end
+    NotificationChannelLinks.link!(channel, channel_id: incoming_webhook.fetch("channel_id"), name: team.fetch("name"),
+                                            webhook_url: incoming_webhook.fetch("url"), channel_name: incoming_webhook.fetch("channel"))
 
     redirect_to oauth_result_path(provider: "slack", success: "true", channel_name: channel.channel_name)
   rescue NotificationChannel::RelinkRejected => e

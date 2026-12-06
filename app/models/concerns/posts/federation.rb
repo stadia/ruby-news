@@ -60,4 +60,12 @@ module Posts::Federation
       Rails.application.routes.url_helpers.post_url(self)
     end
   end
+
+  # 공개 발행된(미폐기·published) 글만 ActivityPub 인용 요청을 자동 승인한다. 초안·폐기 글은 거절한다.
+  #: () -> bool
+  def quote_approvable?
+    return false unless kept?
+
+    published?
+  end
 end

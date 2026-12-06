@@ -56,9 +56,8 @@ Rails.application.routes.draw do
         member do
           get :similar
           get :markdown, format: false
-          get :posts, action: :comments
         end
-        resources :posts, only: %i[create destroy], controller: :article_comments
+        resources :posts, only: %i[index create destroy], controller: :article_comments
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Article" }
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
       end
@@ -71,8 +70,8 @@ Rails.application.routes.draw do
       end
       get "users/:username/blog/:slug", to: "user_blog_posts#show", as: :user_blog_post, format: false, constraints: { username: /[^\/]+/ }
       get "users/:username", to: "users#show", format: false, constraints: { username: /[^\/]+/ }
-      get "users/:username/:tab", to: "users#activity", format: false, constraints: { username: /[^\/]+/, tab: /posts|comments|blog|boosts|likes/ }
-      get "users/:username/:direction", to: "users#follows", format: false, constraints: { username: /[^\/]+/, direction: /followers|following/ }
+      get "users/:username/:tab", to: "users#activity", format: false, constraints: { username: /[^\/]+/, tab: ProfileTabs::ACTIVITY_PATTERN }
+      get "users/:username/:direction", to: "users#follows", format: false, constraints: { username: /[^\/]+/, direction: ProfileTabs::FOLLOWS_PATTERN }
 
       resources :followings, only: %i[destroy] do
         member { put :accept }
@@ -122,7 +121,7 @@ Rails.application.routes.draw do
   # 프로필과 공개 탭, 본인 전용 탭(likes·followers·following)도 셸이다. `/@:username`에는 tab 기본값이 없어 SpaMeta가 프로필 첫 화면과 탭을 구분한다.
   # 본인 전용 탭은 SpaController가 접근을 제한한다(비로그인은 로그인, 남의 탭은 그 사람의 프로필로 되돌린다). 블로그 상세는 아래 프로필 라우트 쪽에 있다(세그먼트 수가 달라 겹치지 않는다).
   get "/@:username", to: "spa#show", format: false, constraints: { username: /[^\/]+/ }, defaults: { spa_page: "profile" }, as: :user_profile_base
-  %w[posts comments blog boosts likes followers following].each do |tab|
+  ProfileTabs::ALL.each do |tab|
     get "/@:username/#{tab}", to: "spa#show", format: false, constraints: { username: /[^\/]+/ }, defaults: { spa_page: "profile", tab: }, as: :"user_profile_#{tab}"
   end
   resources :articles, only: %i[show]

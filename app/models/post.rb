@@ -24,6 +24,7 @@ class Post < ApplicationRecord
   include Fedipub::DataEntity
   include FedipubLikeable
   include FedipubBoostable
+  include FedipubQuoteApprovable
 
   self.discard_column = :deleted_at
 
