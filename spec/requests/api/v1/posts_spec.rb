@@ -292,6 +292,26 @@ RSpec.describe 'Posts', type: :request do
           end
         end
 
+        context '보이는 내용이 없는 본문(<p><br></p>) 답글' do
+          let(:payload) { { post: { body: '<p><br></p>', parent_id: root.id } } }
+
+          run_test! do |response|
+            body = JSON.parse(response.body)
+            expect(body['error']).to eq('validation_failed')
+            expect(body['messages']).not_to be_empty
+          end
+        end
+
+        context '보이는 내용이 없는 본문(<p><br></p>) 새 글' do
+          let(:payload) { { post: { body: '<p><br></p>' } } }
+
+          run_test! do |response|
+            body = JSON.parse(response.body)
+            expect(body['error']).to eq('validation_failed')
+            expect(body['messages']).not_to be_empty
+          end
+        end
+
         context '조상 중 초안' do
           let(:payload) do
             middle = Post.create!(body: '<p>중간 초안</p>', user: users(:jane), parent: root, status: :draft)

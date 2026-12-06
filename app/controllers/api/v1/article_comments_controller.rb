@@ -8,7 +8,7 @@ class Api::V1::ArticleCommentsController < Api::V1::BaseController
 
   before_action :authenticate_user!
   before_action :set_article
-  # PostsController(단문 작성) 기본 scope("posts")와 맞춰 댓글·단문 작성 한도(시간당 20건)를 합산한다.
+  # Api::V1::PostsController(단문 작성) scope("posts")와 맞춰 댓글·단문 작성 한도(시간당 20건)를 합산한다.
   rate_limit to: 20, within: 1.hour, scope: "posts", by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
 
   def create

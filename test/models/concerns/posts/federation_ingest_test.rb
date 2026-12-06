@@ -242,7 +242,7 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
     assert_post_reply_to @root_post, Post.from_activitypub_object(hash)
   end
 
-  # PostsController는 .md 형식을 제공하지 않으므로 정규식도 받지 않는다.
+  # 글 상세(posts#show 셸)는 .md 형식을 제공하지 않으므로 정규식도 받지 않는다.
   test "a local post Markdown URL is rejected" do
     @root_post.update_columns(slug: "root-markdown-reply")
     hash = { "id" => "https://remote.example.com/notes/post-markdown-reply", "content" => "답글",

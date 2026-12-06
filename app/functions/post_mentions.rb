@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 답글 본문에 부모 작성자 멘션 링크를 넣는다. 피드 답글(PostsController)과 답글 API(PostReplies)가 쓴다.
+# 답글 본문에 부모 작성자 멘션 링크를 넣는다. 답글 API(PostReplies)가 쓴다.
 module PostMentions
   # username과 도메인은 ASCII이므로 앞뒤 경계도 ASCII로 제한한다.
   # 한글 조사(@jane님·@jane이)와 문장 끝 마침표(@jane.)는 멘션 경계로 인정한다.
