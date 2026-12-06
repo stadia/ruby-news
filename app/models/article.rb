@@ -11,7 +11,7 @@ class Article < ApplicationRecord
 
   # title 이 일본어인지 판별한다. 가나(かな) 또는 한자(漢字) 포함 여부로 본다.
   # 한국어 제목에는 한자가 들어가지 않는다는 전제이며, 검색용 판별인
-  # JAPANESE_KANA_REGEX 와 달리 한자까지 일본어로 취급한다.
+  # Articles::Searchable::JAPANESE_KANA_REGEX 와 달리 한자까지 일본어로 취급한다.
   JAPANESE_TITLE_REGEX = /[\p{Hiragana}\p{Katakana}\p{Han}･-ﾟ]/
 
   # humanize_status의 outcome 어휘. 값은 ArticleHumanizer.status 계열이 만든다.
@@ -34,6 +34,7 @@ class Article < ApplicationRecord
   include FedipubBoostable
   include Articles::LocalizedDisplay
   include Articles::Activitypub
+  include Articles::Searchable
 
   # ── Framework macros ─────────────────────────────────────────────────
   self.discard_column = :deleted_at
@@ -75,44 +76,6 @@ class Article < ApplicationRecord
   end
 
   # ── Scopes ───────────────────────────────────────────────────────────
-  # 하이브리드 전문 검색:
-  #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자
-  #   2) content LIKE(pg_bigm) — 한국어 사전이 못 잡는 일본어 가나(かな) 폴백
-  #
-  # LIKE 분기는 content 컬럼 detoast + bigm 인덱스 recheck 비용이 커서
-  # (production 측정 시 150~250ms) term 에 가나가 포함된 경우에만 활성화한다.
-  # 영/한 term 은 tsvector 분기만 타서 ts_rank GIN 으로 빠르게 종결.
-  # LIKE 는 gin_bigm_ops 인덱스를 타지만 ILIKE 는 타지 않으므로 LIKE 를 사용한다.
-  JAPANESE_KANA_REGEX = /[\p{Hiragana}\p{Katakana}･-ﾟ]/
-  # 중복 제거 전 입력 토큰 수를 제한해 긴 입력의 파싱과 SQL 조건 수를 제한한다.
-  JAPANESE_SEARCH_MAX_TERMS = 10
-
-  scope :full_text_search_for, ->(term) do
-    term = term.to_s.strip
-    next none if term.blank?
-
-    tsquery = "websearch_to_tsquery('korean', #{connection.quote(term)})"
-    results = joins(:pg_search_document)
-    if term.match?(JAPANESE_KANA_REGEX)
-      # +2는 선행 전각 공백의 빈 요소와 상한 초과 감지용 토큰을 확보한다.
-      terms = term.split(/[[:space:]]+/, JAPANESE_SEARCH_MAX_TERMS + 2).reject(&:empty?)
-      next none if terms.size > JAPANESE_SEARCH_MAX_TERMS
-
-      # korean 사전이 가나를 버리므로 전체 tsquery와 OR하면 혼합 검색이 일부 단어만으로 일치한다.
-      # 단어별 tsearch/LIKE를 AND로 연결한다. 가나 경로는 OR·제외·구문 검색 문법을 지원하지 않는다.
-      terms.uniq.each do |word|
-        results = results.where(
-          "pg_search_documents.tsvector_content_tsearch @@ websearch_to_tsquery('korean', :word) " \
-            "OR pg_search_documents.content LIKE :pattern",
-          word: word, pattern: "%#{sanitize_sql_like(word)}%"
-        )
-      end
-    else
-      results = results.where("pg_search_documents.tsvector_content_tsearch @@ #{tsquery}")
-    end
-
-    results.order(Arel.sql("ts_rank(pg_search_documents.tsvector_content_tsearch, #{tsquery}) DESC"), created_at: :desc)
-  end
   scope :related, -> { kept.where(is_related: true) }
   scope :unrelated, -> { kept.where(is_related: false) }
   scope :confirmed, -> { where("slug IS NOT NULL AND title_ko IS NOT NULL") }
@@ -382,24 +345,6 @@ class Article < ApplicationRecord
   end
 
   #: () -> void
-  def handle_after_discard
-    clear_rss_cache
-    SocialDeleteJob.perform_later(id)
-    create_fedipub_activity "Delete"
-  end
-
-  #: () -> void
-  def handle_after_undiscard
-    create_fedipub_activity "Undo"
-  end
-
-  #: () -> void
-  def handle_fedipub_delete_requested
-    logger.info { "Federated article deletion requested #{id}" }
-    discard!
-  end
-
-  #: () -> void
   def assign_japanese_title
     title_local = title
     return if title_local.nil? || title_local.blank?
@@ -411,28 +356,6 @@ class Article < ApplicationRecord
   #: () -> User?
   def bot_user
     User.first_bot
-  end
-
-  #: (String action, ?actor: (Fedipub::Actor)?, ?to: untyped, ?cc: untyped) -> void
-  def create_fedipub_activity(action, actor: nil, to: nil, cc: nil)
-    actor ||= fedipub_actor || bot_user&.fedipub_actor
-    return if actor.blank?
-
-    if action == "Update"
-      if Fedipub::Activity.exists?(entity: self, action: "Create")
-        logger.info do
-          {
-            message: "[Federation] Skipping repeated Article update activity",
-            article_id: id,
-            federated_url: federated_url
-          }.inspect
-        end
-        return
-      end
-      action = "Create"
-    end
-
-    super(action, actor: actor, to: to, cc: cc)
   end
 
   # HomeController#rss 가 읽고 이 콜백이 지운다. 캐시에는 반드시 로드된 레코드가

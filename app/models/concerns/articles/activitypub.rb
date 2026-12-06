@@ -79,5 +79,52 @@ module Articles
         end
       end
     end
+
+    private
+
+    # after_discard 콜백(Article). 선언은 다른 콜백과의 순서를 지키도록 Article에 둔다.
+    #: () -> void
+    def handle_after_discard
+      clear_rss_cache
+      SocialDeleteJob.perform_later(id)
+      create_fedipub_activity "Delete"
+    end
+
+    # after_undiscard 콜백(Article).
+    #: () -> void
+    def handle_after_undiscard
+      create_fedipub_activity "Undo"
+    end
+
+    # on_fedipub_delete_requested 콜백(Article).
+    #: () -> void
+    def handle_fedipub_delete_requested
+      logger.info { "Federated article deletion requested #{id}" }
+      discard!
+    end
+
+    # Fedipub::DataEntity#create_fedipub_activity를 덮어쓴다. DataEntity가 이 모듈보다 먼저
+    # include되므로 super는 fedipub 구현으로 간다.
+    #: (String action, ?actor: (Fedipub::Actor)?, ?to: untyped, ?cc: untyped) -> void
+    def create_fedipub_activity(action, actor: nil, to: nil, cc: nil)
+      actor ||= fedipub_actor || bot_user&.fedipub_actor
+      return if actor.blank?
+
+      if action == "Update"
+        if Fedipub::Activity.exists?(entity: self, action: "Create")
+          logger.info do
+            {
+              message: "[Federation] Skipping repeated Article update activity",
+              article_id: id,
+              federated_url: federated_url
+            }.inspect
+          end
+          return
+        end
+        action = "Create"
+      end
+
+      super(action, actor: actor, to: to, cc: cc)
+    end
   end
 end

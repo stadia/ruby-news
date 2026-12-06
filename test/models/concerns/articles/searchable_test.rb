@@ -2,7 +2,8 @@
 
 require "test_helper"
 
-class ArticleSearchTest < ActiveSupport::TestCase
+# Articles::Searchable의 full_text_search_for 스코프(하이브리드 tsvector + 가나 LIKE 폴백).
+class Articles::SearchableTest < ActiveSupport::TestCase
   setup do
     PgSearch::Document.delete_all
     @both = articles(:ruby_article)
