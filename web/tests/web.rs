@@ -3494,27 +3494,45 @@ async fn post_reply_failures_keep_the_draft_under_the_form() {
 /// 제출 중에는 버튼이 비활성이고 입력란은 읽기 전용이다.
 #[wasm_bindgen_test]
 async fn post_reply_disables_submit_while_pending() {
-    let (container, _url, _fetch) = open_reply_thread((0, "")).await;
+    let (container, _url, fetch) = open_reply_thread((0, "")).await;
     input_text(
         &container.query_selector("#post_body").unwrap().unwrap(),
         "보내는 중",
     );
+    // 이 mock의 동기 로그로 센다. `writes()`는 본문을 비동기로 읽어 남겨, 앞 테스트의 늦은 기록이 섞일 수 있다.
+    let posts = || {
+        logged(&fetch)
+            .iter()
+            .filter(|p| *p == "/api/v1/posts")
+            .count()
+    };
+    assert_eq!(posts(), 0);
     submit(&container, "#post_form");
-    wait_until(|| !writes().is_empty()).await;
-    let button = container
-        .query_selector("#post_form button[type=submit]")
-        .unwrap()
-        .unwrap();
-    assert_eq!(
-        button.get_attribute("aria-disabled").as_deref(),
-        Some("true")
+    // 폼이 다시 그려져도 분리된 노드를 보지 않도록 매번 조회한다.
+    let disabled = || {
+        container
+            .query_selector("#post_form button[type=submit]")
+            .unwrap()
+            .and_then(|b| b.get_attribute("aria-disabled"))
+    };
+    let read_only = || {
+        container
+            .query_selector("#post_body")
+            .unwrap()
+            .is_some_and(|a| {
+                a.unchecked_into::<web_sys::HtmlTextAreaElement>()
+                    .read_only()
+            })
+    };
+    let ready =
+        wait_for(|| posts() == 1 && disabled().as_deref() == Some("true") && read_only()).await;
+    assert!(
+        ready,
+        "posts={} aria-disabled={:?} readonly={}",
+        posts(),
+        disabled(),
+        read_only()
     );
-    let area: web_sys::HtmlTextAreaElement = container
-        .query_selector("#post_body")
-        .unwrap()
-        .unwrap()
-        .unchecked_into();
-    assert!(area.read_only());
 }
 
 /// `.post-content` 규칙이 실제 `web/style/app.css`에 있어 `<mark>`의 기본 노란 배경을 투명하게 초기화한다.
