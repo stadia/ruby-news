@@ -1,7 +1,5 @@
-# rbs_inline: enabled
-# typed: false
-
 require "active_support/core_ext/integer/time"
+require_relative "../../lib/static_cache_control"
 
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
@@ -22,7 +20,7 @@ Rails.application.configure do
   # 해시가 붙은 Rails assets와 SPA 산출물은 StaticCacheControl(config/initializers)이 1년 immutable로 덮어쓴다.
   # 이 값은 Rack::Files가 그대로 붙이므로 문자열이어야 한다(lambda를 넣으면 `#<Proc…>`이 나간다).
   config.public_file_server.headers = {
-    "cache-control" => "public, max-age=#{1.minute.to_i}, stale-while-revalidate=#{5.minutes.to_i}"
+    "cache-control" => StaticCacheControl::SHORT
   }
 
   # Use the DEV asset host where it exists, but keep JP pages same-origin until a
