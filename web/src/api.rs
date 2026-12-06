@@ -1,10 +1,12 @@
 //! 같은 출처 `/api/v1` 호출. 인증은 브라우저가 보내는 HttpOnly 세션 쿠키가 맡는다.
 
 use gloo_net::http::{Request, RequestBuilder};
+use leptos::prelude::{Set, use_context};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::types::{ErrorBody, ProfileTab};
+use crate::app::ServerNavigate;
+use crate::types::{ErrorBody, FollowDirection, ProfileTab};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
@@ -47,6 +49,7 @@ impl ApiError {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Method {
     Post,
+    Put,
     Delete,
 }
 
@@ -100,6 +103,25 @@ pub fn profile_tab_path(username: &str, tab: ProfileTab, page: u32) -> String {
     )
 }
 
+/// 팔로워·팔로잉 목록 API 경로.
+pub fn follow_list_path(username: &str, direction: FollowDirection) -> String {
+    let segment = match direction {
+        FollowDirection::Followers => "followers",
+        FollowDirection::Following => "following",
+    };
+    format!("{}/{segment}", profile_path(username))
+}
+
+/// 팔로우 요청 수락 API 경로.
+pub fn accept_following_path(id: &str) -> String {
+    format!("{}/accept", following_path(id))
+}
+
+/// 팔로우 거절·언팔로우(DELETE) API 경로.
+pub fn following_path(id: &str) -> String {
+    format!("/followings/{}", encode_component(id))
+}
+
 /// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
 pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     let separator = if login_url.contains('?') { '&' } else { '?' };
@@ -109,7 +131,7 @@ pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     )
 }
 
-/// 401을 받은 뒤 로그인 화면으로 전체 페이지를 이동한다.
+/// 401을 받은 뒤 로그인 화면으로 전체 페이지를 이동한다. `ServerNavigate` 문맥(테스트)이 있으면 그쪽에 기록한다.
 pub fn redirect_to_login(login_url: &str) {
     let window = web_sys::window().expect("window");
     let location = window.location();
@@ -119,7 +141,12 @@ pub fn redirect_to_login(login_url: &str) {
         location.search().unwrap_or_default(),
         location.hash().unwrap_or_default()
     );
-    let _ = location.assign(&login_redirect_url(login_url, &return_to));
+    let url = login_redirect_url(login_url, &return_to);
+    if let Some(ServerNavigate(target)) = use_context::<ServerNavigate>() {
+        target.set(Some(url));
+        return;
+    }
+    let _ = location.assign(&url);
 }
 
 pub async fn get<T: DeserializeOwned>(api_base: &str, path: &str) -> Result<T, ApiError> {
@@ -141,6 +168,7 @@ pub async fn send<T: DeserializeOwned>(
     let url = api_url(api_base, path);
     let builder = match method {
         Method::Post => Request::post(&url),
+        Method::Put => Request::put(&url),
         Method::Delete => Request::delete(&url),
     };
     send_request(
@@ -230,6 +258,10 @@ async fn fetch_json<T: DeserializeOwned>(
             Err(error) => ApiError::Network(format!("HTTP {status}: {error}")),
         });
     }
+    // 204(거절·언팔로우 등)는 본문이 없으므로 `()`처럼 null을 받는 타입으로 읽는다.
+    if response.status() == 204 {
+        return serde_json::from_str("null").map_err(|e| ApiError::Decode(e.to_string()));
+    }
     response
         .json::<T>()
         .await
@@ -275,6 +307,23 @@ mod tests {
             profile_tab_path("한", ProfileTab::Boosts, 2),
             "/users/%ED%95%9C/boosts?page=2"
         );
+    }
+
+    #[test]
+    fn builds_follow_paths() {
+        assert_eq!(
+            follow_list_path("한", FollowDirection::Followers),
+            "/users/%ED%95%9C/followers"
+        );
+        assert_eq!(
+            follow_list_path("ruby.kr", FollowDirection::Following),
+            "/users/ruby.kr/following"
+        );
+        assert_eq!(
+            accept_following_path("7f0c-a/b"),
+            "/followings/7f0c-a%2Fb/accept"
+        );
+        assert_eq!(following_path("7f0c-a/b"), "/followings/7f0c-a%2Fb");
     }
 
     #[test]

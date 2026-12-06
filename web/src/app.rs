@@ -132,7 +132,7 @@ fn is_spa_path(path: &str) -> bool {
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
         ["", handle, "blog", slug] => is_handle(handle) && !slug.is_empty(),
-        // 점은 username에 올 수 있다. 본인 전용 탭(followers·following·likes)은 서버 화면이다.
+        // 점은 username에 올 수 있다. 본인 전용 탭도 SPA 화면이다(남이면 서버가 프로필로 돌려보낸다).
         ["", handle] => is_handle(handle),
         ["", handle, tab] => is_handle(handle) && ProfileTab::from_segment(tab).is_some(),
         _ => false,
@@ -162,7 +162,7 @@ fn mark_server_link(event: web_sys::MouseEvent) {
 #[derive(Clone)]
 struct InitialPath(String);
 
-/// 서버 화면으로의 전체 이동을 바꿔 끼운다. 테스트 전용(실제 이동은 테스트 페이지를 떠난다).
+/// 서버 화면·로그인으로의 전체 이동을 바꿔 끼운다. 테스트 전용(실제 이동은 테스트 페이지를 떠난다).
 /// 없으면 `location.replace`를 쓴다.
 #[derive(Clone, Copy)]
 pub struct ServerNavigate(pub RwSignal<Option<String>>);
@@ -248,6 +248,9 @@ mod tests {
             "/@ruby/comments",
             "/@ruby/blog",
             "/@ruby/boosts",
+            "/@ruby/likes",
+            "/@ruby/followers",
+            "/@ruby/following",
         ] {
             assert!(is_spa_path(path), "{path}");
         }
@@ -256,9 +259,6 @@ mod tests {
             "/posts",
             "/@",
             "/ruby",
-            "/@ruby/likes",
-            "/@ruby/followers",
-            "/@ruby/following",
             "/@ruby/unknown",
             "/ruby/blog/hello",
             "/@/blog/hello",

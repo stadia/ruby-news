@@ -133,5 +133,17 @@
   "profiles.show.find_follow": "팔로우 검색",
   "profiles.show.followers_suffix": " 팔로워",
   "profiles.show.following_suffix": " 팔로잉",
-  "profiles.activity_tabs.aria_label": "활동 탭"
+  "profiles.activity_tabs.aria_label": "활동 탭",
+  "profiles.like_list.empty": "아직 좋아요한 글이 없습니다.",
+  "profiles.follow_list.empty_followers": "아직 팔로워가 없습니다.",
+  "profiles.follow_list.empty_following": "아직 팔로잉하는 계정이 없습니다.",
+  "profiles.follow_list.accept": "수락",
+  "profiles.follow_list.reject": "거절",
+  "profiles.follow_list.requested": "요청 중",
+  "profiles.follow_list.following": "팔로잉",
+  "profiles.follow_list.unfollow": "언팔로우",
+  "profiles.follow_list.accept_failed": "팔로우 요청 수락에 실패했습니다.",
+  "profiles.follow_list.already_handled": "이미 처리된 요청입니다.",
+  "profiles.follow_list.action_failed": "요청을 처리하지 못했습니다. 다시 시도해 주세요.",
+  "profiles.own_only": "본인만 볼 수 있습니다"
 }

@@ -133,5 +133,17 @@
   "profiles.show.find_follow": "フォロー検索",
   "profiles.show.followers_suffix": " フォロワー",
   "profiles.show.following_suffix": " フォロー中",
-  "profiles.activity_tabs.aria_label": "アクティビティタブ"
+  "profiles.activity_tabs.aria_label": "アクティビティタブ",
+  "profiles.like_list.empty": "まだいいねした記事がありません。",
+  "profiles.follow_list.empty_followers": "まだフォロワーがいません。",
+  "profiles.follow_list.empty_following": "まだフォローしているアカウントがありません。",
+  "profiles.follow_list.accept": "承認",
+  "profiles.follow_list.reject": "拒否",
+  "profiles.follow_list.requested": "リクエスト中",
+  "profiles.follow_list.following": "フォロー中",
+  "profiles.follow_list.unfollow": "フォロー解除",
+  "profiles.follow_list.accept_failed": "フォローリクエストの承認に失敗しました。",
+  "profiles.follow_list.already_handled": "すでに処理されたリクエストです。",
+  "profiles.follow_list.action_failed": "リクエストを処理できませんでした。もう一度お試しください。",
+  "profiles.own_only": "本人のみ閲覧できます"
 }
