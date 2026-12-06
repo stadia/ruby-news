@@ -126,6 +126,14 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response.parsed_body['title']).to eq(I18n.t('activities.feed.title'))
     end
 
+    it '/about 은 셸과 같은 제목과 문서별 description을 준다' do
+      get '/api/v1/meta', params: { path: '/about' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['title']).to eq('소개 | Ruby-News')
+      expect(response.parsed_body['description']).to eq(I18n.t('home.about.description'))
+    end
+
     it '/tag/ruby 는 태그명이 title에 들어간다' do
       get '/api/v1/meta', params: { path: '/tag/ruby' }
       expect(response).to have_http_status(:ok)

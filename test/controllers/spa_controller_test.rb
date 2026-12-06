@@ -738,7 +738,6 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-
   STATIC_DOCS = {
     "/about" => [ "소개 | Ruby-News", "Ruby-News는 Ruby·Rails 생태계 소식을 AI 보조 번역으로 매일 한국어로 제공하는 기술 뉴스 집약 서비스입니다." ],
     "/privacy-policy" => [ "개인정보처리방침 | Ruby-News", "Ruby-News 개인정보처리방침 — 수집하는 개인정보의 항목, 이용 목적, 보유 기간 등을 안내합니다." ],
@@ -765,6 +764,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     refute_includes response.headers["Cache-Control"].to_s, "public"
   end
+
   private
 
   # ItemList가 셸 응답에서 나왔는지 먼저 확인한다.
