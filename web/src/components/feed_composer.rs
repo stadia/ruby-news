@@ -160,9 +160,14 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
         }
         None => {}
     });
+    // 보관이 끝나 이동을 시작한 뒤에는 페이지가 내려갈 때까지 버튼·입력을 다시 열지 않는다(같은 본문이 짧은 글로 올라가는 것을 막는다).
+    let leaving = RwSignal::new(false);
     let login_url = config.login_url.clone();
     Effect::new(move |_| match stash.value().get() {
-        Some(Ok(draft)) => assign_blog(server, Some(&draft.draft_key)),
+        Some(Ok(draft)) => {
+            leaving.set(true);
+            assign_blog(server, Some(&draft.draft_key));
+        }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
         // 서버 문구는 같은 번역 키(`posts.blog.draft_stash_failed`)라 SPA 문구로 보인다.
         Some(Err(_)) => {
@@ -180,6 +185,7 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
         if body.is_empty()
             || pending.get_untracked()
             || stashing.get_untracked()
+            || leaving.get_untracked()
             || uncertain_lock.get_untracked()
         {
             return;
@@ -189,7 +195,7 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
         submit.dispatch((body, parent_id));
     };
     let on_blog = move |_| {
-        if pending.get_untracked() || stashing.get_untracked() {
+        if pending.get_untracked() || stashing.get_untracked() || leaving.get_untracked() {
             return;
         }
         let body = plain_text_to_html(&text.get_untracked());
@@ -268,7 +274,7 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
                             maxlength=MAX_BODY_LENGTH
                             placeholder=i18n.t("helpers.placeholder.post.body")
                             class=TEXTAREA
-                            readonly=move || pending.get()
+                            readonly=move || pending.get() || stashing.get() || leaving.get()
                             prop:value=move || text.get()
                             on:input=move |event| {
                                 text.set(event_target_value(&event));
@@ -281,7 +287,7 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
                                 <button
                                     id="post_blog"
                                     type="button"
-                                    aria-disabled=move || (pending.get() || stashing.get()).to_string()
+                                    aria-disabled=move || (pending.get() || stashing.get() || leaving.get()).to_string()
                                     on:click=on_blog
                                     class=format!("-my-1 inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-surface-muted px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-hover aria-disabled:opacity-60 {FOCUS_RING}")
                                 >
@@ -289,7 +295,7 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
                                 </button>
                                 <button
                                     type="submit"
-                                    aria-disabled=move || (pending.get() || stashing.get() || uncertain_lock.get()).to_string()
+                                    aria-disabled=move || (pending.get() || stashing.get() || leaving.get() || uncertain_lock.get()).to_string()
                                     class=format!("-my-1 inline-flex min-h-11 items-center rounded-lg bg-info-solid px-5 py-2 text-sm font-medium text-brand-foreground transition-colors duration-200 hover:bg-info-solid-hover cursor-pointer aria-disabled:opacity-60 {FOCUS_RING}")
                                 >
                                     {move || {

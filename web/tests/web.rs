@@ -4899,7 +4899,8 @@ async fn feed_load_failure_shows_retry() {
 
     click(&container, "#load-more");
     wait_until(|| exists(&container, "#feed-retry")).await;
-    assert!(exists(&container, "[role=alert]"));
+    // 작성창에도 role=alert 영역이 항상 있어 피드 오류 문구(`p`)로 좁힌다.
+    assert!(!text(&container, "p[role=alert]").trim().is_empty());
     assert!(!exists(&container, "#load-more"));
 
     click(&container, "#feed-retry");
@@ -5158,6 +5159,45 @@ async fn composer_blog_handoff_navigates_with_key() {
     );
 }
 
+/// 보관이 끝나 이동을 시작한 뒤에는 "게시"가 같은 본문을 짧은 글로 올리지 않는다.
+#[wasm_bindgen_test]
+async fn composer_blocks_actions_after_blog_handoff_starts() {
+    let (container, _observer, navigated, _fetch) = open_composer(
+        (201, created_feed_post_json(9)),
+        (201, r#"{"draft_key":"abcd"}"#.into()),
+    )
+    .await;
+    type_body(&container, "블로그로");
+    click(&container, "#post_blog");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    leptos::task::tick().await;
+
+    assert_eq!(
+        container
+            .query_selector("#post_form button[type=submit]")
+            .unwrap()
+            .unwrap()
+            .get_attribute("aria-disabled")
+            .as_deref(),
+        Some("true")
+    );
+    assert!(
+        container
+            .query_selector("#post_body[readonly]")
+            .unwrap()
+            .is_some()
+    );
+    submit(&container, "#post_form");
+    click(&container, "#post_blog");
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert_eq!(
+        writes(),
+        [r#"POST /api/v1/blog_drafts {"body":"<p>블로그로</p>"}"#]
+    );
+}
+
 #[wasm_bindgen_test]
 async fn composer_blog_handoff_empty_body_skips_stash() {
     let (container, _observer, navigated, fetch) =
@@ -5206,6 +5246,13 @@ async fn composer_blog_handoff_failure_stays() {
     blog.click();
     leptos::task::tick().await;
     assert_eq!(blog.get_attribute("aria-disabled").as_deref(), Some("true"));
+    // 보관하는 동안 입력한 글이 조용히 사라지지 않도록 입력도 잠근다.
+    assert!(
+        container
+            .query_selector("#post_body[readonly]")
+            .unwrap()
+            .is_some()
+    );
     blog.click();
     leptos::task::tick().await;
     leptos::task::tick().await;
