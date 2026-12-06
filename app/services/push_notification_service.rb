@@ -66,10 +66,30 @@ class PushNotificationService < OperationService
   def send_single(subscription:, payload:)
     # 허용 목록이 좁아지기 전에 저장된 구독은 검증을 거치지 않았으므로 발송 직전에 다시 확인한다.
     unless subscription.endpoint.match?(PushSubscription::TRUSTED_PUSH_SERVICES)
-      logger.warn "PushNotificationService: subscription #{subscription.id} endpoint not trusted, destroying"
-      return subscription.destroy!
+      return discard_subscription(subscription, :warn, "endpoint not trusted")
     end
 
+    push(subscription, payload)
+    subscription.update_columns(last_sent_at: Time.current, last_error_at: nil)
+    logger.info "PushNotificationService: sent to subscription #{subscription.id} (endpoint: #{subscription.endpoint.truncate(60)})"
+  rescue WebPush::ExpiredSubscription, WebPush::InvalidSubscription => e
+    discard_subscription(subscription, :info, "expired/invalid (#{e.class})")
+  rescue WebPush::Unauthorized => e
+    if vapid_key_mismatch?(e)
+      discard_subscription(subscription, :warn, "VAPID key mismatch")
+    else
+      raise_delivery_error(subscription, "unauthorized", e)
+    end
+  rescue WebPush::ResponseError => e
+    if subscription_expired?(e)
+      discard_subscription(subscription, :info, "expired (HTTP #{e.response&.code})")
+    else
+      raise_delivery_error(subscription, "response error", e)
+    end
+  end
+
+  #: (PushSubscription subscription, String payload) -> void
+  def push(subscription, payload)
     WebPush.payload_send(
       message: payload,
       endpoint: subscription.endpoint,
@@ -82,30 +102,21 @@ class PushNotificationService < OperationService
         expiration: Configs::WebPush.expiration_seconds
       }
     )
+  end
 
-    subscription.update_columns(last_sent_at: Time.current, last_error_at: nil)
-    logger.info "PushNotificationService: sent to subscription #{subscription.id} (endpoint: #{subscription.endpoint.truncate(60)})"
-  rescue WebPush::ExpiredSubscription, WebPush::InvalidSubscription => e
-    logger.info "PushNotificationService: subscription #{subscription.id} expired/invalid (#{e.class}), destroying"
+  # 다시 보내도 받을 수 없는 구독이라 지운다. level은 :info나 :warn이다(Sorbet이 RBS 리터럴 타입을 지원하지 않는다).
+  #: (PushSubscription subscription, Symbol level, String reason) -> void
+  def discard_subscription(subscription, level, reason)
+    logger.public_send(level, "PushNotificationService: subscription #{subscription.id} #{reason}, destroying")
     subscription.destroy!
-  rescue WebPush::Unauthorized => e
-    if vapid_key_mismatch?(e)
-      logger.warn "PushNotificationService: VAPID key mismatch for subscription #{subscription.id}, destroying"
-      subscription.destroy!
-    else
-      subscription.update_columns(last_error_at: Time.current)
-      logger.error "PushNotificationService: unauthorized for subscription #{subscription.id}: #{e.message}"
-      raise
-    end
-  rescue WebPush::ResponseError => e
-    if subscription_expired?(e)
-      logger.info "PushNotificationService: subscription #{subscription.id} expired (HTTP #{e.response&.code}), destroying"
-      subscription.destroy!
-    else
-      subscription.update_columns(last_error_at: Time.current)
-      logger.error "PushNotificationService: response error for subscription #{subscription.id}: #{e.message}"
-      raise
-    end
+  end
+
+  # 구독 문제가 아닌 실패라 구독은 남기고 오류 시각을 기록한 뒤 다시 던진다.
+  #: (PushSubscription subscription, String kind, StandardError error) -> bot
+  def raise_delivery_error(subscription, kind, error)
+    subscription.update_columns(last_error_at: Time.current)
+    logger.error "PushNotificationService: #{kind} for subscription #{subscription.id}: #{error.message}"
+    raise error
   end
 
   #: (WebPush::ResponseError error) -> bool

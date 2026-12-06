@@ -114,7 +114,7 @@ class SlackControllerTest < ActionDispatch::IntegrationTest
       end
 
       assert_redirected_to oauth_result_path(provider: "slack", success: "false", error: I18n.t("oauth.errors.slack_not_configured"))
-      assert(warnings.any? { |message| message.include?("Slack OAuth callback") && message.include?("not configured") })
+      assert(warnings.any? { |message| message.include?("Slack OAuth callback: client_id/client_secret not configured") })
       warnings.each { |message| refute_includes message, "configured-secret" }
     end
   end
