@@ -19,7 +19,12 @@ class Api::V1::PostsController < Api::V1::BaseController
     # params.expect를 먼저 평가해 post가 해시가 아닌 요청을 500 대신 400으로 막는다.
     attrs = params.expect(post: [ :body, :parent_id ])
     parent_id = attrs[:parent_id].presence
-    post = parent_id ? PostReplies.create(user: current_user, parent_id:, body: attrs[:body]) : ShortPosts.create(user: current_user, body: attrs[:body])
+    post =
+      if parent_id
+        PostReplies.create(user: current_user, parent_id:, body: attrs[:body])
+      else
+        ShortPosts.create(user: current_user, body: attrs[:body])
+      end
     if post.persisted?
       render json: { post: PostSerializer.new(post, params: { viewer: current_user }).serializable_hash }, status: :created
     else

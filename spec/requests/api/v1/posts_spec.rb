@@ -187,13 +187,14 @@ RSpec.describe 'Posts', type: :request do
   end
 
   path '/api/v1/posts' do
-    post '글 답글 작성' do
+    post '글 작성' do
       tags 'Posts'
       description <<~DESC
-        글 스레드에 답글을 씁니다. 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
+        parent_id가 없거나 빈 문자열이면 새 단문을 씁니다(멘션·태그 없음, 바로 발행). parent_id가 있으면 글 스레드에 답글을 씁니다.
+        답글은 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
         직접 부모와 원글은 공개이지만 중간 조상에 비공개 글이 있거나, 기사 댓글 스레드에서 깊이 제한(CommentThread::MAX_DEPTH) 또는 폐기 기사를 위반하면 422 invalid_parent입니다.
         원글에 기사가 있으면 답글도 그 기사를 잇고(comment 타입으로 저장), 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
-        기사 댓글 API·단문 작성과 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
+        새 글·답글은 기사 댓글 API와 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -216,7 +217,7 @@ RSpec.describe 'Posts', type: :request do
       let(:Authorization) { auth_token(users(:john)) }
       let(:payload) { { post: { body: '<p>답글</p>', parent_id: root.id } } }
 
-      response '201', '답글 작성 성공' do
+      response '201', '글 작성 성공' do
         schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
 
         run_test! do |response|
@@ -228,7 +229,7 @@ RSpec.describe 'Posts', type: :request do
         end
       end
 
-      response '201', '새 글 작성 성공 (parent_id 없음)' do
+      response '201', '글 작성 성공' do
         schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
 
         let(:payload) { { post: { body: '<p>안녕</p>', tag_list: 'ruby' } } }
@@ -243,7 +244,7 @@ RSpec.describe 'Posts', type: :request do
         end
       end
 
-      response '201', '빈 문자열 parent_id도 새 글로 처리' do
+      response '201', '글 작성 성공' do
         schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
 
         let(:payload) { { post: { body: '<p>안녕</p>', parent_id: '' } } }
