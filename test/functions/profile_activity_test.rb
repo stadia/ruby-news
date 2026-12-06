@@ -85,6 +85,32 @@ class ProfileActivityTest < ActiveSupport::TestCase
     assert_equal 0, result.pagy.count
   end
 
+  # PostSerializer가 읽는 parent 작성자·user actor·아바타까지 미리 불러와야 항목 수만큼 쿼리가 늘지 않는다.
+  test "comments tab serialization query count does not grow with items" do
+    authors = [ @jane, users(:john), users(:admin), users(:minimal_user) ]
+    reply = ->(author) {
+      parent = Post.create!(body: "원글", user: author)
+      Post.create!(body: "답글", user: @owner, parent:, post_type: :comment)
+    }
+    authors.first(2).each(&reply)
+    serialization_queries(:comments) # 첫 호출에만 나가는 조회를 덜어 낸다.
+    two = serialization_queries(:comments)
+    authors.last(2).each(&reply)
+
+    assert_equal two, serialization_queries(:comments)
+  end
+
+  def serialization_queries(tab)
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
+    ActiveRecord::Base.uncached do
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+        PostSerializer.new(page(tab).items, params: { liked_ids: [], boosted_ids: [], viewer: nil }).serializable_hash
+      end
+    end
+    count
+  end
+
   test "resolve keeps pair order and skips discarded articles and invisible posts" do
     post = Post.create!(body: "글", user: @jane)
     draft = Post.create!(body: "초안", user: @jane, status: :draft)

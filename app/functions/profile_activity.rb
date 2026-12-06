@@ -7,8 +7,6 @@ module ProfileActivity
   # liked_ids/boosted_ids: { "Post" => [id], "Article" => [id] }
   Page = Data.define(:items, :pagy, :liked_ids, :boosted_ids)
 
-  POST_INCLUDES = %i[user fedipub_actor article tags].freeze
-
   class << self
     #: (user: User, tab: Symbol, viewer: User?, pagy: ^(ActiveRecord::Relation) -> [Pagy::Offset, Array[untyped]]) -> Page
     def page(user:, tab:, viewer:, pagy:)
@@ -25,7 +23,7 @@ module ProfileActivity
       ids = type_id_pairs.group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
       found = {
         "Article" => Article.kept.where(id: ids["Article"]).includes(:user, :site, :tags).index_by(&:id),
-        "Post" => Post.visible.where(id: ids["Post"]).includes(*POST_INCLUDES).index_by(&:id)
+        "Post" => Post.visible.where(id: ids["Post"]).includes(PostThreads::INCLUDES).index_by(&:id)
       }
       type_id_pairs.filter_map { |type, id| found[type]&.[](id) }
     end
@@ -35,9 +33,9 @@ module ProfileActivity
     #: (User, Symbol) -> ActiveRecord::Relation
     def scope(user, tab)
       case tab
-      when :posts then user.posts.standalone.visible.includes(*POST_INCLUDES).order(created_at: :desc)
-      when :comments then user.posts.comments.kept.includes(*POST_INCLUDES).order(created_at: :desc)
-      when :blog then user.posts.published_blog.kept.includes(*POST_INCLUDES).order(published_at: :desc)
+      when :posts then user.posts.standalone.visible.includes(PostThreads::INCLUDES).order(created_at: :desc)
+      when :comments then user.posts.comments.kept.includes(PostThreads::INCLUDES).order(created_at: :desc)
+      when :blog then user.posts.published_blog.kept.includes(PostThreads::INCLUDES).order(published_at: :desc)
       when :boosts then Boost.for_actor(user.fedipub_actor)
       else raise ArgumentError, "Unknown tab: #{tab}"
       end
