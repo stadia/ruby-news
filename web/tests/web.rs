@@ -1922,15 +1922,18 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
     js_sys::Function::new_with_args(
         "table, log",
         r#"
+        const requests = [];
+        globalThis.__fetchRequests = requests;
         globalThis.__realFetch ??= globalThis.fetch;
         globalThis.fetch = (input) => {
             const url = new URL(typeof input === "string" ? input : input.url, location.href);
             const key = url.pathname + url.search;
             log.push(key);
             // 쓰기 요청 모양 단언용: "METHOD 경로 본문"을 비동기로 남긴다.
+            // 이전 mock의 지연된 text() 콜백이 새 mock의 배열을 오염시키지 않도록 인스턴스 배열에 담는다.
             if (typeof input !== "string") {
                 const method = input.method;
-                input.clone().text().then((body) => (globalThis.__fetchRequests ??= []).push(`${method} ${key} ${body}`));
+                input.clone().text().then((body) => requests.push(`${method} ${key} ${body}`));
             }
             const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
             if (status === 0) return new Promise(() => {});
@@ -1944,7 +1947,6 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
     )
     .call2(&wasm_bindgen::JsValue::NULL, &table, &log)
     .unwrap();
-    js_sys::eval("globalThis.__fetchRequests = []").unwrap();
     FetchMock { log }
 }
 
@@ -5588,6 +5590,90 @@ async fn composer_bfcache_pageshow_unlocks_after_blog_handoff() {
             .as_deref(),
         Some("false")
     );
+}
+
+// --- 정적 문서(`/about`, `/privacy-policy`, `/terms`) ---
+
+fn texts(container: &web_sys::HtmlElement, selector: &str) -> Vec<String> {
+    let nodes = container.query_selector_all(selector).unwrap();
+    (0..nodes.length())
+        .map(|i| nodes.item(i).unwrap().text_content().unwrap_or_default())
+        .collect()
+}
+
+/// 프로필 경로(`/:handle/:tab?`)보다 정적 경로가 먼저 잡히고, 문구·링크 속성은 Rails 화면과 같다.
+#[wasm_bindgen_test]
+async fn about_page_renders_from_app_routes() {
+    let (container, _url) = render_app("/about");
+    leptos::task::tick().await;
+    assert_eq!(texts(&container, "h1"), vec!["Ruby-News 소개"]);
+    let headings = texts(&container, "section h2");
+    assert_eq!(
+        headings,
+        vec!["서비스 소개", "콘텐츠 제작 방식", "큐레이션 기준", "연락처"]
+    );
+    assert_eq!(texts(&container, "strong"), vec!["AI 보조 번역"]);
+    let mastodon = container.query_selector("a[rel=me]").unwrap().unwrap();
+    assert_eq!(
+        mastodon.get_attribute("href").as_deref(),
+        Some("https://ruby.social/@news_kr")
+    );
+    assert_eq!(mastodon.get_attribute("target").as_deref(), Some("_blank"));
+    assert!(mastodon.class_list().contains("min-h-11"));
+    let x = container
+        .query_selector("a[href=\"https://x.com/rubynewskr\"]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        x.get_attribute("rel").as_deref(),
+        Some("noopener noreferrer")
+    );
+    assert!(x.class_list().contains("min-h-11"));
+    assert!(
+        container
+            .query_selector(r#"div[lang="ko"]"#)
+            .unwrap()
+            .is_some()
+    );
+    assert!(!container.text_content().unwrap().contains("docs."));
+}
+
+#[wasm_bindgen_test]
+async fn privacy_policy_page_renders_from_app_routes() {
+    let (container, _url) = render_app("/privacy-policy");
+    leptos::task::tick().await;
+    assert_eq!(texts(&container, "h1"), vec!["개인정보처리방침"]);
+    assert_eq!(
+        texts(&container, "header p"),
+        vec!["최종 수정일: 2025년 1월 1일"]
+    );
+    let headings = texts(&container, "section h2");
+    assert_eq!(headings.len(), 9);
+    assert_eq!(headings.first().unwrap(), "1. 총칙");
+    assert_eq!(headings.last().unwrap(), "9. 방침 변경");
+    assert_eq!(
+        texts(&container, "strong"),
+        vec![
+            "회원가입 시",
+            "소셜 로그인(Google·Apple) 시",
+            "서비스 이용 과정"
+        ]
+    );
+    assert!(container.query_selector("a[rel=me]").unwrap().is_some());
+    assert!(!container.text_content().unwrap().contains("docs."));
+}
+
+#[wasm_bindgen_test]
+async fn terms_page_renders_from_app_routes() {
+    let (container, _url) = render_app("/terms");
+    leptos::task::tick().await;
+    assert_eq!(texts(&container, "h1"), vec!["서비스 이용약관"]);
+    let headings = texts(&container, "section h2");
+    assert_eq!(headings.len(), 10);
+    assert_eq!(headings.first().unwrap(), "제1조 (목적)");
+    assert_eq!(headings.last().unwrap(), "제10조 (문의)");
+    assert!(container.query_selector("a[rel=me]").unwrap().is_some());
+    assert!(!container.text_content().unwrap().contains("docs."));
 }
 
 /// 렌더링된 제목의 단계(h1=1 … h6=6)를 문서 순서대로.

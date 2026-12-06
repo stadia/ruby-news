@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 프로필과 탭)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
@@ -16,6 +16,8 @@ class SpaController < ApplicationController
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
   LANG_ATTRIBUTE = /<html lang="[^"]*"/
+  # 내용이 고정돼 공개 캐시하는 정적 문서 셸.
+  STATIC_DOC_PAGES = %w[about privacy_policy terms].freeze
 
   class << self
     # 테스트는 config.x.spa_shell_path로 fixture 셸을 쓴다(CI Rails job에는 web 빌드 산출물이 없다).
@@ -83,11 +85,12 @@ class SpaController < ApplicationController
     [ flash_messages, flash_pending ]
   end
 
-  # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸만 캐시한다. 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
+  # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸, 내용이 고정된 정적 문서 셸만 캐시한다.
+  # 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
   #: (search: String?, flash_pending: bool) -> bool
   def cacheable_spa_page?(search:, flash_pending:)
     return false if flash_pending || @spa_meta_degraded
-    return true if params[:spa_page] == "home"
+    return true if params[:spa_page] == "home" || STATIC_DOC_PAGES.include?(params[:spa_page])
     return false unless params[:spa_page] == "index"
 
     search.present?

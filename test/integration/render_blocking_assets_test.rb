@@ -14,9 +14,9 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
   # production.rb와 같은 형태: ruby-news.jp만 same-origin, 나머지는 asset host.
   PRODUCTION_ASSET_HOST = ->(_source, request = nil) { request&.host == "ruby-news.jp" ? nil : "https://assets.example.test" }
 
-  def visit_layout_page(host = nil) # 루트는 SPA 셸이라 Rails 레이아웃을 쓰는 소개 페이지로 본다
+  def visit_layout_page(host = nil) # 루트·소개는 SPA 셸이라 Rails 레이아웃을 쓰는 로그인 페이지로 본다
     host!(host) if host
-    get about_path
+    get new_user_session_path
 
     assert_response :success
     Nokogiri::HTML(response.body).at("head").tap { assert it }

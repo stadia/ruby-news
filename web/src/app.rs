@@ -25,6 +25,7 @@ use crate::pages::home::Home;
 use crate::pages::not_found::NotFound;
 use crate::pages::post_show::{BlogPostShow, PostShow};
 use crate::pages::profile_show::ProfileShow;
+use crate::pages::static_docs::{AboutPage, PrivacyPolicyPage, TermsPage};
 use crate::types::ProfileTab;
 
 pub fn start() {
@@ -123,6 +124,9 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/articles/:slug") view=ArticleShow />
             <Route path=path!("/feed") view=FeedPage />
             <Route path=path!("/posts/:slug") view=PostShow />
+            <Route path=path!("/about") view=AboutPage />
+            <Route path=path!("/privacy-policy") view=PrivacyPolicyPage />
+            <Route path=path!("/terms") view=TermsPage />
             <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
             // 한 Route로 두어야 `/@u` ↔ `/@u/comments` 이동에서 화면(카드)이 다시 만들어지지 않는다.
             <Route path=path!("/:handle/:tab?") view=ProfileShow />
@@ -134,7 +138,10 @@ fn is_spa_path(path: &str) -> bool {
     let path = path.trim_end_matches('/');
     match path.split('/').collect::<Vec<_>>().as_slice() {
         [""] => true,
-        ["", "articles" | "others" | "feed"] => true,
+        [
+            "",
+            "articles" | "others" | "feed" | "about" | "privacy-policy" | "terms",
+        ] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
@@ -267,6 +274,10 @@ mod tests {
             "/articles",
             "/others",
             "/feed",
+            "/about",
+            "/about/",
+            "/privacy-policy",
+            "/terms",
             "/tag/ruby",
             "/articles/ruby-3",
             "/articles/new",
@@ -285,7 +296,8 @@ mod tests {
             assert!(is_spa_path(path), "{path}");
         }
         for path in [
-            "/about",
+            "/about/x",
+            "/about.json",
             "/posts",
             "/@",
             "/ruby",

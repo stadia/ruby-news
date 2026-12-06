@@ -50,8 +50,11 @@ module SpaMeta
     when "home" then spa_home_meta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_index_meta(search, page)
-    when "new", "feed" then spa_titled_meta(action)
+    when "new" then spa_listing_meta(t("articles.new.title"))
+    when "feed" then spa_listing_meta(t("activities.feed.title"))
     when "others" then spa_listing_meta(t("articles.others.title"), description: t("articles.others.description"))
+    # 정적 문서는 문서마다 description이 다르다.
+    when "about", "privacy_policy", "terms" then spa_listing_meta(t(:title, scope: [ :home, action ]), description: t(:description, scope: [ :home, action ]))
     when "tag" then spa_listing_meta(t("articles.tagged.title", tag: keyword), description: t("articles.tagged.description", tag: keyword))
     when "post", "blog_post" then spa_post_meta(spa_find_post_thread(id:, username:, slug:))
     when "profile" then spa_profile_meta(User.find_by!(username: username.to_s), tab: route[:tab])
@@ -87,12 +90,6 @@ module SpaMeta
     @og_article = page.og_article
     @news_article = page.news_article
     @breadcrumbs = page.breadcrumbs
-  end
-
-  # 제목만 다른 로그인 전용 화면(등록·피드). 검색에 노출되지 않아 설명을 내지 않는다.
-  #: (String action) -> SpaMeta::Page
-  def spa_titled_meta(action)
-    spa_listing_meta(t({ "new" => "articles.new.title", "feed" => "activities.feed.title" }.fetch(action)))
   end
 
   # description이 nil이면 셸과 SPA 모두 description 태그를 내지 않는다. 화면 목적과 다른
