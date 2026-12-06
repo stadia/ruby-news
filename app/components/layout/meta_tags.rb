@@ -45,7 +45,9 @@ class Components::Layout::MetaTags < Components::Base
 
     vc.set_meta_tags canonical: current_url
     page_title = content_for(:title).presence || vc.t("layout.default_title")
-    page_desc = assigns["page_description"] || vc.t("layout.default_description")
+    # SPA 셸은 고유 설명이 없는 화면에 @page_description = nil을 넣어 공통 설명을 빼 달라고 한다.
+    # 값을 정하지 않은 Rails 화면만 사이트 설명으로 폴백한다.
+    page_desc = assigns.key?("page_description") ? assigns["page_description"] : vc.t("layout.default_description")
     og_image = assigns["og_image"] || image_url("og_main_#{rand(2)}.png")
     og_locale = OG_LOCALES.fetch(I18n.locale, "ko_KR")
 

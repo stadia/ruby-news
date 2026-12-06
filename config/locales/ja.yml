@@ -46,6 +46,7 @@ ja:
   articles:
     default_summary: 新しいRuby関連の記事が投稿されました。
     index:
+      description: Ruby-Newsが集めたRuby・Rails関連の記事を新しい順に一覧できます。各記事の要点を要約して紹介しています。
       heading: 過去の記事
       item_list_name: Ruby-News 過去の記事
       title: 過去の記事 | Ruby-News
@@ -60,8 +61,10 @@ ja:
     new:
       title: 新規記事を登録
     others:
+      description: Ruby・Railsに直接関係しない開発・技術ニュースを新しい順にまとめています。
       title: その他のニュース | Ruby-News
     tagged:
+      description: 「#%{tag}」タグが付いた記事を新しい順にまとめています。
       title: "#%{tag} タグの記事 | Ruby-News"
   errors:
     format: "%{attribute}%{message}"
