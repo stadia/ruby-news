@@ -262,20 +262,23 @@ fn FollowList(
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let empty = i18n.t(empty_key);
+    // 바깥 분기는 비었는지만 본다. items를 직접 구독하면 행이 바뀔 때마다 For가 새로 만들어져
+    // 다른 행의 요청 중 상태·실패 문구가 사라진다(For만 items를 구독한다).
+    let empty_state = Memo::new(move |_| items.with(|items| items.as_ref().map(Vec::is_empty)));
     move || {
-        match (result.get(), items.get()) {
+        match (result.get(), empty_state.get()) {
         (Some(Err(error)), _) if !is_handed_off(&error) => view! {
             <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
             <button type="button" class="min-h-11 text-link" on:click=move |_| result.refetch()>{retry.clone()}</button>
         }
         .into_any(),
-        (_, Some(rows)) if rows.is_empty() => view! {
+        (_, Some(true)) => view! {
             <div class="text-center py-16 text-content-muted">
                 <p>{empty.clone()}</p>
             </div>
         }
         .into_any(),
-        (Some(Ok(_)), Some(_)) => view! {
+        (Some(Ok(_)), Some(false)) => view! {
             <div class="flex flex-col gap-2">
                 <For
                     each=move || items.get().unwrap_or_default()

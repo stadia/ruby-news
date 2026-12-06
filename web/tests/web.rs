@@ -4582,3 +4582,68 @@ async fn local_actor_row_links_profile() {
     assert_eq!(link.text_content().as_deref(), Some("제인 스미스"));
     assert!(text(&container, ACCEPTED_ROW).contains("@jane"));
 }
+
+/// 한 행을 처리해도 다른 행의 상태(요청 중·실패 문구)는 유지된다(행이 다시 마운트되지 않는다).
+#[wasm_bindgen_test]
+async fn follow_action_on_one_row_keeps_other_rows_state() {
+    let mut page: serde_json::Value = serde_json::from_str(&followers_json()).unwrap();
+    page["items"][1]["status"] = "pending".into();
+    let accept_a = format!("/api/v1/followings/{PENDING_ID}/accept");
+    let delete_a = format!("/api/v1/followings/{PENDING_ID}");
+    let delete_b = format!("/api/v1/followings/{ACCEPTED_ID}");
+
+    // B 실패 문구가 떠 있는 상태에서 A를 수락한다.
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, page.to_string()),
+        &[
+            (accept_a.as_str(), 200, accepted_json()),
+            (delete_b.as_str(), 500, "<html>".into()),
+        ],
+    )
+    .await;
+    wait_until(|| exists(&container, ACCEPTED_ROW)).await;
+    button_in(&container, ACCEPTED_ROW, "거절").unwrap().click();
+    wait_until(|| exists(&container, "[role=alert]")).await;
+    button_in(&container, PENDING_ROW, "수락").unwrap().click();
+    wait_until(|| row_buttons(&container, PENDING_ROW).is_empty()).await;
+    leptos::task::tick().await;
+    assert!(
+        exists(&container, "[role=alert]"),
+        "B 행 실패 문구가 남는다"
+    );
+
+    // B 요청이 보류된 상태에서 A를 거절한다.
+    let (container, _url, _fetch) = render_own_tab(
+        "/@john/followers",
+        ("/api/v1/users/john/followers", 200, page.to_string()),
+        &[
+            (delete_a.as_str(), 204, String::new()),
+            (delete_b.as_str(), 0, String::new()),
+        ],
+    )
+    .await;
+    wait_until(|| exists(&container, ACCEPTED_ROW)).await;
+    let reject_b = button_in(&container, ACCEPTED_ROW, "거절").unwrap();
+    reject_b.click();
+    wait_until(|| reject_b.get_attribute("aria-disabled").as_deref() == Some("true")).await;
+    button_in(&container, PENDING_ROW, "거절").unwrap().click();
+    wait_until(|| !exists(&container, PENDING_ROW)).await;
+    leptos::task::tick().await;
+    let reject_b = button_in(&container, ACCEPTED_ROW, "거절").unwrap();
+    assert_eq!(
+        reject_b.get_attribute("aria-disabled").as_deref(),
+        Some("true"),
+        "B 행은 여전히 요청 중이다"
+    );
+    reject_b.click();
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(
+        writes()
+            .iter()
+            .filter(|w| w.starts_with(&format!("DELETE {delete_b}")))
+            .count(),
+        1
+    );
+}
