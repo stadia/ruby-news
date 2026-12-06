@@ -91,7 +91,6 @@ class FollowingsControllerTest < ActionDispatch::IntegrationTest
       target_actor: @john.fedipub_actor,
       status: :accepted
     )
-    Fedipub::Activity.create!(actor: @korean_actor, action: "Follow", entity: @john.fedipub_actor)
 
     sign_in_as(@john)
     assert_no_difference -> { Fedipub::Activity.where(action: "Accept").count } do

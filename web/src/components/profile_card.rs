@@ -48,7 +48,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
         }
     };
     let counts = view! {
-        <div data-profile-counts class="flex items-center gap-4 mt-2">
+        <div data-profile-counts="" class="flex items-center gap-4 mt-2">
             {count_link("/followers", profile.followers_count, i18n.t("profiles.show.followers_suffix"))}
             {count_link("/following", profile.following_count, i18n.t("profiles.show.following_suffix"))}
         </div>
