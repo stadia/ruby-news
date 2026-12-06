@@ -3034,6 +3034,16 @@ async fn blog_delete_confirms_then_moves_to_the_blog() {
             .contains("글을 삭제했습니다.")
     })
     .await;
+    let notices = container.query_selector_all("[role=status]").unwrap();
+    let delete_notice_count = (0..notices.length())
+        .filter(|&i| {
+            notices
+                .item(i)
+                .and_then(|node| node.text_content())
+                .is_some_and(|text| text.contains("글을 삭제했습니다."))
+        })
+        .count();
+    assert_eq!(delete_notice_count, 1);
 
     assert_eq!(writes(), [format!("DELETE /api/v1/posts/{BLOG_ID} ")]);
 }

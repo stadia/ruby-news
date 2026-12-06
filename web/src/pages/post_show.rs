@@ -355,6 +355,7 @@ fn OwnerControls(post: Post) -> impl IntoView {
                 .await
         }
     });
+    // 로컬 블로그 작성자는 항상 username이 있어 `/@{username}/blog` SPA 경로로 이동한다. `/feed`는 비정상 응답 방어 폴백이다.
     let blog_index = post.author_username.as_ref().map_or_else(
         || "/feed".to_string(),
         |username| format!("/@{username}/blog"),
