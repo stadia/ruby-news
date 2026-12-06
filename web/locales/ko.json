@@ -106,6 +106,7 @@
   "posts.blog.edit": "수정",
   "posts.blog.delete": "삭제",
   "posts.blog.delete_confirm": "이 글을 삭제할까요?",
+  "posts.blog.deleted": "글을 삭제했습니다.",
   "posts.blog.delete_failed": "글을 삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.",
   "posts.blog.read_more": "원문 읽기",
   "posts.post_card.linked_article": "연결된 기사",

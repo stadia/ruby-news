@@ -35,8 +35,6 @@ class Api::V1::PostsController < Api::V1::BaseController
     return render json: { error: "forbidden" }, status: :forbidden unless post.user_id == current_user.id
 
     post.discard!
-    # 블로그 목록은 아직 Rails 화면이라 세션 쿠키 요청이면 서버 flash로 삭제 알림을 넘긴다.
-    flash[:notice] = I18n.t("posts.blog.deleted") unless bearer_request?
     render json: { id: post.id }
   rescue Discard::RecordNotDiscarded
     render json: { error: "not_found" }, status: :not_found
