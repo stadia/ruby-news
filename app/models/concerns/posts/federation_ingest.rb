@@ -80,8 +80,8 @@ module Posts::FederationIngest
     # Integer다. 원격 부모를 찾지 못하면 빈 해시를 돌려 기존 연결을 건드리지 않는다.
     #: (String, federated_url: String?) -> Hash[Symbol, untyped]
     def reply_target_attributes(in_reply_to, federated_url:)
-      if local_reply_target?(in_reply_to)
-        target = local_reply_target(in_reply_to)
+      if Posts::LocalReplyTarget.local_url?(in_reply_to)
+        target = Posts::LocalReplyTarget.find(in_reply_to)
         # 없는 로컬 대상은 FK상 유효한 연결을 만들 수 없고, 속성을 비우면 답글이
         # 최상위 포스트로 남으므로 거부한다. 이미 남은 고아 기사 댓글의 재수신은 예외다.
         unless target
@@ -117,84 +117,6 @@ module Posts::FederationIngest
         path.match?(%r{\A/articles/[^/.]+(?:\.(?:html|md))?/?\z})
 
       Post.kept.comments.exists?(article_id: nil, federated_url: federated_url)
-    end
-
-    # Only routes we publish or serve locally may resolve to a local target.
-    # The public post/article routes use slugs; fedipub's published routes use IDs.
-    # 경로만 보므로 query·fragment는 대상 판정에 끼지 않는다. URI.parse에 rescue가
-    # 없는 것은 호출부가 local_reply_target?로 파싱 가능한 로컬 URL만 넘기기 때문이다.
-    #: (String) -> (Post | Article)?
-    def local_reply_target(in_reply_to)
-      path = URI.parse(in_reply_to).path
-
-      case path
-      when %r{\A/federation/published/posts/(\d+)/?\z}
-        Post.find_by(id: Regexp.last_match(1))
-      when %r{\A/federation/published/articles/(\d+)/?\z}
-        Article.find_by(id: Regexp.last_match(1))
-      when %r{\A/posts/([^/.]+)(?:\.html)?/?\z}
-        find_by_slug_or_id(Post, Regexp.last_match(1).to_s)
-      when %r{\A/articles/([^/.]+)(?:\.(?:html|md))?/?\z}
-        find_by_slug_or_id(Article, Regexp.last_match(1).to_s)
-      when %r{\A/@([^/]+)/blog/([^/.]+)/?\z}
-        find_blog_post(Regexp.last_match(1).to_s, Regexp.last_match(2).to_s)
-      end
-    end
-
-    # 우리가 내보내는 블로그 글의 AP url이자 부모 federated_url이 없을 때의
-    # inReplyTo 폴백이다(Posts::Federation). 이 url로 오는 답글도 받도록 푼다(#1010).
-    # 블로그 상세(Api::V1::UserBlogPostsController)와 같게 작성자로 범위를 좁히고 slug를 lookup_key로 맞춘다.
-    # 초안은 연합된 적이 없으므로 대상으로 삼지 않는다. 삭제된 발행 글은 행이
-    # 남아 FK상 유효한 대상이므로 기존 답글의 Update도 계속 받는다.
-    #: (String, String) -> Post?
-    def find_blog_post(escaped_username, escaped_slug)
-      username = unescape_identifier(escaped_username)
-      slug = unescape_identifier(escaped_slug)
-      return unless username && slug
-
-      User.find_by(username:)&.posts&.published_blog&.find_by(slug: BlogSlug.lookup_key(slug))
-    end
-
-    #: (singleton(Post) | singleton(Article), String) -> (Post | Article)?
-    def find_by_slug_or_id(model, escaped_identifier)
-      identifier = unescape_identifier(escaped_identifier)
-      return unless identifier
-
-      model.find_by(slug: identifier) || (model.find_by(id: identifier) if identifier.match?(/\A\d+\z/))
-    end
-
-    # 퍼센트 디코딩 결과가 잘못된 UTF-8이거나 NUL을 품으면 PG가 쿼리 자체를
-    # 거부해(StatementInvalid/ArgumentError) 인박스가 500을 낸다. 그런 식별자는
-    # 존재할 수 없으므로 nil을 돌려 대상 없음(404) 경로에 합친다.
-    #: (String) -> String?
-    def unescape_identifier(escaped_identifier)
-      identifier = URI::DEFAULT_PARSER.unescape(escaped_identifier)
-      return identifier if identifier.valid_encoding? && !identifier.include?("\0")
-
-      logger.warn { "unescape_identifier: invalid UTF-8 or NUL in identifier #{escaped_identifier.truncate(200).inspect}; treating as missing target" }
-      nil
-    end
-
-    # Exact host match, not substring: a URL merely embedding a local host
-    # (ruby-news.dev.attacker.example) must not count as local. The app serves
-    # both locale hosts, so Hosts.local_host? is authoritative; the configured
-    # routing host is a fallback for envs served elsewhere (test on example.com).
-    # 비어 있는 routing host는 부팅 시점에 막는다(config/initializers/routes_default_host.rb).
-    # 호출부는 로컬 여부만 구별하므로 bool로 돌려준다. 파싱 불가 URL만 로그를
-    # 남기고, 호스트가 없는 URL(상대 경로 등)은 조용히 원격으로 본다.
-    #: (String) -> bool
-    def local_reply_target?(in_reply_to)
-      host = URI.parse(in_reply_to).host
-      return false if host.blank?
-
-      # Hosts.local_host? 와 같은 이유로 대소문자 비구분 비교 (호스트명은 DNS 규격상
-      # 대소문자를 구분하지 않고 URI.parse 는 입력 대소문자를 보존한다).
-      Hosts.local_host?(host) || host.casecmp?(Rails.application.routes.default_url_options[:host].to_s)
-    rescue URI::InvalidURIError => e
-      # 파싱 불가 URL은 원격으로 처리되지만, 조용히 삼키면 잘못된 발신자를
-      # 추적할 수 없다.
-      logger.warn { "local_reply_target?: unparseable inReplyTo #{in_reply_to.inspect}: #{e.message}" }
-      false
     end
 
     # 본문 우선순위 체인 (앞쪽이 이길수록 원문에 가깝다):
@@ -246,8 +168,8 @@ module Posts::FederationIngest
 
       # 로컬 답글은 실제 대상이 있을 때만 수락한다. 문자열 포함 여부만 검사하면
       # 없는 대상을 가리키는 답글이 부모 없는 최상위 포스트로 저장된다.
-      if local_reply_target?(in_reply_to)
-        return true if local_reply_target(in_reply_to)
+      if Posts::LocalReplyTarget.local_url?(in_reply_to)
+        return true if Posts::LocalReplyTarget.find(in_reply_to)
         return true if orphaned_comment_for?(in_reply_to, hash["id"])
 
         logger.warn { "handle_federated_object?: rejecting missing local inReplyTo #{in_reply_to.inspect}" }

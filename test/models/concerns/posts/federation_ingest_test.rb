@@ -134,7 +134,7 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
              "inReplyTo" => "https://#{@local_host}/posts/#{missing_id}" }
 
     # 부재 단언만으로는 호스트 분류가 깨져 원격으로 판정되는 회귀를 못 잡는다(#939).
-    assert Post.send(:local_reply_target?, hash["inReplyTo"])
+    assert Posts::LocalReplyTarget.local_url?(hash["inReplyTo"])
     assert_not Post.send(:handle_federated_object?, hash)
     assert_raises(ActiveRecord::RecordNotFound) { Post.from_activitypub_object(hash) }
   end
@@ -267,7 +267,7 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
     hash = { "id" => "https://remote.example.com/notes/host-only", "content" => "답글",
              "inReplyTo" => "https://#{@local_host}" }
 
-    assert Post.send(:local_reply_target?, hash["inReplyTo"])
+    assert Posts::LocalReplyTarget.local_url?(hash["inReplyTo"])
     assert_not Post.send(:handle_federated_object?, hash)
     assert_raises(ActiveRecord::RecordNotFound) { Post.from_activitypub_object(hash) }
   end
@@ -459,13 +459,13 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
     assert_no_reply_attributes Post.from_activitypub_object(hash)
   end
 
-  # local_reply_target 의 URI.parse 에는 rescue 가 없다. 파싱 불가 URL이 안전한 것은
-  # local_reply_target? 가 먼저 false 를 돌려 이 호출까지 가지 않기 때문이므로, 순서를 고정한다.
+  # Posts::LocalReplyTarget.find 의 URI.parse 에는 rescue 가 없다. 파싱 불가 URL이 안전한 것은
+  # local_url? 가 먼저 false 를 돌려 이 호출까지 가지 않기 때문이므로, 순서를 고정한다.
   test "an unparseable URL is stopped by the host gate before path matching" do
     in_reply_to = "https://exa mple.com/posts/1"
     hash = { "id" => "https://remote.example.com/notes/invalid-host", "content" => "답글", "inReplyTo" => in_reply_to }
 
-    assert_raises(URI::InvalidURIError) { Post.send(:local_reply_target, in_reply_to) }
+    assert_raises(URI::InvalidURIError) { Posts::LocalReplyTarget.find(in_reply_to) }
     assert_not Post.send(:handle_federated_object?, hash)
     assert_no_reply_attributes Post.from_activitypub_object(hash)
   end
@@ -479,7 +479,7 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
     hash = { "id" => "https://remote.example.com/notes/misconfigured", "content" => "답글",
              "inReplyTo" => "https://unknown.example/posts/#{@root_post.id}" }
 
-    assert_not Post.send(:local_reply_target?, hash["inReplyTo"])
+    assert_not Posts::LocalReplyTarget.local_url?(hash["inReplyTo"])
     assert_not Post.send(:handle_federated_object?, hash)
     assert_no_reply_attributes Post.from_activitypub_object(hash)
   ensure
@@ -531,19 +531,6 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
     assert_post_reply_to blog, Post.from_activitypub_object(hash)
   end
 
-  [ "%FF", "%00" ].each do |identifier|
-    test "an invalid identifier #{identifier} logs a warning before rejection" do
-      output = StringIO.new
-
-      Post.stub(:logger, ActiveSupport::Logger.new(output)) do
-        assert_nil Post.send(:unescape_identifier, identifier)
-      end
-
-      assert_includes output.string, "unescape_identifier: invalid UTF-8 or NUL in identifier"
-      assert_includes output.string, identifier
-    end
-  end
-
   test "a local blog post URL with a percent-encoded Korean slug resolves to its parent" do
     blog = posts(:blog_published)
     blog.update_columns(slug: "발행된-긴-글")
@@ -590,7 +577,7 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
       hash = { "id" => "https://remote.example.com/notes/blog-missing", "content" => "답글",
                "inReplyTo" => "https://#{@local_host}#{path}" }
 
-      assert Post.send(:local_reply_target?, hash["inReplyTo"])
+      assert Posts::LocalReplyTarget.local_url?(hash["inReplyTo"])
       assert_not Post.send(:handle_federated_object?, hash)
       assert_raises(ActiveRecord::RecordNotFound) { Post.from_activitypub_object(hash) }
     end
@@ -607,7 +594,7 @@ class Posts::FederationIngestTest < ActiveSupport::TestCase
       hash = { "id" => "https://remote.example.com/notes/unparseable", "content" => "본문",
                "inReplyTo" => in_reply_to }
 
-      assert_not Post.send(:local_reply_target?, in_reply_to)
+      assert_not Posts::LocalReplyTarget.local_url?(in_reply_to)
       assert_not Post.send(:handle_federated_object?, hash)
       result = Post.from_activitypub_object(hash)
 
