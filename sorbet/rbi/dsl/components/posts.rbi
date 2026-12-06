@@ -9,52 +9,12 @@ module Components::Posts
   sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
   def BlogEditor(*args, **kwargs, &block); end
 
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def PostCard(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def PostForm(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def PostThread(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def ReplyForm(*args, **kwargs, &block); end
-
   class << self
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
     def BlogEditor(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def PostCard(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def PostForm(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def PostThread(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def ReplyForm(*args, **kwargs, &block); end
   end
 end
 
 class Components::Posts::BlogEditor
-  include Components::Posts
-end
-
-class Components::Posts::PostCard
-  include Components::Posts
-end
-
-class Components::Posts::PostForm
-  include Components::Posts
-end
-
-class Components::Posts::PostThread
-  include Components::Posts
-end
-
-class Components::Posts::ReplyForm
   include Components::Posts
 end

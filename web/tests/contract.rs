@@ -2,9 +2,9 @@
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
 use news_spa::types::{
-    Account, ActivityItem, ActivityPage, ArticleEnvelope, ArticlesPage, Comments, ErrorBody,
-    FollowPage, FollowStatus, HomeFeed, Meta, PostThread, ProfileResponse, SearchPage, Sidebar,
-    SimilarArticles,
+    Account, ActivityItem, ActivityPage, ArticleEnvelope, ArticlesPage, BlogDraft, Comments,
+    ErrorBody, FeedPage, FollowPage, FollowStatus, HomeFeed, Meta, PostThread, ProfileResponse,
+    SearchPage, Sidebar, SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -217,4 +217,19 @@ fn meta_profile_fixture_has_fediverse_creator() {
     assert_eq!(meta.fediverse_creator.as_deref(), Some("@john@localhost"));
     let article: Meta = fixture(include_str!("../contract/meta_article.json"));
     assert_eq!(article.fediverse_creator, None);
+}
+
+#[test]
+fn blog_draft_fixture_has_hex_key() {
+    let draft: BlogDraft = fixture(include_str!("../contract/blog_draft.json"));
+    assert_eq!(draft.draft_key.len(), 16);
+}
+
+#[test]
+fn feed_fixture_has_a_boosted_post() {
+    let page: FeedPage = fixture(include_str!("../contract/feed.json"));
+    assert_eq!(page.posts.len() as u32, page.pagination.limit);
+    assert_eq!(page.pagination.next_page, Some(2));
+    assert_eq!(page.posts[0].boosted_by.as_deref(), Some("존 도"));
+    assert!(page.posts[1..].iter().all(|post| post.boosted_by.is_none()));
 }

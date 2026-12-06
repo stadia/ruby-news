@@ -193,6 +193,7 @@ paths:
                       boosted_by:
                         type: string
                         nullable: true
+                        description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                       media_attachments:
                         type: array
                         items:
@@ -437,6 +438,7 @@ paths:
                         boosted_by:
                           type: string
                           nullable: true
+                          description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                         media_attachments:
                           type: array
                           items:
@@ -1692,6 +1694,56 @@ paths:
               required:
               - refresh_token
         required: true
+  "/api/v1/blog_drafts":
+    post:
+      summary: 블로그 편집기로 넘길 작성창 본문 보관
+      tags:
+      - BlogDrafts
+      description: |
+        작성창 본문을 캐시에 1주일 보관하고 키를 돌려줍니다. 클라이언트는 이 키로 `/blog_posts/new?draft_key=`를 열어 편집기에 본문을 이어 받습니다.
+        본문은 한 번 꺼내면 지워지고 보관한 사용자만 꺼낼 수 있습니다. body가 없으면 빈 본문을 보관합니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: 보관 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  draft_key:
+                    type: string
+                required:
+                - draft_key
+        '503':
+          description: 보관 실패(캐시 쓰기 실패)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
+        '401':
+          description: 인증 실패
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  description: HTML 본문
+        required: true
   "/api/v1/articles/{article_id}/boost":
     post:
       summary: 기사 부스트
@@ -1960,6 +2012,7 @@ paths:
                         boosted_by:
                           type: string
                           nullable: true
+                          description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                         media_attachments:
                           type: array
                           items:
@@ -2654,7 +2707,7 @@ paths:
       description: |
         SPA 셸 HTML의 <head>에 넣을 경로별 메타데이터(meta 계약)입니다.
         셸 서빙 쪽은 이 값을 title, description, robots, canonical, OG 태그, JSON-LD script로 렌더링합니다.
-        지원하는 경로: /, /articles, /others, /tag/{keyword}, /articles/{slug}, /posts/{slug}, /@{username}, /@{username}/{posts|comments|blog|boosts}, /@{username}/blog/{slug}. 그 밖의 경로나 없는 기사·볼 수 없는 글은 404입니다.
+        지원하는 경로: /, /articles, /others, /feed, /tag/{keyword}, /articles/{slug}, /posts/{slug}, /@{username}, /@{username}/{posts|comments|blog|boosts}, /@{username}/blog/{slug}. 그 밖의 경로나 없는 기사·볼 수 없는 글은 404입니다.
         블로그 글의 BlogPosting JSON-LD는 셸 HTML에만 있고 json_ld에는 없습니다. 한글 slug는 퍼센트 인코딩한 경로로 보냅니다.
         preload_image는 홈(/)의 대표 기사 첫 번째에 썸네일이 있을 때만 값이 있고, 셸은 이를 <link rel="preload" as="image">로 렌더링합니다.
         path의 쿼리스트링과 프래그먼트는 제거되어 canonical에 반영되지 않습니다. "/"로 시작하지 않거나 "//"를 포함하는 값(절대 URL 등)은 404입니다.
@@ -2847,6 +2900,7 @@ paths:
                       boosted_by:
                         type: string
                         nullable: true
+                        description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                       media_attachments:
                         type: array
                         items:
@@ -3004,6 +3058,7 @@ paths:
                         boosted_by:
                           type: string
                           nullable: true
+                          description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                         media_attachments:
                           type: array
                           items:
@@ -3181,21 +3236,22 @@ paths:
           description: 인증 실패
   "/api/v1/posts":
     post:
-      summary: 글 답글 작성
+      summary: 글 작성
       tags:
       - Posts
       description: |
-        글 스레드에 답글을 씁니다. 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
+        parent_id가 없으면 새 단문을 씁니다(멘션·태그 없음, 바로 발행). parent_id가 있으면 글 스레드에 답글을 씁니다(키를 넣었는데 null·빈 문자열이면 422 invalid_parent).
+        답글은 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
         직접 부모와 원글은 공개이지만 중간 조상에 비공개 글이 있거나, 기사 댓글 스레드에서 깊이 제한(CommentThread::MAX_DEPTH) 또는 폐기 기사를 위반하면 422 invalid_parent입니다.
         원글에 기사가 있으면 답글도 그 기사를 잇고(comment 타입으로 저장), 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
-        기사 댓글 API·단문 작성과 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
+        새 글·답글은 기사 댓글 API와 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
       parameters: []
       responses:
         '201':
-          description: 답글 작성 성공
+          description: 글 작성 성공
           content:
             application/json:
               schema:
@@ -3253,6 +3309,7 @@ paths:
                       boosted_by:
                         type: string
                         nullable: true
+                        description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                       media_attachments:
                         type: array
                         items:
@@ -3427,10 +3484,9 @@ paths:
                       description: HTML 본문
                     parent_id:
                       type: integer
-                      description: 답글을 달 글 id
+                      description: 답글을 달 글 id. 생략하면 새 글을 쓴다
                   required:
                   - body
-                  - parent_id
               required:
               - post
         required: true
@@ -3579,6 +3635,7 @@ paths:
                       boosted_by:
                         type: string
                         nullable: true
+                        description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                       media_attachments:
                         type: array
                         items:
@@ -3736,6 +3793,7 @@ paths:
                         boosted_by:
                           type: string
                           nullable: true
+                          description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                         media_attachments:
                           type: array
                           items:
@@ -4036,6 +4094,7 @@ paths:
                             boosted_by:
                               type: string
                               nullable: true
+                              description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                             media_attachments:
                               type: array
                               items:
@@ -4330,6 +4389,7 @@ paths:
                             boosted_by:
                               type: string
                               nullable: true
+                              description: 부스트한 사람의 표시 이름. null이면 부스트 아님, 이름이 비면 ""
                             media_attachments:
                               type: array
                               items:

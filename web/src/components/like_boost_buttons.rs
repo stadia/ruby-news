@@ -102,6 +102,9 @@ pub fn ReactionButton(
     count: u32,
     /// 401 밖의 실패를 Reactions의 상태 영역에 알린다.
     failed: RwSignal<bool>,
+    /// 성공 응답을 받을 때마다 부른다(목록이 상태를 보관할 때 쓴다).
+    #[prop(optional_no_strip)]
+    on_change: Option<Callback<(Reaction, ReactionState)>>,
 ) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
@@ -119,6 +122,9 @@ pub fn ReactionButton(
         Some(Ok(state)) => {
             active.set(state.active);
             count.set(state.count);
+            if let Some(on_change) = on_change {
+                on_change.run((reaction, state));
+            }
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
         Some(Err(_)) => failed.set(true),
@@ -159,13 +165,14 @@ pub fn Reactions(
     likes_count: u32,
     boosted: bool,
     boosts_count: u32,
+    #[prop(optional_no_strip)] on_change: Option<Callback<(Reaction, ReactionState)>>,
 ) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let failed = RwSignal::new(false);
     let failed_message = i18n.t("error.generic");
     view! {
-        <ReactionButton reaction=Reaction::Like target=target.clone() active=liked count=likes_count failed />
-        <ReactionButton reaction=Reaction::Boost target active=boosted count=boosts_count failed />
+        <ReactionButton reaction=Reaction::Like target=target.clone() active=liked count=likes_count failed on_change />
+        <ReactionButton reaction=Reaction::Boost target active=boosted count=boosts_count failed on_change />
         // 상태 영역은 항상 DOM에 두어(비었을 때 sr-only) 알림이 읽히게 한다.
         <p role="status" class=move || if failed.get() { "basis-full text-sm text-danger-text" } else { "sr-only" }>
             {move || failed.get().then(|| failed_message.clone())}

@@ -13,6 +13,9 @@ module GeneratedUrlHelpersModule
   def about_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def accept_api_v1_following_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def accept_following_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -55,7 +58,13 @@ module GeneratedUrlHelpersModule
   def api_v1_auth_refresh_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_drafts_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_feed_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_following_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_home_url(*args); end
@@ -70,13 +79,19 @@ module GeneratedUrlHelpersModule
   def api_v1_post_like_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_post_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_posts_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_sidebar_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def article_boost_url(*args); end
+  def api_v1_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def article_like_url(*args); end
+  def api_v1_user_blog_post_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def article_url(*args); end
@@ -280,19 +295,10 @@ module GeneratedUrlHelpersModule
   def others_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def post_boost_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def post_like_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def post_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def posts_api_v1_article_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def posts_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def privacy_policy_url(*args); end

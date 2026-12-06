@@ -11,7 +11,7 @@ class ArticleSerializer
 
   attribute :display_title, &:display_title
   attribute :author_name, &:user_name
-  # HTML 화면(Components::Articles::ArticleUser)처럼 http(s) 주소만 링크로 내보낸다.
+  # http(s) 주소만 링크로 내보낸다.
   attribute :author_url do |article|
     uri = article.site&.base_uri
     uri if uri.to_s.match?(%r{\Ahttps?://}i)

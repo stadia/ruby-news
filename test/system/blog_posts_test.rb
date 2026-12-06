@@ -9,10 +9,8 @@ class BlogPostsTest < ApplicationSystemTestCase
   end
 
   test "user creates and publishes a blog post" do
-    visit feed_path
-
-    # 컴포저의 "장문 쓰기" 버튼이 초안을 만들고 편집기를 연다.
-    click_button I18n.t("posts.post_form.blog")
+    # SPA 작성창의 "블로그" 버튼도 같은 편집기(/blog_posts/new)로 넘긴다.
+    visit new_blog_post_path
 
     # 편집기 진입(헤딩은 sr-only h1, 텍스트로 확인 가능).
     assert_text I18n.t("posts.blog.edit_heading")

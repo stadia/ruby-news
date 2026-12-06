@@ -110,4 +110,63 @@ class Feeds::TimelineTest < ActiveSupport::TestCase
 
     assert_includes Feeds::Timeline.posts_for(@john), post
   end
+
+  test "피드는 본인의 임시 저장 블로그 글을 제외한다" do
+    draft = posts(:blog_draft)
+
+    assert_not_includes Feeds::Timeline.posts_for(users(:john)), draft
+  end
+
+  test "피드는 팔로우하지 않은 원격 액터의 글을 제외한다" do
+    excluded = Post.create!(
+      body: "excluded unfollowed remote post",
+      fedipub_actor: @stranger,
+      federated_url: "https://remote.example/notes/excluded"
+    )
+
+    assert_not_includes Feeds::Timeline.posts_for(@john), excluded
+  end
+
+  test "피드는 팔로우하지 않은 로컬 사용자의 글을 포함한다" do
+    post = Post.create!(body: "local unfollowed post", user: users(:admin))
+
+    refute Fedipub::Following.accepted.exists?(actor: @john_actor, target_actor: fedipub_actors(:admin_actor)),
+      "test premise: john must not follow admin"
+    assert_includes Feeds::Timeline.posts_for(@john), post
+  end
+
+  test "피드는 답글을 평평한 글로 포함하고 최신순으로 정렬한다" do
+    root = Post.create!(body: "root post", user: @john, created_at: 2.hours.ago, updated_at: 2.hours.ago)
+    reply = Post.create!(body: "reply post", user: users(:jane), parent: root, created_at: 10.minutes.ago, updated_at: 10.minutes.ago)
+    older_followed = Post.create!(body: "older followed post", user: users(:jane), created_at: 3.hours.ago, updated_at: 3.hours.ago)
+
+    ids = Feeds::Timeline.posts_for(@john).where(id: [ root.id, reply.id, older_followed.id ]).map(&:id)
+
+    assert_equal [ reply.id, root.id, older_followed.id ], ids
+  end
+
+  test "같은 시각에 작성된 글은 id 내림차순으로 정렬한다" do
+    same_time = 1.hour.ago.change(usec: 0)
+    first = Post.create!(body: "same time first", user: @john, created_at: same_time, updated_at: same_time)
+    second = Post.create!(body: "same time second", user: users(:jane), created_at: same_time, updated_at: same_time)
+
+    ids = Feeds::Timeline.posts_for(@john).where(id: [ first.id, second.id ]).map(&:id)
+
+    assert_equal [ second.id, first.id ], ids
+  end
+
+  test "같은 시각에 부스트된 글은 id가 큰 부스트의 액터를 귀속한다" do
+    same_time = 1.hour.ago.change(usec: 0)
+    post = Post.create!(
+      body: "stranger post boosted twice at same time",
+      fedipub_actor: @stranger,
+      federated_url: "https://remote.example/notes/double-boosted"
+    )
+    Boost.create!(actor: @jane_actor, boostable: post, created_at: same_time)
+    Boost.create!(actor: @followed_remote, boostable: post, created_at: same_time)
+
+    boosters = Feeds::Timeline.boosters_for(posts: [ post ], user: @john)
+
+    assert_equal({ post.id => @followed_remote }, boosters)
+  end
 end

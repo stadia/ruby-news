@@ -7,6 +7,7 @@ use leptos_router::components::{Route, Router, Routes};
 use leptos_router::hooks::use_url;
 use leptos_router::path;
 use wasm_bindgen::JsCast;
+use wasm_bindgen::closure::Closure;
 
 use crate::components::flash_messages::FlashMessages;
 use crate::components::site_footer::SiteFooter;
@@ -19,6 +20,7 @@ use crate::pages::article_show::ArticleShow;
 use crate::pages::articles_index::ArticlesIndex;
 use crate::pages::articles_others::ArticlesOthers;
 use crate::pages::articles_tag::ArticlesTag;
+use crate::pages::feed::{FeedPage, FeedState};
 use crate::pages::home::Home;
 use crate::pages::not_found::NotFound;
 use crate::pages::post_show::{BlogPostShow, PostShow};
@@ -79,6 +81,8 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
         install_tokens_css(href);
     }
     provide_context(config);
+    // 라우터가 듣기 전에 등록해야 이동보다 먼저 기록된다.
+    provide_context(track_history_navigation());
     let i18n = expect_context::<Arc<I18n>>();
     view! {
         <Router>
@@ -106,6 +110,8 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
 #[component]
 pub fn AppRoutes() -> impl IntoView {
     provide_context(InitialPath(current_pathname()));
+    // 앱 수명 동안 하나: 화면을 떠났다 돌아와도 불러온 피드를 되살린다.
+    provide_context(FeedState::new());
     let fallback = || view! { <ServerFallback /> };
     view! {
         <Routes fallback>
@@ -115,6 +121,7 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/tag/:keyword") view=ArticlesTag />
             <Route path=path!("/articles/new") view=ArticleNew />
             <Route path=path!("/articles/:slug") view=ArticleShow />
+            <Route path=path!("/feed") view=FeedPage />
             <Route path=path!("/posts/:slug") view=PostShow />
             <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
             // 한 Route로 두어야 `/@u` ↔ `/@u/comments` 이동에서 화면(카드)이 다시 만들어지지 않는다.
@@ -127,7 +134,7 @@ fn is_spa_path(path: &str) -> bool {
     let path = path.trim_end_matches('/');
     match path.split('/').collect::<Vec<_>>().as_slice() {
         [""] => true,
-        ["", "articles" | "others"] => true,
+        ["", "articles" | "others" | "feed"] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
@@ -156,6 +163,28 @@ fn mark_server_link(event: web_sys::MouseEvent) {
         // Leptos는 rel=external 링크의 기본 동작을 가로채지 않는다.
         let _ = anchor.rel_list().add_1("external");
     }
+}
+
+/// 마지막 주소 이동이 history 이동(뒤로·앞으로, popstate)이면 참. 클릭이 일어나면 거짓으로 돌린다.
+/// leptos_router의 `is_back`은 다음 이동이 끝날 때에야 풀려, 링크로 연 새 화면이 마운트될 때 아직 참일 수 있어 쓰지 않는다.
+#[derive(Clone, Copy)]
+pub struct HistoryNavigation(pub RwSignal<bool>);
+
+fn track_history_navigation() -> HistoryNavigation {
+    let flag = RwSignal::new(false);
+    if let Some(window) = web_sys::window() {
+        // 캡처 단계라 라우터의 click·popstate 처리보다 먼저 돈다. 앱 수명 동안 두므로 forget한다.
+        for (event, value) in [("popstate", true), ("click", false)] {
+            let listener = Closure::<dyn Fn()>::new(move || flag.set(value));
+            let _ = window.add_event_listener_with_callback_and_bool(
+                event,
+                listener.as_ref().unchecked_ref(),
+                true,
+            );
+            listener.forget();
+        }
+    }
+    HistoryNavigation(flag)
 }
 
 /// 셸이 처음 받은 경로. 이 경로가 SPA에 없으면 서버도 이미 SPA 셸을 준 것이라 다시 요청하지 않는다.
@@ -237,6 +266,7 @@ mod tests {
             "/",
             "/articles",
             "/others",
+            "/feed",
             "/tag/ruby",
             "/articles/ruby-3",
             "/articles/new",

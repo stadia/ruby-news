@@ -13,9 +13,6 @@ pin_all_from "app/javascript/controllers", under: "controllers", preload: false
 # CONTROLLER_ENTRY_MODULES에서 따로 modulepreload한다. pin_all_from은 같은 이름의 개별 pin을
 # 디렉터리의 preload 값으로 덮어써서, 개별 pin으로는 켤 수 없다.
 
-# utils(form_helpers)의 소비자(post_form/reply_form 컨트롤러)가 모두 lazy이므로
-# 함께 preload에서 제외한다.
-pin_all_from "app/javascript/utils", under: "utils", preload: false
 # 아래 라이브러리들은 lazy 로드되는 Stimulus 컨트롤러에서만
 # 쓰인다. importmap-rails의 pin 기본값은 preload: true라서, 그대로 두면
 # <link rel="modulepreload">로 전 페이지에서 즉시 다운로드된다. preload: false로
@@ -33,4 +30,3 @@ pin "chart.js", preload: false # @4.5.1
 pin "@kurkle/color", to: "@kurkle--color.js", preload: false # @0.3.4
 pin "@stimulus-components/lightbox", to: "@stimulus-components--lightbox.js", preload: false # @4.0.0
 pin "lightgallery", preload: false # @2.9.0
-pin "@stimulus-components/character-counter", to: "@stimulus-components--character-counter.js", preload: false # @5.1.0

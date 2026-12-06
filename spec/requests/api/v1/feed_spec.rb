@@ -55,6 +55,42 @@ RSpec.describe 'Feed', type: :request do
             expect(next_page).to eq(2)
           end
         end
+
+        # 원격 글이 본인 부스트로만 피드에 오른 경우 부스트한 사람의 표시 이름(name)을 낸다.
+        context '부스트로 올라온 글이 있을 때' do
+          let(:boosted_post) do
+            stranger = Fedipub::Actor.create!(
+              federated_url: 'https://remote.example/users/stranger', username: 'stranger', name: 'Stranger',
+              server: 'remote.example', inbox_url: 'https://remote.example/users/stranger/inbox',
+              outbox_url: 'https://remote.example/users/stranger/outbox', profile_url: 'https://remote.example/@stranger',
+              actor_type: 'Person', local: false
+            )
+            Post.create!(body: 'boosted', fedipub_actor: stranger, federated_url: 'https://remote.example/notes/boosted')
+          end
+          let(:boosted_item) { JSON.parse(response.body)['posts'].find { |post| post['id'] == boosted_post.id } }
+
+          let!(:own_post) { Post.create!(body: 'own', user: users(:john)) }
+
+          before { Boost.create!(actor: users(:john).fedipub_actor, boostable: boosted_post) }
+
+          let(:Authorization) { auth_token(users(:john)) }
+
+          run_test! do |response|
+            own_item = JSON.parse(response.body)['posts'].find { |post| post['id'] == own_post.id }
+
+            expect(boosted_item['boosted_by']).to eq(users(:john).name)
+            expect(own_item).to include('boosted_by' => nil)
+          end
+
+          # null은 "부스트 아님"이라 이름이 비면 빈 문자열을 내고, SPA가 "알 수 없음"으로 대신한다.
+          context '부스트한 사람의 이름이 비었으면' do
+            before { users(:john).update_column(:name, '') }
+
+            run_test! do
+              expect(boosted_item).to include('boosted_by' => '')
+            end
+          end
+        end
       end
 
       response '401', '인증 실패' do

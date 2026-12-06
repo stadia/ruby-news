@@ -204,7 +204,7 @@ class: "bg-app/40 border border-border-subtle rounded-2xl overflow-hidden shadow
 
 ### Article Card (목록)
 
-`Components::Articles::Article`의 구성을 따른다. SPA 목록 카드도 같은 순서·토큰을 쓴다.
+SPA `web/src/components/article_card.rs`가 기준 구현이다.
 
 순서: 표시 제목 · 원제 → 출처 배지 → 핵심 항목 → 구분선 → 작성자 · 좋아요 · 부스트 · 댓글 수.
 
@@ -219,7 +219,7 @@ class: "bg-app/40 border border-border-subtle rounded-2xl overflow-hidden shadow
 | 카드 간격 | 목록 `space-y-6 lg:space-y-8` |
 
 - 목록 머리는 h1 제목 → "N개의 글이 있습니다"(`mb-8 text-lg text-content-secondary`, 검색어가 있으면 뒤에 붙인다) → 카드 목록이다.
-- 좋아요 · 부스트 버튼(`Components::Likes::Button`, `Components::Boosts::Button`)은 아이콘 + 개수 + sr-only 라벨이다. 켜지면 solid 아이콘(`HeartSolid`, `ArrowsRightLeftSolid`)과 `text-danger-text`(좋아요) · `text-success-text`(부스트), 꺼지면 outline 아이콘과 `text-content-muted`다. 개수가 0이면 숫자를 생략한다. 접근명은 aria-label 대신 sr-only 텍스트로 붙여 보이는 개수가 포함되게 한다(WCAG 2.5.3).
+- 좋아요 · 부스트 버튼(`web/src/components/like_boost_buttons.rs`)은 아이콘 + 개수 + sr-only 라벨이다. 켜지면 solid 아이콘(`HeartSolid`, `ArrowsRightLeftSolid`)과 `text-danger-text`(좋아요) · `text-success-text`(부스트), 꺼지면 outline 아이콘과 `text-content-muted`다. 개수가 0이면 숫자를 생략한다. 접근명은 aria-label 대신 sr-only 텍스트로 붙여 보이는 개수가 포함되게 한다(WCAG 2.5.3).
 
 ### AI Summary Box (상세)
 

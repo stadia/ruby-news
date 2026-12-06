@@ -54,6 +54,14 @@ class PostThreadsTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::RecordNotFound) { PostThreads.find_short(slug: @root.slug, viewer: nil) }
   end
 
+  test "초안 root의 발행된 자식은 비로그인과 타인에게 노출하지 않는다" do
+    @root.update!(status: :draft)
+
+    assert_raises(ActiveRecord::RecordNotFound) { PostThreads.find_short(slug: @reply.slug, viewer: nil) }
+    assert_raises(ActiveRecord::RecordNotFound) { PostThreads.find_short(slug: @reply.slug, viewer: @jane) }
+    assert_equal @root, PostThreads.find_short(slug: @reply.slug, viewer: @john).root
+  end
+
   test "본인 초안은 찾지만 초안 자식은 본인에게도 스레드에 없다" do
     @root.update!(status: :draft)
     draft_child = Post.create!(body: "초안 답글", user: @john, parent: @root, status: :draft)

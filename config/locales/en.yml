@@ -30,8 +30,6 @@ en:
               too_short: must be at least 2 characters
   activities:
     feed:
-      empty: Nothing to show. Follow other users or write your first post!
-      loading: Loading...
       title: Feed | Ruby-News
   actors:
     gone:
@@ -65,11 +63,6 @@ en:
       title: Other News | Ruby-News
     tagged:
       title: "#%{tag} Tagged Articles | Ruby-News"
-  boosts:
-    button:
-      aria_label:
-        boost: Boost
-        undo: Undo boost
   errors:
     format: "%{attribute} %{message}"
     messages:
@@ -105,9 +98,6 @@ en:
         account_or_username: user@domain.tld or username
       comment:
         body: Write a comment...
-        reply_body: Write a reply...
-      post:
-        body: What's on your mind?
         reply_body: Write a reply...
       search:
         articles: Search...
@@ -160,11 +150,6 @@ en:
     theme: Theme
     theme_dark: Switch to dark mode
     theme_light: Switch to light mode
-  likes:
-    button:
-      aria_label:
-        like: Like
-        undo: Unlike
   login_required:
     go_to_login: Go to sign in
     message: You need to sign in to write comments or join conversations.
@@ -241,22 +226,8 @@ en:
       untitled_draft: Untitled draft
       updated: Post updated.
     post_card:
-      boosted_by: Boosted by %{name}
-      linked_article: Linked article
-      reply_to: Reply to %{name}
       unknown_author: Unknown
-      view_article: View article
-    post_form:
-      blog: Write blog
-      cancel: Cancel
-      post_submit: Post
-      reply_submit: Reply
-      replying_to: 'Replying to '
     remote_attachment_only_body: Attached media
-    reply_form:
-      cancel: Cancel
-      char_unit: " chars"
-      submit: Reply
     show:
       back_to_feed: Back to feed
       title: Post | Ruby-News

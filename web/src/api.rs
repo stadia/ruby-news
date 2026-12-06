@@ -122,6 +122,14 @@ pub fn following_path(id: &str) -> String {
     format!("/followings/{}", encode_component(id))
 }
 
+/// 피드 API 경로.
+pub fn feed_path(page: u32) -> String {
+    format!("/feed?page={page}")
+}
+
+/// 블로그 편집기로 넘길 작성창 본문 보관 API 경로.
+pub const BLOG_DRAFTS_PATH: &str = "/blog_drafts";
+
 /// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
 pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     let separator = if login_url.contains('?') { '&' } else { '?' };
@@ -141,12 +149,20 @@ pub fn redirect_to_login(login_url: &str) {
         location.search().unwrap_or_default(),
         location.hash().unwrap_or_default()
     );
-    let url = login_redirect_url(login_url, &return_to);
-    if let Some(ServerNavigate(target)) = use_context::<ServerNavigate>() {
-        target.set(Some(url));
-        return;
+    assign_location(&login_redirect_url(login_url, &return_to), use_context());
+}
+
+/// 서버 화면으로 전체 페이지를 이동한다. `server`(테스트의 `ServerNavigate` 문맥)가 있으면 그쪽에 기록한다.
+/// 이벤트 핸들러에서는 문맥을 찾을 수 없으므로 호출부가 컴포넌트를 만들 때 받아 둔 값을 넘긴다.
+pub fn assign_location(url: &str, server: Option<ServerNavigate>) {
+    match server {
+        Some(ServerNavigate(target)) => target.set(Some(url.to_string())),
+        None => {
+            if let Err(error) = web_sys::window().expect("window").location().assign(url) {
+                leptos::logging::error!("location.assign({url}) failed: {error:?}");
+            }
+        }
     }
-    let _ = location.assign(&url);
 }
 
 pub async fn get<T: DeserializeOwned>(api_base: &str, path: &str) -> Result<T, ApiError> {
@@ -307,6 +323,11 @@ mod tests {
             profile_tab_path("한", ProfileTab::Boosts, 2),
             "/users/%ED%95%9C/boosts?page=2"
         );
+    }
+
+    #[test]
+    fn builds_feed_path() {
+        assert_eq!(feed_path(2), "/feed?page=2");
     }
 
     #[test]

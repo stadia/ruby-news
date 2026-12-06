@@ -94,6 +94,17 @@ RSpec.describe 'Posts', type: :request do
           run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'not_found') }
         end
 
+        context '초안 root의 발행된 자식' do
+          let!(:draft_root) { Post.create!(body: '<p>비공개 초안 원글</p>', user: users(:john), status: :draft) }
+          let!(:published_child) { Post.create!(body: '<p>발행된 답글</p>', user: users(:jane), parent: draft_root) }
+          let(:slug) { published_child.slug }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect(response.body).not_to include('비공개 초안 원글')
+          end
+        end
+
         context '폐기된 글' do
           let(:slug) { root.tap(&:discard).slug }
 
@@ -187,13 +198,14 @@ RSpec.describe 'Posts', type: :request do
   end
 
   path '/api/v1/posts' do
-    post '글 답글 작성' do
+    post '글 작성' do
       tags 'Posts'
       description <<~DESC
-        글 스레드에 답글을 씁니다. 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
+        parent_id가 없으면 새 단문을 씁니다(멘션·태그 없음, 바로 발행). parent_id가 있으면 글 스레드에 답글을 씁니다(키를 넣었는데 null·빈 문자열이면 422 invalid_parent).
+        답글은 직접 부모와 원글(root)이 발행·미폐기 상태가 아니면 404 not_found입니다.
         직접 부모와 원글은 공개이지만 중간 조상에 비공개 글이 있거나, 기사 댓글 스레드에서 깊이 제한(CommentThread::MAX_DEPTH) 또는 폐기 기사를 위반하면 422 invalid_parent입니다.
         원글에 기사가 있으면 답글도 그 기사를 잇고(comment 타입으로 저장), 본문에 부모 작성자 멘션이 없으면 앞에 붙입니다.
-        기사 댓글 API·단문 작성과 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
+        새 글·답글은 기사 댓글 API와 합산해 시간당 20건까지 쓸 수 있습니다. 응답의 post는 스레드 조회 API의 항목과 같은 모양입니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -205,9 +217,9 @@ RSpec.describe 'Posts', type: :request do
             type: :object,
             properties: {
               body: { type: :string, description: 'HTML 본문' },
-              parent_id: { type: :integer, description: '답글을 달 글 id' }
+              parent_id: { type: :integer, description: '답글을 달 글 id. 생략하면 새 글을 쓴다' }
             },
-            required: %w[body parent_id]
+            required: %w[body]
           }
         },
         required: %w[post]
@@ -216,7 +228,7 @@ RSpec.describe 'Posts', type: :request do
       let(:Authorization) { auth_token(users(:john)) }
       let(:payload) { { post: { body: '<p>답글</p>', parent_id: root.id } } }
 
-      response '201', '답글 작성 성공' do
+      response '201', '글 작성 성공' do
         schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
 
         run_test! do |response|
@@ -225,6 +237,21 @@ RSpec.describe 'Posts', type: :request do
           created = Post.find(item['id'])
           expect(created).to have_attributes(user_id: users(:john).id, parent_id: root.id)
           expect(created.body).to include('@john')
+        end
+      end
+
+      response '201', '글 작성 성공' do
+        schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
+
+        let(:payload) { { post: { body: '<p>안녕</p>', tag_list: 'ruby' } } }
+
+        run_test! do |response|
+          item = JSON.parse(response.body)['post']
+          expect(item).to include('parent_id' => nil, 'post_type' => 'short', 'status' => 'published', 'owned' => true)
+          expect(item['published_at']).to be_present
+          created = Post.find(item['id'])
+          expect(created.body.to_s).not_to include('@john')
+          expect(created.tag_list).to be_empty
         end
       end
 
@@ -242,14 +269,6 @@ RSpec.describe 'Posts', type: :request do
 
           run_test!
         end
-
-        context 'parent_id 없음' do
-          let(:payload) { { post: { body: '<p>답글</p>' } } }
-
-          run_test! do |response|
-            expect(JSON.parse(response.body)).to eq('error' => 'parameter_missing', 'parameter' => 'parent_id')
-          end
-        end
       end
 
       response '422', '검증 실패 또는 답글 대상 오류' do
@@ -263,6 +282,52 @@ RSpec.describe 'Posts', type: :request do
             body = JSON.parse(response.body)
             expect(body['error']).to eq('validation_failed')
             expect(body['messages']).not_to be_empty
+          end
+        end
+
+        context '새 글 빈 본문' do
+          let(:payload) { { post: { body: '' } } }
+
+          run_test! do |response|
+            body = JSON.parse(response.body)
+            expect(body['error']).to eq('validation_failed')
+            expect(body['messages']).not_to be_empty
+          end
+        end
+
+        context '보이는 내용이 없는 본문(<p><br></p>) 답글' do
+          let(:payload) { { post: { body: '<p><br></p>', parent_id: root.id } } }
+
+          run_test! do |response|
+            body = JSON.parse(response.body)
+            expect(body['error']).to eq('validation_failed')
+            expect(body['messages']).not_to be_empty
+          end
+        end
+
+        context '보이는 내용이 없는 본문(<p><br></p>) 새 글' do
+          let(:payload) { { post: { body: '<p><br></p>' } } }
+
+          run_test! do |response|
+            body = JSON.parse(response.body)
+            expect(body['error']).to eq('validation_failed')
+            expect(body['messages']).not_to be_empty
+          end
+        end
+
+        context 'parent_id가 빈 문자열' do
+          let(:payload) { { post: { body: '<p>안녕</p>', parent_id: '' } } }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'invalid_parent')
+          end
+        end
+
+        context 'parent_id가 null' do
+          let(:payload) { { post: { body: '<p>안녕</p>', parent_id: nil } } }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'invalid_parent')
           end
         end
 
@@ -338,6 +403,47 @@ RSpec.describe 'Posts', type: :request do
       expect { reply_to(root) }.not_to change(Post, :count)
       expect(response).to have_http_status(:too_many_requests)
       expect(response.parsed_body['error']).to eq('rate_limited')
+    end
+
+    it '새 글도 답글과 합산해 한도를 센다' do
+      store = ActiveSupport::Cache::MemoryStore.new
+      allow(Rails.cache).to receive(:increment) { |key, *args, **opts| store.increment(key, *args, **opts) }
+      19.times do
+        reply_to(root)
+        expect(response).to have_http_status(:created)
+      end
+
+      post '/api/v1/posts', params: { post: { body: '<p>새 글</p>' } }, headers:, as: :json
+      expect(response).to have_http_status(:created)
+
+      expect do
+        post '/api/v1/posts', params: { post: { body: '<p>새 글</p>' } }, headers:, as: :json
+      end.not_to change(Post, :count)
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.parsed_body['error']).to eq('rate_limited')
+    end
+
+    # 한도는 IP가 아니라 회원 단위로 센다(#1059). Cloudflare 엣지 IP를 공유하는 다른 회원은 막히지 않는다.
+    it '한도는 회원별로 센다' do
+      allow(Rails.cache).to receive(:increment) { |key, *| key.end_with?(":#{users(:john).id}") ? 21 : 1 }
+
+      expect { post '/api/v1/posts', params: { post: { body: '<p>내 한도 초과</p>' } }, headers:, as: :json }
+        .not_to change(Post, :count)
+      expect(response).to have_http_status(:too_many_requests)
+
+      reset!
+      jane_headers = { 'Authorization' => auth_token(users(:jane)) }
+      expect { post '/api/v1/posts', params: { post: { body: '<p>다른 회원</p>' } }, headers: jane_headers, as: :json }
+        .to change(Post, :count).by(1)
+    end
+
+    it '관리자는 한도 카운터를 올리지 않는다' do
+      post api_v1_auth_login_path, params: { user: { email: users(:admin).email, password: 'admin_password' } }, as: :json
+      admin_headers = { 'Authorization' => response.headers['Authorization'] }
+      expect(Rails.cache).not_to receive(:increment)
+
+      expect { post '/api/v1/posts', params: { post: { body: '<p>관리자 글</p>' } }, headers: admin_headers, as: :json }
+        .to change(Post, :count).by(1)
     end
 
     context 'CSRF 보호가 켜져 있을 때' do

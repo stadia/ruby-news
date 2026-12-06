@@ -84,12 +84,6 @@ class CsrfProtectionTest < ActionDispatch::IntegrationTest
     assert_equal 0, user.refresh_tokens.active.count
   end
 
-  test "CSRF 토큰 없는 HTML 부스트 POST는 거부된다" do
-    post article_boost_path(articles(:ruby_article))
-
-    assert_response :unprocessable_entity
-  end
-
   test "세션 쿠키만 있는 HTML API 좋아요 POST는 거부된다" do
     user = users(:john)
     article = articles(:ruby_article)

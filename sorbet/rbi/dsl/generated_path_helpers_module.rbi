@@ -13,6 +13,9 @@ module GeneratedPathHelpersModule
   def about_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def accept_api_v1_following_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def accept_following_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -55,7 +58,13 @@ module GeneratedPathHelpersModule
   def api_v1_auth_refresh_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_drafts_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_feed_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_following_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_home_path(*args); end
@@ -64,19 +73,25 @@ module GeneratedPathHelpersModule
   def api_v1_meta_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_post_boost_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_post_like_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_post_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_posts_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_sidebar_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def article_boost_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def article_like_path(*args); end
+  def api_v1_user_blog_post_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def article_path(*args); end
@@ -280,19 +295,10 @@ module GeneratedPathHelpersModule
   def others_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def post_boost_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def post_like_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def post_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def posts_api_v1_article_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def posts_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def privacy_policy_path(*args); end

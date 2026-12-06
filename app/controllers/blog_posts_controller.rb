@@ -21,23 +21,9 @@ class BlogPostsController < ApplicationController
   end
 
   # Opens the editor for an unsaved draft (no row until the first autosave via
-  # #create). The composer POSTs the body so it stays out of the URL; we stash it
-  # in the cache under a per-request nonce, then redirect to the GET editor, which
-  # carries the body over once. The nonce rides the redirect query — no session.
+  # #create). `draft_key` carries over a body the SPA composer stashed through
+  # POST /api/v1/blog_drafts; it is read and consumed once.
   def new
-    if request.post?
-      draft_key = SecureRandom.hex(8)
-      body = params.dig(:post, :body).to_s
-      # SolidCache returns false (not raise) on a failed write; redirect without
-      # the nonce and alert rather than hand the editor a dead key.
-      unless Rails.cache.write(blog_draft_cache_key(draft_key), body, expires_in: 1.week)
-        logger.warn("[BlogPosts#new] draft stash write failed for user=#{current_user.id}")
-        flash[:alert] = t("posts.blog.draft_stash_failed")
-        return redirect_to new_blog_post_path, status: :see_other
-      end
-      return redirect_to new_blog_post_path(draft_key: draft_key), status: :see_other
-    end
-
     @post = current_user.posts.new(
       post_type: :blog,
       status: :draft,
@@ -123,31 +109,16 @@ class BlogPostsController < ApplicationController
 
   private
 
-  # Reads and consumes the body stashed by the composer's POST. No nonce opens a
+  # Reads and consumes the body stashed by the composer. No nonce opens a
   # fresh editor; a nonce with no stash (expired/consumed/failed write) surfaces
-  # a notice instead of silently dropping the in-progress body. Consumption is
-  # best-effort — concurrent GETs may both read before deleting, but that only
-  # duplicates a user's own body into their own tabs.
+  # a notice instead of silently dropping the in-progress body.
   def carried_over_draft_body
-    draft_key = params[:draft_key]
-    return "" if draft_key.blank?
+    body = BlogDrafts.take(user: current_user, key: params[:draft_key])
+    return body if body
 
-    key = blog_draft_cache_key(draft_key)
-    body = Rails.cache.read(key)
-    if body.nil?
-      logger.warn("[BlogPosts#new] draft stash miss for user=#{current_user.id} key=#{draft_key}")
-      flash.now[:notice] = t("posts.blog.draft_expired")
-      return ""
-    end
-
-    Rails.cache.delete(key)
-    body
-  end
-
-  # Namespaced under the current user so a stashed body is only ever readable by
-  # the account that wrote it (defense in depth against nonce guessing).
-  def blog_draft_cache_key(draft_key)
-    "blog_draft:#{current_user.id}:#{draft_key}"
+    logger.warn("[BlogPosts#new] draft stash miss for user=#{current_user.id} key=#{params[:draft_key]}")
+    flash.now[:notice] = t("posts.blog.draft_expired")
+    ""
   end
 
   # The publish button on an unsaved draft submits to #create with a publish

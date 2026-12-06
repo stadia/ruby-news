@@ -7,11 +7,15 @@ use leptos::prelude::*;
 
 use crate::api::article_path;
 use crate::components::comment_tree::seconds_since;
-use crate::components::icon::{ARROW_UTURN_LEFT, CHAT_BUBBLE_LEFT, Icon, NEWSPAPER};
-use crate::components::like_boost_buttons::{ReactionTarget, Reactions, is_http_url};
+use crate::components::icon::{
+    ARROW_UTURN_LEFT, ARROWS_RIGHT_LEFT, CHAT_BUBBLE_LEFT, Icon, NEWSPAPER,
+};
+use crate::components::like_boost_buttons::{
+    Reaction, ReactionTarget, Reactions, is_http_url, visible_count,
+};
 use crate::components::ui::{Badge, BadgeSize, UserAvatar};
 use crate::i18n::I18n;
-use crate::types::{MediaAttachment, Post, PostArticle};
+use crate::types::{MediaAttachment, Post, PostArticle, ReactionState};
 
 /// 로컬 회원은 프로필(`/@username`), 원격 작성자는 actor 화면으로 잇는다.
 pub fn author_path(post: &Post) -> Option<String> {
@@ -35,6 +39,9 @@ pub fn PostCard(
     /// "답글" 버튼을 누르면 글 id로 부른다. 없으면 버튼을 그리지 않는다.
     #[prop(optional_no_strip)]
     on_reply: Option<Callback<u64>>,
+    /// 좋아요·부스트가 바뀌면 글 id와 함께 부른다.
+    #[prop(optional_no_strip)]
+    on_reaction: Option<Callback<(u64, Reaction, ReactionState)>>,
     /// 프로필 등 목록 화면에서 부모 글 작성자 배지를 표시한다(상세 화면은 false).
     #[prop(default = false)]
     show_reply_badge: bool,
@@ -99,6 +106,12 @@ pub fn PostCard(
         .clone()
         .map(|article| view! { <ArticlePreview article /> });
     let id = post.id;
+    let on_change = on_reaction.map(|on_reaction| {
+        Callback::new(move |(reaction, state): (Reaction, ReactionState)| {
+            on_reaction.run((id, reaction, state));
+        })
+    });
+    let children = visible_count(post.children_count);
     let reply = on_reply.map(|on_reply| {
         view! {
             // Rails 버튼(p-0 아이콘)과 같은 모양에 44px 누름 영역을 둔다.
@@ -110,7 +123,23 @@ pub fn PostCard(
             >
                 <Icon path=CHAT_BUBBLE_LEFT />
                 <span class="sr-only">{i18n.t("show.reply")}</span>
+                {children.map(|n| view! { <span class="tabular-nums">{n}</span> })}
             </button>
+        }
+    });
+
+    // Rails `booster_name`처럼 이름이 비면 "알 수 없음"으로 대신한다.
+    let booster = post.boosted_by.as_deref().map(|name| {
+        let name = match name.trim() {
+            "" => i18n.t("posts.post_card.unknown_author"),
+            name => name.to_string(),
+        };
+        let label = i18n.t_with("posts.post_card.boosted_by", &[("name", &name)]);
+        view! {
+            <div class="flex items-center gap-1.5 text-xs text-content-muted">
+                <Icon path=ARROWS_RIGHT_LEFT class="size-3" />
+                {label}
+            </div>
         }
     });
 
@@ -131,6 +160,7 @@ pub fn PostCard(
         <div id=format!("post_{id}")>
             <div class="rounded-xl border bg-surface text-content border-border-muted shadow-sm hover:border-border-strong transition-all duration-200">
                 <div class="p-4 sm:p-5 space-y-3">
+                    {booster}
                     {reply_badge}
                     <div class="flex items-center gap-3">
                         <UserAvatar name=name.clone() src=post.author_avatar_url.clone() size="size-8 sm:size-10" />
@@ -152,6 +182,7 @@ pub fn PostCard(
                             likes_count=post.likes_count
                             boosted=post.boosted
                             boosts_count=post.boosts_count
+                            on_change
                         />
                         {reply}
                     </div>

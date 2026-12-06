@@ -30,8 +30,6 @@ ja:
               too_short: は2文字以上である必要があります
   activities:
     feed:
-      empty: 表示する投稿がありません。他のユーザーをフォローするか、最初の投稿を書いてみましょう!
-      loading: 読み込み中...
       title: フィード | Ruby-News
   actors:
     gone:
@@ -65,11 +63,6 @@ ja:
       title: その他のニュース | Ruby-News
     tagged:
       title: "#%{tag} タグの記事 | Ruby-News"
-  boosts:
-    button:
-      aria_label:
-        boost: ブースト
-        undo: ブースト取り消し
   errors:
     format: "%{attribute}%{message}"
     messages:
@@ -105,9 +98,6 @@ ja:
         account_or_username: user@domain.tld または username
       comment:
         body: コメントを入力してください...
-        reply_body: 返信を入力してください...
-      post:
-        body: いま何を考えていますか?
         reply_body: 返信を入力してください...
       search:
         articles: 検索...
@@ -160,11 +150,6 @@ ja:
     theme: テーマ
     theme_dark: ダークモードに切り替え
     theme_light: ライトモードに切り替え
-  likes:
-    button:
-      aria_label:
-        like: いいね
-        undo: いいね取り消し
   login_required:
     go_to_login: ログインへ
     message: コメントを書いたり会話に参加するにはログインが必要です。
@@ -241,22 +226,8 @@ ja:
       untitled_draft: 無題の下書き
       updated: 投稿を更新しました。
     post_card:
-      boosted_by: "%{name}さんがブースト"
-      linked_article: 関連記事
-      reply_to: "%{name}さんへの返信"
       unknown_author: 不明
-      view_article: 記事を見る
-    post_form:
-      blog: ブログを書く
-      cancel: キャンセル
-      post_submit: 投稿
-      reply_submit: 返信
-      replying_to: '返信中 '
     remote_attachment_only_body: 添付メディア
-    reply_form:
-      cancel: キャンセル
-      char_unit: " 文字"
-      submit: 返信
     show:
       back_to_feed: フィードに戻る
       title: ポスト | Ruby-News

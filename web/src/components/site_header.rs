@@ -1,10 +1,10 @@
 //! 상단 내비게이션(Rails `Components::Layout::NavBar`와 같은 구성, DESIGN.md §4 Navigation):
 //! 브랜드(서비스 이름 || 부제) → 모바일 메뉴 토글 → 메뉴(링크·검색). 테마 전환은 Rails처럼 푸터에 있다.
 //! 로그인 상태 항목(피드·글 등록·사용자 메뉴·로그인 링크)은 `GET /account`의 `links`로 그린다.
-//! 경로는 백엔드 고유라 하드코딩하지 않는다. SPA 화면인 글 등록만 클라이언트 라우팅으로 열고,
+//! 경로는 백엔드 고유라 하드코딩하지 않는다. SPA 화면인 피드·글 등록만 클라이언트 라우팅으로 열고,
 //! 나머지는 서버 화면이라 `rel="external"`이다.
-//! 헤더는 main 밖이라 셸의 `mark_server_link`가 닿지 않는다. 글 등록을 다시 서버 화면으로 돌리면
-//! 이 링크에 `rel="external"`을 되살려야 한다(아니면 `/articles/:slug` 라우트가 "new"를 slug로 잡는다).
+//! 헤더는 main 밖이라 셸의 `mark_server_link`가 닿지 않는다. 피드·글 등록을 다시 서버 화면으로 돌리면
+//! 이 링크에 `rel="external"`을 되살려야 한다(글 등록은 없으면 `/articles/:slug` 라우트가 "new"를 slug로 잡는다).
 
 use std::sync::Arc;
 
@@ -91,7 +91,7 @@ pub fn AccountPrimaryLinks(state: AccountState) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     match state {
         AccountState::User(account) => view! {
-            <li><a href=account.links.feed rel="external" class=NAV_LINK>{i18n.t("nav.feed")}</a></li>
+            <li><a href=account.links.feed class=NAV_LINK>{i18n.t("nav.feed")}</a></li>
             <li><a href=account.links.new_article class=NAV_LINK>{i18n.t("nav.new_article")}</a></li>
         }
         .into_any(),

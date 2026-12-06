@@ -109,8 +109,14 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     # id와 시각이 재생성마다 바뀌지 않게 고정한다.
     users(:john).update_columns(confirmed_at: Time.zone.parse('2026-11-29 12:00'), created_at: Time.zone.parse('2026-11-29 12:00'), updated_at: Time.zone.parse('2026-11-29 12:00'))
     capture 'account', '/api/v1/account', headers: { 'Authorization' => login_token(users(:john)) }
+    # 본인 부스트로만 피드에 오른 원격 글을 넣어 boosted_by가 문자열로 나오게 한다.
+    remote_note = Post.create!(body: '<p>원격 글</p>', fedipub_actor: remote, federated_url: 'https://remote.example/notes/1')
+    Boost.create!(actor: users(:john).fedipub_actor, boostable: remote_note)
+    capture 'feed', '/api/v1/feed', headers: { 'Authorization' => login_token(users(:john)) }
     capture 'created_post', '/api/v1/posts', method: :post, status: 201, params: { post: { body: '<p>답글</p>', parent_id: thread_root.id } },
                                              headers: { 'Authorization' => login_token(users(:john)) }
+    capture 'blog_draft', '/api/v1/blog_drafts', method: :post, status: 201, params: { body: '<p>넘길 본문</p>' },
+                          headers: { 'Authorization' => login_token(users(:john)) }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end
