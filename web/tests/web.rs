@@ -4238,6 +4238,14 @@ async fn own_tabs_are_client_links_for_owner() {
             ("좋아요", "/@john/likes", None),
         ]
     );
+    // 카드의 팔로워·팔로잉 수도 본인에게는 클라이언트 이동이다(남에게는 서버가 리다이렉트하도록 rel=external).
+    for href in ["/@john/followers", "/@john/following"] {
+        let count = container
+            .query_selector(&format!("[data-profile-counts] a[href=\"{href}\"]"))
+            .unwrap()
+            .unwrap_or_else(|| panic!("{href}"));
+        assert_eq!(count.get_attribute("rel"), None);
+    }
 }
 
 #[wasm_bindgen_test]

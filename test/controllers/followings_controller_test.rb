@@ -85,6 +85,23 @@ class FollowingsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "following_row_#{following.id}"
   end
 
+  test "PUT accept on an already accepted following does not send another Accept" do
+    following = Fedipub::Following.create!(
+      actor: @korean_actor,
+      target_actor: @john.fedipub_actor,
+      status: :accepted
+    )
+    Fedipub::Activity.create!(actor: @korean_actor, action: "Follow", entity: @john.fedipub_actor)
+
+    sign_in_as(@john)
+    assert_no_difference -> { Fedipub::Activity.where(action: "Accept").count } do
+      put accept_following_path(following), as: :json
+    end
+
+    assert_response :ok
+    assert_equal "accepted", response.parsed_body["status"]
+  end
+
   # --- destroy ---
 
   test "DELETE destroy removes following and responds with turbo_stream" do
