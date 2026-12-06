@@ -71,6 +71,10 @@ Rails.application.routes.draw do
       get "users/:username", to: "users#show", format: false, constraints: { username: /[^\/]+/ }
       get "users/:username/:tab", to: "users#activity", format: false, constraints: { username: /[^\/]+/, tab: /posts|comments|blog|boosts|likes/ }
       get "users/:username/:direction", to: "users#follows", format: false, constraints: { username: /[^\/]+/, direction: /followers|following/ }
+
+      resources :followings, only: %i[destroy] do
+        member { put :accept }
+      end
     end
   end
 
