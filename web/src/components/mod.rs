@@ -11,6 +11,7 @@ pub mod like_boost_buttons;
 pub mod list_sidebar;
 pub mod load_more;
 pub mod pagination;
+pub mod post_card;
 pub mod recent_comments_sidebar;
 pub mod search_tabs;
 pub mod site_footer;

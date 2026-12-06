@@ -12,7 +12,7 @@ use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
 use news_spa::components::flash_messages::{Flash, FlashMessages};
 use news_spa::components::google_search::{GoogleSearch, reset_loader_for_tests};
-use news_spa::components::like_boost_buttons::Reactions;
+use news_spa::components::like_boost_buttons::{ReactionTarget, Reactions};
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
 use news_spa::components::pagination::Pagination;
@@ -29,6 +29,7 @@ use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
 use news_spa::pages::home::HomeBody;
+use news_spa::pages::post_show::{BlogPostShow, PostShow};
 use news_spa::types::{
     Account, ArticleEnvelope, ArticlesPage, Comments, FeaturedArticle, HomeFeed, RecentComment,
     Sidebar, SimilarArticles,
@@ -493,7 +494,7 @@ fn reactions_show_solid_icon_when_active_and_hide_zero_count() {
     let container = render(|| {
         view! {
             <Reactions
-                slug="ruby-3-4-features".to_string()
+                target=ReactionTarget::Article("ruby-3-4-features".to_string())
                 liked=true
                 likes_count=3
                 boosted=false
@@ -2697,4 +2698,394 @@ async fn meta_sync_drops_the_item_list_when_the_query_changes() {
     for tag in tags {
         tag.remove();
     }
+}
+
+/// 글·블로그 상세를 셸과 같이 FlashMessages 옆에 두고, 삭제 뒤 이동처(블로그 목록)는 비운 화면으로 받는다.
+fn render_post_show(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
+        .unwrap();
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <leptos_router::components::Routes fallback=|| ()>
+                    <leptos_router::components::Route path=leptos_router::path!("/posts/:slug") view=PostShow />
+                    <leptos_router::components::Route path=leptos_router::path!("/:handle/blog/:slug") view=BlogPostShow />
+                    <leptos_router::components::Route path=leptos_router::path!("/:handle/blog") view=|| view! { <p id="blog-index">"blog"</p> } />
+                </leptos_router::components::Routes>
+            </leptos_router::components::Router>
+        }
+    });
+    (container, RestoreUrl)
+}
+
+const SHORT_ROOT_ID: u64 = 1019006646;
+const BLOG_ID: u64 = 1019006645;
+
+/// 짧은 글 스레드에 원격(마스토돈) 작성자 답글을 더한다.
+fn short_thread_json() -> String {
+    let mut thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/post_thread.json")).unwrap();
+    let mut remote = thread["replies"][0].clone();
+    remote["id"] = 1019006648u64.into();
+    remote["slug"] = "remote-reply".into();
+    remote["created_at"] = "2026-12-06T08:43:30.000+09:00".into();
+    remote["author_name"] = "원격 작성자".into();
+    remote["author_username"] = serde_json::Value::Null;
+    remote["author_actor_path"] = "/actors/7".into();
+    thread["replies"].as_array_mut().unwrap().push(remote);
+    thread.to_string()
+}
+
+fn blog_thread_json(owned: bool) -> String {
+    let mut thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/blog_thread.json")).unwrap();
+    thread["root"]["owned"] = owned.into();
+    thread.to_string()
+}
+
+/// GET을 뺀 쓰기 요청("METHOD 경로 본문").
+fn writes() -> Vec<String> {
+    fetch_requests()
+        .into_iter()
+        .filter(|request| !request.starts_with("GET "))
+        .collect()
+}
+
+fn click(container: &web_sys::HtmlElement, selector: &str) {
+    let element: web_sys::HtmlElement = container
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("{selector} not found"))
+        .unchecked_into();
+    element.click();
+}
+
+/// Rails `Views::Posts::Show`: 피드 링크 → root 카드 → 답글 카드(created_at 순). 작성자는 로컬이면 프로필, 원격이면 actor로 잇는다.
+#[wasm_bindgen_test]
+async fn post_show_renders_the_short_thread_like_rails() {
+    let _fetch = mock_fetch(&[("/api/v1/posts/abc", short_thread_json())]);
+    let (container, _url) = render_post_show("/posts/abc");
+    wait_until(|| {
+        container
+            .query_selector("#post_1019006648")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    assert!(container.query_selector(".max-w-2xl").unwrap().is_some());
+    assert!(container.query_selector(".max-w-4xl").unwrap().is_none());
+    assert_eq!(text(&container, r#"a[href="/feed"]"#), "피드로 돌아가기");
+    let ids: Vec<String> = (0..3)
+        .map(|i| {
+            container
+                .query_selector_all("[id^=post_]")
+                .unwrap()
+                .item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+                .id()
+        })
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            format!("post_{SHORT_ROOT_ID}"),
+            "post_1019006647".to_string(),
+            "post_1019006648".to_string()
+        ]
+    );
+    assert_eq!(text(&container, r#"a[href="/@jane"]"#), "제인 스미스");
+    assert_eq!(text(&container, r#"a[href="/actors/7"]"#), "원격 작성자");
+    assert_eq!(text(&container, r#"a[href="/@john"]"#), "존 도");
+    // 본문은 서버가 정제한 HTML, 시각은 퍼머링크로 잇는다.
+    let root = container
+        .query_selector(&format!("#post_{SHORT_ROOT_ID}"))
+        .unwrap()
+        .unwrap();
+    assert!(root.inner_html().contains("<p>원글</p>"));
+    assert!(
+        root.query_selector(r#"a[href="/posts/1bnv-z9deeacjnxd-5sa-q"] time"#)
+            .unwrap()
+            .is_some()
+    );
+    assert!(root.text_content().unwrap().contains("#ruby"));
+    // 연결된 기사 미리보기는 SPA 기사 상세로 잇는다.
+    assert_eq!(
+        text(&container, r#"a[href="/articles/ruby-3-4-features"]"#),
+        "Ruby 3.4의 놀라운 새 기능들"
+    );
+    // 블로그 본문 블록(`<article>`)은 블로그 root에만 있다.
+    assert!(container.query_selector("article").unwrap().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn post_show_like_calls_the_post_reaction_api() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/posts/abc", 200, short_thread_json()),
+        (
+            "/api/v1/posts/1bnv-z9deeacjnxd-5sa-q/like",
+            200,
+            r#"{"liked":true,"likes_count":1}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_post_show("/posts/abc");
+    wait_until(|| {
+        container
+            .query_selector("#post_1019006646")
+            .unwrap()
+            .is_some()
+    })
+    .await;
+
+    click(&container, "#post_1019006646 button[aria-pressed]");
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        ["POST /api/v1/posts/1bnv-z9deeacjnxd-5sa-q/like "]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn article_reaction_still_calls_the_article_api() {
+    let _fetch = mock_fetch_status(&[(
+        "/api/v1/articles/ruby-3-4-features/like",
+        200,
+        r#"{"liked":true,"likes_count":1}"#.into(),
+    )]);
+    let container = render(|| {
+        view! {
+            <Reactions
+                target=ReactionTarget::Article("ruby-3-4-features".to_string())
+                liked=false
+                likes_count=0
+                boosted=false
+                boosts_count=0
+            />
+        }
+    });
+
+    click(&container, "button[aria-pressed]");
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(writes(), ["POST /api/v1/articles/ruby-3-4-features/like "]);
+}
+
+#[wasm_bindgen_test]
+async fn post_show_renders_not_found_for_missing_posts() {
+    let _fetch = mock_fetch(&[]);
+    let (container, _url) = render_post_show("/posts/missing");
+    wait_until(|| container.query_selector("[role=alert]").unwrap().is_some()).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "찾을 수 없는 페이지입니다."
+    );
+}
+
+/// 블로그 글은 넓은 폭(896px)의 `<article>` 안에 제목·발행일·본문·반응을 둔다.
+#[wasm_bindgen_test]
+async fn blog_show_renders_the_article_without_owner_controls() {
+    let _fetch = mock_fetch(&[(
+        "/api/v1/users/john/blog/lf-published",
+        blog_thread_json(false),
+    )]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
+
+    assert!(container.query_selector(".max-w-4xl").unwrap().is_some());
+    assert_eq!(text(&container, "article h1"), "발행된 긴 글");
+    let article = container.query_selector("article").unwrap().unwrap();
+    assert!(article.text_content().unwrap().contains("11월 29일 12:00"));
+    assert!(article.inner_html().contains("<p>본문</p>"));
+    assert_eq!(
+        article
+            .query_selector_all("button[aria-pressed]")
+            .unwrap()
+            .length(),
+        2
+    );
+    assert!(
+        container
+            .query_selector(r#"a[href$="/edit"]"#)
+            .unwrap()
+            .is_none()
+    );
+    assert!(!article.text_content().unwrap().contains("삭제"));
+}
+
+#[wasm_bindgen_test]
+async fn blog_show_shows_edit_and_delete_to_the_owner() {
+    let _fetch = mock_fetch(&[(
+        "/api/v1/users/john/blog/lf-published",
+        blog_thread_json(true),
+    )]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
+
+    assert_eq!(
+        text(
+            &container,
+            r#"article a[href="/blog_posts/lf-published/edit"]"#
+        ),
+        "수정"
+    );
+    assert_eq!(text(&container, "article button#blog-delete"), "삭제");
+}
+
+fn dialog_open(container: &web_sys::HtmlElement) -> bool {
+    container
+        .query_selector("[role=alertdialog]")
+        .unwrap()
+        .is_some()
+}
+
+/// 삭제는 확인 대화상자(RubyUI AlertDialog 마크업)를 거친다. 취소·Escape는 요청을 보내지 않는다.
+#[wasm_bindgen_test]
+async fn blog_delete_confirms_then_moves_to_the_blog_with_a_notice() {
+    let _fetch = mock_fetch_status(&[
+        (
+            "/api/v1/users/john/blog/lf-published",
+            200,
+            blog_thread_json(true),
+        ),
+        (
+            &format!("/api/v1/posts/{BLOG_ID}"),
+            200,
+            format!(r#"{{"id":{BLOG_ID}}}"#),
+        ),
+    ]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("#blog-delete").unwrap().is_some()).await;
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    assert!(dialog_open(&container));
+    let dialog = container
+        .query_selector("[role=alertdialog]")
+        .unwrap()
+        .unwrap();
+    let title_id = dialog.get_attribute("aria-labelledby").unwrap();
+    assert_eq!(
+        text(&container, &format!("#{title_id}")),
+        "이 글을 삭제할까요?"
+    );
+    let description_id = dialog.get_attribute("aria-describedby").unwrap();
+    assert!(
+        container
+            .query_selector(&format!("#{description_id}"))
+            .unwrap()
+            .is_some()
+    );
+    leptos::task::tick().await;
+    let active = document().active_element().unwrap();
+    assert!(
+        dialog.contains(Some(&active)),
+        "포커스가 대화상자 안으로 옮겨진다"
+    );
+
+    click(&container, "[role=alertdialog] button[data-dialog=cancel]");
+    leptos::task::tick().await;
+    assert!(!dialog_open(&container));
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    let init = web_sys::KeyboardEventInit::new();
+    init.set_key("Escape");
+    init.set_bubbles(true);
+    let escape =
+        web_sys::KeyboardEvent::new_with_keyboard_event_init_dict("keydown", &init).unwrap();
+    container
+        .query_selector("[role=alertdialog]")
+        .unwrap()
+        .unwrap()
+        .dispatch_event(&escape)
+        .unwrap();
+    leptos::task::tick().await;
+    assert!(!dialog_open(&container));
+    assert!(writes().is_empty(), "취소하면 요청이 없다");
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    click(&container, "[role=alertdialog] button[data-dialog=confirm]");
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/@john/blog").await;
+    wait_until(|| container.query_selector("#blog-index").unwrap().is_some()).await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+
+    assert_eq!(text(&container, "[role=status]"), "글을 삭제했습니다.");
+    assert_eq!(writes(), [format!("DELETE /api/v1/posts/{BLOG_ID} ")]);
+}
+
+/// 클라이언트 이동으로 표기가 다른 slug에 들어오면 API가 준 표준 slug로 주소를 바꾼다(기록은 늘리지 않는다).
+#[wasm_bindgen_test]
+async fn blog_show_replaces_the_url_with_the_canonical_slug() {
+    let _fetch = mock_fetch(&[
+        (
+            "/api/v1/users/john/blog/LF-Published",
+            blog_thread_json(false),
+        ),
+        (
+            "/api/v1/users/john/blog/lf-published",
+            blog_thread_json(false),
+        ),
+    ]);
+    let history = web_sys::window().unwrap().history().unwrap();
+    let (container, _url) = render_post_show("/@john/blog/LF-Published");
+    let before = history.length().unwrap();
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/@john/blog/lf-published").await;
+    wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
+
+    assert_eq!(history.length().unwrap(), before);
+}
+
+#[wasm_bindgen_test]
+async fn blog_route_requires_an_at_handle() {
+    let fetch = mock_fetch(&[]);
+    let (container, _url) = render_post_show("/john/blog/lf-published");
+    wait_until(|| container.query_selector("[role=alert]").unwrap().is_some()).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "찾을 수 없는 페이지입니다."
+    );
+    assert!(logged(&fetch).is_empty());
+}
+
+/// meta API는 퍼센트 인코딩한 비ASCII slug만 알아본다. MetaSync는 브라우저가 인코딩한 경로를 그대로 보낸다.
+#[wasm_bindgen_test]
+async fn meta_sync_sends_the_encoded_blog_path() {
+    let fetch = mock_fetch(&[]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john/blog/루비"))
+        .unwrap();
+    render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <news_spa::meta::MetaSync />
+            </leptos_router::components::Router>
+        }
+    });
+    let meta_requests = || {
+        logged(&fetch)
+            .into_iter()
+            .filter(|path| path.starts_with("/api/v1/meta"))
+            .collect::<Vec<_>>()
+    };
+    wait_until(|| !meta_requests().is_empty()).await;
+
+    assert_eq!(
+        meta_requests(),
+        ["/api/v1/meta?path=%2F%40john%2Fblog%2F%25EB%25A3%25A8%25EB%25B9%2584"]
+    );
 }

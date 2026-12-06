@@ -8,7 +8,7 @@ use leptos::prelude::*;
 
 use crate::api::article_path;
 use crate::components::icon::{CHAT_BUBBLE_LEFT_ELLIPSIS, Icon, USER};
-use crate::components::like_boost_buttons::{Reactions, is_http_url};
+use crate::components::like_boost_buttons::{ReactionTarget, Reactions, is_http_url};
 use crate::components::ui::{Badge, BadgeSize, Separator};
 use crate::i18n::I18n;
 use crate::types::Article;
@@ -83,7 +83,7 @@ pub fn CardMeta(article: Article, class: &'static str) -> impl IntoView {
                 <ArticleUser name=article.author_name.clone() url=article.author_url.clone() />
             </span>
             <Reactions
-                slug=article.slug.clone()
+                target=ReactionTarget::Article(article.slug.clone())
                 liked=article.liked
                 likes_count=article.likers_count
                 boosted=article.boosted

@@ -21,6 +21,7 @@ use crate::pages::articles_others::ArticlesOthers;
 use crate::pages::articles_tag::ArticlesTag;
 use crate::pages::home::Home;
 use crate::pages::not_found::NotFound;
+use crate::pages::post_show::{BlogPostShow, PostShow};
 
 pub fn start() {
     leptos::mount::mount_to_body(App);
@@ -101,6 +102,8 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
                     <Route path=path!("/tag/:keyword") view=ArticlesTag />
                     <Route path=path!("/articles/new") view=ArticleNew />
                     <Route path=path!("/articles/:slug") view=ArticleShow />
+                    <Route path=path!("/posts/:slug") view=PostShow />
+                    <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
                 </Routes>
             </main>
             <SiteFooter />
@@ -115,6 +118,10 @@ fn is_spa_path(path: &str) -> bool {
         ["", "articles" | "others"] => true,
         ["", "tag", keyword] => !keyword.is_empty(),
         ["", "articles", slug] => !slug.is_empty() && !slug.contains('.'),
+        ["", "posts", slug] => !slug.is_empty(),
+        ["", handle, "blog", slug] => {
+            handle.len() > 1 && handle.starts_with('@') && !slug.is_empty()
+        }
         _ => false,
     }
 }
@@ -196,13 +203,18 @@ mod tests {
             "/tag/ruby",
             "/articles/ruby-3",
             "/articles/new",
+            "/posts/x",
+            "/@ruby/blog/hello",
         ] {
             assert!(is_spa_path(path), "{path}");
         }
         for path in [
             "/about",
-            "/posts/x",
+            "/posts",
             "/@ruby",
+            "/@ruby/blog",
+            "/ruby/blog/hello",
+            "/@/blog/hello",
             "/articles/new.md",
             "/articles/ruby.md",
         ] {

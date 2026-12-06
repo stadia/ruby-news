@@ -2,8 +2,8 @@
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
 use news_spa::types::{
-    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, HomeFeed, Meta, SearchPage,
-    Sidebar, SimilarArticles,
+    Account, ArticleEnvelope, ArticlesPage, Comments, ErrorBody, HomeFeed, Meta, PostThread,
+    SearchPage, Sidebar, SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -119,4 +119,28 @@ fn meta_home_fixture_has_preload_field() {
     // 기사 meta에는 preload_image가 없어도 읽힌다.
     let article: Meta = fixture(include_str!("../contract/meta_article.json"));
     assert!(article.preload_image.is_none());
+}
+
+#[test]
+fn post_thread_fixture() {
+    let thread: PostThread = fixture(include_str!("../contract/post_thread.json"));
+    assert_eq!(thread.root.author_username.as_deref(), Some("john"));
+    assert_eq!(
+        thread.root.article.as_ref().map(|a| a.slug.as_str()),
+        Some("ruby-3-4-features")
+    );
+    assert_eq!(thread.replies.len(), 1);
+    assert_eq!(thread.replies[0].parent_id, Some(thread.root.id));
+    assert!(thread.can_reply);
+    assert_eq!(thread.canonical_slug, None);
+}
+
+#[test]
+fn blog_thread_fixture() {
+    let thread: PostThread = fixture(include_str!("../contract/blog_thread.json"));
+    assert!(thread.root.is_blog());
+    assert_eq!(thread.root.title.as_deref(), Some("발행된 긴 글"));
+    assert_eq!(thread.root.permalink, "/@john/blog/lf-published");
+    assert_eq!(thread.canonical_slug.as_deref(), Some("lf-published"));
+    assert!(thread.replies.is_empty());
 }
