@@ -303,16 +303,6 @@ class BlogPostsControllerTest < ActionDispatch::IntegrationTest
     assert_not_predicate @draft.reload, :discarded?
   end
 
-  test "discarded blog is excluded from owner profile list" do
-    sign_in @user
-    @published.discard!
-
-    get user_profile_posts_url(username: @user.username)
-
-    assert_response :success
-    assert_not_includes response.body, @published.title
-  end
-
   test "undiscard requires authentication" do
     @published.discard!
 

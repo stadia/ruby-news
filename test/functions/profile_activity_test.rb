@@ -45,6 +45,15 @@ class ProfileActivityTest < ActiveSupport::TestCase
     assert_equal [ new_blog, old_blog ], page(:blog).items
   end
 
+  test "blog tab excludes a published blog that was discarded" do
+    kept = Post.create!(title: "남는 블로그", body: "<p>a</p>", user: @owner, post_type: :blog, status: :published,
+                        published_at: 2.days.ago, slug: "pa-kept")
+    Post.create!(title: "지운 블로그", body: "<p>b</p>", user: @owner, post_type: :blog, status: :published,
+                 published_at: 1.day.ago, slug: "pa-gone").discard
+
+    assert_equal [ kept ], page(:blog).items
+  end
+
   test "boosts tab drops discarded articles and invisible posts" do
     actor = @owner.fedipub_actor
     visible_post = Post.create!(body: "정상 글", user: @jane)
