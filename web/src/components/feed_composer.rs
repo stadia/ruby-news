@@ -142,6 +142,9 @@ pub fn FeedComposer(reply: RwSignal<Option<ReplyTarget>>) -> impl IntoView {
         // 201 본문을 못 읽어도(Decode) 저장은 끝났으므로 입력을 비운다. 목록에 넣을 글이 없을 뿐이다.
         Some(result @ (Ok(_) | Err(ApiError::Decode(_)))) => {
             if let Ok(created) = result {
+                if let Some(parent_id) = created.post.parent_id {
+                    state.bump_children(parent_id);
+                }
                 state.prepend(created.post);
             }
             text.set(String::new());

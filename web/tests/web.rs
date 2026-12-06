@@ -5077,6 +5077,94 @@ async fn composer_reply_mode_from_card() {
     assert_eq!(submit_label(&container), "게시");
 }
 
+/// 카드의 답글 버튼에 직접 달린 답글 수를 보인다(0이면 숫자 없음). Rails `post_actions`와 같다.
+#[wasm_bindgen_test]
+async fn feed_card_shows_children_count_on_reply_button() {
+    let mut value: serde_json::Value =
+        serde_json::from_str(&composer_feed_json(&[3, 2, 1])).unwrap();
+    value["posts"][1]["children_count"] = 4.into();
+    let _fetch = mock_fetch(&[("/api/v1/feed?page=1", value.to_string())]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#post_1")).await;
+
+    assert_eq!(
+        text(&container, "#post_2 button[data-reply]").trim(),
+        "답글4"
+    );
+    assert_eq!(
+        text(&container, "#post_3 button[data-reply]").trim(),
+        "답글"
+    );
+}
+
+/// 피드에서 답글을 달면 부모 카드의 답글 수가 하나 늘어난다(Rails는 부모 카드를 다시 그렸다).
+#[wasm_bindgen_test]
+async fn composer_reply_bumps_parent_children_count() {
+    let mut created: serde_json::Value = serde_json::from_str(&created_feed_post_json(9)).unwrap();
+    created["post"]["parent_id"] = 2.into();
+    let (container, _observer, _nav, _fetch) =
+        open_composer((201, created.to_string()), (404, "{}".into())).await;
+    assert_eq!(
+        text(&container, "#post_2 button[data-reply]").trim(),
+        "답글"
+    );
+
+    click(&container, "#post_2 button[data-reply]");
+    wait_until(|| exists(&container, "#post_reply_banner")).await;
+    type_body(&container, "답글이에요");
+    submit(&container, "#post_form");
+    wait_until(|| exists(&container, "#post_9") && !writes().is_empty()).await;
+
+    assert_eq!(
+        text(&container, "#post_2 button[data-reply]").trim(),
+        "답글1"
+    );
+    assert_eq!(
+        text(&container, "#post_3 button[data-reply]").trim(),
+        "답글"
+    );
+}
+
+/// 카드에서 바꾼 좋아요는 보관한 목록에 남아, 뒤로 가기로 카드를 다시 만들어도 같은 상태이고 다음 클릭은 취소(DELETE)다.
+#[wasm_bindgen_test]
+async fn feed_back_keeps_reaction_changes() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/feed?page=1", composer_feed_json(&[3, 2, 1])),
+        (
+            "/api/v1/posts/feed-2/like",
+            r#"{"liked":true,"likes_count":5}"#.into(),
+        ),
+    ]);
+    let state = FeedState::new();
+    let (first, _observer) = render_feed(state, false);
+    wait_until(|| exists(&first, "#post_2")).await;
+    click(&first, "#post_2 button[aria-pressed]");
+    wait_until(|| !writes().is_empty()).await;
+    wait_until(|| {
+        text(&first, "#post_2 button[aria-pressed]")
+            .trim()
+            .ends_with('5')
+    })
+    .await;
+
+    let (restored, _observer) = render_feed(state, true);
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    let like = restored
+        .query_selector("#post_2 button[aria-pressed]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(like.get_attribute("aria-pressed").as_deref(), Some("true"));
+    assert!(like.text_content().unwrap().trim().ends_with('5'));
+
+    like.unchecked_into::<web_sys::HtmlElement>().click();
+    wait_until(|| writes().len() == 2).await;
+    assert_eq!(
+        writes().last().map(String::as_str),
+        Some("DELETE /api/v1/posts/feed-2/like ")
+    );
+}
+
 /// 답글 모드에서 취소 없이 다른 카드의 "답글"을 누르면 대상만 바뀌고 입력은 남는다.
 #[wasm_bindgen_test]
 async fn composer_reply_target_switches() {

@@ -11,11 +11,12 @@ use wasm_bindgen::closure::Closure;
 use crate::api::{self, ApiError};
 use crate::app::HistoryNavigation;
 use crate::components::feed_composer::{FeedComposer, ReplyTarget};
+use crate::components::like_boost_buttons::Reaction;
 use crate::components::load_more::LoadMore;
 use crate::components::post_card::PostCard;
 use crate::config::Config;
 use crate::i18n::I18n;
-use crate::types::{self, Post};
+use crate::types::{self, Post, ReactionState};
 
 /// 이어 불러오기를 미리 시작하는 거리(Rails `infinite_scroll_preload_margin_value`).
 const PRELOAD_MARGIN: &str = "640px";
@@ -53,6 +54,29 @@ impl FeedState {
             }
         });
         self.next_page.set(page.pagination.next_page);
+    }
+
+    /// 카드에서 바꾼 좋아요·부스트 결과를 보관한 글에 남긴다. 뒤로 가기로 카드를 다시 만들 때 바뀐 상태로 그리기 위해서다.
+    pub fn apply_reaction(&self, id: u64, reaction: Reaction, state: &ReactionState) {
+        self.posts.update(|posts| {
+            if let Some(post) = posts.iter_mut().find(|p| p.id == id) {
+                match reaction {
+                    Reaction::Like => (post.liked, post.likes_count) = (state.active, state.count),
+                    Reaction::Boost => {
+                        (post.boosted, post.boosts_count) = (state.active, state.count)
+                    }
+                }
+            }
+        });
+    }
+
+    /// 답글이 달린 부모의 답글 수를 하나 올린다(Rails는 부모 카드를 다시 그렸다).
+    pub fn bump_children(&self, parent_id: u64) {
+        self.posts.update(|posts| {
+            if let Some(post) = posts.iter_mut().find(|p| p.id == parent_id) {
+                post.children_count += 1;
+            }
+        });
     }
 
     fn reset(&self) {
@@ -134,6 +158,11 @@ pub fn FeedPage() -> impl IntoView {
     let error = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let reply = RwSignal::new(None::<ReplyTarget>);
+    let on_reaction = Callback::new(
+        move |(id, reaction, result): (u64, Reaction, ReactionState)| {
+            state.apply_reaction(id, reaction, &result);
+        },
+    );
     // 카드는 id만 넘기므로 목록에서 그 글을 찾아 답글 대상으로 삼는다.
     let on_reply = Callback::new(move |id: u64| {
         if let Some(target) = state.posts.with_untracked(|posts| {
@@ -162,8 +191,9 @@ pub fn FeedPage() -> impl IntoView {
                             }
                         }
                     >
-                        <For each=move || state.posts.get() key=|post| post.id let:post>
-                            <PostCard post on_reply=Some(on_reply) show_reply_badge=true />
+                        // 답글 수는 카드가 신호 없이 한 번만 그려 키에 넣는다(바뀌면 카드를 다시 만든다). 반응은 보관한 글에 되써 다시 만들어도 같은 상태다.
+                        <For each=move || state.posts.get() key=|post| (post.id, post.children_count) let:post>
+                            <PostCard post on_reply=Some(on_reply) on_reaction=Some(on_reaction) show_reply_badge=true />
                         </For>
                     </Show>
                 </div>
@@ -272,5 +302,43 @@ mod tests {
         state.prepend(new_post.clone());
         state.prepend(new_post);
         assert_eq!(ids(&state), [9, 2, 1]);
+    }
+
+    fn post_of(state: &FeedState, id: u64) -> Post {
+        state
+            .posts
+            .with_untracked(|posts| posts.iter().find(|p| p.id == id).cloned().unwrap())
+    }
+
+    #[test]
+    fn apply_reaction_stores_the_server_state_on_the_matching_post() {
+        let state = FeedState::new();
+        state.append_page(page(&[2, 1], None));
+        let like = ReactionState {
+            active: true,
+            count: 7,
+        };
+        state.apply_reaction(2, Reaction::Like, &like);
+        let boost = ReactionState {
+            active: true,
+            count: 3,
+        };
+        state.apply_reaction(2, Reaction::Boost, &boost);
+
+        let changed = post_of(&state, 2);
+        assert!(changed.liked && changed.boosted);
+        assert_eq!((changed.likes_count, changed.boosts_count), (7, 3));
+        assert_ne!(post_of(&state, 1).likes_count, 7);
+    }
+
+    #[test]
+    fn bump_children_adds_one_to_the_parent_only() {
+        let state = FeedState::new();
+        state.append_page(page(&[2, 1], None));
+        let before = post_of(&state, 1).children_count;
+        state.bump_children(1);
+        state.bump_children(404);
+        assert_eq!(post_of(&state, 1).children_count, before + 1);
+        assert_eq!(post_of(&state, 2).children_count, before);
     }
 }

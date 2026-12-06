@@ -276,6 +276,9 @@ pub struct Post {
     pub created_at: String,
     pub likes_count: u32,
     pub boosts_count: u32,
+    /// 직접 달린 답글 수.
+    #[serde(default)]
+    pub children_count: u32,
     /// 블로그 제목. 짧은 글은 없다.
     pub title: Option<String>,
     /// 스레드 깊이(root 0).
