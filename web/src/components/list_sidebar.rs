@@ -48,10 +48,10 @@ pub fn TagsSidebar(tags: Vec<String>, current_tag: Option<String>) -> impl IntoV
     };
     view! {
         <aside>
-            <h3 class=HEADING>
+            <h2 class=HEADING>
                 <Icon path=TAG class="size-5 text-accent-text" />
                 {i18n.t("tags_sidebar.heading")}
-            </h3>
+            </h2>
             <div class=format!("{CARD} p-4")>{body}</div>
         </aside>
     }
@@ -95,10 +95,10 @@ pub fn RecentBlogPostsSidebar(posts: Vec<SidebarBlogPost>) -> impl IntoView {
         .collect_view();
     view! {
         <aside>
-            <h3 class=HEADING>
+            <h2 class=HEADING>
                 <Icon path=PENCIL_SQUARE class="size-5 text-accent-text" />
                 {i18n.t("recent_blog_posts_sidebar.heading")}
-            </h3>
+            </h2>
             <div class="space-y-3">{cards}</div>
         </aside>
     }
