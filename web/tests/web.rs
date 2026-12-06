@@ -1911,15 +1911,18 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
     js_sys::Function::new_with_args(
         "table, log",
         r#"
+        const requests = [];
+        globalThis.__fetchRequests = requests;
         globalThis.__realFetch ??= globalThis.fetch;
         globalThis.fetch = (input) => {
             const url = new URL(typeof input === "string" ? input : input.url, location.href);
             const key = url.pathname + url.search;
             log.push(key);
             // 쓰기 요청 모양 단언용: "METHOD 경로 본문"을 비동기로 남긴다.
+            // 이전 mock의 지연된 text() 콜백이 새 mock의 배열을 오염시키지 않도록 인스턴스 배열에 담는다.
             if (typeof input !== "string") {
                 const method = input.method;
-                input.clone().text().then((body) => (globalThis.__fetchRequests ??= []).push(`${method} ${key} ${body}`));
+                input.clone().text().then((body) => requests.push(`${method} ${key} ${body}`));
             }
             const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
             if (status === 0) return new Promise(() => {});
@@ -1933,7 +1936,6 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
     )
     .call2(&wasm_bindgen::JsValue::NULL, &table, &log)
     .unwrap();
-    js_sys::eval("globalThis.__fetchRequests = []").unwrap();
     FetchMock { log }
 }
 
