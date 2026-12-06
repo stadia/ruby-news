@@ -10,6 +10,7 @@ use leptos_router::hooks::{use_navigate, use_params_map};
 
 use crate::api::{self, ApiError, Method, blog_thread_path, encode_component, post_path};
 use crate::components::comment_form::{CommentActions, CommentTarget};
+use crate::components::flash_messages::Flash;
 use crate::components::icon::{ARROW_LEFT, Icon};
 use crate::components::like_boost_buttons::{ReactionTarget, Reactions};
 use crate::components::post_card::PostCard;
@@ -359,11 +360,14 @@ fn OwnerControls(post: Post) -> impl IntoView {
         |username| format!("/@{username}/blog"),
     );
     let login_url = config.login_url.clone();
+    let flash = expect_context::<Flash>();
+    let deleted_notice = i18n.t("posts.blog.deleted");
     let navigate = use_navigate();
     Effect::new(move |_| match delete.value().get() {
         Some(Ok(_)) => {
             open.set(false);
-            // 블로그 목록은 아직 Rails 화면이라 서버가 DELETE 응답 시 설정한 flash[:notice]로 알림을 보인다.
+            // 블로그 탭(`/@username/blog`)은 SPA 화면이므로 이동 전 클라이언트 flash로 삭제 알림을 넘긴다.
+            flash.push("notice", deleted_notice.clone());
             navigate(&blog_index, Default::default());
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),

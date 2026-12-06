@@ -2956,7 +2956,7 @@ fn dialog_open(container: &web_sys::HtmlElement) -> bool {
 }
 
 /// 삭제는 확인 대화상자(RubyUI AlertDialog 마크업)를 거친다. 취소·Escape는 요청을 보내지 않는다.
-/// 삭제 알림은 Rails 블로그 목록 이동 시 서버 flash[:notice]로 전달된다(posts_spec에서 검증).
+/// 삭제 성공 시 블로그 탭으로 이동하며 SPA flash로 삭제 알림을 한 번 표시한다.
 #[wasm_bindgen_test]
 async fn blog_delete_confirms_then_moves_to_the_blog() {
     let _fetch = mock_fetch_status(&[
@@ -3027,10 +3027,56 @@ async fn blog_delete_confirms_then_moves_to_the_blog() {
     let location = web_sys::window().unwrap().location();
     wait_until(|| location.pathname().unwrap() == "/@john/blog").await;
     wait_until(|| container.query_selector("#blog-index").unwrap().is_some()).await;
-    leptos::task::tick().await;
-    leptos::task::tick().await;
+    wait_until(|| {
+        container
+            .text_content()
+            .unwrap()
+            .contains("글을 삭제했습니다.")
+    })
+    .await;
 
     assert_eq!(writes(), [format!("DELETE /api/v1/posts/{BLOG_ID} ")]);
+}
+
+/// 삭제 API가 실패하면 성공 flash를 표시하지 않고 오류 알림만 보여 준다.
+#[wasm_bindgen_test]
+async fn blog_delete_failure_shows_error_without_success_flash() {
+    let _fetch = mock_fetch_status(&[
+        (
+            "/api/v1/users/john/blog/lf-published",
+            200,
+            blog_thread_json(true),
+        ),
+        (
+            &format!("/api/v1/posts/{BLOG_ID}"),
+            500,
+            r#"{"error":"internal_error"}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("#blog-delete").unwrap().is_some()).await;
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    click(&container, "[role=alertdialog] button[data-dialog=confirm]");
+    wait_until(|| {
+        container
+            .text_content()
+            .unwrap()
+            .contains("글을 삭제하지 못했습니다.")
+    })
+    .await;
+
+    assert!(
+        !container
+            .text_content()
+            .unwrap()
+            .contains("글을 삭제했습니다.")
+    );
+    assert_eq!(
+        web_sys::window().unwrap().location().pathname().unwrap(),
+        "/@john/blog/lf-published"
+    );
 }
 
 /// 클라이언트 이동으로 표기가 다른 slug에 들어오면 API가 준 표준 slug로 주소를 바꾼다(기록은 늘리지 않는다).

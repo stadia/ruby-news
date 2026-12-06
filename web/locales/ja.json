@@ -106,6 +106,7 @@
   "posts.blog.edit": "編集",
   "posts.blog.delete": "削除",
   "posts.blog.delete_confirm": "この投稿を削除しますか？",
+  "posts.blog.deleted": "投稿を削除しました。",
   "posts.blog.delete_failed": "投稿を削除できませんでした。しばらくしてからもう一度お試しください。",
   "posts.blog.read_more": "本文を読む",
   "posts.post_card.linked_article": "関連記事",

@@ -361,7 +361,7 @@ RSpec.describe 'Posts', type: :request do
       end
     end
 
-    it '세션 쿠키로 블로그를 삭제하면 Rails 이동 뒤 알림용 flash notice를 남긴다' do
+    it '세션 쿠키로 블로그를 삭제해도 서버 세션 flash notice를 남기지 않는다' do
       sign_in users(:john)
       blog = Post.create!(title: '긴 글', body: '<p>본문</p>', user: users(:john), post_type: :blog,
                           status: :published, published_at: Time.current, slug: 'api-delete-flash-blog')
@@ -369,7 +369,7 @@ RSpec.describe 'Posts', type: :request do
       delete "/api/v1/posts/#{blog.id}", as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(flash[:notice]).to eq(I18n.t('posts.blog.deleted'))
+      expect(flash[:notice]).to be_nil
     end
   end
 end
