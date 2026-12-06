@@ -30,10 +30,13 @@ module SpaPostMeta
     post = loaded.post
     root = loaded.root
     base_title = root.blog? ? (root.title.presence || t("posts.show.title")) : t("posts.show.title")
-    robots_noindex = !post.published? || (I18n.locale == :ja && post.korean_only_blog?)
+    korean_only_ja = I18n.locale == :ja && post.korean_only_blog?
+    robots_noindex = !post.published? || korean_only_ja
     meta = spa_listing_meta(base_title).with(robots_noindex:)
     return meta unless post.blog?
 
+    plain_text = post.blog_plain_text
+    description = plain_text.truncate(Posts::Blog::BLOG_SUMMARY_LENGTH)
     og_image = spa_blog_og_image(post)
     og_article = {
       # 발행일이 비어 있으면 SPA 화면처럼 작성일로 대신한다(BlogPosting은 datePublished가 필수다).
@@ -43,11 +46,11 @@ module SpaPostMeta
     }.compact
     meta.with(
       title: post.title.presence || meta.title,
-      description: post.blog_summary,
+      description:,
       og_type: "article",
       og_image:,
       og_article:,
-      blog_posting: (spa_blog_posting_schema(post, og_image:, og_article:) if post.published?)
+      blog_posting: (spa_blog_posting_schema(post, plain_text:, description:, og_image:, og_article:, korean_only_ja:) if post.published?)
     )
   end
 
@@ -62,19 +65,19 @@ module SpaPostMeta
     nil
   end
 
-  #: (Post post, og_image: String?, og_article: Hash[Symbol, untyped]) -> SchemaDotOrg::BlogPosting?
-  def spa_blog_posting_schema(post, og_image:, og_article:)
+  #: (Post post, plain_text: String, description: String, og_image: String?, og_article: Hash[Symbol, untyped], korean_only_ja: bool) -> SchemaDotOrg::BlogPosting?
+  def spa_blog_posting_schema(post, plain_text:, description:, og_image:, og_article:, korean_only_ja:)
     user = post.user
     return unless user
 
     attrs = {
       headline: post.title,
-      description: post.blog_summary,
-      article_body: post.blog_plain_text.truncate(BLOG_ARTICLE_BODY_LENGTH),
+      description:,
+      article_body: plain_text.truncate(BLOG_ARTICLE_BODY_LENGTH),
       url: user_profile_blog_post_url(username: user.username, slug: post),
       date_published: og_article[:published_time],
       date_modified: og_article[:modified_time],
-      in_language: (post.korean_only_blog? || I18n.locale != :ja) ? "ko-KR" : "ja-JP",
+      in_language: (I18n.locale != :ja || korean_only_ja) ? "ko-KR" : "ja-JP",
       author: SchemaDotOrg::Person.new(name: user.name.presence || user.username, url: user_profile_url(user)),
       publisher: PublisherSchema.for(Hosts.locale_for_host(request.host))
     }
