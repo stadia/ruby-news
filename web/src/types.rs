@@ -376,9 +376,86 @@ pub struct ActivityPage {
     pub count: u64,
 }
 
+/// 프로필 공개 탭. 본인 전용 탭(팔로워·팔로잉·좋아요)은 서버 화면이라 여기에 없다.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ProfileTab {
+    Posts,
+    Comments,
+    Blog,
+    Boosts,
+}
+
+impl ProfileTab {
+    pub const ALL: [Self; 4] = [Self::Posts, Self::Comments, Self::Blog, Self::Boosts];
+
+    pub fn from_segment(segment: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|tab| tab.as_segment() == segment)
+    }
+
+    pub fn as_segment(self) -> &'static str {
+        match self {
+            Self::Posts => "posts",
+            Self::Comments => "comments",
+            Self::Blog => "blog",
+            Self::Boosts => "boosts",
+        }
+    }
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Posts => "profiles.activity_tabs.posts",
+            Self::Comments => "profiles.activity_tabs.comments",
+            Self::Blog => "profiles.activity_tabs.blog",
+            Self::Boosts => "profiles.activity_tabs.boosts",
+        }
+    }
+
+    /// Rails `ActivityList::EMPTY_KEYS`처럼 탭 이름(복수)과 키(단수)가 달라 명시한다.
+    pub fn empty_key(self) -> &'static str {
+        match self {
+            Self::Posts => "profiles.post_list.empty",
+            Self::Comments => "profiles.comment_list.empty",
+            Self::Blog => "profiles.blog_list.empty",
+            Self::Boosts => "profiles.boost_list.empty",
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tab_segments_round_trip() {
+        for tab in [
+            ProfileTab::Posts,
+            ProfileTab::Comments,
+            ProfileTab::Blog,
+            ProfileTab::Boosts,
+        ] {
+            assert_eq!(ProfileTab::from_segment(tab.as_segment()), Some(tab));
+        }
+        for segment in ["likes", "followers", "following", "unknown", ""] {
+            assert_eq!(ProfileTab::from_segment(segment), None, "{segment}");
+        }
+    }
+
+    #[test]
+    fn tab_keys_match_rails_locale_keys() {
+        assert_eq!(
+            ProfileTab::Posts.label_key(),
+            "profiles.activity_tabs.posts"
+        );
+        assert_eq!(ProfileTab::Posts.empty_key(), "profiles.post_list.empty");
+        assert_eq!(
+            ProfileTab::Comments.empty_key(),
+            "profiles.comment_list.empty"
+        );
+        assert_eq!(ProfileTab::Blog.empty_key(), "profiles.blog_list.empty");
+        assert_eq!(ProfileTab::Boosts.empty_key(), "profiles.boost_list.empty");
+    }
 
     #[test]
     fn builds_srcset_from_card_and_hero_variants() {

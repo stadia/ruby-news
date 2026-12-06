@@ -22,7 +22,8 @@ use crate::pages::articles_tag::ArticlesTag;
 use crate::pages::home::Home;
 use crate::pages::not_found::NotFound;
 use crate::pages::post_show::{BlogPostShow, PostShow};
-use crate::pages::profile_show::{ProfileShow, ProfileTab};
+use crate::pages::profile_show::ProfileShow;
+use crate::types::ProfileTab;
 
 pub fn start() {
     leptos::mount::mount_to_body(App);
@@ -104,8 +105,8 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
 /// SPA 경로표. leptos_router는 선언 순서대로 맞춰 보므로 프로필(`/:handle/:tab?`)은 맨 끝에 둔다.
 #[component]
 pub fn AppRoutes() -> impl IntoView {
-    let initial_path = current_pathname();
-    let fallback = move || view! { <ServerFallback initial_path /> };
+    provide_context(InitialPath(current_pathname()));
+    let fallback = || view! { <ServerFallback /> };
     view! {
         <Routes fallback>
             <Route path=path!("/") view=Home />
@@ -157,8 +158,21 @@ fn mark_server_link(event: web_sys::MouseEvent) {
     }
 }
 
+/// 셸이 처음 받은 경로. 이 경로가 SPA에 없으면 서버도 이미 SPA 셸을 준 것이라 다시 요청하지 않는다.
+#[derive(Clone)]
+struct InitialPath(String);
+
+/// 서버 화면으로의 전체 이동을 바꿔 끼운다. 테스트 전용(실제 이동은 테스트 페이지를 떠난다).
+/// 없으면 `location.replace`를 쓴다.
+#[derive(Clone, Copy)]
+pub struct ServerNavigate(pub RwSignal<Option<String>>);
+
+/// SPA 경로표에 없는 주소(또는 프로필 경로 모양이지만 SPA 화면이 아닌 주소)를 서버 화면으로 넘긴다.
 #[component]
-fn ServerFallback(initial_path: String) -> impl IntoView {
+pub fn ServerFallback() -> impl IntoView {
+    let initial_path = use_context::<InitialPath>()
+        .map(|path| path.0)
+        .unwrap_or_else(current_pathname);
     let location = use_url();
     let destination = location.read_untracked();
     // 주소 표시줄은 아직 이전 경로일 수 있으므로 라우터의 목표 URL을 쓴다.
@@ -176,7 +190,14 @@ fn ServerFallback(initial_path: String) -> impl IntoView {
         );
         // 서버 화면이 뜰 때까지 NotFound 대신 로딩 상태를 보여 준다(취소·지연 시 빈 화면 방지).
         // 이동이 거부되면(SecurityError 등) 원인을 남기고 NotFound로 둔다.
-        match window.location().replace(&target) {
+        let replaced = match use_context::<ServerNavigate>() {
+            Some(ServerNavigate(target_signal)) => {
+                target_signal.set(Some(target.clone()));
+                Ok(())
+            }
+            None => window.location().replace(&target),
+        };
+        match replaced {
             Ok(()) => {
                 let loading = expect_context::<Arc<I18n>>().t("loading");
                 return view! { <p role="status" class="text-sm text-content-muted">{loading}</p> }

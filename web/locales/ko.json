@@ -131,5 +131,6 @@
   "profiles.show.settings": "설정",
   "profiles.show.find_follow": "팔로우 검색",
   "profiles.show.followers_suffix": " 팔로워",
-  "profiles.show.following_suffix": " 팔로잉"
+  "profiles.show.following_suffix": " 팔로잉",
+  "profiles.activity_tabs.aria_label": "활동 탭"
 }

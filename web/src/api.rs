@@ -4,8 +4,7 @@ use gloo_net::http::{Request, RequestBuilder};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use crate::pages::profile_show::ProfileTab;
-use crate::types::ErrorBody;
+use crate::types::{ErrorBody, ProfileTab};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {

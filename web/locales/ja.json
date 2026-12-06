@@ -131,5 +131,6 @@
   "profiles.show.settings": "設定",
   "profiles.show.find_follow": "フォロー検索",
   "profiles.show.followers_suffix": " フォロワー",
-  "profiles.show.following_suffix": " フォロー中"
+  "profiles.show.following_suffix": " フォロー中",
+  "profiles.activity_tabs.aria_label": "アクティビティタブ"
 }

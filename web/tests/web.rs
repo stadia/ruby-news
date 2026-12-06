@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use news_spa::app::AppRoutes;
+use news_spa::app::{AppRoutes, ServerNavigate};
 use news_spa::components::article_card::{ArticleCard, CardSize};
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::article_summary::ArticleSummary;
@@ -3738,6 +3738,13 @@ async fn profile_renders_card_then_tabs_then_list() {
         .map(|(label, href)| (label.to_string(), href.to_string()))
     );
     assert_eq!(text(&container, "a[data-state][aria-current=page]"), "글");
+    assert_eq!(
+        container
+            .query_selector_all("nav[aria-label=\"활동 탭\"] a[data-state]")
+            .unwrap()
+            .length(),
+        4
+    );
     let next = "nav a[href=\"/@john/posts?page=2\"]";
     assert!(exists(&container, next));
     assert!(precedes(&container, "h1", "[data-fediverse]"));
@@ -3785,8 +3792,10 @@ async fn profile_own_links_only_for_owner() {
     assert!(tabs[..4].iter().all(|tab| tab.2.is_none()));
 }
 
+/// 탭 이동에서 카드 요청은 1회뿐이다. 링크 클릭 대신 같은 Router의 navigate로 탭 href에 간다
+/// (앞선 테스트가 남긴 Router들이 링크 클릭을 먼저 가로채기 때문이다. href는 따로 단언한다).
 #[wasm_bindgen_test]
-async fn profile_tab_switch_keeps_card() {
+async fn profile_tab_switch_via_router_navigate_keeps_card() {
     let fetch = mock_fetch(&[
         ("/api/v1/users/john", profile_json(false)),
         ("/api/v1/users/john/posts?page=1", posts_page_json(1, 2)),
@@ -3802,7 +3811,6 @@ async fn profile_tab_switch_keeps_card() {
         .unwrap()
         .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
         .unwrap();
-    // 앞선 테스트들이 남긴 라우터가 링크 클릭을 먼저 가로채므로, 이 라우터의 navigate로 탭 링크 주소에 간다.
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -3905,7 +3913,10 @@ async fn profile_empty_tab_shows_locale_copy() {
         ]);
         let (container, _url) = render_app(&format!("/@john/{tab}"));
         wait_until(|| container.text_content().unwrap().contains(copy)).await;
-        assert!(!exists(&container, "nav a"), "{tab}");
+        assert!(
+            !exists(&container, "nav[aria-label=\"페이지 이동\"]"),
+            "{tab}"
+        );
     }
 }
 
@@ -4029,4 +4040,60 @@ async fn fediverse_creator_meta_follows_route() {
     })
     .await;
     clear_head();
+}
+
+/// 목록은 카드 응답을 기다리지 않고 함께 요청한다.
+#[wasm_bindgen_test]
+async fn profile_list_loads_in_parallel_with_card() {
+    let fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 0, String::new()),
+        (
+            "/api/v1/users/john/posts?page=1",
+            200,
+            posts_page_json(1, 2),
+        ),
+    ]);
+    let (container, _url) = render_app("/@john");
+    wait_until(|| exists(&container, FIRST_POST)).await;
+    assert!(logged(&fetch).contains(&"/api/v1/users/john".to_string()));
+    // 카드가 아직 오지 않아 탭(본인 여부가 필요)은 없다.
+    assert!(!exists(&container, "a[data-state]"));
+}
+
+/// `/:handle/:tab?`가 1~2단 주소를 모두 받으므로, SPA 화면이 아닌 프로필 하위 주소(본인 전용 탭 등)는
+/// NotFound가 아니라 서버 화면으로 넘긴다.
+#[wasm_bindgen_test]
+async fn profile_route_hands_server_paths_to_the_server() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(true)),
+        ("/api/v1/users/john/posts?page=1", posts_page_json(1, 1)),
+    ]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
+        .unwrap();
+    let replaced = RwSignal::new(None::<String>);
+    let container = render(move || {
+        provide_context(ServerNavigate(replaced));
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-likes" on:click=|_| leptos_router::hooks::use_navigate()("/@john/likes", Default::default())>"likes"</button>
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| exists(&container, FIRST_POST)).await;
+
+    click(&container, "#go-likes");
+    wait_until(|| replaced.get_untracked().is_some()).await;
+    let origin = web_sys::window().unwrap().location().origin().unwrap();
+    assert_eq!(
+        replaced.get_untracked(),
+        Some(format!("{origin}/@john/likes"))
+    );
+    assert_eq!(text(&container, "[role=status]"), "로딩 중...");
+    assert!(!exists(&container, "[role=alert]"));
 }
