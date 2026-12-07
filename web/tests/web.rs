@@ -6578,6 +6578,8 @@ async fn blog_editor_draft_key_saves_immediately() {
         ("POST /api/v1/blog_posts", 201, CREATED_N1.into()),
     ]);
     let (container, _mounted) = render_editor("/blog_posts/new?draft_key=k", NO_AUTOSAVE);
+    // 상태 줄은 보관본을 불러온 뒤에야 그려진다(`editor_status`는 없으면 패닉한다).
+    wait_until(|| exists(&container, "lexxy-editor")).await;
 
     wait_until(|| editor_status(&container) == "저장됨 10:00").await;
     wait_until(|| !writes().is_empty()).await;
