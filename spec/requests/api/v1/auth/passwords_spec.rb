@@ -106,12 +106,14 @@ RSpec.describe 'Passwords', type: :request do
 
         schema redirect_schema
 
-        run_test! do |created|
-          expect(created.parsed_body).to eq('redirect_to' => '/')
-          expect(flash[:notice]).to eq(I18n.t('devise.passwords.updated'))
-          expect(users(:john).reload.valid_password?('newpassword1')).to be(true)
-          get api_v1_account_path, as: :json
-          expect(response).to have_http_status(:ok)
+        context '활성 계정' do
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/')
+            expect(flash[:notice]).to eq(I18n.t('devise.passwords.updated'))
+            expect(users(:john).reload.valid_password?('newpassword1')).to be(true)
+            get api_v1_account_path, as: :json
+            expect(response).to have_http_status(:ok)
+          end
         end
 
         context '미확인 계정' do
