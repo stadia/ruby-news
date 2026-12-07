@@ -280,5 +280,17 @@
   "helpers.placeholder.user.email": "メールアドレス",
   "helpers.placeholder.user.password": "パスワード",
   "activerecord.attributes.user.email": "メールアドレス",
-  "activerecord.attributes.user.password": "パスワード"
+  "activerecord.attributes.user.password": "パスワード",
+  "passwords.new.heading": "パスワードをお忘れですか?",
+  "passwords.new.submit": "再設定メールを送信",
+  "passwords.edit.heading": "新しいパスワードを設定",
+  "passwords.edit.submit": "保存",
+  "devise.confirmations.new.title": "メール確認",
+  "devise.confirmations.new.email_placeholder": "メールアドレスを入力してください",
+  "devise.confirmations.new.submit": "確認メールを再送",
+  "helpers.placeholder.user.new_password": "新しいパスワードを入力してください",
+  "helpers.placeholder.user.new_password_confirmation": "新しいパスワードをもう一度入力してください",
+  "activerecord.attributes.user.password_confirmation": "パスワード確認",
+  "errors.messages.form_errors": "%{count}件のエラーがあります",
+  "forms.failed": "リクエストを処理できませんでした。しばらくしてからもう一度お試しください。"
 }

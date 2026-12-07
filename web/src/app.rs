@@ -23,10 +23,13 @@ use crate::pages::articles_others::ArticlesOthers;
 use crate::pages::articles_tag::ArticlesTag;
 use crate::pages::blog_editor::BlogEditorPage;
 use crate::pages::blog_manage::BlogManagePage;
+use crate::pages::confirmation_new::ConfirmationNewPage;
 use crate::pages::feed::{FeedPage, FeedState};
 use crate::pages::home::Home;
 use crate::pages::login::LoginPage;
 use crate::pages::not_found::NotFound;
+use crate::pages::password_edit::PasswordEditPage;
+use crate::pages::password_new::PasswordNewPage;
 use crate::pages::post_show::{BlogPostShow, PostShow};
 use crate::pages::profile_show::ProfileShow;
 use crate::pages::static_docs::{AboutPage, PrivacyPolicyPage, TermsPage};
@@ -140,6 +143,9 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/privacy-policy") view=PrivacyPolicyPage />
             <Route path=path!("/terms") view=TermsPage />
             <Route path=path!("/login") view=LoginPage />
+            <Route path=path!("/passwords/new") view=PasswordNewPage />
+            <Route path=path!("/passwords/edit") view=PasswordEditPage />
+            <Route path=path!("/confirmation/new") view=ConfirmationNewPage />
             <Route path=path!("/account/blog") view=BlogManagePage />
             <Route path=path!("/blog_posts/new") view=BlogEditorPage />
             <Route path=path!("/blog_posts/:id/edit") view=BlogEditorPage />

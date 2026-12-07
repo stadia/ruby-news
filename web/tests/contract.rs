@@ -1,6 +1,7 @@
 //! `contract/` fixture(백엔드 rswag 응답과 같은 모양)가 SPA 타입으로 읽히는지 확인한다.
 //! 실제 응답·OpenAPI와의 일치는 저장소 루트의 SPA 계약 요청 스펙에서 검증한다.
 
+use news_spa::api::FormError;
 use news_spa::types::{
     Account, ActivityItem, ActivityPage, ArticleEnvelope, ArticlesPage, BlogDraft, Comments,
     ErrorBody, FeedPage, FollowPage, FollowStatus, HomeFeed, LoginResponse, Meta, PostThread,
@@ -237,4 +238,16 @@ fn feed_fixture_has_a_boosted_post() {
 fn auth_login_session_fixture_has_redirect_to() {
     let login: LoginResponse = fixture(include_str!("../contract/auth_login_session.json"));
     assert_eq!(login.redirect_to, "/");
+}
+
+#[test]
+fn auth_validation_failed_fixture_is_a_form_error_with_fields() {
+    let body = include_str!("../contract/auth_validation_failed.json");
+    match FormError::from_response(422, body) {
+        FormError::Invalid { messages, fields } => {
+            assert!(!messages.is_empty());
+            assert!(!fields.is_empty());
+        }
+        other => panic!("{other:?}"),
+    }
 }

@@ -60,14 +60,7 @@ pub fn LoginPage() -> impl IntoView {
     Effect::new(move |_| match submit.value().get() {
         None => {}
         Some(Ok(login)) => {
-            let target = if login.redirect_to.starts_with('/')
-                && !login.redirect_to.starts_with("//")
-                && !login.redirect_to.contains('\\')
-            {
-                login.redirect_to.as_str()
-            } else {
-                "/"
-            };
+            let target = api::local_redirect_target(&login.redirect_to);
             api::assign_location(target, server);
         }
         Some(Err(error)) => {

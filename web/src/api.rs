@@ -6,7 +6,9 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::app::ServerNavigate;
-use crate::types::{ErrorBody, FollowDirection, LoginResponse, PostErrors, ProfileTab};
+use crate::types::{
+    ErrorBody, FieldErrors, FollowDirection, FormRedirect, LoginResponse, PostErrors, ProfileTab,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
@@ -282,6 +284,81 @@ pub async fn login(
         .map_err(|e| failed(ApiError::Decode(e.to_string())))
 }
 
+/// 계정 폼(가입·비밀번호 재설정·확인 메일) 제출 실패.
+#[derive(Clone, Debug, PartialEq)]
+pub enum FormError {
+    /// 422 `validation_failed`. `fields`는 속성별 문구(없으면 빈 map).
+    Invalid {
+        messages: Vec<String>,
+        fields: FieldErrors,
+    },
+    /// 429의 안내 문구.
+    RateLimited(String),
+    Failed(ApiError),
+}
+
+impl FormError {
+    pub fn from_response(status: u16, body: &str) -> Self {
+        match (status, serde_json::from_str::<ErrorBody>(body).ok()) {
+            (422, Some(b)) if b.error == "validation_failed" => Self::Invalid {
+                messages: b.messages,
+                fields: b.fields,
+            },
+            (
+                429,
+                Some(ErrorBody {
+                    message: Some(message),
+                    ..
+                }),
+            ) => Self::RateLimited(message),
+            _ => Self::Failed(ApiError::from_response(status, body)),
+        }
+    }
+}
+
+/// 계정 폼을 JSON으로 보낸다. 401 등 실패 본문을 `FormError`로 읽으려고 공용 `send_request`를 쓰지 않는다.
+pub async fn submit_form(
+    api_base: &str,
+    method: Method,
+    path: &str,
+    body: &impl Serialize,
+) -> Result<FormRedirect, FormError> {
+    let failed = |error: ApiError| {
+        leptos::logging::error!("API {path}: {error:?}");
+        FormError::Failed(error)
+    };
+    let body = serde_json::to_string(body).map_err(|e| failed(ApiError::Decode(e.to_string())))?;
+    let response = with_timeout(method_builder(method, &api_url(api_base, path)))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .body(body)
+        .map_err(|e| failed(ApiError::Network(e.to_string())))?
+        .send()
+        .await
+        .map_err(|e| failed(ApiError::Network(e.to_string())))?;
+    let status = response.status();
+    if !response.ok() {
+        let body = response.text().await.unwrap_or_default();
+        return Err(match FormError::from_response(status, &body) {
+            FormError::Failed(error) => failed(error),
+            error => error,
+        });
+    }
+    response
+        .json()
+        .await
+        .map_err(|e| failed(ApiError::Decode(e.to_string())))
+}
+
+/// 서버가 준 이동처 중 같은 출처 경로만 쓰고, 그 밖(외부 주소·`//`·역슬래시)은 `/`로 돌린다.
+pub fn local_redirect_target(target: &str) -> &str {
+    if target.starts_with('/') && !target.starts_with("//") && !target.contains('\\') {
+        target
+    } else {
+        "/"
+    }
+}
+
 fn method_builder(method: Method, url: &str) -> RequestBuilder {
     match method {
         Method::Post => Request::post(url),
@@ -419,6 +496,54 @@ mod tests {
             LoginError::from_response(500, ""),
             LoginError::Failed(ApiError::Status(500, None))
         );
+    }
+
+    #[test]
+    fn reads_form_failures() {
+        let invalid = FormError::from_response(
+            422,
+            r#"{"error":"validation_failed","messages":["토큰이 잘못됨"],"fields":{"reset_password_token":["잘못됨"]}}"#,
+        );
+        assert_eq!(
+            invalid,
+            FormError::Invalid {
+                messages: vec!["토큰이 잘못됨".into()],
+                fields: FieldErrors::from([("reset_password_token".into(), vec!["잘못됨".into()])]),
+            }
+        );
+        // fields가 없는 기존 모양은 빈 map이다.
+        assert_eq!(
+            FormError::from_response(422, r#"{"error":"validation_failed","messages":["x"]}"#),
+            FormError::Invalid {
+                messages: vec!["x".into()],
+                fields: FieldErrors::new(),
+            }
+        );
+        assert_eq!(
+            FormError::from_response(429, r#"{"error":"rate_limited","message":"잠시 후"}"#),
+            FormError::RateLimited("잠시 후".into())
+        );
+        assert_eq!(
+            FormError::from_response(429, r#"{"error":"rate_limited"}"#),
+            FormError::Failed(ApiError::Status(429, Some("rate_limited".into())))
+        );
+        assert_eq!(
+            FormError::from_response(500, ""),
+            FormError::Failed(ApiError::Status(500, None))
+        );
+        // 422라도 validation_failed가 아니면 검증 실패로 읽지 않는다.
+        assert_eq!(
+            FormError::from_response(422, r#"{"error":"unprocessable"}"#),
+            FormError::Failed(ApiError::Status(422, Some("unprocessable".into())))
+        );
+    }
+
+    #[test]
+    fn keeps_redirect_targets_on_this_origin() {
+        assert_eq!(local_redirect_target("/login"), "/login");
+        for target in ["https://evil.example", "//evil.example", "/\\evil", ""] {
+            assert_eq!(local_redirect_target(target), "/", "{target}");
+        }
     }
 
     #[test]
