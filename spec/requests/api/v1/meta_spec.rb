@@ -126,6 +126,13 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response.parsed_body['title']).to eq(I18n.t('activities.feed.title'))
     end
 
+    it '/login 은 로그인 제목만 준다' do
+      get '/api/v1/meta', params: { path: '/login' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body['title']).to eq(I18n.t('sessions.new.title'))
+    end
+
     it '/account/blog 는 비로그인이어도 제목만 준다' do
       get '/api/v1/meta', params: { path: '/account/blog' }
 
@@ -192,8 +199,8 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response).to have_http_status(:ok)
     end
 
-    it 'SPA 경로가 아닌 /login, 알 수 없는 경로는 404' do
-      %w[/login /totally/unknown/path].each do |p|
+    it 'SPA 경로가 아닌 알 수 없는 경로는 404' do
+      %w[/totally/unknown/path /logout].each do |p|
         get '/api/v1/meta', params: { path: p }
         expect(response).to have_http_status(:not_found), p
       end

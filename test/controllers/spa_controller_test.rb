@@ -536,7 +536,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
 
-    get new_user_session_path
+    get new_user_registration_path
 
     assert_response :success
     assert_empty flash
@@ -695,7 +695,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "description을 정하지 않은 Rails 화면은 사이트 설명으로 폴백한다" do
-    get new_user_session_path
+    get new_user_registration_path
 
     assert_select 'meta[name="description"][content=?]', I18n.t("layout.default_description")
   end
@@ -1074,6 +1074,95 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "로그인 셸은 제목과 CSRF meta, 설정된 OAuth provider만 싣고 공개 캐시하지 않는다" do
+    original = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    Configs::GoogleOauth.stub(:configured?, true) do
+      Configs::AppleOauth.stub(:configured?, true) do
+        Configs::GithubOauth.stub(:configured?, false) do
+          get new_user_session_path
+        end
+      end
+    end
+
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    assert_select "title", I18n.t("sessions.new.title")
+    assert_select "meta[name=csrf-token]", count: 1
+    assert_select "meta[name=csrf-param]", count: 1
+    providers = JSON.parse(css_select("meta[name=spa-oauth]").first["content"])
+
+    assert_equal [ { "provider" => "google_oauth2", "url" => user_google_oauth2_omniauth_authorize_path },
+                   { "provider" => "apple", "url" => user_apple_omniauth_authorize_path } ], providers
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  ensure
+    ActionController::Base.allow_forgery_protection = original
+  end
+
+  test "다른 셸에는 csrf-token과 spa-oauth meta가 없다" do
+    original = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    get about_path
+
+    assert_response :success
+    assert_select "meta[name=csrf-token]", count: 0
+    assert_select "meta[name=spa-oauth]", count: 0
+  ensure
+    ActionController::Base.allow_forgery_protection = original
+  end
+
+  test "로그인 상태의 로그인 셸은 홈으로 보낸다" do
+    sign_in_as users(:john)
+    get new_user_session_path
+
+    assert_redirected_to root_url
+  end
+
+  test "return_to의 같은 출처 경로·쿼리·앵커는 세션 로그인 뒤 redirect_to로 돌아온다" do
+    get new_user_session_path, params: { return_to: "/articles?page=2#c1" }
+    post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: "password" }, session_only: true }, as: :json
+
+    assert_response :success
+    assert_equal "/articles?page=2#c1", response.parsed_body["redirect_to"]
+  end
+
+  test "return_to가 외부 주소나 위험한 값이면 redirect_to는 홈이다" do
+    [ "//evil.example", "/\\evil", "https://evil.example", "/a\nb" ].each do |target|
+      reset!
+      get new_user_session_path, params: { return_to: target }
+      post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: "password" }, session_only: true }, as: :json
+
+      assert_equal "/", response.parsed_body["redirect_to"], target.inspect
+    end
+  end
+
+  test "로그인이 필요한 셸의 비로그인 접근은 로그인으로 보내고 로그인 뒤 원래 경로로 돌려보낸다" do
+    get feed_path
+
+    assert_redirected_to new_user_session_path
+
+    post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: "password" }, session_only: true }, as: :json
+
+    assert_equal "/feed", response.parsed_body["redirect_to"]
+  end
+
+  test "로그아웃은 DELETE만 받는다" do
+    sign_in_as users(:john)
+
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/logout", method: :get) }
+
+    delete destroy_user_session_path
+
+    assert_redirected_to root_path
+    get account_password_path
+
+    assert_redirected_to new_user_session_path
+  end
+
+  test "POST /login은 더 이상 없다" do
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/login", method: :post) }
   end
 
   private

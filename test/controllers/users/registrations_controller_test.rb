@@ -117,7 +117,7 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
 
-    get destroy_user_session_path
+    delete destroy_user_session_path
 
     assert_redirected_to root_path
 

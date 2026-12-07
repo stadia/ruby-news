@@ -9,11 +9,12 @@ Rails.application.routes.draw do
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
   draw :madmin
 
-  devise_for :users, path: "", path_names: {
+  # 로그인 화면은 SPA(`get "login"`, as: :new_user_session)이고 로그인·로그아웃 처리는 /api/v1/auth가 맡는다.
+  # 로그아웃(DELETE /logout)만 Devise 세션 컨트롤러를 쓴다.
+  devise_for :users, path: "", skip: [ :sessions ], path_names: {
     sign_in: "login", sign_out: "logout", sign_up: "signup",
     password: "passwords", registration: "account"
   }, controllers: {
-    sessions: "users/sessions",
     registrations: "users/registrations",
     passwords: "users/passwords",
     confirmations: "users/confirmations",
@@ -21,6 +22,7 @@ Rails.application.routes.draw do
   }
 
   devise_scope :user do
+    delete "logout", to: "devise/sessions#destroy", as: :destroy_user_session
     get "account/password", to: "users/registrations#password", as: :account_password
     get "account/oauth-signup", to: "users/oauth_registrations#new", as: :new_user_oauth_registration
     post "account/oauth-signup", to: "users/oauth_registrations#create", as: :user_oauth_registration
@@ -111,6 +113,8 @@ Rails.application.routes.draw do
   get "blog_posts/new", to: "spa#show", format: false, defaults: { spa_page: "blog_new" }, as: :new_blog_post
   get "blog_posts/:id/edit", to: "spa#show", format: false, defaults: { spa_page: "blog_edit" }, as: :edit_blog_post
   # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
+  # 로그인 셸: return_to 저장과 CSRF·OAuth meta는 SpaController가 맡는다. 헬퍼 이름은 Devise 실패 앱·OmniAuth 컨트롤러가 쓴다.
+  get "login", to: "spa#show", format: false, defaults: { spa_page: "login" }, as: :new_user_session
   get "about", to: "spa#show", format: false, defaults: { spa_page: "about" }, as: :about
   get "privacy-policy", to: "spa#show", format: false, defaults: { spa_page: "privacy_policy" }, as: :privacy_policy
   get "terms", to: "spa#show", format: false, defaults: { spa_page: "terms" }, as: :terms

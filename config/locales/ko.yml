@@ -253,13 +253,6 @@ ko:
   remember_me: 로그인 상태 유지
   sessions:
     new:
-      continue_with_apple: Apple로 계속하기
-      continue_with_github: GitHub로 계속하기
-      continue_with_google: Google로 계속하기
-      forgot_password: 비밀번호를 잊으셨나요?
-      resend_confirmation: 인증 메일을 다시 받으시겠어요?
-      sign_up: 회원 가입
-      submit: 로그인
       title: 로그인
     rate_limited: 로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.
   sign_in: 로그인

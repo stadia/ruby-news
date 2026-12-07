@@ -239,13 +239,6 @@ ja:
   remember_me: ログイン状態を保持する
   sessions:
     new:
-      continue_with_apple: Appleで続ける
-      continue_with_github: GitHubで続ける
-      continue_with_google: Googleで続ける
-      forgot_password: パスワードをお忘れですか?
-      resend_confirmation: 確認メールを再送しますか?
-      sign_up: 新規登録
-      submit: ログイン
       title: ログイン
     rate_limited: ログイン試行が多すぎます。しばらくしてからもう一度お試しください。
   sign_in: ログイン
