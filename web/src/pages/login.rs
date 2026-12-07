@@ -48,7 +48,7 @@ pub fn LoginPage() -> impl IntoView {
     let query = use_query_map();
     let email = RwSignal::new(query.with_untracked(|q| q.get("email").unwrap_or_default()));
     let password = RwSignal::new(String::new());
-    let unconfirmed = RwSignal::new(false);
+    let unconfirmed = RwSignal::new(flash.has_alert(&i18n.t("devise.failure.unconfirmed")));
 
     let api_base = config.api_base.clone();
     let submit = Action::new_local(move |(email, password): &(String, String)| {

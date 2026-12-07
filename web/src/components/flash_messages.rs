@@ -65,6 +65,15 @@ impl Flash {
         self.0.set(vec![(Self::message(kind, message), true)]);
     }
 
+    /// 현재 떠 있는 알림 중 지정한 문구의 alert가 있는지 확인한다(예: OAuth 실패 뒤 미확인 안내).
+    pub fn has_alert(&self, message: &str) -> bool {
+        self.0.with_untracked(|items| {
+            items
+                .iter()
+                .any(|(item, _)| item.kind == "alert" && item.message == message)
+        })
+    }
+
     fn message(kind: &str, message: String) -> FlashMessage {
         FlashMessage {
             kind: kind.to_string(),

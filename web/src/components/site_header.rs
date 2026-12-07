@@ -117,7 +117,7 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .or(account.user.name.clone())
                 .unwrap_or_default();
             // 터치 기기(태블릿 포함)는 44px. 마우스(pointer: fine)는 RubyUI DropdownMenuItem과 같은 32px(세로로 붙은 항목이라 음수 margin을 쓰면 누르는 영역이 겹친다).
-            let item = "flex min-h-11 min-w-11 items-center rounded-sm px-2 py-1.5 pointer-fine:min-h-0 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none";
+            let item = "flex min-h-11 min-w-11 items-center rounded-sm px-2 py-1.5 pointer-fine:min-h-0 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
             let api_base = expect_context::<Arc<Config>>().api_base.clone();
             // 이벤트 핸들러에서는 문맥을 못 찾으므로 만들 때 받아 둔다.
             let server = use_context::<ServerNavigate>();

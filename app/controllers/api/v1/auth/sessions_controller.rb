@@ -20,7 +20,7 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   # shortcut: trusted_proxies 미등록 상태라 Cloudflare 엣지 IP 공유 시 remote_ip 300 한도에
   # 정상 사용자가 걸릴 수 있고, 성공 로그인도 카운터에 포함된다(trusted_proxies 도입 시 정리).
   rate_limit to: 10, within: LOGIN_RATE_LIMIT_WINDOW, by: :login_email_key, with: :render_login_rate_limited,
-             name: "login-email", only: :create, unless: -> { login_email_key.blank? }
+             name: "login-email", only: :create, unless: :login_email_blank?
   rate_limit to: 50, within: LOGIN_RATE_LIMIT_WINDOW, by: :login_ip_key, with: :render_login_rate_limited,
              name: "login-ip", only: :create
   # CF-Connecting-IP는 Cloudflare가 덮어쓰기 때문에만 믿는다. 오리진을 직접 치며 헤더를 돌리는 우회는 remote_ip 상한이 막는다.
@@ -55,9 +55,9 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
     super
   end
 
-  def respond_with(resource, _opts = {})
+  def respond_with(resource, opts = {})
     response.headers["Cache-Control"] = "no-store"
-    return render_session_only_login(resource) if session_only?
+    return render_session_only_login(resource, location: opts[:location]) if session_only?
 
     _record, raw = RefreshToken.issue(resource)
 
@@ -72,13 +72,13 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   end
 
   # 웹 SPA는 세션 쿠키만 쓴다. devise-jwt가 준비한 토큰을 지워 Authorization 헤더가 실리지 않게 한다.
-  #: (User) -> void
-  def render_session_only_login(resource)
+  #: (User, ?location: String?) -> void
+  def render_session_only_login(resource, location: nil)
     request.env.delete(Warden::JWTAuth::Hooks::PREPARED_TOKEN_ENV_KEY)
 
     render json: {
       user: UserSerializer.new(resource).serializable_hash,
-      redirect_to: session.delete("user_return_to") || "/"
+      redirect_to: location.presence || session.delete("user_return_to") || "/"
     }, status: :ok
   end
 
@@ -100,6 +100,11 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   #: () -> void
   def reset_existing_session_for_login
     warden.logout(:user) if warden.authenticated?(:user)
+  end
+
+  #: () -> bool
+  def login_email_blank?
+    login_email_key.blank?
   end
 
   #: () -> String
