@@ -7604,3 +7604,241 @@ async fn signup_submit_disables_button_while_pending() {
     release_fetch();
     wait_until(|| navigated.get_untracked().is_some()).await;
 }
+
+// --- 비밀번호 변경(`/account/password`) ---
+
+const ACCOUNT_PASSWORD_ROUTE: &str = "/api/v1/account/password";
+const PASSWORD_FORM: &str = "#account_password_form";
+const REDIRECT_ACCOUNT_EDIT: &str = r#"{"redirect_to":"/account/edit"}"#;
+
+fn password_fetch(status: u16, body: &str) -> FetchMock {
+    mock_fetch_status(&[
+        ("/api/v1/account", 200, ACCOUNT_JSON.into()),
+        (
+            &format!("PUT {ACCOUNT_PASSWORD_ROUTE}"),
+            status,
+            body.into(),
+        ),
+    ])
+}
+
+fn fill_password(container: &web_sys::HtmlElement) {
+    fill_input(container, "#user_current_password", "old-secret");
+    fill_input(container, "#user_password", "new-secret");
+    fill_input(container, "#user_password_confirmation", "new-secret");
+}
+
+/// Rails `Views::Users::Password` + `Components::Users::PwdForm`: 제목·부제 → 카드(장식 머리, 이니셜·이메일, 세 칸, 돌아가기·저장).
+#[wasm_bindgen_test]
+async fn account_password_renders_form() {
+    let _fetch = password_fetch(200, REDIRECT_ACCOUNT_EDIT);
+    let (container, _navigated) = render_login("/account/password");
+    wait_until(|| exists(&container, PASSWORD_FORM)).await;
+    wait_until(|| text(&container, &format!("{PASSWORD_FORM} .rounded-full")).trim() == "존").await;
+
+    assert_eq!(text(&container, "h1"), "비밀번호 수정");
+    assert_eq!(text(&container, "h1 + p"), "비밀번호를 변경합니다.");
+    wait_until(|| text(&container, &format!("{PASSWORD_FORM} .text-lg")) == "john@example.com")
+        .await;
+    assert!(!exists(&container, "#error_explanation"));
+
+    let expectations = [
+        (
+            "#user_current_password",
+            "current-password",
+            "현재 비밀번호",
+        ),
+        ("#user_password", "new-password", "비밀번호"),
+        (
+            "#user_password_confirmation",
+            "new-password",
+            "비밀번호 확인",
+        ),
+    ];
+    for (id, autocomplete, label) in expectations {
+        let input = container.query_selector(id).unwrap().unwrap();
+        assert_eq!(
+            input.get_attribute("type").as_deref(),
+            Some("password"),
+            "{id}"
+        );
+        assert_eq!(
+            input.get_attribute("autocomplete").as_deref(),
+            Some(autocomplete),
+            "{id}"
+        );
+        assert!(input.has_attribute("required"), "{id}");
+        assert!(!input.has_attribute("aria-invalid"), "{id}");
+        assert_eq!(
+            text(&container, &format!(r#"label[for="{}"]"#, &id[1..])),
+            label
+        );
+    }
+    let back = container
+        .query_selector(&format!("{PASSWORD_FORM} a"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(back.get_attribute("href").as_deref(), Some("/account/edit"));
+    assert_eq!(back.text_content().unwrap().trim(), "돌아가기");
+    assert!(exists(&container, &format!("{PASSWORD_FORM} a svg")));
+    let button = format!("{PASSWORD_FORM} button[type=submit]");
+    assert_eq!(text(&container, &button).trim(), "비밀번호 저장");
+    assert!(exists(&container, &format!("{button} svg")));
+}
+
+#[wasm_bindgen_test]
+async fn account_password_success_navigates_to_account_edit() {
+    let _fetch = password_fetch(200, REDIRECT_ACCOUNT_EDIT);
+    let (container, navigated) = render_login("/account/password");
+    wait_until(|| exists(&container, PASSWORD_FORM)).await;
+
+    fill_password(&container);
+    submit(&container, PASSWORD_FORM);
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/account/edit"));
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"PUT {ACCOUNT_PASSWORD_ROUTE} {{"user":{{"current_password":"old-secret","password":"new-secret","password_confirmation":"new-secret"}}}}"#
+        )]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn account_password_shows_field_errors_and_clears_inputs() {
+    let _fetch = password_fetch(
+        422,
+        r#"{"error":"validation_failed","messages":["현재 비밀번호 올바르지 않음"],"fields":{"current_password":["올바르지 않음"]}}"#,
+    );
+    let (container, navigated) = render_login("/account/password");
+    wait_until(|| exists(&container, PASSWORD_FORM)).await;
+
+    fill_password(&container);
+    submit(&container, PASSWORD_FORM);
+    wait_until(|| exists(&container, "#error_explanation")).await;
+
+    assert_eq!(
+        text(&container, "#error_explanation h2"),
+        "1건의 오류가 있습니다"
+    );
+    assert_eq!(
+        texts(&container, "#error_explanation li"),
+        ["현재 비밀번호 올바르지 않음"]
+    );
+    assert_eq!(
+        texts(&container, &format!("{PASSWORD_FORM} p.text-danger-text")),
+        ["올바르지 않음"]
+    );
+    let current = container
+        .query_selector("#user_current_password")
+        .unwrap()
+        .unwrap();
+    assert!(current.class_name().contains("border-danger-text"));
+    assert_eq!(
+        current.get_attribute("aria-invalid").as_deref(),
+        Some("true")
+    );
+    let password = container.query_selector("#user_password").unwrap().unwrap();
+    assert!(!password.has_attribute("aria-invalid"));
+    // Rails `clean_up_passwords`처럼 세 칸 모두 비운다.
+    for id in [
+        "#user_current_password",
+        "#user_password",
+        "#user_password_confirmation",
+    ] {
+        assert_eq!(input_value(&container, id), "", "{id}");
+    }
+    assert!(navigated.get_untracked().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn account_password_submit_disables_button_while_pending() {
+    let _fetch = password_fetch(200, REDIRECT_ACCOUNT_EDIT);
+    hold_fetch(&format!("PUT {ACCOUNT_PASSWORD_ROUTE}"));
+    let (container, navigated) = render_login("/account/password");
+    wait_until(|| exists(&container, PASSWORD_FORM)).await;
+    let button = format!("{PASSWORD_FORM} button[type=submit]");
+
+    fill_password(&container);
+    submit(&container, PASSWORD_FORM);
+    wait_until(|| {
+        container
+            .query_selector(&button)
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    })
+    .await;
+    // 비활성 버튼을 건너뛴 제출(Enter 키 등)도 두 번째 요청을 보내지 않는다.
+    let form = container.query_selector(PASSWORD_FORM).unwrap().unwrap();
+    js_sys::Function::new_with_args(
+        "form",
+        r#"form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &form)
+    .unwrap();
+    wait_until(|| !writes().is_empty()).await;
+    leptos::task::tick().await;
+    assert_eq!(writes().len(), 1);
+
+    release_fetch();
+    wait_until(|| navigated.get_untracked().is_some()).await;
+}
+
+// --- CSRF 토큰과 multipart 제출(계정 편집이 쓴다) ---
+
+#[wasm_bindgen_test]
+fn account_password_csrf_token_reads_the_shell_meta() {
+    let _meta = HeadMeta::install(&[("csrf-token", "token-abc")]);
+    assert_eq!(news_spa::api::csrf_token().as_deref(), Some("token-abc"));
+}
+
+/// 파일이 든 PATCH는 JSON이 아니라 CSRF 면제를 못 받으므로 `X-CSRF-Token`이 실려야 하고,
+/// Content-Type은 브라우저가 boundary와 함께 정한다.
+#[wasm_bindgen_test]
+async fn account_password_submit_multipart_sends_csrf_header_and_form_data() {
+    let _meta = HeadMeta::install(&[("csrf-token", "token-abc")]);
+    let _fetch = mock_fetch_status(&[(
+        "PATCH /api/v1/account",
+        200,
+        REDIRECT_ACCOUNT_EDIT.to_string(),
+    )]);
+    js_sys::eval(
+        r#"
+        const inner = globalThis.fetch;
+        globalThis.__seenHeaders = [];
+        globalThis.fetch = (input) => {
+            globalThis.__seenHeaders.push([input.headers.get("X-CSRF-Token"), input.headers.get("Content-Type")]);
+            return inner(input);
+        };
+        "#,
+    )
+    .unwrap();
+    let form = web_sys::FormData::new().unwrap();
+    form.append_with_str("user[name]", "새 이름").unwrap();
+
+    let done =
+        news_spa::api::submit_multipart("/api/v1", news_spa::api::Method::Patch, "/account", form)
+            .await
+            .unwrap();
+    assert_eq!(done.redirect_to, "/account/edit");
+
+    let seen = js_sys::eval("JSON.stringify(globalThis.__seenHeaders)")
+        .unwrap()
+        .as_string()
+        .unwrap();
+    let seen: Vec<(String, String)> = serde_json::from_str(&seen).unwrap();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].0, "token-abc");
+    assert!(
+        seen[0].1.starts_with("multipart/form-data; boundary="),
+        "{}",
+        seen[0].1
+    );
+    wait_until(|| !writes().is_empty()).await;
+    let request = writes().remove(0);
+    assert!(request.starts_with("PATCH /api/v1/account "), "{request}");
+    assert!(request.contains(r#"name="user[name]""#), "{request}");
+    assert!(request.contains("새 이름"), "{request}");
+}

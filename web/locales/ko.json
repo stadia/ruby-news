@@ -300,5 +300,10 @@
   "users.form.optional_name_label": "이름 (선택)",
   "users.form.sign_up_submit": "가입하기",
   "activerecord.attributes.user.username": "아이디",
-  "helpers.placeholder.user.username": "영문, 숫자, 밑줄, 점"
+  "helpers.placeholder.user.username": "영문, 숫자, 밑줄, 점",
+  "activerecord.attributes.user.current_password": "현재 비밀번호",
+  "users.password.heading": "비밀번호 수정",
+  "users.password.subtitle": "비밀번호를 변경합니다.",
+  "users.password_form.back": "돌아가기",
+  "users.password_form.save": "비밀번호 저장"
 }

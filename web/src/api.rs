@@ -1,7 +1,7 @@
 //! 같은 출처 `/api/v1` 호출. 인증은 브라우저가 보내는 HttpOnly 세션 쿠키가 맡는다.
 
 use gloo_net::http::{Request, RequestBuilder};
-use leptos::prelude::{Set, use_context};
+use leptos::prelude::{Set, document, use_context};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -316,38 +316,86 @@ impl FormError {
     }
 }
 
-/// 계정 폼을 JSON으로 보낸다. 401 등 실패 본문을 `FormError`로 읽으려고 공용 `send_request`를 쓰지 않는다.
-pub async fn submit_form(
-    api_base: &str,
-    method: Method,
+fn form_failed(path: &str, error: ApiError) -> FormError {
+    leptos::logging::error!("API {path}: {error:?}");
+    FormError::Failed(error)
+}
+
+/// 계정 폼 응답을 읽는다. 401 등 실패 본문을 `FormError`로 읽으려고 공용 `send_request`를 쓰지 않는다.
+async fn read_form_response(
     path: &str,
-    body: &impl Serialize,
+    sent: Result<gloo_net::http::Response, gloo_net::Error>,
 ) -> Result<FormRedirect, FormError> {
-    let failed = |error: ApiError| {
-        leptos::logging::error!("API {path}: {error:?}");
-        FormError::Failed(error)
-    };
-    let body = serde_json::to_string(body).map_err(|e| failed(ApiError::Decode(e.to_string())))?;
-    let response = with_timeout(method_builder(method, &api_url(api_base, path)))
-        .header("Content-Type", "application/json")
-        .header("Accept", "application/json")
-        .body(body)
-        .map_err(|e| failed(ApiError::Network(e.to_string())))?
-        .send()
-        .await
-        .map_err(|e| failed(ApiError::Network(e.to_string())))?;
+    let response = sent.map_err(|e| form_failed(path, ApiError::Network(e.to_string())))?;
     let status = response.status();
     if !response.ok() {
         let body = response.text().await.unwrap_or_default();
         return Err(match FormError::from_response(status, &body) {
-            FormError::Failed(error) => failed(error),
+            FormError::Failed(error) => form_failed(path, error),
             error => error,
         });
     }
     response
         .json()
         .await
-        .map_err(|e| failed(ApiError::Decode(e.to_string())))
+        .map_err(|e| form_failed(path, ApiError::Decode(e.to_string())))
+}
+
+/// 계정 폼을 JSON으로 보낸다.
+pub async fn submit_form(
+    api_base: &str,
+    method: Method,
+    path: &str,
+    body: &impl Serialize,
+) -> Result<FormRedirect, FormError> {
+    let body = serde_json::to_string(body)
+        .map_err(|e| form_failed(path, ApiError::Decode(e.to_string())))?;
+    let sent = with_timeout(method_builder(method, &api_url(api_base, path)))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .body(body)
+        .map_err(|e| form_failed(path, ApiError::Network(e.to_string())))?
+        .send()
+        .await;
+    read_form_response(path, sent).await
+}
+
+/// 셸 head의 `meta[name=<name>]` 값.
+pub fn meta_content(name: &str) -> Option<String> {
+    document()
+        .query_selector(&format!(r#"meta[name="{name}"]"#))
+        .ok()
+        .flatten()
+        .and_then(|meta| meta.get_attribute("content"))
+}
+
+/// 셸 head의 CSRF 토큰(`csrf-token` meta). 로그인 전용 셸과 계정 셸에만 있다.
+pub fn csrf_token() -> Option<String> {
+    meta_content("csrf-token")
+}
+
+/// 파일이 든 계정 폼을 multipart로 보낸다. JSON이 아니라 CSRF 면제를 받지 못하므로 `X-CSRF-Token`을 싣는다.
+/// Content-Type은 브라우저가 boundary와 함께 정하도록 두고, 업로드라 타임아웃은 길게 준다.
+pub async fn submit_multipart(
+    api_base: &str,
+    method: Method,
+    path: &str,
+    body: web_sys::FormData,
+) -> Result<FormRedirect, FormError> {
+    let mut builder = with_timeout_ms(
+        method_builder(method, &api_url(api_base, path)),
+        UPLOAD_TIMEOUT_MS,
+    )
+    .header("Accept", "application/json");
+    if let Some(token) = csrf_token() {
+        builder = builder.header("X-CSRF-Token", &token);
+    }
+    let sent = builder
+        .body(body)
+        .map_err(|e| form_failed(path, ApiError::Network(e.to_string())))?
+        .send()
+        .await;
+    read_form_response(path, sent).await
 }
 
 /// 서버가 준 이동처 중 같은 출처 경로만 쓰고, 그 밖(외부 주소·`//`·역슬래시·제어 문자)은 `/`로 돌린다.
@@ -409,6 +457,7 @@ pub async fn send_json_with_timeout<T: DeserializeOwned, B: Serialize>(
 }
 
 const DEFAULT_TIMEOUT_MS: u32 = 15_000;
+const UPLOAD_TIMEOUT_MS: u32 = 60_000;
 
 pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
     with_timeout_ms(builder, DEFAULT_TIMEOUT_MS)

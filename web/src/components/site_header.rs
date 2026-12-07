@@ -69,6 +69,8 @@ fn SearchForm() -> impl IntoView {
 }
 
 /// `/account` 조회 결과. 로딩 중이나 401 외 오류에서는 계정 항목을 그리지 않는다(`Hidden`).
+// 페이지당 한 번 만드는 값이라 `Account`를 Box로 감싸 호출부·테스트를 바꿀 이득이 없다.
+#[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum AccountState {
     Hidden,
