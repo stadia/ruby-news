@@ -6547,10 +6547,14 @@ async fn blog_editor_publish_validation_errors_stay() {
 
 #[wasm_bindgen_test]
 async fn blog_editor_draft_key_loads_body_dirty() {
-    let _fetch = mock_fetch(&[(
-        "/api/v1/blog_drafts/k",
-        r#"{"body":"<p>넘긴 글</p>"}"#.into(),
-    )]);
+    let _fetch = mock_fetch_status(&[
+        (
+            "GET /api/v1/blog_drafts/k",
+            200,
+            r#"{"body":"<p>넘긴 글</p>"}"#.into(),
+        ),
+        ("POST /api/v1/blog_posts", 0, String::new()),
+    ]);
     let (container, _mounted) = render_editor("/blog_posts/new?draft_key=k", NO_AUTOSAVE);
     wait_until(|| exists(&container, "lexxy-editor")).await;
 
@@ -6558,7 +6562,49 @@ async fn blog_editor_draft_key_loads_body_dirty() {
         lexxy(&container).get_attribute("value").as_deref(),
         Some("<p>넘긴 글</p>")
     );
-    assert_eq!(editor_status(&container), "저장 대기 중");
+    // 저장 대기를 거치지 않고 곧바로 첫 저장에 들어간다.
+    wait_until(|| editor_status(&container) == "저장 중").await;
+}
+
+/// 피드에서 넘긴 본문은 자동저장 주기(10분)를 기다리지 않고 곧바로 초안으로 저장한다.
+#[wasm_bindgen_test]
+async fn blog_editor_draft_key_saves_immediately() {
+    let _fetch = mock_fetch_status(&[
+        (
+            "GET /api/v1/blog_drafts/k",
+            200,
+            r#"{"body":"<p>넘긴 글</p>"}"#.into(),
+        ),
+        ("POST /api/v1/blog_posts", 201, CREATED_N1.into()),
+    ]);
+    let (container, _mounted) = render_editor("/blog_posts/new?draft_key=k", NO_AUTOSAVE);
+
+    wait_until(|| editor_status(&container) == "저장됨 10:00").await;
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [r#"POST /api/v1/blog_posts {"post":{"title":"","body":"<p>넘긴 글</p>"}}"#]
+    );
+}
+
+/// 새 글 미리보기가 네트워크·서버 오류로 실패하면 발행과 같은 실패 문구를 오류 상자에 보인다.
+#[wasm_bindgen_test]
+async fn blog_editor_preview_failure_shows_error() {
+    let _fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", 503, r#"{"error":"x"}"#.into())]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "미리 볼 글");
+
+    button_with_text(&container, "미리보기").click();
+    wait_until(|| exists(&container, "[role=alert] li")).await;
+
+    assert_eq!(
+        text(&container, "[role=alert] li"),
+        "글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    );
+    assert_eq!(current_url(&window()), "/blog_posts/new");
+    assert_eq!(area_value(&container, "input[type=text]"), "미리 볼 글");
+    assert!(!button_with_text(&container, "미리보기").has_attribute("disabled"));
 }
 
 #[wasm_bindgen_test]

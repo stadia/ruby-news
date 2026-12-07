@@ -33,25 +33,16 @@ impl SaveStatus {
 pub enum SaveRequest {
     /// 아직 id가 없는 새 글의 첫 저장(`POST`).
     Create,
-    /// 기존 글 저장(`PATCH`). `ticket`은 결과를 돌려줄 때 같이 넘긴다.
-    Update { id: String, ticket: u32 },
+    /// 기존 글 저장(`PATCH`).
+    Update { id: String },
 }
 
 /// 요청 결과. 호출부가 `finish`에 넘긴다.
 #[derive(Clone, Debug, PartialEq)]
 pub enum SaveOutcome {
-    Created {
-        id: String,
-        saved_at: String,
-    },
-    Updated {
-        ticket: u32,
-        saved_at: String,
-    },
-    /// 생성 실패는 `ticket`이 `None`이다.
-    Failed {
-        ticket: Option<u32>,
-    },
+    Created { id: String, saved_at: String },
+    Updated { saved_at: String },
+    Failed,
 }
 
 #[derive(Clone, Debug)]
@@ -60,8 +51,6 @@ pub struct Autosave {
     dirty: bool,
     creating: bool,
     in_flight: bool,
-    /// 마지막으로 내보낸 Update의 번호. 이보다 오래된 결과는 버린다.
-    ticket: u32,
     status: SaveStatus,
 }
 
@@ -72,7 +61,6 @@ impl Autosave {
             dirty,
             creating: false,
             in_flight: false,
-            ticket: 0,
             status: if dirty {
                 SaveStatus::Pending
             } else {
@@ -120,45 +108,26 @@ impl Autosave {
                 self.creating = true;
                 Some(SaveRequest::Create)
             }
-            Some(id) => {
-                self.ticket += 1;
-                Some(SaveRequest::Update {
-                    id: id.clone(),
-                    ticket: self.ticket,
-                })
-            }
+            Some(id) => Some(SaveRequest::Update { id: id.clone() }),
         }
     }
 
+    /// 진행 중인 요청 하나의 결과를 받는다(요청은 한 번에 하나뿐이고 취소하지 않는다).
     pub fn finish(&mut self, outcome: SaveOutcome) {
-        match outcome {
-            SaveOutcome::Created { id, saved_at } if self.creating => {
-                self.id = Some(id);
-                self.creating = false;
-                self.in_flight = false;
-                self.status = SaveStatus::Saved(saved_at);
-            }
-            SaveOutcome::Updated { ticket, saved_at } if ticket == self.ticket => {
-                self.in_flight = false;
-                self.status = SaveStatus::Saved(saved_at);
-            }
-            SaveOutcome::Failed { ticket: None } if self.creating => {
-                self.creating = false;
-                self.fail();
-            }
-            SaveOutcome::Failed {
-                ticket: Some(ticket),
-            } if ticket == self.ticket => self.fail(),
-            // 보낸 적 없는 요청의 결과는 무시한다.
-            _ => {}
-        }
-    }
-
-    // 실패한 변경분은 다음 주기에 다시 보낸다.
-    fn fail(&mut self) {
         self.in_flight = false;
-        self.dirty = true;
-        self.status = SaveStatus::Failed;
+        self.creating = false;
+        match outcome {
+            SaveOutcome::Created { id, saved_at } => {
+                self.id = Some(id);
+                self.status = SaveStatus::Saved(saved_at);
+            }
+            SaveOutcome::Updated { saved_at } => self.status = SaveStatus::Saved(saved_at),
+            // 실패한 변경분은 다음 주기에 다시 보낸다.
+            SaveOutcome::Failed => {
+                self.dirty = true;
+                self.status = SaveStatus::Failed;
+            }
+        }
     }
 }
 
@@ -173,11 +142,8 @@ mod tests {
         }
     }
 
-    fn update(id: &str, ticket: u32) -> Option<SaveRequest> {
-        Some(SaveRequest::Update {
-            id: id.into(),
-            ticket,
-        })
+    fn update(id: &str) -> Option<SaveRequest> {
+        Some(SaveRequest::Update { id: id.into() })
     }
 
     #[test]
@@ -187,7 +153,7 @@ mod tests {
         assert_eq!(a.status(), &SaveStatus::Idle);
         a.mark_dirty();
         assert_eq!(a.status(), &SaveStatus::Pending);
-        assert_eq!(a.tick(), update("d1", 1));
+        assert_eq!(a.tick(), update("d1"));
         assert_eq!(a.status(), &SaveStatus::Saving);
         assert!(!a.dirty());
     }
@@ -205,33 +171,32 @@ mod tests {
         assert!(!a.creating());
         assert_eq!(a.status(), &SaveStatus::Saved("12:00".into()));
         assert!(a.dirty());
-        assert_eq!(a.tick(), update("d1", 1));
+        assert_eq!(a.tick(), update("d1"));
     }
 
     #[test]
     fn update_in_flight_blocks_next_tick() {
         let mut a = Autosave::new(Some("d1".into()), true);
         assert!(!a.saving());
-        assert_eq!(a.tick(), update("d1", 1));
+        assert_eq!(a.tick(), update("d1"));
         assert!(a.saving());
         a.mark_dirty();
         assert_eq!(a.tick(), None);
         a.finish(SaveOutcome::Updated {
-            ticket: 1,
             saved_at: "12:01".into(),
         });
         assert!(!a.saving());
-        assert_eq!(a.tick(), update("d1", 2));
+        assert_eq!(a.tick(), update("d1"));
     }
 
     #[test]
     fn failure_restores_dirty() {
         let mut a = Autosave::new(Some("d1".into()), true);
-        assert_eq!(a.tick(), update("d1", 1));
-        a.finish(SaveOutcome::Failed { ticket: Some(1) });
+        assert_eq!(a.tick(), update("d1"));
+        a.finish(SaveOutcome::Failed);
         assert_eq!(a.status(), &SaveStatus::Failed);
         assert!(a.dirty());
-        assert_eq!(a.tick(), update("d1", 2));
+        assert_eq!(a.tick(), update("d1"));
     }
 
     #[test]
@@ -239,7 +204,7 @@ mod tests {
         let mut a = Autosave::new(None, true);
         assert_eq!(a.tick(), Some(SaveRequest::Create));
         assert!(a.saving());
-        a.finish(SaveOutcome::Failed { ticket: None });
+        a.finish(SaveOutcome::Failed);
         assert!(!a.creating());
         assert!(!a.saving());
         assert_eq!(a.status(), &SaveStatus::Failed);

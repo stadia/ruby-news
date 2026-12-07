@@ -171,7 +171,7 @@ impl Editor {
             SaveRequest::Create => {
                 api::send_json_as(Method::Post, &api_base, BLOG_POSTS_PATH, &payload).await
             }
-            SaveRequest::Update { id, .. } => {
+            SaveRequest::Update { id } => {
                 api::send_json_as(Method::Patch, &api_base, &blog_post_path(id, ""), &payload).await
             }
         };
@@ -181,14 +181,10 @@ impl Editor {
                 id: saved.id.clone(),
                 saved_at: saved.saved_at.clone(),
             },
-            (SaveRequest::Update { ticket, .. }, Ok(saved)) => SaveOutcome::Updated {
-                ticket: *ticket,
+            (SaveRequest::Update { .. }, Ok(saved)) => SaveOutcome::Updated {
                 saved_at: saved.saved_at.clone(),
             },
-            (SaveRequest::Create, Err(_)) => SaveOutcome::Failed { ticket: None },
-            (SaveRequest::Update { ticket, .. }, Err(_)) => SaveOutcome::Failed {
-                ticket: Some(*ticket),
-            },
+            (_, Err(_)) => SaveOutcome::Failed,
         };
         self.autosave
             .try_update(|autosave| autosave.finish(outcome))?;
@@ -262,6 +258,10 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
     match set_interval(tick, Duration::from_millis(interval.into())) {
         Ok(handle) => on_cleanup(move || handle.clear()),
         Err(error) => leptos::logging::error!("자동저장 타이머를 만들지 못했습니다: {error:?}"),
+    }
+    // 피드에서 넘긴 본문은 보관본을 꺼내며 지웠으므로 주기를 기다리지 않고 바로 초안으로 만든다.
+    if draft.dirty {
+        tick();
     }
     let mark_dirty = Callback::new(move |_| autosave.update(Autosave::mark_dirty));
 
@@ -395,14 +395,15 @@ enum Done {
     },
     /// 편집기에 머문다. 검증 실패 문구가 있으면 오류 상자에 보인다.
     Stay(Vec<String>),
-    /// 발행 요청이 검증 외의 이유로 실패했다.
+    /// 요청이 검증 외의 이유(네트워크·서버 오류)로 실패했다.
     Failed,
 }
 
-fn invalid_messages(error: ApiError) -> Vec<String> {
+/// 검증 실패는 서버 문구를, 그 밖의 실패는 공통 실패 문구를 오류 상자에 보인다.
+fn failed(error: ApiError) -> Done {
     match error {
-        ApiError::Invalid { messages, .. } => messages,
-        _ => Vec::new(),
+        ApiError::Invalid { messages, .. } => Done::Stay(messages),
+        _ => Done::Failed,
     }
 }
 
@@ -410,7 +411,7 @@ fn invalid_messages(error: ApiError) -> Vec<String> {
 async fn preview(editor: Editor, was_new: bool) -> Option<Done> {
     let force = !was_new || editor.autosave.try_with_untracked(|a| a.id().is_none())?;
     let saved = match editor.save(force).await {
-        Some((_, Err(error))) => return Some(Done::Stay(invalid_messages(error))),
+        Some((_, Err(error))) => return Some(failed(error)),
         Some((_, Ok(saved))) => Some(saved),
         // 생성이 이미 끝났고 바뀐 내용이 없다.
         None => None,
@@ -436,7 +437,7 @@ async fn publish(editor: Editor) -> Option<Done> {
     if editor.autosave.try_with_untracked(|a| a.id().is_none())?
         && let Some((_, Err(error))) = editor.save(true).await
     {
-        return Some(Done::Stay(invalid_messages(error)));
+        return Some(failed(error));
     }
     let id = editor
         .autosave
@@ -452,8 +453,7 @@ async fn publish(editor: Editor) -> Option<Done> {
                 permalink: published.permalink,
                 notice: "posts.blog.published",
             },
-            Err(ApiError::Invalid { messages, .. }) => Done::Stay(messages),
-            Err(_) => Done::Failed,
+            Err(error) => failed(error),
         },
     )
 }
