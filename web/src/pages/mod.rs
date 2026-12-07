@@ -16,4 +16,5 @@ pub mod password_edit;
 pub mod password_new;
 pub mod post_show;
 pub mod profile_show;
+pub mod signup;
 pub mod static_docs;

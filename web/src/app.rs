@@ -32,6 +32,7 @@ use crate::pages::password_edit::PasswordEditPage;
 use crate::pages::password_new::PasswordNewPage;
 use crate::pages::post_show::{BlogPostShow, PostShow};
 use crate::pages::profile_show::ProfileShow;
+use crate::pages::signup::SignupPage;
 use crate::pages::static_docs::{AboutPage, PrivacyPolicyPage, TermsPage};
 use crate::types::ProfileTab;
 
@@ -146,6 +147,7 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/passwords/new") view=PasswordNewPage />
             <Route path=path!("/passwords/edit") view=PasswordEditPage />
             <Route path=path!("/confirmation/new") view=ConfirmationNewPage />
+            <Route path=path!("/account/signup") view=SignupPage />
             <Route path=path!("/account/blog") view=BlogManagePage />
             <Route path=path!("/blog_posts/new") view=BlogEditorPage />
             <Route path=path!("/blog_posts/:id/edit") view=BlogEditorPage />
