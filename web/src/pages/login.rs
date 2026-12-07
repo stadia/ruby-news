@@ -59,7 +59,17 @@ pub fn LoginPage() -> impl IntoView {
     let done_i18n = i18n.clone();
     Effect::new(move |_| match submit.value().get() {
         None => {}
-        Some(Ok(login)) => api::assign_location(&login.redirect_to, server),
+        Some(Ok(login)) => {
+            let target = if login.redirect_to.starts_with('/')
+                && !login.redirect_to.starts_with("//")
+                && !login.redirect_to.contains('\\')
+            {
+                login.redirect_to.as_str()
+            } else {
+                "/"
+            };
+            api::assign_location(target, server);
+        }
         Some(Err(error)) => {
             let (message, resend) = failure_notice(error, |key| done_i18n.t(key));
             unconfirmed.set(resend);

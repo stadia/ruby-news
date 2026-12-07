@@ -181,7 +181,51 @@ RSpec.describe 'Sessions', type: :request do
 
       login('john@example.com')
       expect(response).to have_http_status(:too_many_requests)
+      expect(response.headers['Retry-After']).to eq('900')
       expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('sessions.rate_limited'))
+    end
+
+    it '이메일 한도 초과 상태에서 맞는 비밀번호를 보내도 429이고 로그인되지 않는다' do
+      10.times { login('john@example.com') }
+
+      post api_v1_auth_login_path,
+           params: { user: { email: 'john@example.com', password: 'password' }, session_only: true },
+           as: :json
+
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.headers['Authorization']).to be_nil
+
+      get api_v1_account_path, as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it 'user 파라미터가 해시가 아니어도 500 대신 401을 반환한다' do
+      [ 'x', [ 'a' ] ].each do |invalid_user|
+        post api_v1_auth_login_path, params: { user: invalid_user }, as: :json
+        expect(response).to have_http_status(:unauthorized)
+      end
+    end
+
+    it '이미 로그인된 쿠키 세션에서 틀린 비밀번호로 로그인 POST를 보내면 401을 반환한다' do
+      post api_v1_auth_login_path,
+           params: { user: { email: 'john@example.com', password: 'password' }, session_only: true },
+           as: :json
+      expect(response).to have_http_status(:ok)
+
+      post api_v1_auth_login_path,
+           params: { user: { email: 'jane@example.com', password: 'wrong' }, session_only: true },
+           as: :json
+      expect(response).to have_http_status(:unauthorized)
+    end
+
+    it '같은 IPv6 /64 대역은 마지막 호스트 비트가 달라도 같은 IP 한도로 센다' do
+      50.times do |i|
+        login("v6user#{i}@example.com", ip: "2001:db8:abcd:12::#{i + 1}")
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      login('v6another@example.com', ip: '2001:db8:abcd:12::ffff')
+      expect(response).to have_http_status(:too_many_requests)
     end
 
     it '이메일 대소문자와 앞뒤 공백은 같은 카운터로 센다' do

@@ -112,9 +112,9 @@ Rails.application.routes.draw do
   # 블로그 편집기도 로그인 전용 셸이다. 새 글(`?draft_key=`는 SPA가 /api/v1/blog_drafts/:key로 소비한다)과 편집(본인 글만, SpaController).
   get "blog_posts/new", to: "spa#show", format: false, defaults: { spa_page: "blog_new" }, as: :new_blog_post
   get "blog_posts/:id/edit", to: "spa#show", format: false, defaults: { spa_page: "blog_edit" }, as: :edit_blog_post
-  # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
   # 로그인 셸: return_to 저장과 CSRF·OAuth meta는 SpaController가 맡는다. 헬퍼 이름은 Devise 실패 앱·OmniAuth 컨트롤러가 쓴다.
   get "login", to: "spa#show", format: false, defaults: { spa_page: "login" }, as: :new_user_session
+  # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
   get "about", to: "spa#show", format: false, defaults: { spa_page: "about" }, as: :about
   get "privacy-policy", to: "spa#show", format: false, defaults: { spa_page: "privacy_policy" }, as: :privacy_policy
   get "terms", to: "spa#show", format: false, defaults: { spa_page: "terms" }, as: :terms

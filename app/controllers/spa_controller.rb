@@ -112,7 +112,7 @@ class SpaController < ApplicationController
     [ flash_messages, flash_pending ]
   end
 
-  # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸, 내용이 고정된 정적 문서 셸만 캐시한다.
+  # 공개 캐시 대상(홈·검색·정적 문서)의 head는 사용자와 무관하다. 로그인 셸은 csrf-token이 실려 캐시하지 않는다.
   # 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
   #: (search: String?, flash_pending: bool) -> bool
   def cacheable_spa_page?(search:, flash_pending:)
@@ -125,6 +125,7 @@ class SpaController < ApplicationController
 
   #: (SpaMeta::Page page, flash_messages: Array[SpaFlash::Message]) -> void
   def render_spa_shell(page, flash_messages:)
+    response.headers["Cache-Control"] = "no-store" if login_page?
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:,
                                 config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?))
@@ -147,13 +148,17 @@ class SpaController < ApplicationController
   end
 
   # 로그인 뒤 돌아갈 경로. 같은 출처 경로만 받는다(//·\\·제어문자는 외부 이동이나 헤더 주입으로 쓰일 수 있다).
+  # 거부된 return_to가 들어오면 이전 세션에 남은 경로도 비워 낡은 목적지로 이동하지 않게 한다.
   #: () -> void
   def remember_return_to
-    target = params[:return_to]
-    return unless target.is_a?(String) && target.start_with?("/")
-    return if target.start_with?("//") || target.match?(/[[:cntrl:]\\]/)
+    return unless params.key?(:return_to)
 
-    store_location_for(:user, target)
+    target = params[:return_to]
+    if target.is_a?(String) && target.start_with?("/") && !target.start_with?("//") && !target.match?(/[[:cntrl:]\\]/)
+      store_location_for(:user, target)
+    else
+      session.delete(:user_return_to)
+    end
   end
 
   # 설정된 OAuth provider만, 로그인 화면이 버튼을 그리는 순서대로 낸다.

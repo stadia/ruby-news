@@ -27,7 +27,7 @@ ja:
         submit: 確認メールを再送
         title: メール確認
     failure:
-      unconfirmed: Unconfirmed
+      unconfirmed: メールアドレスの確認が必要です。確認メールをご確認ください。
     mailer:
       confirmation_instructions:
         action: Action

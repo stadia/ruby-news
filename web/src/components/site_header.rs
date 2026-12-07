@@ -146,6 +146,8 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 outside.remove();
                 escape.remove();
             });
+            let logout_failed = RwSignal::new(false);
+            let logout_error_text = i18n.t("nav.logout_failed");
             view! {
                 <li class="relative flex items-center px-4 md:px-0">
                     <details node_ref=details class="group">
@@ -165,22 +167,34 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                                 <Icon path=COG_6_TOOTH class="mr-2 size-4 shrink-0 text-content-secondary" />{i18n.t("nav.settings")}
                             </a>
                             <div role="separator" class="-mx-1 my-1 h-px bg-surface-muted"></div>
-                            // 로그아웃은 DELETE만 받아 링크가 아니라 버튼이다. 실패해도 새 셸이 실제 로그인 상태를 보여 주므로 홈으로 이동한다.
+                            // 로그아웃은 DELETE만 받아 링크가 아니라 버튼이다. 성공·401(이미 만료)일 때만 홈으로 이동하고,
+                            // 그 밖의 실패는 세션이 남아 있을 수 있어 메뉴 안에 오류를 알리고 버튼을 되살린다.
                             <button
                                 type="button"
                                 class=format!("{item} w-full text-left disabled:opacity-50")
                                 disabled=move || logging_out.get()
                                 on:click=move |_| {
                                     logging_out.set(true);
+                                    logout_failed.set(false);
                                     let api_base = api_base.clone();
                                     leptos::task::spawn_local(async move {
-                                        let _ = api::logout(&api_base).await;
-                                        api::assign_location("/", server);
+                                        match api::logout(&api_base).await {
+                                            Ok(()) | Err(ApiError::Unauthorized) => {
+                                                api::assign_location("/", server);
+                                            }
+                                            Err(_) => {
+                                                let _ = logout_failed.try_set(true);
+                                                let _ = logging_out.try_set(false);
+                                            }
+                                        }
                                     });
                                 }
                             >
                                 <Icon path=ARROW_RIGHT_ON_RECTANGLE class="mr-2 size-4 shrink-0 text-content-secondary" />{i18n.t("nav.logout")}
                             </button>
+                            <p role="alert" class="px-2 py-1 text-xs text-danger-text empty:hidden">
+                                {move || logout_failed.get().then(|| logout_error_text.clone())}
+                            </p>
                         </div>
                     </details>
                 </li>

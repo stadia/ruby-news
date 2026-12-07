@@ -2494,15 +2494,26 @@ async fn site_header_logout_calls_api_then_reloads_home() {
     assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
 }
 
-/// 요청이 실패해도 홈으로 간다(새 셸이 실제 로그인 상태를 보여 준다).
+/// 로그아웃 500 실패는 이동하지 않고 메뉴에 오류를 알리며 버튼을 되살린다. 401(이미 만료)은 홈으로 이동한다.
 #[wasm_bindgen_test]
-async fn site_header_logout_reloads_even_if_request_fails() {
+async fn site_header_logout_shows_error_on_500_and_reloads_on_401() {
     let (container, navigated, _mock) = render_logged_in_header(500).await;
     click(&container, "details button[type=button]");
-    wait_until(|| navigated.get_untracked().is_some()).await;
+    wait_until(|| text(&container, "details [role=alert]").contains("로그아웃하지 못했습니다."))
+        .await;
 
     assert_eq!(writes(), ["DELETE /api/v1/auth/logout "]);
-    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
+    assert_eq!(navigated.get_untracked(), None);
+    let button = container
+        .query_selector("details button[type=button]")
+        .unwrap()
+        .unwrap();
+    assert!(!button.has_attribute("disabled"));
+
+    let (container_401, navigated_401, _mock_401) = render_logged_in_header(401).await;
+    click(&container_401, "details button[type=button]");
+    wait_until(|| navigated_401.get_untracked().is_some()).await;
+    assert_eq!(navigated_401.get_untracked().as_deref(), Some("/"));
 }
 
 #[component]
@@ -7093,7 +7104,10 @@ async fn login_unconfirmed_shows_resend_link() {
     let (container, _fetch, _meta) =
         rejected_login(401, r#"{"error":"unauthorized","reason":"unconfirmed"}"#).await;
 
-    assert_eq!(text(&container, "[role=alert]"), "Unconfirmed");
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "이메일 주소 확인이 필요합니다. 확인 메일을 확인해 주세요."
+    );
     assert_eq!(
         text(&container, r#"a[href="/confirmation/new"][rel="external"]"#),
         "인증 메일을 다시 받으시겠어요?"
