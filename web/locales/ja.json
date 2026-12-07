@@ -264,5 +264,20 @@
   "docs.terms.s8.p1": "이용자는 언제든지 계정 삭제를 요청할 수 있으며, 서비스는 관련 법령이 허용하는 범위 내에서 지체 없이 처리합니다.",
   "docs.terms.s9.title": "제9조 (약관 변경)",
   "docs.terms.s9.p1": "서비스는 필요한 경우 본 약관을 변경할 수 있으며, 변경 시 서비스 내 공지를 통해 사전에 안내합니다. 변경된 약관은 공지 후 7일이 경과한 날부터 효력이 발생합니다.",
-  "docs.terms.s10.title": "제10조 (문의)"
+  "docs.terms.s10.title": "제10조 (문의)",
+  "sessions.new.title": "ログイン",
+  "sessions.new.continue_with_google": "Googleで続ける",
+  "sessions.new.continue_with_apple": "Appleで続ける",
+  "sessions.new.continue_with_github": "GitHubで続ける",
+  "sessions.new.submit": "ログイン",
+  "sessions.new.sign_up": "新規登録",
+  "sessions.new.forgot_password": "パスワードをお忘れですか?",
+  "sessions.new.resend_confirmation": "確認メールを再送しますか?",
+  "sessions.new.failed": "ログインできませんでした。しばらくしてからもう一度お試しください。",
+  "devise.failure.invalid": "メールアドレスまたはパスワードが違います。",
+  "devise.failure.unconfirmed": "Unconfirmed",
+  "helpers.placeholder.user.email": "メールアドレス",
+  "helpers.placeholder.user.password": "パスワード",
+  "activerecord.attributes.user.email": "メールアドレス",
+  "activerecord.attributes.user.password": "パスワード"
 }

@@ -25,6 +25,7 @@ use crate::pages::blog_editor::BlogEditorPage;
 use crate::pages::blog_manage::BlogManagePage;
 use crate::pages::feed::{FeedPage, FeedState};
 use crate::pages::home::Home;
+use crate::pages::login::LoginPage;
 use crate::pages::not_found::NotFound;
 use crate::pages::post_show::{BlogPostShow, PostShow};
 use crate::pages::profile_show::ProfileShow;
@@ -138,6 +139,7 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/about") view=AboutPage />
             <Route path=path!("/privacy-policy") view=PrivacyPolicyPage />
             <Route path=path!("/terms") view=TermsPage />
+            <Route path=path!("/login") view=LoginPage />
             <Route path=path!("/account/blog") view=BlogManagePage />
             <Route path=path!("/blog_posts/new") view=BlogEditorPage />
             <Route path=path!("/blog_posts/:id/edit") view=BlogEditorPage />

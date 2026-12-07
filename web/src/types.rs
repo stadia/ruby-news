@@ -151,6 +151,22 @@ pub struct ErrorBody {
     pub messages: Vec<String>,
     #[serde(default)]
     pub url_messages: Vec<String>,
+    /// 인증 실패(401)의 사유(`invalid`, `unconfirmed` 등).
+    #[serde(default)]
+    pub reason: Option<String>,
+}
+
+/// `POST /api/v1/auth/login`(`session_only`) 응답. 사용자 정보는 새 셸이 다시 읽으므로 이동처만 쓴다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct LoginResponse {
+    pub redirect_to: String,
+}
+
+/// 로그인 셸 head `meta[name=spa-oauth]`의 항목. 서버가 설정된 provider만 순서대로 내린다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct OauthProvider {
+    pub provider: String,
+    pub url: String,
 }
 
 /// `POST /api/v1/articles` 응답. `status`는 `created`(201) 또는 `exists`(200)다.

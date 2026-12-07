@@ -56,11 +56,20 @@ impl Flash {
     /// 등록 뒤 이동처럼 push 직후 화면을 바꾸는 경우를 위해, push한 알림은 첫 경로·쿼리 변경 뒤에도 남고
     /// 그다음 변경에서 사라진다.
     pub fn push(&self, kind: &str, message: String) {
-        let flash = FlashMessage {
+        let flash = Self::message(kind, message);
+        self.0.update(|messages| messages.push((flash, true)));
+    }
+
+    /// 같은 화면에서 다시 실패해도 알림이 쌓이지 않게, 떠 있는 알림을 이것 하나로 바꾼다.
+    pub fn replace(&self, kind: &str, message: String) {
+        self.0.set(vec![(Self::message(kind, message), true)]);
+    }
+
+    fn message(kind: &str, message: String) -> FlashMessage {
+        FlashMessage {
             kind: kind.to_string(),
             message,
-        };
-        self.0.update(|messages| messages.push((flash, true)));
+        }
     }
 }
 

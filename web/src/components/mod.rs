@@ -15,6 +15,7 @@ pub mod lexxy_editor;
 pub mod like_boost_buttons;
 pub mod list_sidebar;
 pub mod load_more;
+pub mod oauth_buttons;
 pub mod pagination;
 pub mod post_card;
 pub mod profile_card;

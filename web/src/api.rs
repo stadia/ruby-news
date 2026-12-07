@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::app::ServerNavigate;
-use crate::types::{ErrorBody, FollowDirection, PostErrors, ProfileTab};
+use crate::types::{ErrorBody, FollowDirection, LoginResponse, PostErrors, ProfileTab};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
@@ -214,6 +214,74 @@ pub async fn logout(api_base: &str) -> Result<(), ApiError> {
     send::<()>(Method::Delete, api_base, "/auth/logout").await
 }
 
+/// 로그인 실패. 화면이 사유별 문구를 고른다.
+#[derive(Clone, Debug, PartialEq)]
+pub enum LoginError {
+    /// 401. 서버가 준 사유(`unconfirmed` 등), 없으면 `invalid`.
+    Rejected(String),
+    /// 429의 안내 문구.
+    RateLimited(String),
+    Failed(ApiError),
+}
+
+impl LoginError {
+    pub fn from_response(status: u16, body: &str) -> Self {
+        let error = serde_json::from_str::<ErrorBody>(body).ok();
+        match (status, error) {
+            (401, error) => Self::Rejected(
+                error
+                    .and_then(|e| e.reason)
+                    .unwrap_or_else(|| "invalid".to_string()),
+            ),
+            (
+                429,
+                Some(ErrorBody {
+                    message: Some(message),
+                    ..
+                }),
+            ) => Self::RateLimited(message),
+            _ => Self::Failed(ApiError::from_response(status, body)),
+        }
+    }
+}
+
+/// 쿠키 세션으로 로그인한다. 공용 `send_request`는 401 본문(사유)을 버리므로 여기서 직접 보낸다.
+pub async fn login(
+    api_base: &str,
+    email: &str,
+    password: &str,
+) -> Result<LoginResponse, LoginError> {
+    let body = serde_json::json!({
+        "user": { "email": email, "password": password },
+        "session_only": true,
+    })
+    .to_string();
+    let failed = |error: ApiError| {
+        leptos::logging::error!("API /auth/login: {error:?}");
+        LoginError::Failed(error)
+    };
+    let response = with_timeout(Request::post(&api_url(api_base, "/auth/login")))
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .body(body)
+        .map_err(|e| failed(ApiError::Network(e.to_string())))?
+        .send()
+        .await
+        .map_err(|e| failed(ApiError::Network(e.to_string())))?;
+    let status = response.status();
+    if !response.ok() {
+        let body = response.text().await.unwrap_or_default();
+        return Err(match LoginError::from_response(status, &body) {
+            LoginError::Failed(error) => failed(error),
+            error => error,
+        });
+    }
+    response
+        .json()
+        .await
+        .map_err(|e| failed(ApiError::Decode(e.to_string())))
+}
+
 fn method_builder(method: Method, url: &str) -> RequestBuilder {
     match method {
         Method::Post => Request::post(url),
@@ -327,6 +395,31 @@ async fn fetch_json<T: DeserializeOwned>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_login_failures() {
+        let rejected = |body: &str| LoginError::from_response(401, body);
+        assert_eq!(
+            rejected(r#"{"error":"unauthorized","reason":"unconfirmed"}"#),
+            LoginError::Rejected("unconfirmed".into())
+        );
+        // 사유가 없거나 본문을 읽지 못하면 잘못된 자격 증명으로 본다.
+        for body in [r#"{"error":"unauthorized"}"#, "", "not json"] {
+            assert_eq!(
+                rejected(body),
+                LoginError::Rejected("invalid".into()),
+                "{body}"
+            );
+        }
+        assert_eq!(
+            LoginError::from_response(429, r#"{"error":"rate_limited","message":"잠시 후"}"#),
+            LoginError::RateLimited("잠시 후".into())
+        );
+        assert_eq!(
+            LoginError::from_response(500, ""),
+            LoginError::Failed(ApiError::Status(500, None))
+        );
+    }
 
     #[test]
     fn builds_article_paths() {
