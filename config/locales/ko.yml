@@ -159,10 +159,6 @@ ko:
     theme: 테마
     theme_dark: 다크 모드로 전환
     theme_light: 라이트 모드로 전환
-  login_required:
-    go_to_login: 로그인 하러 가기
-    message: 댓글을 작성하거나 대화에 참여하려면 로그인이 필요합니다.
-    title: 로그인이 필요합니다
   madmin:
     social:
       title: 소셜 미디어 연동

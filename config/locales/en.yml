@@ -159,10 +159,6 @@ en:
     theme: Theme
     theme_dark: Switch to dark mode
     theme_light: Switch to light mode
-  login_required:
-    go_to_login: Go to sign in
-    message: You need to sign in to write comments or join conversations.
-    title: Sign in required
   mailers:
     layout:
       brand_subtitle: Ruby AI News
