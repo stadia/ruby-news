@@ -1535,62 +1535,108 @@ paths:
       parameters: []
       responses:
         '200':
-          description: 세션 전용 로그인 성공(토큰 없음)
+          description: 로그인 성공
           headers:
             Authorization:
               schema:
                 type: string
                 pattern: "^Bearer .+$"
-              required: true
-              description: Bearer 접두사를 포함한 JWT 액세스 토큰
+              required: false
+              description: Bearer 접두사를 포함한 JWT 액세스 토큰. session_only가 아닌 로그인에만 실립니다
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  user:
-                    type: object
-                    properties:
-                      id:
-                        type: integer
-                      email:
-                        type: string
-                      name:
-                        type: string
-                        nullable: true
-                      username:
-                        type: string
-                      unconfirmed_email:
-                        type: string
-                        nullable: true
-                      confirmed_at:
-                        type: string
-                        format: date-time
-                        nullable: true
-                      likees_count:
-                        type: integer
-                      created_at:
-                        type: string
-                        format: date-time
-                      updated_at:
-                        type: string
-                        format: date-time
-                      avatar_url:
-                        type: string
-                        nullable: true
-                    required:
-                    - id
-                    - email
-                    - username
-                  refresh_token:
-                    type: string
-                    description: 리프레시 토큰
-                  redirect_to:
-                    type: string
-                    description: 로그인 뒤 이동할 경로. 저장된 위치가 없으면 /
-                required:
-                - user
-                - redirect_to
+                oneOf:
+                - type: object
+                  properties:
+                    user:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        email:
+                          type: string
+                        name:
+                          type: string
+                          nullable: true
+                        username:
+                          type: string
+                        unconfirmed_email:
+                          type: string
+                          nullable: true
+                        confirmed_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        likees_count:
+                          type: integer
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        avatar_url:
+                          type: string
+                          nullable: true
+                      required:
+                      - id
+                      - email
+                      - username
+                      - likees_count
+                      - created_at
+                      - updated_at
+                    refresh_token:
+                      type: string
+                      description: 리프레시 토큰
+                  required:
+                  - user
+                  - refresh_token
+                - type: object
+                  properties:
+                    user:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        email:
+                          type: string
+                        name:
+                          type: string
+                          nullable: true
+                        username:
+                          type: string
+                        unconfirmed_email:
+                          type: string
+                          nullable: true
+                        confirmed_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        likees_count:
+                          type: integer
+                        created_at:
+                          type: string
+                          format: date-time
+                        updated_at:
+                          type: string
+                          format: date-time
+                        avatar_url:
+                          type: string
+                          nullable: true
+                      required:
+                      - id
+                      - email
+                      - username
+                      - likees_count
+                      - created_at
+                      - updated_at
+                    redirect_to:
+                      type: string
+                      description: session_only 로그인 뒤 이동할 경로. 저장된 위치가 없으면 /
+                  required:
+                  - user
+                  - redirect_to
         '401':
           description: 로그인 실패
           content:

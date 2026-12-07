@@ -40,61 +40,49 @@ RSpec.describe 'Sessions', type: :request do
 
       response '200', '로그인 성공' do
         header 'Authorization', schema: { type: :string, pattern: '^Bearer .+$' },
-                                required: true,
-                                description: 'Bearer 접두사를 포함한 JWT 액세스 토큰'
+                                required: false,
+                                description: 'Bearer 접두사를 포함한 JWT 액세스 토큰. session_only가 아닌 로그인에만 실립니다'
 
         let(:body) { { user: { email: 'john@example.com', password: 'password' } } }
 
-        schema type: :object,
-               properties: {
-                 user: {
-                   type: :object,
-                   properties: {
-                     id: { type: :integer },
-                     email: { type: :string },
-                     name: { type: :string, nullable: true },
-                     username: { type: :string },
-                     unconfirmed_email: { type: :string, nullable: true },
-                     confirmed_at: { type: :string, format: 'date-time', nullable: true },
-                     likees_count: { type: :integer },
-                     created_at: { type: :string, format: 'date-time' },
-                     updated_at: { type: :string, format: 'date-time' },
-                     avatar_url: { type: :string, nullable: true }
-                   },
-                   required: %w[id email username likees_count created_at updated_at]
-                 },
-                 refresh_token: { type: :string, description: '리프레시 토큰' }
-               },
-               required: %w[user refresh_token]
+        user_schema = {
+          type: :object,
+          properties: {
+            id: { type: :integer },
+            email: { type: :string },
+            name: { type: :string, nullable: true },
+            username: { type: :string },
+            unconfirmed_email: { type: :string, nullable: true },
+            confirmed_at: { type: :string, format: 'date-time', nullable: true },
+            likees_count: { type: :integer },
+            created_at: { type: :string, format: 'date-time' },
+            updated_at: { type: :string, format: 'date-time' },
+            avatar_url: { type: :string, nullable: true }
+          },
+          required: %w[id email username likees_count created_at updated_at]
+        }
+
+        # 모바일(토큰 발급)과 웹 SPA(session_only)의 응답 모양이 다르다. 한 응답에 두 모양을 모두 적는다.
+        schema oneOf: [
+          {
+            type: :object,
+            properties: { user: user_schema, refresh_token: { type: :string, description: '리프레시 토큰' } },
+            required: %w[user refresh_token]
+          },
+          {
+            type: :object,
+            properties: {
+              user: user_schema,
+              redirect_to: { type: :string, description: 'session_only 로그인 뒤 이동할 경로. 저장된 위치가 없으면 /' }
+            },
+            required: %w[user redirect_to]
+          }
+        ]
 
         run_test! do |response|
           expect(response.headers["Authorization"]).to match(/\ABearer \S+\z/)
           expect(response.headers["Cache-Control"]).to eq("no-store")
         end
-      end
-
-      response '200', '세션 전용 로그인 성공(토큰 없음)' do
-        let(:body) { { user: { email: 'john@example.com', password: 'password' }, session_only: true } }
-
-        schema type: :object,
-               properties: {
-                 user: { type: :object, properties: { id: { type: :integer }, email: { type: :string }, username: { type: :string } },
-                         required: %w[id email username] },
-                 redirect_to: { type: :string, description: '로그인 뒤 이동할 경로. 저장된 위치가 없으면 /' }
-               },
-               required: %w[user redirect_to]
-
-        run_test! do |response|
-          expect(response.headers['Authorization']).to be_nil
-          expect(response.headers['Cache-Control']).to eq('no-store')
-          expect(response.parsed_body.keys.sort).to eq(%w[redirect_to user])
-          expect(response.parsed_body['redirect_to']).to eq('/')
-          expect(RefreshToken.count).to eq(@refresh_tokens_before)
-          get api_v1_account_path
-          expect(response).to have_http_status(:ok)
-        end
-
-        before { @refresh_tokens_before = RefreshToken.count }
       end
 
       response '401', '로그인 실패' do
@@ -234,6 +222,23 @@ RSpec.describe 'Sessions', type: :request do
 
       expect(response).to have_http_status(:unauthorized)
       expect(response.parsed_body).to eq('error' => 'unauthorized', 'reason' => 'unconfirmed')
+    end
+  end
+
+  describe 'POST /api/v1/auth/login 세션 전용 로그인' do
+    it '토큰 없이 user와 redirect_to만 주고 세션 쿠키로 이어서 인증된다' do
+      expect do
+        post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }, as: :json
+      end.not_to change(RefreshToken, :count)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.headers['Authorization']).to be_nil
+      expect(response.headers['Cache-Control']).to eq('no-store')
+      expect(response.parsed_body.keys.sort).to eq(%w[redirect_to user])
+      expect(response.parsed_body['redirect_to']).to eq('/')
+
+      get api_v1_account_path
+      expect(response).to have_http_status(:ok)
     end
   end
 
