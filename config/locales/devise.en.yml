@@ -23,8 +23,6 @@ en:
     confirmations:
       already_confirmed: Already confirmed
       new:
-        email_placeholder: Enter your email address
-        submit: Resend confirmation email
         title: Email Confirmation
     failure:
       unconfirmed: Unconfirmed

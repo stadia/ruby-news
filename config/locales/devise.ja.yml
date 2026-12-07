@@ -23,8 +23,6 @@ ja:
     confirmations:
       already_confirmed: Already confirmed
       new:
-        email_placeholder: メールアドレスを入力してください
-        submit: 確認メールを再送
         title: メール確認
     failure:
       unconfirmed: メールアドレスの確認が必要です。確認メールをご確認ください。

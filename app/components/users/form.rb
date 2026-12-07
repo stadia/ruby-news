@@ -9,7 +9,7 @@ class Components::Users::Form < Components::Base
   end
 
   def view_template
-    form_with(model: @user, class: "contents", url: user_registration_path, method: @user.persisted? ? :put : :post) do |form|
+    form_with(model: @user, class: "contents", url: user_registration_path, method: :put) do |form|
       render RubyUI::Card.new(class: "w-full max-w-2xl bg-app/40 border-border-subtle rounded-2xl overflow-hidden shadow-2xl my-6") do
         # Decorative Header
         div(class: "h-24 bg-linear-to-r from-surface to-surface-muted/50 border-b border-border-subtle")
@@ -21,15 +21,7 @@ class Components::Users::Form < Components::Base
           # Error Messages
           render Components::Users::Form::ErrorMessages.new(user: @user)
 
-          if @user.persisted?
-            render Components::Users::Form::PersistedFields.new(form: form, user: @user)
-          else
-            render Components::Users::Form::NewFields.new(form: form, user: @user)
-          end
-
-          unless @user.persisted?
-            render Components::Users::Form::PasswordFields.new(form: form, user: @user)
-          end
+          render Components::Users::Form::PersistedFields.new(form: form, user: @user)
 
           # Submit Button
           render Components::Users::Form::Actions.new(user: @user)

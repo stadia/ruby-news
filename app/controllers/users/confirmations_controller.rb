@@ -2,24 +2,8 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
+# 확인 메일의 링크(GET /confirmation)만 맡는다. 재전송 화면은 SPA 셸, 요청은 POST /api/v1/auth/confirmation이다.
 class Users::ConfirmationsController < Devise::ConfirmationsController
-  layout -> { Components::Layout }
-
-  def new
-    self.resource = resource_class.new
-    render Views::Confirmations::New.new(user: resource)
-  end
-
-  def create
-    self.resource = resource_class.send_confirmation_instructions(resource_params)
-
-    if successfully_sent?(resource)
-      redirect_to after_resending_confirmation_instructions_path_for(resource_name), notice: flash[:notice]
-    else
-      render Views::Confirmations::New.new(user: resource), status: :unprocessable_entity
-    end
-  end
-
   def show
     self.resource = resource_class.confirm_by_token(params[:confirmation_token])
 
@@ -29,13 +13,7 @@ class Users::ConfirmationsController < Devise::ConfirmationsController
     elsif resource.errors.empty?
       redirect_to after_confirmation_path_for(resource_name, resource)
     else
-      render Views::Confirmations::New.new(user: resource), status: :unprocessable_entity
+      redirect_to new_user_confirmation_path, alert: resource.errors.full_messages.to_sentence
     end
-  end
-
-  protected
-
-  def after_resending_confirmation_instructions_path_for(_resource_name)
-    root_path
   end
 end

@@ -198,10 +198,8 @@ ja:
   passwords:
     edit:
       heading: 新しいパスワードを設定
-      submit: 保存
     new:
       heading: パスワードをお忘れですか?
-      submit: 再設定メールを送信
   posts:
     rate_limit_exceeded: 投稿が多すぎます。しばらくしてから再試行してください。
     blog:
@@ -267,15 +265,9 @@ ja:
         en: 英語
         ja: 日本語
         ko: 韓国語
-      new_beginning: 新しいスタート
-      optional_name_label: 名前 (任意)
       remove_avatar: 現在のプロフィール画像を削除
       save_changes: 変更を保存
-      sign_up_heading: 新規登録
-      sign_up_submit: 登録する
     new:
-      heading: 新規登録
-      subtitle: 新しいアカウントを作成します。
       title: 新規登録
     oauth_signup:
       duplicate_account: このOAuthアカウントはすでに連携されています。

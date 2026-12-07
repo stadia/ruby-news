@@ -23,8 +23,6 @@ ko:
     confirmations:
       already_confirmed: Already confirmed
       new:
-        email_placeholder: 이메일 주소를 입력하세요
-        submit: 확인 메일 재발송
         title: 이메일 확인
     failure:
       unconfirmed: 이메일 주소 확인이 필요합니다. 확인 메일을 확인해 주세요.

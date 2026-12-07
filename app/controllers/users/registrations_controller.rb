@@ -8,33 +8,7 @@ class Users::RegistrationsController < Devise::RegistrationsController
   # (force 인증 + resource 설정)를 password에도 건다. 같은 콜백을 다시 선언하면 Devise의 only 목록을 덮으므로 모두 적는다.
   prepend_before_action :authenticate_scope!, only: %i[edit password update destroy]
 
-  def new
-    build_resource
-    render Views::Users::New.new(user: resource)
-  end
-
-  def create
-    build_resource(sign_up_params)
-    resource.signup_host = safe_signup_host
-    resource.locale ||= I18n.locale.to_s
-
-    resource.save
-    if resource.persisted?
-      if resource.active_for_authentication?
-        set_flash_message! :notice, :signed_up
-        sign_up(resource_name, resource)
-        respond_with resource, location: after_sign_up_path_for(resource)
-      else
-        set_flash_message! :notice, :"signed_up_but_#{resource.inactive_message}"
-        expire_data_after_sign_in!
-        respond_with resource, location: after_inactive_sign_up_path_for(resource)
-      end
-    else
-      clean_up_passwords resource
-      render Views::Users::New.new(user: resource), status: :unprocessable_entity
-    end
-  end
-
+  # 가입(new·create)은 SPA 셸과 POST /api/v1/auth/signup이 맡는다.
   # JSON(현재 사용자 조회)은 Api::V1::AccountController#show로 이관했다.
   def edit
     render Views::Users::Edit.new(user: resource)
@@ -60,28 +34,11 @@ class Users::RegistrationsController < Devise::RegistrationsController
 
   protected
 
-  def after_sign_up_path_for(_resource)
-    root_path
-  end
-
-  def after_inactive_sign_up_path_for(_resource)
-    root_path
-  end
-
-  def sign_up_params
-    params.expect(user: [ :email, :name, :username, :password, :password_confirmation, :locale ])
-  end
-
   def account_update_params
     params.expect(user: [ :email, :name, :avatar, :remove_avatar, :locale ])
   end
 
   private
-
-  def safe_signup_host
-    host = request.host.to_s.downcase
-    User::SUPPORTED_SIGNUP_HOSTS.include?(host) ? host : User::SUPPORTED_SIGNUP_HOSTS.first
-  end
 
   def updating_password?
     user = params[:user]

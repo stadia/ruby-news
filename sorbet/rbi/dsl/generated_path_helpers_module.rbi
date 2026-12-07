@@ -25,6 +25,9 @@ module GeneratedPathHelpersModule
   def account_password_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def account_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def actor_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -49,13 +52,22 @@ module GeneratedPathHelpersModule
   def api_v1_articles_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_confirmation_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_login_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_logout_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_password_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_refresh_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_signup_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_blog_draft_path(*args); end
@@ -107,9 +119,6 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def articles_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def cancel_user_registration_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def destroy_user_session_path(*args); end
@@ -496,9 +505,6 @@ module GeneratedPathHelpersModule
   def user_oauth_registration_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def user_password_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def user_profile_base_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -530,7 +536,4 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def user_registration_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def user_session_path(*args); end
 end

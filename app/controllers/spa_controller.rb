@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·로그인·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·로그인·가입·비밀번호 재설정·확인 메일 재전송·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
@@ -13,7 +13,8 @@ class SpaController < ApplicationController
   skip_before_action :authenticate_user!, unless: :login_required_page?
   before_action :redirect_to_profile_unless_owner, if: :own_only_tab?
   before_action :authorize_blog_edit, if: :blog_edit_page?
-  before_action :redirect_signed_in_user_from_login, if: :login_page?
+  before_action :redirect_signed_in_user, if: :guest_only_page?
+  before_action :require_reset_password_token, if: :password_edit_page?
   before_action :remember_return_to, if: :login_page?
 
   ShellError = Class.new(RuntimeError)
@@ -142,9 +143,27 @@ class SpaController < ApplicationController
     params[:spa_page] == "login"
   end
 
+  # 로그인·가입·비밀번호 재설정 요청·새 비밀번호 셸은 로그인 상태면 홈으로 보낸다(Devise require_no_authentication과 같다).
+  # 확인 메일 재전송 셸은 로그인 상태도 연다.
+  #: () -> bool
+  def guest_only_page?
+    %w[login signup password_new password_edit].include?(params[:spa_page])
+  end
+
   #: () -> void
-  def redirect_signed_in_user_from_login
+  def redirect_signed_in_user
     redirect_to root_url if user_signed_in?
+  end
+
+  #: () -> bool
+  def password_edit_page?
+    params[:spa_page] == "password_edit"
+  end
+
+  # 토큰 없는 새 비밀번호 셸은 로그인으로 보낸다(Devise assert_reset_token_passed와 같다).
+  #: () -> void
+  def require_reset_password_token
+    redirect_to new_user_session_path, alert: t("devise.passwords.no_token") if params[:reset_password_token].blank?
   end
 
   # 로그인 뒤 돌아갈 경로. 같은 출처 경로만 받는다(//·\\·제어문자는 외부 이동이나 헤더 주입으로 쓰일 수 있다).

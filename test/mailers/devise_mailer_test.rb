@@ -26,4 +26,14 @@ class DeviseMailerTest < ActionMailer::TestCase
     assert_includes html_part.body.to_s, CGI.escapeHTML(user_confirmation_url(confirmation_token: token))
     assert_includes text_part.body.to_s, user_confirmation_url(confirmation_token: token)
   end
+
+  # 재설정 링크는 SPA 셸(/passwords/edit)이 받는다. 라우트 이름이 바뀌면 메일의 링크가 깨진다.
+  test "reset_password_instructions links to the SPA password edit shell" do
+    user = users(:john)
+
+    mail = DeviseMailer.reset_password_instructions(user, "reset-token")
+
+    assert_includes mail.body.to_s, CGI.escapeHTML("/passwords/edit?reset_password_token=reset-token")
+    assert_equal "/passwords/edit?reset_password_token=reset-token", edit_user_password_path(reset_password_token: "reset-token")
+  end
 end

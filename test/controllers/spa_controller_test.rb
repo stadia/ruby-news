@@ -695,7 +695,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "description을 정하지 않은 Rails 화면은 사이트 설명으로 폴백한다" do
-    get new_user_registration_path
+    get oauth_result_path(provider: "slack", success: "true")
 
     assert_select 'meta[name="description"][content=?]', I18n.t("layout.default_description")
   end
@@ -1118,6 +1118,52 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     get new_user_session_path
 
     assert_redirected_to root_url
+  end
+
+  # 가입·비밀번호 재설정·확인 메일 재전송 화면(8단계 B). 헬퍼 이름은 Devise 메일러·실패 앱이 쓰므로 그대로다.
+  {
+    "/account/signup" => [ "users.new.title", :new_user_registration_path ],
+    "/passwords/new" => [ "passwords.new.heading", :new_user_password_path ],
+    "/passwords/edit?reset_password_token=tok" => [ "passwords.edit.heading", :edit_user_password_path ],
+    "/confirmation/new" => [ "devise.confirmations.new.title", :new_user_confirmation_path ]
+  }.each do |path, (title_key, helper)|
+    test "#{path.split('?').first} 셸은 제목과 함께 200이고 공개 캐시하지 않는다" do
+      get path
+
+      assert_response :success
+      assert_includes response.body, "news-spa-test.js"
+      assert_select "title", I18n.t(title_key)
+      assert_equal path.split("?").first, public_send(helper)
+      refute_includes response.headers["Cache-Control"].to_s, "public"
+    end
+  end
+
+  test "로그인 상태의 가입·비밀번호 요청·새 비밀번호 셸은 홈으로 보내고 확인 재전송 셸은 연다" do
+    sign_in_as users(:john)
+
+    [ "/account/signup", "/passwords/new", "/passwords/edit?reset_password_token=tok" ].each do |path|
+      get path
+
+      assert_redirected_to root_url, path
+    end
+
+    get "/confirmation/new"
+
+    assert_response :success
+  end
+
+  test "토큰 없는 새 비밀번호 셸은 로그인으로 보내고 안내한다" do
+    get "/passwords/edit"
+
+    assert_redirected_to new_user_session_path
+    assert_equal I18n.t("devise.passwords.no_token"), flash[:alert]
+  end
+
+  test "Rails의 가입·비밀번호·확인 메일 처리 라우트는 없다" do
+    { "/account" => "POST", "/passwords" => "POST", "/confirmation" => "POST" }.each do |path, verb|
+      assert_raises(ActionController::RoutingError, "#{verb} #{path}") { Rails.application.routes.recognize_path(path, method: verb) }
+    end
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/passwords", method: "PUT") }
   end
 
   test "return_to의 같은 출처 경로·쿼리·앵커는 세션 로그인 뒤 redirect_to로 돌아온다" do
