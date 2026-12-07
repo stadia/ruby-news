@@ -48,46 +48,46 @@ module Capybara
     def add_selector(name, **options, &block); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def allow_gumbo(*_arg0, **_arg1, &_arg2); end
+    def allow_gumbo(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def allow_gumbo=(*_arg0, **_arg1, &_arg2); end
+    def allow_gumbo=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def always_include_port(*_arg0, **_arg1, &_arg2); end
+    def always_include_port(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def always_include_port=(*_arg0, **_arg1, &_arg2); end
+    def always_include_port=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def app(*_arg0, **_arg1, &_arg2); end
+    def app(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def app=(*_arg0, **_arg1, &_arg2); end
+    def app=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def app_host(*_arg0, **_arg1, &_arg2); end
+    def app_host(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def app_host=(*_arg0, **_arg1, &_arg2); end
+    def app_host=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def asset_host(*_arg0, **_arg1, &_arg2); end
+    def asset_host(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def asset_host=(*_arg0, **_arg1, &_arg2); end
+    def asset_host=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def automatic_label_click(*_arg0, **_arg1, &_arg2); end
+    def automatic_label_click(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def automatic_label_click=(*_arg0, **_arg1, &_arg2); end
+    def automatic_label_click=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def automatic_reload(*_arg0, **_arg1, &_arg2); end
+    def automatic_reload(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def automatic_reload=(*_arg0, **_arg1, &_arg2); end
+    def automatic_reload=(*, **, &); end
 
     # Configure Capybara to suit your needs.
     #
@@ -159,97 +159,97 @@ module Capybara
     def current_session; end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def default_driver(*_arg0, **_arg1, &_arg2); end
+    def default_driver(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def default_driver=(*_arg0, **_arg1, &_arg2); end
+    def default_driver=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_host(*_arg0, **_arg1, &_arg2); end
+    def default_host(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_host=(*_arg0, **_arg1, &_arg2); end
+    def default_host=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_max_wait_time(*_arg0, **_arg1, &_arg2); end
+    def default_max_wait_time(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_max_wait_time=(*_arg0, **_arg1, &_arg2); end
+    def default_max_wait_time=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_normalize_ws(*_arg0, **_arg1, &_arg2); end
+    def default_normalize_ws(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_normalize_ws=(*_arg0, **_arg1, &_arg2); end
+    def default_normalize_ws=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_retry_interval(*_arg0, **_arg1, &_arg2); end
+    def default_retry_interval(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_retry_interval=(*_arg0, **_arg1, &_arg2); end
+    def default_retry_interval=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_selector(*_arg0, **_arg1, &_arg2); end
+    def default_selector(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_selector=(*_arg0, **_arg1, &_arg2); end
+    def default_selector=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_set_options(*_arg0, **_arg1, &_arg2); end
+    def default_set_options(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def default_set_options=(*_arg0, **_arg1, &_arg2); end
+    def default_set_options=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def disable_animation(*_arg0, **_arg1, &_arg2); end
+    def disable_animation(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def disable_animation=(*_arg0, **_arg1, &_arg2); end
+    def disable_animation=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:204
     def drivers; end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def enable_aria_label(*_arg0, **_arg1, &_arg2); end
+    def enable_aria_label(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def enable_aria_label=(*_arg0, **_arg1, &_arg2); end
+    def enable_aria_label=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def enable_aria_role(*_arg0, **_arg1, &_arg2); end
+    def enable_aria_role(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def enable_aria_role=(*_arg0, **_arg1, &_arg2); end
+    def enable_aria_role=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def exact(*_arg0, **_arg1, &_arg2); end
+    def exact(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def exact=(*_arg0, **_arg1, &_arg2); end
+    def exact=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def exact_text(*_arg0, **_arg1, &_arg2); end
+    def exact_text(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def exact_text=(*_arg0, **_arg1, &_arg2); end
+    def exact_text=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def ignore_hidden_elements(*_arg0, **_arg1, &_arg2); end
+    def ignore_hidden_elements(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def ignore_hidden_elements=(*_arg0, **_arg1, &_arg2); end
+    def ignore_hidden_elements=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def javascript_driver(*_arg0, **_arg1, &_arg2); end
+    def javascript_driver(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def javascript_driver=(*_arg0, **_arg1, &_arg2); end
+    def javascript_driver=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def match(*_arg0, **_arg1, &_arg2); end
+    def match(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def match=(*_arg0, **_arg1, &_arg2); end
+    def match=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:268
     def mode; end
@@ -270,16 +270,16 @@ module Capybara
     def modify_selector(name, &block); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def predicates_wait(*_arg0, **_arg1, &_arg2); end
+    def predicates_wait(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def predicates_wait=(*_arg0, **_arg1, &_arg2); end
+    def predicates_wait=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def raise_server_errors(*_arg0, **_arg1, &_arg2); end
+    def raise_server_errors(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def raise_server_errors=(*_arg0, **_arg1, &_arg2); end
+    def raise_server_errors=(*, **, &); end
 
     # Register a new driver for Capybara.
     #
@@ -321,10 +321,10 @@ module Capybara
     def reset_sessions!; end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def reuse_server(*_arg0, **_arg1, &_arg2); end
+    def reuse_server(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def reuse_server=(*_arg0, **_arg1, &_arg2); end
+    def reuse_server=(*, **, &); end
 
     # Runs Capybara's default server for the given application and port
     # under most circumstances you should not have to call this method
@@ -337,40 +337,40 @@ module Capybara
     def run_default_server(app, port); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def run_server(*_arg0, **_arg1, &_arg2); end
+    def run_server(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def run_server=(*_arg0, **_arg1, &_arg2); end
+    def run_server=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def save_path(*_arg0, **_arg1, &_arg2); end
+    def save_path(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def save_path=(*_arg0, **_arg1, &_arg2); end
+    def save_path=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def server(*_arg0, **_arg1, &_arg2); end
+    def server(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def server=(*_arg0, **_arg1, &_arg2); end
+    def server=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def server_errors(*_arg0, **_arg1, &_arg2); end
+    def server_errors(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def server_errors=(*_arg0, **_arg1, &_arg2); end
+    def server_errors=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def server_host(*_arg0, **_arg1, &_arg2); end
+    def server_host(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def server_host=(*_arg0, **_arg1, &_arg2); end
+    def server_host=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def server_port(*_arg0, **_arg1, &_arg2); end
+    def server_port(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def server_port=(*_arg0, **_arg1, &_arg2); end
+    def server_port=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:208
     def servers; end
@@ -420,16 +420,16 @@ module Capybara
     def string(html); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def test_id(*_arg0, **_arg1, &_arg2); end
+    def test_id(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def test_id=(*_arg0, **_arg1, &_arg2); end
+    def test_id=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def threadsafe(*_arg0, **_arg1, &_arg2); end
+    def threadsafe(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def threadsafe=(*_arg0, **_arg1, &_arg2); end
+    def threadsafe=(*, **, &); end
 
     # Use the default driver as the current driver
     #
@@ -437,10 +437,10 @@ module Capybara
     def use_default_driver; end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def use_html5_parsing(*_arg0, **_arg1, &_arg2); end
+    def use_html5_parsing(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:45
-    def use_html5_parsing=(*_arg0, **_arg1, &_arg2); end
+    def use_html5_parsing=(*, **, &); end
 
     # Yield a block using a specific driver
     #
@@ -458,16 +458,16 @@ module Capybara
     def using_wait_time(seconds); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def visible_text_only(*_arg0, **_arg1, &_arg2); end
+    def visible_text_only(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def visible_text_only=(*_arg0, **_arg1, &_arg2); end
+    def visible_text_only=(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def w3c_click_offset(*_arg0, **_arg1, &_arg2); end
+    def w3c_click_offset(*, **, &); end
 
     # pkg:gem/capybara#lib/capybara.rb:58
-    def w3c_click_offset=(*_arg0, **_arg1, &_arg2); end
+    def w3c_click_offset=(*, **, &); end
 
     private
 
@@ -505,10 +505,10 @@ class Capybara::Config
   def allow_gumbo=(val); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def always_include_port(*_arg0, **_arg1, &_arg2); end
+  def always_include_port(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def always_include_port=(*_arg0, **_arg1, &_arg2); end
+  def always_include_port=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:14
   def app; end
@@ -517,28 +517,28 @@ class Capybara::Config
   def app=(_arg0); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def app_host(*_arg0, **_arg1, &_arg2); end
+  def app_host(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def app_host=(*_arg0, **_arg1, &_arg2); end
+  def app_host=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def asset_host(*_arg0, **_arg1, &_arg2); end
+  def asset_host(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def asset_host=(*_arg0, **_arg1, &_arg2); end
+  def asset_host=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def automatic_label_click(*_arg0, **_arg1, &_arg2); end
+  def automatic_label_click(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def automatic_label_click=(*_arg0, **_arg1, &_arg2); end
+  def automatic_label_click=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def automatic_reload(*_arg0, **_arg1, &_arg2); end
+  def automatic_reload(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def automatic_reload=(*_arg0, **_arg1, &_arg2); end
+  def automatic_reload=(*, **, &); end
 
   # @return [Symbol]    The name of the driver to use by default
   #
@@ -551,79 +551,79 @@ class Capybara::Config
   def default_driver=(_arg0); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_host(*_arg0, **_arg1, &_arg2); end
+  def default_host(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_host=(*_arg0, **_arg1, &_arg2); end
+  def default_host=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_max_wait_time(*_arg0, **_arg1, &_arg2); end
+  def default_max_wait_time(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_max_wait_time=(*_arg0, **_arg1, &_arg2); end
+  def default_max_wait_time=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_normalize_ws(*_arg0, **_arg1, &_arg2); end
+  def default_normalize_ws(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_normalize_ws=(*_arg0, **_arg1, &_arg2); end
+  def default_normalize_ws=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_retry_interval(*_arg0, **_arg1, &_arg2); end
+  def default_retry_interval(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_retry_interval=(*_arg0, **_arg1, &_arg2); end
+  def default_retry_interval=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_selector(*_arg0, **_arg1, &_arg2); end
+  def default_selector(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_selector=(*_arg0, **_arg1, &_arg2); end
+  def default_selector=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_set_options(*_arg0, **_arg1, &_arg2); end
+  def default_set_options(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def default_set_options=(*_arg0, **_arg1, &_arg2); end
+  def default_set_options=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:86
   def deprecate(method, alternate_method, once: T.unsafe(nil)); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def disable_animation(*_arg0, **_arg1, &_arg2); end
+  def disable_animation(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def disable_animation=(*_arg0, **_arg1, &_arg2); end
+  def disable_animation=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def enable_aria_label(*_arg0, **_arg1, &_arg2); end
+  def enable_aria_label(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def enable_aria_label=(*_arg0, **_arg1, &_arg2); end
+  def enable_aria_label=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def enable_aria_role(*_arg0, **_arg1, &_arg2); end
+  def enable_aria_role(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def enable_aria_role=(*_arg0, **_arg1, &_arg2); end
+  def enable_aria_role=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def exact(*_arg0, **_arg1, &_arg2); end
+  def exact(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def exact=(*_arg0, **_arg1, &_arg2); end
+  def exact=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def exact_text(*_arg0, **_arg1, &_arg2); end
+  def exact_text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def exact_text=(*_arg0, **_arg1, &_arg2); end
+  def exact_text=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def ignore_hidden_elements(*_arg0, **_arg1, &_arg2); end
+  def ignore_hidden_elements(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def ignore_hidden_elements=(*_arg0, **_arg1, &_arg2); end
+  def ignore_hidden_elements=(*, **, &); end
 
   # @return [Symbol]    The name of the driver used when JavaScript is needed
   #
@@ -636,22 +636,22 @@ class Capybara::Config
   def javascript_driver=(_arg0); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def match(*_arg0, **_arg1, &_arg2); end
+  def match(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def match=(*_arg0, **_arg1, &_arg2); end
+  def match=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def predicates_wait(*_arg0, **_arg1, &_arg2); end
+  def predicates_wait(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def predicates_wait=(*_arg0, **_arg1, &_arg2); end
+  def predicates_wait=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def raise_server_errors(*_arg0, **_arg1, &_arg2); end
+  def raise_server_errors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def raise_server_errors=(*_arg0, **_arg1, &_arg2); end
+  def raise_server_errors=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:15
   def reuse_server; end
@@ -660,16 +660,16 @@ class Capybara::Config
   def reuse_server=(_arg0); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def run_server(*_arg0, **_arg1, &_arg2); end
+  def run_server(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def run_server=(*_arg0, **_arg1, &_arg2); end
+  def run_server=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def save_path(*_arg0, **_arg1, &_arg2); end
+  def save_path(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def save_path=(*_arg0, **_arg1, &_arg2); end
+  def save_path=(*, **, &); end
 
   # Return the proc that Capybara will call to run the Rack application.
   # The block returned receives a rack app, port, and host/ip and should run a Rack handler
@@ -694,31 +694,31 @@ class Capybara::Config
   def server=(name); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def server_errors(*_arg0, **_arg1, &_arg2); end
+  def server_errors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def server_errors=(*_arg0, **_arg1, &_arg2); end
+  def server_errors=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def server_host(*_arg0, **_arg1, &_arg2); end
+  def server_host(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def server_host=(*_arg0, **_arg1, &_arg2); end
+  def server_host=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def server_port(*_arg0, **_arg1, &_arg2); end
+  def server_port(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def server_port=(*_arg0, **_arg1, &_arg2); end
+  def server_port=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:15
   def session_options; end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def test_id(*_arg0, **_arg1, &_arg2); end
+  def test_id(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def test_id=(*_arg0, **_arg1, &_arg2); end
+  def test_id=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:15
   def threadsafe; end
@@ -733,16 +733,16 @@ class Capybara::Config
   def use_html5_parsing=(_arg0); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def visible_text_only(*_arg0, **_arg1, &_arg2); end
+  def visible_text_only(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def visible_text_only=(*_arg0, **_arg1, &_arg2); end
+  def visible_text_only=(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def w3c_click_offset(*_arg0, **_arg1, &_arg2); end
+  def w3c_click_offset(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/config.rb:19
-  def w3c_click_offset=(*_arg0, **_arg1, &_arg2); end
+  def w3c_click_offset=(*, **, &); end
 end
 
 # pkg:gem/capybara#lib/capybara/config.rb:10
@@ -753,235 +753,235 @@ Capybara::Config::OPTIONS = T.let(T.unsafe(nil), Array)
 # pkg:gem/capybara#lib/capybara/dsl.rb:6
 module Capybara::DSL
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def accept_alert(*_arg0, **_arg1, &_arg2); end
+  def accept_alert(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def accept_confirm(*_arg0, **_arg1, &_arg2); end
+  def accept_confirm(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def accept_prompt(*_arg0, **_arg1, &_arg2); end
+  def accept_prompt(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def all(*_arg0, **_arg1, &_arg2); end
+  def all(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_all_of_selectors(*_arg0, **_arg1, &_arg2); end
+  def assert_all_of_selectors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_any_of_selectors(*_arg0, **_arg1, &_arg2); end
+  def assert_any_of_selectors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_current_path(*_arg0, **_arg1, &_arg2); end
+  def assert_current_path(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_no_current_path(*_arg0, **_arg1, &_arg2); end
+  def assert_no_current_path(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_no_selector(*_arg0, **_arg1, &_arg2); end
+  def assert_no_selector(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_no_text(*_arg0, **_arg1, &_arg2); end
+  def assert_no_text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_no_title(*_arg0, **_arg1, &_arg2); end
+  def assert_no_title(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_none_of_selectors(*_arg0, **_arg1, &_arg2); end
+  def assert_none_of_selectors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_selector(*_arg0, **_arg1, &_arg2); end
+  def assert_selector(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_text(*_arg0, **_arg1, &_arg2); end
+  def assert_text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def assert_title(*_arg0, **_arg1, &_arg2); end
+  def assert_title(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def attach_file(*_arg0, **_arg1, &_arg2); end
+  def attach_file(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def body(*_arg0, **_arg1, &_arg2); end
+  def body(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def check(*_arg0, **_arg1, &_arg2); end
+  def check(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def choose(*_arg0, **_arg1, &_arg2); end
+  def choose(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def click(*_arg0, **_arg1, &_arg2); end
+  def click(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def click_button(*_arg0, **_arg1, &_arg2); end
+  def click_button(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def click_link(*_arg0, **_arg1, &_arg2); end
+  def click_link(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def click_link_or_button(*_arg0, **_arg1, &_arg2); end
+  def click_link_or_button(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def click_on(*_arg0, **_arg1, &_arg2); end
+  def click_on(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def current_host(*_arg0, **_arg1, &_arg2); end
+  def current_host(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def current_path(*_arg0, **_arg1, &_arg2); end
+  def current_path(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def current_scope(*_arg0, **_arg1, &_arg2); end
+  def current_scope(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def current_url(*_arg0, **_arg1, &_arg2); end
+  def current_url(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def current_window(*_arg0, **_arg1, &_arg2); end
+  def current_window(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def dismiss_confirm(*_arg0, **_arg1, &_arg2); end
+  def dismiss_confirm(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def dismiss_prompt(*_arg0, **_arg1, &_arg2); end
+  def dismiss_prompt(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def double_click(*_arg0, **_arg1, &_arg2); end
+  def double_click(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def evaluate_async_script(*_arg0, **_arg1, &_arg2); end
+  def evaluate_async_script(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def evaluate_script(*_arg0, **_arg1, &_arg2); end
+  def evaluate_script(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def execute_script(*_arg0, **_arg1, &_arg2); end
+  def execute_script(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def fill_in(*_arg0, **_arg1, &_arg2); end
+  def fill_in(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def find(*_arg0, **_arg1, &_arg2); end
+  def find(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def find_all(*_arg0, **_arg1, &_arg2); end
+  def find_all(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def find_button(*_arg0, **_arg1, &_arg2); end
+  def find_button(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def find_by_id(*_arg0, **_arg1, &_arg2); end
+  def find_by_id(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def find_field(*_arg0, **_arg1, &_arg2); end
+  def find_field(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def find_link(*_arg0, **_arg1, &_arg2); end
+  def find_link(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def go_back(*_arg0, **_arg1, &_arg2); end
+  def go_back(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def go_forward(*_arg0, **_arg1, &_arg2); end
+  def go_forward(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_button?(*_arg0, **_arg1, &_arg2); end
+  def has_button?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_checked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_checked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_content?(*_arg0, **_arg1, &_arg2); end
+  def has_content?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_css?(*_arg0, **_arg1, &_arg2); end
+  def has_css?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_current_path?(*_arg0, **_arg1, &_arg2); end
+  def has_current_path?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_element?(*_arg0, **_arg1, &_arg2); end
+  def has_element?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_field?(*_arg0, **_arg1, &_arg2); end
+  def has_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_link?(*_arg0, **_arg1, &_arg2); end
+  def has_link?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_button?(*_arg0, **_arg1, &_arg2); end
+  def has_no_button?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_checked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_no_checked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_content?(*_arg0, **_arg1, &_arg2); end
+  def has_no_content?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_css?(*_arg0, **_arg1, &_arg2); end
+  def has_no_css?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_current_path?(*_arg0, **_arg1, &_arg2); end
+  def has_no_current_path?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_element?(*_arg0, **_arg1, &_arg2); end
+  def has_no_element?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_field?(*_arg0, **_arg1, &_arg2); end
+  def has_no_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_link?(*_arg0, **_arg1, &_arg2); end
+  def has_no_link?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_select?(*_arg0, **_arg1, &_arg2); end
+  def has_no_select?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_selector?(*_arg0, **_arg1, &_arg2); end
+  def has_no_selector?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_table?(*_arg0, **_arg1, &_arg2); end
+  def has_no_table?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_text?(*_arg0, **_arg1, &_arg2); end
+  def has_no_text?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_title?(*_arg0, **_arg1, &_arg2); end
+  def has_no_title?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_unchecked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_no_unchecked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_no_xpath?(*_arg0, **_arg1, &_arg2); end
+  def has_no_xpath?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_select?(*_arg0, **_arg1, &_arg2); end
+  def has_select?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_selector?(*_arg0, **_arg1, &_arg2); end
+  def has_selector?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_table?(*_arg0, **_arg1, &_arg2); end
+  def has_table?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_text?(*_arg0, **_arg1, &_arg2); end
+  def has_text?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_title?(*_arg0, **_arg1, &_arg2); end
+  def has_title?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_unchecked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_unchecked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def has_xpath?(*_arg0, **_arg1, &_arg2); end
+  def has_xpath?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def html(*_arg0, **_arg1, &_arg2); end
+  def html(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def open_new_window(*_arg0, **_arg1, &_arg2); end
+  def open_new_window(*, **, &); end
 
   # Shortcut to accessing the current session.
   #
@@ -999,70 +999,70 @@ module Capybara::DSL
   def page; end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def query(*_arg0, **_arg1, &_arg2); end
+  def query(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def refresh(*_arg0, **_arg1, &_arg2); end
+  def refresh(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def refute_selector(*_arg0, **_arg1, &_arg2); end
+  def refute_selector(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def reset_session!(*_arg0, **_arg1, &_arg2); end
+  def reset_session!(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def response_headers(*_arg0, **_arg1, &_arg2); end
+  def response_headers(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def right_click(*_arg0, **_arg1, &_arg2); end
+  def right_click(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def save_and_open_page(*_arg0, **_arg1, &_arg2); end
+  def save_and_open_page(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def save_and_open_screenshot(*_arg0, **_arg1, &_arg2); end
+  def save_and_open_screenshot(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def save_page(*_arg0, **_arg1, &_arg2); end
+  def save_page(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def save_screenshot(*_arg0, **_arg1, &_arg2); end
+  def save_screenshot(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def scroll_by(*_arg0, **_arg1, &_arg2); end
+  def scroll_by(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def scroll_to(*_arg0, **_arg1, &_arg2); end
+  def scroll_to(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def select(*_arg0, **_arg1, &_arg2); end
+  def select(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def send_keys(*_arg0, **_arg1, &_arg2); end
+  def send_keys(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def source(*_arg0, **_arg1, &_arg2); end
+  def source(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def status_code(*_arg0, **_arg1, &_arg2); end
+  def status_code(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def switch_to_frame(*_arg0, **_arg1, &_arg2); end
+  def switch_to_frame(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def switch_to_window(*_arg0, **_arg1, &_arg2); end
+  def switch_to_window(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def text(*_arg0, **_arg1, &_arg2); end
+  def text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def title(*_arg0, **_arg1, &_arg2); end
+  def title(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def uncheck(*_arg0, **_arg1, &_arg2); end
+  def uncheck(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def unselect(*_arg0, **_arg1, &_arg2); end
+  def unselect(*, **, &); end
 
   # Shortcut to working in a different session.
   #
@@ -1075,31 +1075,31 @@ module Capybara::DSL
   def using_wait_time(seconds, &block); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def visit(*_arg0, **_arg1, &_arg2); end
+  def visit(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def window_opened_by(*_arg0, **_arg1, &_arg2); end
+  def window_opened_by(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def windows(*_arg0, **_arg1, &_arg2); end
+  def windows(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def within(*_arg0, **_arg1, &_arg2); end
+  def within(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def within_element(*_arg0, **_arg1, &_arg2); end
+  def within_element(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def within_fieldset(*_arg0, **_arg1, &_arg2); end
+  def within_fieldset(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def within_frame(*_arg0, **_arg1, &_arg2); end
+  def within_frame(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def within_table(*_arg0, **_arg1, &_arg2); end
+  def within_table(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/dsl.rb:50
-  def within_window(*_arg0, **_arg1, &_arg2); end
+  def within_window(*, **, &); end
 
   class << self
     # pkg:gem/capybara#lib/capybara/dsl.rb:12
@@ -1212,7 +1212,7 @@ class Capybara::Driver::Base
   def save_screenshot(path, **options); end
 
   # pkg:gem/capybara#lib/capybara/driver/base.rb:62
-  def send_keys(*_arg0); end
+  def send_keys(*); end
 
   # pkg:gem/capybara#lib/capybara/driver/base.rb:4
   def session=(_arg0); end
@@ -1514,210 +1514,233 @@ end
 # pkg:gem/capybara#lib/capybara.rb:21
 class Capybara::InfiniteRedirectError < ::Capybara::CapybaraError; end
 
-# pkg:gem/capybara#lib/capybara/minitest.rb:7
+# pkg:gem/capybara#lib/capybara/minitest.rb:8
 module Capybara::Minitest; end
 
-# pkg:gem/capybara#lib/capybara/minitest.rb:8
+# pkg:gem/capybara#lib/capybara/minitest.rb:46
 module Capybara::Minitest::Assertions
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
-  def assert_all_of_selectors(*args, &optional_filter_block); end
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
+  def assert_all_of_selectors(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_ancestor(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
-  def assert_any_of_selectors(*args, &optional_filter_block); end
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
+  def assert_any_of_selectors(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_button(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:315
+  # pkg:gem/capybara#lib/capybara/minitest.rb:353
   def assert_checked_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:67
+  # pkg:gem/capybara#lib/capybara/minitest.rb:124
   def assert_content(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_css(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:52
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
   def assert_current_path(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_element(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_link(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:364
+  # pkg:gem/capybara#lib/capybara/minitest.rb:402
   def assert_matches_css(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_matches_selector(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_matches_style(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:364
+  # pkg:gem/capybara#lib/capybara/minitest.rb:402
   def assert_matches_xpath(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_no_ancestor(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_button(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:322
+  # pkg:gem/capybara#lib/capybara/minitest.rb:360
   def assert_no_checked_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:68
+  # pkg:gem/capybara#lib/capybara/minitest.rb:125
   def assert_no_content(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_css(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:52
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
   def assert_no_current_path(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_element(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_link(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_select(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_no_selector(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_no_sibling(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_table(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:52
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
   def assert_no_text(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:52
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
   def assert_no_title(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:322
+  # pkg:gem/capybara#lib/capybara/minitest.rb:360
   def assert_no_unchecked_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:305
+  # pkg:gem/capybara#lib/capybara/minitest.rb:343
   def assert_no_xpath(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
-  def assert_none_of_selectors(*args, &optional_filter_block); end
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
+  def assert_none_of_selectors(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:370
+  # pkg:gem/capybara#lib/capybara/minitest.rb:408
   def assert_not_matches_css(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_not_matches_selector(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:370
+  # pkg:gem/capybara#lib/capybara/minitest.rb:408
   def assert_not_matches_xpath(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_select(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_selector(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:150
+  # pkg:gem/capybara#lib/capybara/minitest.rb:188
   def assert_sibling(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_table(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:52
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
   def assert_text(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:52
+  # pkg:gem/capybara#lib/capybara/minitest.rb:109
   def assert_title(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:315
+  # pkg:gem/capybara#lib/capybara/minitest.rb:353
   def assert_unchecked_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:298
+  # pkg:gem/capybara#lib/capybara/minitest.rb:336
   def assert_xpath(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:164
+  # pkg:gem/capybara#lib/capybara/minitest.rb:202
   def refute_ancestor(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_button(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:334
+  # pkg:gem/capybara#lib/capybara/minitest.rb:372
   def refute_checked_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:65
+  # pkg:gem/capybara#lib/capybara/minitest.rb:122
   def refute_content(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_css(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:66
+  # pkg:gem/capybara#lib/capybara/minitest.rb:123
   def refute_current_path(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_element(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_link(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:375
+  # pkg:gem/capybara#lib/capybara/minitest.rb:413
   def refute_matches_css(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:163
+  # pkg:gem/capybara#lib/capybara/minitest.rb:201
   def refute_matches_selector(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:375
+  # pkg:gem/capybara#lib/capybara/minitest.rb:413
   def refute_matches_xpath(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_select(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:162
+  # pkg:gem/capybara#lib/capybara/minitest.rb:200
   def refute_selector(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:165
+  # pkg:gem/capybara#lib/capybara/minitest.rb:203
   def refute_sibling(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_table(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:64
+  # pkg:gem/capybara#lib/capybara/minitest.rb:121
   def refute_text(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:63
+  # pkg:gem/capybara#lib/capybara/minitest.rb:120
   def refute_title(*args, **kwargs, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:334
+  # pkg:gem/capybara#lib/capybara/minitest.rb:372
   def refute_unchecked_field(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:311
+  # pkg:gem/capybara#lib/capybara/minitest.rb:349
   def refute_xpath(*args, &optional_filter_block); end
 
   private
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:380
+  # pkg:gem/capybara#lib/capybara/minitest.rb:418
   def determine_subject(args); end
 
-  # pkg:gem/capybara#lib/capybara/minitest.rb:391
+  # pkg:gem/capybara#lib/capybara/minitest.rb:429
   def extract_locator(args); end
+end
+
+# pkg:gem/capybara#lib/capybara/minitest.rb:9
+module Capybara::Minitest::NodeAssertionsCounter
+  # pkg:gem/capybara#lib/capybara/minitest.rb:15
+  def assert_no_text(*, **, &); end
+
+  # pkg:gem/capybara#lib/capybara/minitest.rb:10
+  def assert_text(*, **, &); end
+
+  private
+
+  # pkg:gem/capybara#lib/capybara/minitest.rb:22
+  def called_from_minitest_assertion_wrapper?; end
+
+  # pkg:gem/capybara#lib/capybara/minitest.rb:28
+  def increment_minitest_assertions; end
+end
+
+# pkg:gem/capybara#lib/capybara/minitest.rb:36
+module Capybara::Minitest::TestContextTracker
+  # pkg:gem/capybara#lib/capybara/minitest.rb:37
+  def run(*, **, &); end
 end
 
 # pkg:gem/capybara#lib/capybara.rb:15
@@ -2016,6 +2039,7 @@ class Capybara::Node::Base
   include ::Capybara::Node::Finders
   include ::Capybara::Node::Actions
   include ::Capybara::Node::Matchers
+  include ::Capybara::Minitest::NodeAssertionsCounter
 
   # pkg:gem/capybara#lib/capybara/node/base.rb:32
   def initialize(session, base); end
@@ -2260,7 +2284,11 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   # @param [Capybara::Node::Element] node     The element to drag to
   # @param [Hash] options  Driver specific options for dragging. May not be supported by all drivers.
   # @option options [Numeric] :delay   (0.05) When using Chrome/Firefox with Selenium and HTML5 dragging this is the number
-  #                                    of seconds between each stage of the drag.
+  #                                    of seconds between each stage of the drag. Libraries that use
+  #                                    requestAnimationFrame for hover scheduling (e.g. react-dnd) may require
+  #                                    `delay: 0` to prevent RAF callbacks and React effects from running
+  #                                    between events, which can cause listeners to be removed and reattached
+  #                                    mid-sequence.
   # @option options [Boolean] :html5   When using Chrome/Firefox with Selenium enables to force the use of HTML5
   #                                    (true) or legacy (false) dragging. If not specified the driver will attempt to
   #                                    detect the correct method to use.
@@ -2269,7 +2297,7 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   #
   # @return [Capybara::Node::Element]  The dragged element
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:418
+  # pkg:gem/capybara#lib/capybara/node/element.rb:422
   def drag_to(node, **options); end
 
   # Drop items on the current element.
@@ -2285,7 +2313,7 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   #
   # @return [Capybara::Node::Element]  The element
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:437
+  # pkg:gem/capybara#lib/capybara/node/element.rb:441
   def drop(*args); end
 
   # Evaluate the given JavaScript in the context of the element and obtain the result from a
@@ -2295,7 +2323,7 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   # @param  [String] script   A string of JavaScript to evaluate
   # @return [Object]          The result of the evaluated JavaScript (may be driver specific)
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:529
+  # pkg:gem/capybara#lib/capybara/node/element.rb:533
   def evaluate_async_script(script, *args); end
 
   # Evaluate the given JS in the context of the element and return the result. Be careful when using this with
@@ -2305,7 +2333,7 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   # @param  [String] script   A string of JavaScript to evaluate
   # @return [Object]          The result of the evaluated JavaScript (may be driver specific)
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:512
+  # pkg:gem/capybara#lib/capybara/node/element.rb:516
   def evaluate_script(script, *args); end
 
   # Execute the given JS in the context of the element not returning a result. This is useful for scripts that return
@@ -2315,14 +2343,14 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   # @param [String] script   A string of JavaScript to execute
   # @param args  Optional arguments that will be passed to the script. Driver support for this is optional and types of objects supported may differ between drivers
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:495
+  # pkg:gem/capybara#lib/capybara/node/element.rb:499
   def execute_script(script, *args); end
 
   # Toggle the elements background color between white and black for a period of time.
   #
   # @return [Capybara::Node::Element]  The element
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:542
+  # pkg:gem/capybara#lib/capybara/node/element.rb:546
   def flash; end
 
   # Hover on the Element.
@@ -2334,14 +2362,14 @@ class Capybara::Node::Element < ::Capybara::Node::Base
 
   # @api private
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:586
+  # pkg:gem/capybara#lib/capybara/node/element.rb:590
   def initial_cache; end
 
   # A human-readable representation of the element.
   #
   # @return [String]  A string representation
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:577
+  # pkg:gem/capybara#lib/capybara/node/element.rb:581
   def inspect; end
 
   # Whether or not the element supports multiple results.
@@ -2383,7 +2411,7 @@ class Capybara::Node::Element < ::Capybara::Node::Base
 
   # @api private
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:560
+  # pkg:gem/capybara#lib/capybara/node/element.rb:564
   def reload; end
 
   # Right Click the Element.
@@ -2414,7 +2442,7 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   #
   # @return [Capybara::Node::Element]  The element
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:462
+  # pkg:gem/capybara#lib/capybara/node/element.rb:466
   def scroll_to(pos_or_el_or_x, y = T.unsafe(nil), align: T.unsafe(nil), offset: T.unsafe(nil)); end
 
   # Select this node if it is an option element inside a select tag.
@@ -2525,7 +2553,7 @@ class Capybara::Node::Element < ::Capybara::Node::Base
   #
   # @return [Capybara::Node::Element]  The shadow root
   #
-  # pkg:gem/capybara#lib/capybara/node/element.rb:481
+  # pkg:gem/capybara#lib/capybara/node/element.rb:485
   def shadow_root; end
 
   # Retrieve the given CSS styles.
@@ -2591,11 +2619,11 @@ class Capybara::Node::Element < ::Capybara::Node::Base
 
   private
 
-  # pkg:gem/capybara#lib/capybara/node/element.rb:604
+  # pkg:gem/capybara#lib/capybara/node/element.rb:608
   def perform_click_action(keys, wait: T.unsafe(nil), **options); end
 end
 
-# pkg:gem/capybara#lib/capybara/node/element.rb:590
+# pkg:gem/capybara#lib/capybara/node/element.rb:594
 Capybara::Node::Element::STYLE_SCRIPT = T.let(T.unsafe(nil), String)
 
 # pkg:gem/capybara#lib/capybara/node/finders.rb:5
@@ -2861,7 +2889,9 @@ end
 
 # pkg:gem/capybara#lib/capybara/node/matchers.rb:5
 module Capybara::Node::Matchers
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:841
+  include ::Capybara::Minitest::NodeAssertionsCounter
+
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:843
   def ==(other); end
 
   # Asserts that all of the provided selectors are present on the given page
@@ -2891,7 +2921,7 @@ module Capybara::Node::Matchers
   # @param (see Capybara::Node::Finders#find)
   # @raise [Capybara::ExpectationNotMet]      If the selector does not exist
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:766
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:768
   def assert_ancestor(*args, &optional_filter_block); end
 
   # Asserts that any of the provided selectors are present on the given page
@@ -2926,7 +2956,7 @@ module Capybara::Node::Matchers
   # @param (see Capybara::Node::Finders#all)
   # @raise [Capybara::ExpectationNotMet]      If the selector does not match
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:586
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:588
   def assert_matches_selector(*args, &optional_filter_block); end
 
   # Asserts that an element has the specified CSS styles.
@@ -2939,7 +2969,7 @@ module Capybara::Node::Matchers
   # pkg:gem/capybara#lib/capybara/node/matchers.rb:126
   def assert_matches_style(styles = T.unsafe(nil), **options); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:774
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:776
   def assert_no_ancestor(*args, &optional_filter_block); end
 
   # Asserts that a given selector is not on the page or a descendant of the current node.
@@ -2959,7 +2989,7 @@ module Capybara::Node::Matchers
   # pkg:gem/capybara#lib/capybara/node/matchers.rb:233
   def assert_no_selector(*args, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:817
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:819
   def assert_no_sibling(*args, &optional_filter_block); end
 
   # Asserts that the page or current node doesn't have the given text content,
@@ -2969,8 +2999,8 @@ module Capybara::Node::Matchers
   # @raise [Capybara::ExpectationNotMet] if the assertion hasn't succeeded during wait time
   # @return [true]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:716
-  def assert_no_text(type_or_text, *args, **opts); end
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:718
+  def assert_no_text(*, **, &); end
 
   # Asserts that none of the provided selectors are present on the given page
   # or descendants of the current node. If options are provided, the assertion
@@ -2996,7 +3026,7 @@ module Capybara::Node::Matchers
   # @param (see #assert_matches_selector)
   # @raise [Capybara::ExpectationNotMet]      If the selector matches
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:600
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:602
   def assert_not_matches_selector(*args, &optional_filter_block); end
 
   # Asserts that a given selector is on the page or a descendant of the current node.
@@ -3042,7 +3072,7 @@ module Capybara::Node::Matchers
   # @param (see Capybara::Node::Finders#find)
   # @raise [Capybara::ExpectationNotMet]      If the selector does not exist
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:809
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:811
   def assert_sibling(*args, &optional_filter_block); end
 
   # @deprecated Use {#assert_matches_style} instead.
@@ -3076,12 +3106,12 @@ module Capybara::Node::Matchers
   # @raise [Capybara::ExpectationNotMet] if the assertion hasn't succeeded during wait time
   # @return [true]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:700
-  def assert_text(type_or_text, *args, **opts); end
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:702
+  def assert_text(*, **, &); end
 
   # Predicate version of {#assert_ancestor}
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:786
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:788
   def has_ancestor?(*args, **options, &optional_filter_block); end
 
   # Checks if the page or current node has a button with the given
@@ -3103,7 +3133,7 @@ module Capybara::Node::Matchers
   # pkg:gem/capybara#lib/capybara/node/matchers.rb:448
   def has_checked_field?(locator = T.unsafe(nil), **options, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:741
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:743
   def has_content?(*args, **options); end
 
   # Checks if a given CSS selector is on the page or a descendant of the current node.
@@ -3175,7 +3205,7 @@ module Capybara::Node::Matchers
 
   # Predicate version of {#assert_no_ancestor}
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:794
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:796
   def has_no_ancestor?(*args, **options, &optional_filter_block); end
 
   # Checks if the page or current node has no button with the given
@@ -3197,7 +3227,7 @@ module Capybara::Node::Matchers
   # pkg:gem/capybara#lib/capybara/node/matchers.rb:461
   def has_no_checked_field?(locator = T.unsafe(nil), **options, &optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:753
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:755
   def has_no_content?(*args, **options); end
 
   # Checks if a given CSS selector is not on the page or a descendant of the current node.
@@ -3244,7 +3274,7 @@ module Capybara::Node::Matchers
   # @param (see #has_select?)
   # @return [Boolean]     Whether it doesn't exist
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:532
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:534
   def has_no_select?(locator = T.unsafe(nil), **options, &optional_filter_block); end
 
   # Checks if a given selector is not on the page or a descendant of the current node.
@@ -3258,7 +3288,7 @@ module Capybara::Node::Matchers
 
   # Predicate version of {#assert_no_sibling}
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:837
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:839
   def has_no_sibling?(*args, **options, &optional_filter_block); end
 
   # Checks if the page or current node has no table with the given id
@@ -3267,7 +3297,7 @@ module Capybara::Node::Matchers
   # @param (see #has_table?)
   # @return [Boolean]       Whether it doesn't exist
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:566
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:568
   def has_no_table?(locator = T.unsafe(nil), **options, &optional_filter_block); end
 
   # Checks if the page or current node does not have the given text
@@ -3276,7 +3306,7 @@ module Capybara::Node::Matchers
   # @macro text_query_params
   # @return [Boolean]  Whether it doesn't exist
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:750
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:752
   def has_no_text?(*args, **options); end
 
   # Checks if the page or current node has no radio button or
@@ -3321,11 +3351,13 @@ module Capybara::Node::Matchers
   # @param [String] locator                         The label, name or id of a select box
   # @option options [Array] :options                Options which should be contained in this select box
   # @option options [Array] :with_options           Partial set of options which should be contained in this select box
+  # @option options [Array] :enabled_options        Exact match enabled options
+  # @option options [Array] :disabled_options       Exact match disabled options
   # @option options [String, Array] :selected       Options which should be selected
   # @option options [String, Array] :with_selected  Partial set of options which should minimally be selected
   # @return [Boolean]                               Whether it exists
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:520
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:522
   def has_select?(locator = T.unsafe(nil), **options, &optional_filter_block); end
 
   # Checks if a given selector is on the page or a descendant of the current node.
@@ -3363,7 +3395,7 @@ module Capybara::Node::Matchers
 
   # Predicate version of {#assert_sibling}
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:829
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:831
   def has_sibling?(*args, **options, &optional_filter_block); end
 
   # @deprecated Use {#matches_style?} instead.
@@ -3387,7 +3419,7 @@ module Capybara::Node::Matchers
   #   Partial set of text which should be contained in the tables `<td>` elements organized by column (`<td>` visibility is not considered)
   # @return [Boolean]        Whether it exists
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:554
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:556
   def has_table?(locator = T.unsafe(nil), **options, &optional_filter_block); end
 
   # Checks if the page or current node has the given text content,
@@ -3403,7 +3435,7 @@ module Capybara::Node::Matchers
   # @macro text_query_params
   # @return [Boolean]                            Whether it exists
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:738
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:740
   def has_text?(*args, **options); end
 
   # Checks if the page or current node has a radio button or
@@ -3451,7 +3483,7 @@ module Capybara::Node::Matchers
   # @param [String] css The CSS selector to match against the current code
   # @return [Boolean]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:635
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:637
   def matches_css?(css, **options, &optional_filter_block); end
 
   # Checks if the current node matches given selector.
@@ -3459,7 +3491,7 @@ module Capybara::Node::Matchers
   # @param (see #has_selector?)
   # @return [Boolean]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:613
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:615
   def matches_selector?(*args, **options, &optional_filter_block); end
 
   # Checks if a an element has the specified CSS styles.
@@ -3477,7 +3509,7 @@ module Capybara::Node::Matchers
   # @param [String, XPath::Expression] xpath The XPath expression to match against the current code
   # @return [Boolean]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:624
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:626
   def matches_xpath?(xpath, **options, &optional_filter_block); end
 
   # Checks if the current node does not match given CSS selector.
@@ -3485,7 +3517,7 @@ module Capybara::Node::Matchers
   # @param [String] css The CSS selector to match against the current code
   # @return [Boolean]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:669
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:671
   def not_matches_css?(css, **options, &optional_filter_block); end
 
   # Checks if the current node does not match given selector.
@@ -3494,7 +3526,7 @@ module Capybara::Node::Matchers
   # @param (see #has_selector?)
   # @return [Boolean]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:647
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:649
   def not_matches_selector?(*args, **options, &optional_filter_block); end
 
   # Checks if the current node does not match given XPath expression.
@@ -3502,30 +3534,30 @@ module Capybara::Node::Matchers
   # @param [String, XPath::Expression] xpath The XPath expression to match against the current code
   # @return [Boolean]
   #
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:658
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:660
   def not_matches_xpath?(xpath, **options, &optional_filter_block); end
 
   private
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:892
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:894
   def _set_query_session_options(*query_args); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:874
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:876
   def _verify_match_result(query_args, optional_filter_block); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:851
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:853
   def _verify_multiple(*args, wait: T.unsafe(nil), **options); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:859
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:861
   def _verify_selector_result(query_args, optional_filter_block, query_type = T.unsafe(nil)); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:883
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:885
   def _verify_text(type = T.unsafe(nil), expected_text, **query_options); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:847
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:849
   def extract_selector(args); end
 
-  # pkg:gem/capybara#lib/capybara/node/matchers.rb:900
+  # pkg:gem/capybara#lib/capybara/node/matchers.rb:902
   def make_predicate(options); end
 end
 
@@ -3541,6 +3573,7 @@ end
 class Capybara::Node::Simple
   include ::Capybara::Node::Finders
   include ::Capybara::Node::Matchers
+  include ::Capybara::Minitest::NodeAssertionsCounter
   include ::Capybara::Node::DocumentMatchers
 
   # pkg:gem/capybara#lib/capybara/node/simple.rb:22
@@ -3560,7 +3593,7 @@ class Capybara::Node::Simple
   def [](name); end
 
   # pkg:gem/capybara#lib/capybara/node/simple.rb:159
-  def allow_reload!(*_arg0); end
+  def allow_reload!(*); end
 
   # Whether or not the element is checked.
   #
@@ -3748,11 +3781,6 @@ Capybara::Node::WhitespaceNormalizer::ZERO_WIDTH_SPACE = T.let(T.unsafe(nil), St
 # pkg:gem/capybara#lib/capybara.rb:20
 class Capybara::NotSupportedByDriverError < ::Capybara::CapybaraError; end
 
-# @api private
-# @api private
-# @api private
-# @api private
-# @api private
 # @api private
 #
 # pkg:gem/capybara#lib/capybara/queries/base_query.rb:5
@@ -4376,91 +4404,91 @@ class Capybara::RackTest::CSSHandlers < ::BasicObject
   def enabled(list); end
 end
 
-# pkg:gem/capybara#lib/capybara/rack_test/driver.rb:9
+# pkg:gem/capybara#lib/capybara/rack_test/driver.rb:8
 class Capybara::RackTest::Driver < ::Capybara::Driver::Base
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:17
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:16
   def initialize(app, **options); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:15
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:14
   def app; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:25
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:24
   def browser; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:61
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:60
   def current_url; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:104
-  def delete(*_arg0, **_arg1, &_arg2); end
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:103
+  def delete(*, **, &); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:89
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:88
   def dom; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:77
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:76
   def find_css(selector); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:73
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:72
   def find_xpath(selector); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:57
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:56
   def follow(method, path, **attributes); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:29
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:28
   def follow_redirects?; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:101
-  def get(*_arg0, **_arg1, &_arg2); end
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:100
+  def get(*, **, &); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:105
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:104
   def header(key, value); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:85
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:84
   def html; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:107
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:106
   def invalid_element_errors; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:15
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:14
   def options; end
 
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:101
+  def post(*, **, &); end
+
   # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:102
-  def post(*_arg0, **_arg1, &_arg2); end
+  def put(*, **, &); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:103
-  def put(*_arg0, **_arg1, &_arg2); end
-
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:33
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:32
   def redirect_limit; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:49
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:48
   def refresh; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:41
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:40
   def request; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:97
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:96
   def reset!; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:37
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:36
   def response; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:65
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:64
   def response_headers; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:69
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:68
   def status_code; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:53
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:52
   def submit(method, path, attributes); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:93
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:92
   def title; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:45
+  # pkg:gem/capybara#lib/capybara/rack_test/driver.rb:44
   def visit(path, **attributes); end
 end
 
-# pkg:gem/capybara#lib/capybara/rack_test/driver.rb:10
+# pkg:gem/capybara#lib/capybara/rack_test/driver.rb:9
 Capybara::RackTest::Driver::DEFAULT_OPTIONS = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/capybara#lib/capybara/rack_test/errors.rb:3
@@ -4550,65 +4578,65 @@ class Capybara::RackTest::Node < ::Capybara::Driver::Node
   include ::Capybara::Node::WhitespaceNormalizer
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:19
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:11
-  def all_text(*_arg0, **_arg1, &_arg2); end
+  def all_text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:87
-  def checked?(*_arg0, **_arg1, &_arg2); end
+  def checked?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:61
-  def click(*_arg0, **_arg1, &_arg2); end
+  def click(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:95
-  def disabled?(*_arg0, **_arg1, &_arg2); end
+  def disabled?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:120
-  def find_css(*_arg0, **_arg1, &_arg2); end
+  def find_css(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:116
-  def find_xpath(*_arg0, **_arg1, &_arg2); end
+  def find_xpath(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:112
-  def path(*_arg0, **_arg1, &_arg2); end
+  def path(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:105
-  def readonly?(*_arg0, **_arg1, &_arg2); end
+  def readonly?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:48
-  def select_option(*_arg0, **_arg1, &_arg2); end
+  def select_option(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:91
-  def selected?(*_arg0, **_arg1, &_arg2); end
+  def selected?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:31
-  def set(*_arg0, **_arg1, &_arg2); end
+  def set(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:23
-  def style(*_arg0, **_arg1, &_arg2); end
+  def style(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:79
-  def tag_name(*_arg0, **_arg1, &_arg2); end
+  def tag_name(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:55
-  def unselect_option(*_arg0, **_arg1, &_arg2); end
+  def unselect_option(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:27
-  def value(*_arg0, **_arg1, &_arg2); end
+  def value(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:83
-  def visible?(*_arg0, **_arg1, &_arg2); end
+  def visible?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:15
-  def visible_text(*_arg0, **_arg1, &_arg2); end
+  def visible_text(*, **, &); end
 
   protected
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:287
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:289
   def checkbox?; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:283
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:285
   def checkbox_or_radio?(field = T.unsafe(nil)); end
 
   # @api private
@@ -4616,19 +4644,19 @@ class Capybara::RackTest::Node < ::Capybara::Driver::Node
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:139
   def displayed_text(check_ancestor: T.unsafe(nil)); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:299
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:301
   def input_field?; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:291
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:293
   def radio?; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:307
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:309
   def range?; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:295
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:297
   def text_or_password?; end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:303
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:305
   def textarea?; end
 
   private
@@ -4636,7 +4664,7 @@ class Capybara::RackTest::Node < ::Capybara::Driver::Node
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:238
   def attribute_is_not_blank?(attribute); end
 
-  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:277
+  # pkg:gem/capybara#lib/capybara/rack_test/node.rb:279
   def checkable?; end
 
   # pkg:gem/capybara#lib/capybara/rack_test/node.rb:248
@@ -4741,99 +4769,99 @@ end
 # pkg:gem/capybara#lib/capybara/rack_test/node.rb:9
 Capybara::RackTest::Node::BLOCK_ELEMENTS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/capybara#lib/capybara/rack_test/node.rb:312
+# pkg:gem/capybara#lib/capybara/rack_test/node.rb:314
 Capybara::RackTest::Node::DISABLED_BY_FIELDSET_XPATH = T.let(T.unsafe(nil), String)
 
-# pkg:gem/capybara#lib/capybara/rack_test/node.rb:311
+# pkg:gem/capybara#lib/capybara/rack_test/node.rb:313
 Capybara::RackTest::Node::OPTION_OWNER_XPATH = T.let(T.unsafe(nil), String)
 
 # pkg:gem/capybara#lib/capybara.rb:24
 class Capybara::ReadOnlyElementError < ::Capybara::CapybaraError; end
 
-# pkg:gem/capybara#lib/capybara/session/config.rb:121
+# pkg:gem/capybara#lib/capybara/session/config.rb:124
 class Capybara::ReadOnlySessionConfig < ::SimpleDelegator
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def always_include_port=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def app_host=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def asset_host=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def automatic_label_click=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def automatic_reload=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def default_host=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def default_max_wait_time=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def default_normalize_ws=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def default_retry_interval=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def default_selector=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def default_set_options=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def disable_animation=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def enable_aria_label=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def enable_aria_role=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def exact=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def exact_text=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def ignore_hidden_elements=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def match=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def predicates_wait=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def raise_server_errors=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def run_server=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def save_path=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def server_errors=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def server_host=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def server_port=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def test_id=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def visible_text_only=(_); end
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:123
+  # pkg:gem/capybara#lib/capybara/session/config.rb:126
   def w3c_click_offset=(_); end
 end
 
@@ -4851,7 +4879,7 @@ class Capybara::RegistrationContainer
   def []=(name, value); end
 
   # pkg:gem/capybara#lib/capybara/registration_container.rb:19
-  def method_missing(method_name, *_arg1, **_arg2, &_arg3); end
+  def method_missing(method_name, *, **, &); end
 
   # pkg:gem/capybara#lib/capybara/registration_container.rb:6
   def names; end
@@ -4917,13 +4945,13 @@ class Capybara::Result
   def index(*_arg0); end
 
   # pkg:gem/capybara#lib/capybara/result.rb:37
-  def inspect(*_arg0, **_arg1, &_arg2); end
+  def inspect(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/result.rb:37
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/result.rb:37
-  def length(*_arg0, **_arg1, &_arg2); end
+  def length(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/result.rb:109
   def matches_count?; end
@@ -4932,19 +4960,19 @@ class Capybara::Result
   def negative_failure_message; end
 
   # pkg:gem/capybara#lib/capybara/result.rb:37
-  def sample(*_arg0, **_arg1, &_arg2); end
+  def sample(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/result.rb:37
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/result.rb:37
-  def to_ary(*_arg0, **_arg1, &_arg2); end
+  def to_ary(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/result.rb:133
   def unfiltered_size; end
 
   # pkg:gem/capybara#lib/capybara/result.rb:37
-  def values_at(*_arg0, **_arg1, &_arg2); end
+  def values_at(*, **, &); end
 
   private
 
@@ -5011,7 +5039,7 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #   ```ruby
 #   page.html # => '<input id="field">'
 #
-#   page.find :id, 'content'
+#   page.find :id, 'field'
 #   ```
 #
 # * **:field** - Select field elements (input [not of type submit, image, or hidden], textarea, select)
@@ -5032,7 +5060,7 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<label for="article_title">Title</label>
-#                   <input id="article_title" name="article[title]" value="Hello world">'
+#             #     <input id="article_title" name="article[title]" value="Hello world">'
 #
 #   page.find :field, 'article_title'
 #   page.find :field, 'article[title]'
@@ -5048,8 +5076,8 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<fieldset disabled>
-#                     <legend>Fields (disabled)</legend>
-#                   </fieldset>'
+#             #       <legend>Fields (disabled)</legend>
+#             #     </fieldset>'
 #
 #   page.find :fieldset, 'Fields (disabled)', disabled: true
 #   ```
@@ -5121,7 +5149,7 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<label for="article_body">Body</label>
-#                   <textarea id="article_body" name="article[body]"></textarea>'
+#             #     <textarea id="article_body" name="article[body]"></textarea>'
 #
 #   page.find :fillable_field, 'article_body'
 #   page.find :fillable_field, 'article[body]'
@@ -5141,9 +5169,9 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<input type="radio" id="article_state_published" name="article[state]" value="published" checked>
-#                   <label for="article_state_published">Published</label>
-#                   <input type="radio" id="article_state_draft" name="article[state]" value="draft">
-#                   <label for="article_state_draft">Draft</label>'
+#             #     <label for="article_state_published">Published</label>
+#             #     <input type="radio" id="article_state_draft" name="article[state]" value="draft">
+#             #     <label for="article_state_draft">Draft</label>'
 #
 #   page.find :radio_button, 'article_state_published'
 #   page.find :radio_button, 'article[state]', option: 'published'
@@ -5163,7 +5191,7 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<input type="checkbox" id="registration_terms" name="registration[terms]" value="true">
-#                   <label for="registration_terms">I agree to terms and conditions</label>'
+#             #     <label for="registration_terms">I agree to terms and conditions</label>'
 #
 #   page.find :checkbox, 'registration_terms'
 #   page.find :checkbox, 'registration[terms]'
@@ -5186,10 +5214,10 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<label for="article_category">Category</label>
-#                   <select id="article_category" name="article[category]">
-#                     <option value="General" checked></option>
-#                     <option value="Other"></option>
-#                   </select>'
+#             #     <select id="article_category" name="article[category]">
+#             #       <option value="General" checked></option>
+#             #       <option value="Other"></option>
+#             #     </select>'
 #
 #   page.find :select, 'article_category'
 #   page.find :select, 'article[category]'
@@ -5209,8 +5237,8 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<option value="General" checked></option>
-#                   <option value="Disabled" disabled></option>
-#                   <option value="Other"></option>'
+#             #     <option value="Disabled" disabled></option>
+#             #     <option value="Other"></option>'
 #
 #   page.find :option, 'General'
 #   page.find :option, 'General', selected: true
@@ -5230,12 +5258,12 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<label for="ice_cream_flavor">Flavor</label>
-#                   <input list="ice_cream_flavors" id="ice_cream_flavor" name="ice_cream[flavor]">
-#                   <datalist id="ice_cream_flavors">
-#                     <option value="Chocolate"></option>
-#                     <option value="Strawberry"></option>
-#                     <option value="Vanilla"></option>
-#                   </datalist>'
+#             #     <input list="ice_cream_flavors" id="ice_cream_flavor" name="ice_cream[flavor]">
+#             #     <datalist id="ice_cream_flavors">
+#             #       <option value="Chocolate"></option>
+#             #       <option value="Strawberry"></option>
+#             #       <option value="Vanilla"></option>
+#             #     </datalist>'
 #
 #   page.find :datalist_input, 'ice_cream_flavor'
 #   page.find :datalist_input, 'ice_cream[flavor]'
@@ -5252,11 +5280,11 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<datalist>
-#                     <option value="Chocolate"></option>
-#                     <option value="Strawberry"></option>
-#                     <option value="Vanilla"></option>
-#                     <option value="Forbidden" disabled></option>
-#                   </datalist>'
+#             #       <option value="Chocolate"></option>
+#             #       <option value="Strawberry"></option>
+#             #       <option value="Vanilla"></option>
+#             #       <option value="Forbidden" disabled></option>
+#             #     </datalist>'
 #
 #   page.find :datalist_option, 'Chocolate'
 #   page.find :datalist_option, 'Strawberry'
@@ -5273,7 +5301,7 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<label for="article_banner_image">Banner Image</label>
-#                   <input type="file" id="article_banner_image" name="article[banner_image]">'
+#             #     <input type="file" id="article_banner_image" name="article[banner_image]">'
 #
 #   page.find :file_field, 'article_banner_image'
 #   page.find :file_field, 'article[banner_image]'
@@ -5289,7 +5317,7 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<label for="article_title">Title</label>
-#                   <input id="article_title" name="article[title]">'
+#             #     <input id="article_title" name="article[title]">'
 #
 #   page.find :label, 'Title'
 #   page.find :label, 'Title', for: 'article_title'
@@ -5307,20 +5335,20 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<table>
-#                     <caption>A table</caption>
-#                     <tr>
-#                       <th>A</th>
-#                       <th>B</th>
-#                     </tr>
-#                     <tr>
-#                       <td>1</td>
-#                       <td>2</td>
-#                     </tr>
-#                     <tr>
-#                       <td>3</td>
-#                       <td>4</td>
-#                     </tr>
-#                   </table>'
+#             #       <caption>A table</caption>
+#             #       <tr>
+#             #         <th>A</th>
+#             #         <th>B</th>
+#             #       </tr>
+#             #       <tr>
+#             #         <td>1</td>
+#             #         <td>2</td>
+#             #       </tr>
+#             #       <tr>
+#             #         <td>3</td>
+#             #         <td>4</td>
+#             #       </tr>
+#             #     </table>'
 #
 #   page.find :table, 'A table'
 #   page.find :table, with_rows: [
@@ -5347,19 +5375,19 @@ class Capybara::ScopeError < ::Capybara::CapybaraError; end
 #
 #   ```ruby
 #   page.html # => '<table>
-#                     <tr>
-#                       <th>A</th>
-#                       <th>B</th>
-#                     </tr>
-#                     <tr>
-#                       <td>1</td>
-#                       <td>2</td>
-#                     </tr>
-#                     <tr>
-#                       <td>3</td>
-#                       <td>4</td>
-#                     </tr>
-#                   </table>'
+#             #       <tr>
+#             #         <th>A</th>
+#             #         <th>B</th>
+#             #       </tr>
+#             #       <tr>
+#             #         <td>1</td>
+#             #         <td>2</td>
+#             #       </tr>
+#             #       <tr>
+#             #         <td>3</td>
+#             #         <td>4</td>
+#             #       </tr>
+#             #     </table>'
 #
 #   page.find :table_row, 'A' => '1', 'B' => '2'
 #   page.find :table_row, 'A' => '3', 'B' => '4'
@@ -5584,7 +5612,7 @@ class Capybara::Selector::Definition
   def default_visibility(fallback = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:178
-  def describe(*_arg0, **_arg1, &_arg2); end
+  def describe(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:190
   def describe_all_expression_filters(**opts); end
@@ -5596,10 +5624,10 @@ class Capybara::Selector::Definition
   def describe_node_filters(&block); end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:116
-  def description(*_arg0, **_arg1, &_arg2); end
+  def description(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:166
-  def expression_filter(*_arg0, **_arg1, &_arg2); end
+  def expression_filter(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:41
   def expression_filters; end
@@ -5608,7 +5636,7 @@ class Capybara::Selector::Definition
   def expressions; end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:166
-  def filter(*_arg0, **_arg1, &_arg2); end
+  def filter(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:174
   def filter_set(name, filters_to_use = T.unsafe(nil)); end
@@ -5655,7 +5683,7 @@ class Capybara::Selector::Definition
   def name; end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:166
-  def node_filter(*_arg0, **_arg1, &_arg2); end
+  def node_filter(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/selector/definition.rb:37
   def node_filters; end
@@ -6014,7 +6042,7 @@ class Capybara::Selenium::ChromeNode < ::Capybara::Selenium::Node
   include ::Capybara::Selenium::Node::FileInputClickEmulation
 
   # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:33
-  def click(*_arg0, **_arg1); end
+  def click(*, **); end
 
   # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:46
   def disabled?; end
@@ -6037,24 +6065,29 @@ class Capybara::Selenium::ChromeNode < ::Capybara::Selenium::Node
   # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:58
   def visible?; end
 
-  private
-
-  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:101
-  def browser_version(to_float: T.unsafe(nil)); end
-
-  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:108
-  def chromedriver_fixed_actions_key_state?; end
-
-  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:112
-  def chromedriver_supports_displayed_endpoint?; end
-
-  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:116
-  def chromedriver_version; end
-
-  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:120
-  def native_displayed?; end
+  protected
 
   # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:90
+  def catch_error?(error, errors = T.unsafe(nil)); end
+
+  private
+
+  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:111
+  def browser_version(to_float: T.unsafe(nil)); end
+
+  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:118
+  def chromedriver_fixed_actions_key_state?; end
+
+  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:122
+  def chromedriver_supports_displayed_endpoint?; end
+
+  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:126
+  def chromedriver_version; end
+
+  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:130
+  def native_displayed?; end
+
+  # pkg:gem/capybara#lib/capybara/selenium/nodes/chrome_node.rb:100
   def perform_legacy_drag(element, drop_modifiers); end
 end
 
@@ -6172,13 +6205,13 @@ class Capybara::Selenium::Driver < ::Capybara::Driver::Base
 
   private
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:502
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:493
   def accept_unhandled_reset_alert; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:463
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:454
   def bridge; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:459
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:450
   def build_node(native_node, initial_cache = T.unsafe(nil)); end
 
   # pkg:gem/capybara#lib/capybara/selenium/driver.rb:327
@@ -6187,7 +6220,7 @@ class Capybara::Selenium::Driver < ::Capybara::Driver::Base
   # pkg:gem/capybara#lib/capybara/selenium/driver.rb:336
   def clear_browser_state_errors; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:369
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:365
   def clear_local_storage; end
 
   # pkg:gem/capybara#lib/capybara/selenium/driver.rb:355
@@ -6199,16 +6232,16 @@ class Capybara::Selenium::Driver < ::Capybara::Driver::Base
   # pkg:gem/capybara#lib/capybara/selenium/driver.rb:344
   def delete_all_cookies; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:455
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:446
   def find_context; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:407
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:398
   def find_modal(text: T.unsafe(nil), **options); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:430
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:421
   def find_modal_errors; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:391
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:382
   def modal_error; end
 
   # pkg:gem/capybara#lib/capybara/selenium/driver.rb:323
@@ -6217,34 +6250,34 @@ class Capybara::Selenium::Driver < ::Capybara::Driver::Base
   # pkg:gem/capybara#lib/capybara/selenium/driver.rb:319
   def native_args(args); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:383
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:374
   def navigate_with_accept(url); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:484
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:475
   def reset_browser_state; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:474
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:465
   def setup_exit_handler; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:434
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:425
   def silenced_unknown_error_message?(msg); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:438
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:429
   def silenced_unknown_error_messages; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:467
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:458
   def specialize_driver; end
 
   # pkg:gem/capybara#lib/capybara/selenium/driver.rb:340
   def unhandled_alert_errors; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:442
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:433
   def unwrap_script_result(arg); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:489
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:480
   def wait_for_empty_page(timer); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:395
+  # pkg:gem/capybara#lib/capybara/selenium/driver.rb:386
   def within_given_window(handle); end
 
   class << self
@@ -6278,34 +6311,40 @@ module Capybara::Selenium::Driver::ChromeDriver
 
   private
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:105
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:121
   def build_node(native_node, initial_cache = T.unsafe(nil)); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:91
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:107
   def cdp_unsupported_errors; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:109
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:125
   def chromedriver_version; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:65
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:81
   def clear_all_storage?; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:77
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:60
+  def clear_browser_data(origin); end
+
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:93
   def clear_storage; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:84
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:70
+  def current_origin; end
+
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:100
   def delete_all_cookies; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:95
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:111
   def execute_cdp(cmd, params = T.unsafe(nil)); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:73
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:89
   def storage_clears; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:59
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:75
   def storage_types_to_clear; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:69
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/chrome_driver.rb:85
   def uniform_storage_clear?; end
 
   class << self
@@ -6319,7 +6358,7 @@ Capybara::Selenium::Driver::DEFAULT_OPTIONS = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:5
 module Capybara::Selenium::Driver::EdgeDriver
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:57
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:58
   def download_path=(path); end
 
   # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:12
@@ -6333,34 +6372,40 @@ module Capybara::Selenium::Driver::EdgeDriver
 
   private
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:115
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:131
   def build_node(native_node, initial_cache = T.unsafe(nil)); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:101
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:117
   def cdp_unsupported_errors; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:74
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:90
   def clear_all_storage?; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:86
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:69
+  def clear_browser_data(origin); end
+
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:102
   def clear_storage; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:92
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:79
+  def current_origin; end
+
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:108
   def delete_all_cookies; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:119
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:135
   def edgedriver_version; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:105
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:121
   def execute_cdp(cmd, params = T.unsafe(nil)); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:82
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:98
   def storage_clears; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:68
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:84
   def storage_types_to_clear; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:78
+  # pkg:gem/capybara#lib/capybara/selenium/driver_specializations/edge_driver.rb:94
   def uniform_storage_clear?; end
 
   class << self
@@ -6438,7 +6483,7 @@ class Capybara::Selenium::EdgeNode < ::Capybara::Selenium::Node
   include ::Capybara::Selenium::Node::Html5Drag
 
   # pkg:gem/capybara#lib/capybara/selenium/nodes/edge_node.rb:35
-  def click(*_arg0, **_arg1); end
+  def click(*, **); end
 
   # pkg:gem/capybara#lib/capybara/selenium/nodes/edge_node.rb:46
   def disabled?; end
@@ -6483,22 +6528,22 @@ module Capybara::Selenium::Find
 
   private
 
-  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:54
+  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:59
   def build_hints_js(uses_visibility, styles, position); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:96
+  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:101
   def es_context; end
 
-  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:44
+  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:49
   def filter_by_text(elements, texts); end
 
   # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:16
   def find_by(format, selector, uses_visibility:, texts:, styles:, position:); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:27
+  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:32
   def gather_hints(elements, uses_visibility:, styles:, position:); end
 
-  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:100
+  # pkg:gem/capybara#lib/capybara/selenium/extensions/find.rb:105
   def is_displayed_atom; end
 end
 
@@ -6586,7 +6631,7 @@ class Capybara::Selenium::Node < ::Capybara::Driver::Node
   def double_click(keys = T.unsafe(nil), **options); end
 
   # pkg:gem/capybara#lib/capybara/selenium/node.rb:161
-  def drag_to(element, drop_modifiers: T.unsafe(nil), **_arg2); end
+  def drag_to(element, drop_modifiers: T.unsafe(nil), **); end
 
   # pkg:gem/capybara#lib/capybara/selenium/node.rb:174
   def drop(*_); end
@@ -6840,7 +6885,7 @@ Capybara::Selenium::Node::Html5Drag::DROP_FILE = T.let(T.unsafe(nil), String)
 # pkg:gem/capybara#lib/capybara/selenium/extensions/html5_drag.rb:49
 Capybara::Selenium::Node::Html5Drag::DROP_STRING = T.let(T.unsafe(nil), String)
 
-# pkg:gem/capybara#lib/capybara/selenium/extensions/html5_drag.rb:117
+# pkg:gem/capybara#lib/capybara/selenium/extensions/html5_drag.rb:119
 Capybara::Selenium::Node::Html5Drag::HTML5_DRAG_DROP_SCRIPT = T.let(T.unsafe(nil), String)
 
 # pkg:gem/capybara#lib/capybara/selenium/extensions/html5_drag.rb:104
@@ -7209,67 +7254,67 @@ class Capybara::Session
   def active_element; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def all(*_arg0, **_arg1, &_arg2); end
+  def all(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:76
   def app; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def assert_all_of_selectors(*_arg0, **_arg1, &_arg2); end
+  def assert_all_of_selectors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def assert_any_of_selectors(*_arg0, **_arg1, &_arg2); end
+  def assert_any_of_selectors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def assert_no_selector(*_arg0, **_arg1, &_arg2); end
+  def assert_no_selector(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def assert_no_text(*_arg0, **_arg1, &_arg2); end
+  def assert_no_text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:780
-  def assert_no_title(*_arg0, **_arg1, &_arg2); end
+  def assert_no_title(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def assert_none_of_selectors(*_arg0, **_arg1, &_arg2); end
+  def assert_none_of_selectors(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def assert_selector(*_arg0, **_arg1, &_arg2); end
+  def assert_selector(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def assert_text(*_arg0, **_arg1, &_arg2); end
+  def assert_text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:780
-  def assert_title(*_arg0, **_arg1, &_arg2); end
+  def assert_title(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def attach_file(*_arg0, **_arg1, &_arg2); end
+  def attach_file(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:200
   def body; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def check(*_arg0, **_arg1, &_arg2); end
+  def check(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def choose(*_arg0, **_arg1, &_arg2); end
+  def choose(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:140
   def cleanup!; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def click(*_arg0, **_arg1, &_arg2); end
+  def click(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def click_button(*_arg0, **_arg1, &_arg2); end
+  def click_button(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def click_link(*_arg0, **_arg1, &_arg2); end
+  def click_link(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def click_link_or_button(*_arg0, **_arg1, &_arg2); end
+  def click_link_or_button(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def click_on(*_arg0, **_arg1, &_arg2); end
+  def click_on(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:829
   def config; end
@@ -7321,7 +7366,7 @@ class Capybara::Session
   def document; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def double_click(*_arg0, **_arg1, &_arg2); end
+  def double_click(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:100
   def driver; end
@@ -7357,28 +7402,28 @@ class Capybara::Session
   def execute_script(script, *args); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def fill_in(*_arg0, **_arg1, &_arg2); end
+  def fill_in(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def find(*_arg0, **_arg1, &_arg2); end
+  def find(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def find_all(*_arg0, **_arg1, &_arg2); end
+  def find_all(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def find_button(*_arg0, **_arg1, &_arg2); end
+  def find_button(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def find_by_id(*_arg0, **_arg1, &_arg2); end
+  def find_by_id(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def find_field(*_arg0, **_arg1, &_arg2); end
+  def find_field(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def find_link(*_arg0, **_arg1, &_arg2); end
+  def find_link(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # Move back a single entry in the browser's history.
   #
@@ -7391,88 +7436,88 @@ class Capybara::Session
   def go_forward; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_button?(*_arg0, **_arg1, &_arg2); end
+  def has_button?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_checked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_checked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_content?(*_arg0, **_arg1, &_arg2); end
+  def has_content?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_css?(*_arg0, **_arg1, &_arg2); end
+  def has_css?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_element?(*_arg0, **_arg1, &_arg2); end
+  def has_element?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_field?(*_arg0, **_arg1, &_arg2); end
+  def has_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_link?(*_arg0, **_arg1, &_arg2); end
+  def has_link?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_button?(*_arg0, **_arg1, &_arg2); end
+  def has_no_button?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_checked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_no_checked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_content?(*_arg0, **_arg1, &_arg2); end
+  def has_no_content?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_css?(*_arg0, **_arg1, &_arg2); end
+  def has_no_css?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_element?(*_arg0, **_arg1, &_arg2); end
+  def has_no_element?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_field?(*_arg0, **_arg1, &_arg2); end
+  def has_no_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_link?(*_arg0, **_arg1, &_arg2); end
+  def has_no_link?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_select?(*_arg0, **_arg1, &_arg2); end
+  def has_no_select?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_selector?(*_arg0, **_arg1, &_arg2); end
+  def has_no_selector?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_table?(*_arg0, **_arg1, &_arg2); end
+  def has_no_table?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_text?(*_arg0, **_arg1, &_arg2); end
+  def has_no_text?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:780
-  def has_no_title?(*_arg0, **_arg1, &_arg2); end
+  def has_no_title?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_unchecked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_no_unchecked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_no_xpath?(*_arg0, **_arg1, &_arg2); end
+  def has_no_xpath?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_select?(*_arg0, **_arg1, &_arg2); end
+  def has_select?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_selector?(*_arg0, **_arg1, &_arg2); end
+  def has_selector?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_table?(*_arg0, **_arg1, &_arg2); end
+  def has_table?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_text?(*_arg0, **_arg1, &_arg2); end
+  def has_text?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:780
-  def has_title?(*_arg0, **_arg1, &_arg2); end
+  def has_title?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_unchecked_field?(*_arg0, **_arg1, &_arg2); end
+  def has_unchecked_field?(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def has_xpath?(*_arg0, **_arg1, &_arg2); end
+  def has_xpath?(*, **, &); end
 
   # @return [String] A snapshot of the DOM of the current document, as it looks right now (potentially modified by JavaScript).
   #
@@ -7495,7 +7540,7 @@ class Capybara::Session
   def open_new_window(kind = T.unsafe(nil)); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def query(*_arg0, **_arg1, &_arg2); end
+  def query(*, **, &); end
 
   # Disconnect from the current driver. A new driver will be instantiated on the next interaction.
   #
@@ -7513,7 +7558,7 @@ class Capybara::Session
   def refresh; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def refute_selector(*_arg0, **_arg1, &_arg2); end
+  def refute_selector(*, **, &); end
 
   # Reset the session (i.e. remove cookies and navigate to blank page).
   #
@@ -7545,7 +7590,7 @@ class Capybara::Session
   def response_headers; end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def right_click(*_arg0, **_arg1, &_arg2); end
+  def right_click(*, **, &); end
 
   # Save a snapshot of the page and open it in a browser for inspection.
   #
@@ -7597,19 +7642,19 @@ class Capybara::Session
   def save_screenshot(path = T.unsafe(nil), **options); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def scroll_by(*_arg0, **_arg1, &_arg2); end
+  def scroll_by(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def scroll_to(*_arg0, **_arg1, &_arg2); end
+  def scroll_to(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def select(*_arg0, **_arg1, &_arg2); end
+  def select(*, **, &); end
 
   # @!method send_keys
   #   @see Capybara::Node::Element#send_keys
   #
   # pkg:gem/capybara#lib/capybara/session.rb:313
-  def send_keys(*_arg0, **_arg1, &_arg2); end
+  def send_keys(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:76
   def server; end
@@ -7670,16 +7715,16 @@ class Capybara::Session
   def synchronized=(_arg0); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def text(*_arg0, **_arg1, &_arg2); end
+  def text(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:780
-  def title(*_arg0, **_arg1, &_arg2); end
+  def title(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def uncheck(*_arg0, **_arg1, &_arg2); end
+  def uncheck(*, **, &); end
 
   # pkg:gem/capybara#lib/capybara/session.rb:771
-  def unselect(*_arg0, **_arg1, &_arg2); end
+  def unselect(*, **, &); end
 
   # Yield a block using a specific maximum wait time.
   #
@@ -8076,12 +8121,15 @@ class Capybara::SessionConfig
 
   private
 
-  # pkg:gem/capybara#lib/capybara/session/config.rb:115
+  # pkg:gem/capybara#lib/capybara/session/config.rb:118
   def initialize_copy(other); end
 end
 
 # pkg:gem/capybara#lib/capybara/session/config.rb:7
 Capybara::SessionConfig::OPTIONS = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/capybara#lib/capybara/session/config.rb:15
+Capybara::SessionConfig::URI_PARSER = T.let(T.unsafe(nil), URI::RFC2396_Parser)
 
 # pkg:gem/capybara#lib/capybara/session/matchers.rb:4
 module Capybara::SessionMatchers
@@ -8271,6 +8319,10 @@ end
 
 # pkg:gem/capybara#lib/capybara.rb:23
 class Capybara::WindowError < ::Capybara::CapybaraError; end
+
+class Minitest::Test < ::Minitest::Runnable
+  include ::Capybara::Minitest::TestContextTracker
+end
 
 # pkg:gem/capybara#lib/capybara/selector/xpath_extensions.rb:3
 module XPath
