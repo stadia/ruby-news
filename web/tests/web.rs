@@ -7406,6 +7406,147 @@ async fn recovery_submit_disables_button_while_pending() {
     wait_until(|| navigated.get_untracked().is_some()).await;
 }
 
+// --- OAuth 가입 마무리(`/account/oauth-signup`) ---
+
+const OAUTH_SIGNUP_ROUTE: &str = "/api/v1/auth/oauth_signup";
+const OAUTH_SIGNUP_FORM: &str = "#oauth_signup_form";
+
+fn oauth_signup_info() -> String {
+    include_str!("../contract/oauth_signup.json").to_string()
+}
+
+/// Rails `Views::Users::OauthSignup`: 제목·부제 → 이름·이메일(읽기 전용) → 아이디 → 제출.
+#[wasm_bindgen_test]
+async fn oauth_signup_renders_form_with_suggested_username() {
+    let _fetch = mock_fetch(&[(OAUTH_SIGNUP_ROUTE, oauth_signup_info())]);
+    let (container, _navigated) = render_login("/account/oauth-signup");
+    wait_until(|| exists(&container, OAUTH_SIGNUP_FORM)).await;
+
+    assert_eq!(text(&container, "h1"), "OAuth 가입 마무리");
+    assert_eq!(
+        text(&container, "h1 + p"),
+        "사용할 아이디를 확인하고 가입을 완료하세요."
+    );
+    assert_eq!(input_value(&container, "#oauth_name"), "Oauth Contract");
+    assert_eq!(
+        input_value(&container, "#oauth_email"),
+        "oauth-contract@example.com"
+    );
+    for id in ["#oauth_name", "#oauth_email"] {
+        let input = container.query_selector(id).unwrap().unwrap();
+        assert!(input.has_attribute("readonly"), "{id}");
+    }
+    assert_eq!(text(&container, r#"label[for="oauth_name"]"#), "이름");
+    assert_eq!(text(&container, r#"label[for="oauth_email"]"#), "이메일");
+    assert_eq!(text(&container, r#"label[for="user_username"]"#), "아이디");
+    assert_eq!(input_value(&container, "#user_username"), "oauth_contract");
+    let username = container.query_selector("#user_username").unwrap().unwrap();
+    assert!(username.has_attribute("required"));
+    assert!(!username.has_attribute("aria-invalid"));
+    assert_eq!(
+        username.get_attribute("placeholder").as_deref(),
+        Some("영문, 숫자, 밑줄, 점")
+    );
+    assert_eq!(
+        text(
+            &container,
+            &format!("{OAUTH_SIGNUP_FORM} button[type=submit]")
+        )
+        .trim(),
+        "가입 완료"
+    );
+    assert!(!exists(&container, "#error_explanation"));
+}
+
+#[wasm_bindgen_test]
+async fn oauth_signup_success_navigates_to_redirect() {
+    let _fetch = mock_fetch_status(&[
+        (OAUTH_SIGNUP_ROUTE, 200, oauth_signup_info()),
+        (
+            &format!("POST {OAUTH_SIGNUP_ROUTE}"),
+            201,
+            REDIRECT_HOME.to_string(),
+        ),
+    ]);
+    let (container, navigated) = render_login("/account/oauth-signup");
+    wait_until(|| exists(&container, OAUTH_SIGNUP_FORM)).await;
+
+    fill_input(&container, "#user_username", "ruby_fan");
+    submit(&container, OAUTH_SIGNUP_FORM);
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"POST {OAUTH_SIGNUP_ROUTE} {{"user":{{"username":"ruby_fan"}}}}"#
+        )]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn oauth_signup_shows_field_error_and_keeps_input() {
+    let _fetch = mock_fetch_status(&[
+        (OAUTH_SIGNUP_ROUTE, 200, oauth_signup_info()),
+        (
+            &format!("POST {OAUTH_SIGNUP_ROUTE}"),
+            422,
+            r#"{"error":"validation_failed","messages":["아이디 이미 사용 중"],"fields":{"username":["이미 사용 중"]}}"#
+                .to_string(),
+        ),
+    ]);
+    let (container, navigated) = render_login("/account/oauth-signup");
+    wait_until(|| exists(&container, OAUTH_SIGNUP_FORM)).await;
+
+    fill_input(&container, "#user_username", "taken");
+    submit(&container, OAUTH_SIGNUP_FORM);
+    wait_until(|| exists(&container, "#error_explanation")).await;
+
+    assert_eq!(
+        texts(&container, "#error_explanation li"),
+        ["아이디 이미 사용 중"]
+    );
+    assert_eq!(
+        texts(
+            &container,
+            &format!("{OAUTH_SIGNUP_FORM} p.text-danger-text")
+        ),
+        ["이미 사용 중"]
+    );
+    let username = container.query_selector("#user_username").unwrap().unwrap();
+    assert!(username.class_name().contains("border-danger-text"));
+    assert_eq!(
+        username.get_attribute("aria-invalid").as_deref(),
+        Some("true")
+    );
+    assert_eq!(input_value(&container, "#user_username"), "taken");
+    assert!(navigated.get_untracked().is_none());
+}
+
+/// 세션에 가입 정보가 없으면(뒤로 가기·새 탭) 폼 없이 만료 안내와 로그인 링크를 보인다.
+#[wasm_bindgen_test]
+async fn oauth_signup_session_missing_shows_login_link() {
+    let _fetch = mock_fetch_status(&[(
+        OAUTH_SIGNUP_ROUTE,
+        404,
+        r#"{"error":"session_missing","message":"만료"}"#.to_string(),
+    )]);
+    let (container, _navigated) = render_login("/account/oauth-signup");
+    wait_until(|| exists(&container, "[role=alert]")).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "OAuth 가입 세션이 만료되었습니다. 다시 로그인해 주세요."
+    );
+    assert!(!exists(&container, OAUTH_SIGNUP_FORM));
+    let link = container
+        .query_selector("a[href=\"/login\"]")
+        .unwrap()
+        .unwrap();
+    assert_eq!(link.text_content().unwrap().trim(), "로그인");
+    assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
+}
+
 // --- 가입(`/account/signup`) ---
 
 const SIGNUP_ROUTE: &str = "/api/v1/auth/signup";

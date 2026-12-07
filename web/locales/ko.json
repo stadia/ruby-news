@@ -322,5 +322,9 @@
   "users.form.save_changes": "변경사항 저장",
   "activerecord.attributes.user.avatar": "프로필 사진",
   "activerecord.attributes.user.locale": "표시 언어",
-  "activerecord.attributes.user.name": "이름"
+  "activerecord.attributes.user.name": "이름",
+  "users.oauth_signup.heading": "OAuth 가입 마무리",
+  "users.oauth_signup.subtitle": "사용할 아이디를 확인하고 가입을 완료하세요.",
+  "users.oauth_signup.submit": "가입 완료",
+  "users.oauth_signup.session_missing": "OAuth 가입 세션이 만료되었습니다. 다시 로그인해 주세요."
 }

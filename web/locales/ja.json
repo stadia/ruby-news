@@ -322,5 +322,9 @@
   "users.form.save_changes": "変更を保存",
   "activerecord.attributes.user.avatar": "プロフィール画像",
   "activerecord.attributes.user.locale": "表示言語",
-  "activerecord.attributes.user.name": "名前"
+  "activerecord.attributes.user.name": "名前",
+  "users.oauth_signup.heading": "OAuth登録を完了",
+  "users.oauth_signup.subtitle": "利用するユーザーIDを確認して登録を完了してください。",
+  "users.oauth_signup.submit": "登録を完了",
+  "users.oauth_signup.session_missing": "OAuth登録セッションの有効期限が切れました。もう一度ログインしてください。"
 }
