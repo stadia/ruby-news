@@ -1974,17 +1974,32 @@ fn logged(mock: &FetchMock) -> Vec<String> {
     mock.log.iter().filter_map(|v| v.as_string()).collect()
 }
 
+/// 주소를 `url`(경로+쿼리+해시)로 바꾼다. 이미 같으면 부르지 않는다.
+/// Chrome은 10초에 약 200번을 넘는 replaceState·pushState를 조용히 무시하고, 스위트 전체가 몇 초 안에 끝나므로 호출 수를 아낀다.
+fn set_url(url: &str) {
+    let window = web_sys::window().unwrap();
+    let location = window.location();
+    let current = format!(
+        "{}{}{}",
+        location.pathname().unwrap(),
+        location.search().unwrap(),
+        location.hash().unwrap()
+    );
+    if current != url {
+        window
+            .history()
+            .unwrap()
+            .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(url))
+            .unwrap();
+    }
+}
+
 /// 라우팅으로 바꾼 주소를 테스트가 끝날 때(패닉해도) `/`로 되돌린다.
 struct RestoreUrl;
 
 impl Drop for RestoreUrl {
     fn drop(&mut self) {
-        web_sys::window()
-            .unwrap()
-            .history()
-            .unwrap()
-            .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/"))
-            .unwrap();
+        set_url("/");
     }
 }
 
@@ -2465,12 +2480,7 @@ fn render_article_new() -> web_sys::HtmlElement {
 }
 
 fn go_to_article_new() -> RestoreUrl {
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles/new"))
-        .unwrap();
+    set_url("/articles/new");
     RestoreUrl
 }
 
@@ -2684,12 +2694,7 @@ async fn article_new_moves_to_the_existing_article_with_flash() {
 #[wasm_bindgen_test]
 async fn meta_sync_drops_the_item_list_when_the_query_changes() {
     let _url = RestoreUrl;
-    let window = web_sys::window().unwrap();
-    window
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles?search=a"))
-        .unwrap();
+    set_url("/articles?search=a");
     let head = document().head().unwrap();
     let tags: Vec<web_sys::Element> = [
         ("link", None),
@@ -2747,12 +2752,7 @@ async fn meta_sync_drops_the_item_list_when_the_query_changes() {
 
 /// 글·블로그 상세를 셸과 같이 FlashMessages 옆에 두고, 삭제 뒤 이동처(블로그 목록)는 비운 화면으로 받는다.
 fn render_post_show(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
-        .unwrap();
+    set_url(path);
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -2978,16 +2978,7 @@ async fn blog_show_marks_korean_only_content_lang_on_ja_locale() {
         "/api/v1/users/john/blog/lf-published",
         blog_thread_json(false),
     )]);
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(
-            &wasm_bindgen::JsValue::NULL,
-            "",
-            Some("/@john/blog/lf-published"),
-        )
-        .unwrap();
+    set_url("/@john/blog/lf-published");
     let _restore = RestoreUrl;
     let container = render(|| {
         provide_context(Arc::new(news_spa::i18n::I18n::new(
@@ -3233,12 +3224,7 @@ async fn blog_route_requires_an_at_handle() {
 async fn meta_sync_sends_the_encoded_blog_path() {
     let fetch = mock_fetch(&[]);
     let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john/blog/루비"))
-        .unwrap();
+    set_url("/@john/blog/루비");
     render(|| {
         view! {
             <leptos_router::components::Router>
@@ -3810,12 +3796,7 @@ async fn post_reply_keeps_thread_and_draft_when_refetch_also_fails() {
 
 /// 셸과 같은 경로표(`AppRoutes`)를 `path`에서 그린다. 기사 등록 화면이 쓰는 Flash 문맥도 셸처럼 둔다.
 fn render_app(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
-        .unwrap();
+    set_url(path);
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -3978,12 +3959,7 @@ async fn profile_tab_switch_via_router_navigate_keeps_card() {
         ),
     ]);
     let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
-        .unwrap();
+    set_url("/@john");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -4193,12 +4169,7 @@ async fn fediverse_creator_meta_follows_route() {
         ),
     ]);
     let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
-        .unwrap();
+    set_url("/@john");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -4249,12 +4220,7 @@ async fn profile_route_hands_server_paths_to_the_server() {
         ("/api/v1/users/john/posts?page=1", posts_page_json(1, 1)),
     ]);
     let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
-        .unwrap();
+    set_url("/@john");
     let replaced = RwSignal::new(None::<String>);
     let container = render(move || {
         provide_context(ServerNavigate(replaced));
@@ -4711,12 +4677,7 @@ async fn own_tab_401_redirects_to_login() {
         ),
     ]);
     let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john/followers"))
-        .unwrap();
+    set_url("/@john/followers");
     let replaced = RwSignal::new(None::<String>);
     let container = render(move || {
         provide_context(ServerNavigate(replaced));
@@ -5835,59 +5796,6 @@ async fn article_show_without_comments_headings_do_not_skip_levels() {
 
 const BLOG_POSTS_API: &str = "/api/v1/blog_posts";
 
-/// 테스트가 끝나면(패닉해도) 앱을 내리고 컨테이너를 지운다. 남겨 두면 그 Router가 window의
-/// click·popstate 리스너와 목록 Resource를 쥔 채 뒤 테스트의 이동에 반응한다.
-struct MountedApp {
-    handle: Option<Box<dyn std::any::Any>>,
-    container: web_sys::HtmlElement,
-}
-
-impl Drop for MountedApp {
-    fn drop(&mut self) {
-        drop(self.handle.take());
-        self.container.remove();
-    }
-}
-
-/// 셸과 같은 경로표를 `/account/blog`에서 그린다. `server_navigate`가 있으면 전체 이동을 그쪽에 기록한다.
-fn mount_blog_manage(
-    server_navigate: Option<RwSignal<Option<String>>>,
-) -> (web_sys::HtmlElement, MountedApp, RestoreUrl) {
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/account/blog"))
-        .unwrap();
-    let container: web_sys::HtmlElement = document()
-        .create_element("section")
-        .unwrap()
-        .unchecked_into();
-    document().body().unwrap().append_child(&container).unwrap();
-    let config = Config::parse(
-        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
-    )
-    .unwrap();
-    let handle = leptos::mount::mount_to(container.clone(), move || {
-        provide_context(Arc::new(I18n::new(Locale::Ko)));
-        provide_context(Arc::new(config));
-        if let Some(target) = server_navigate {
-            provide_context(ServerNavigate(target));
-        }
-        view! {
-            <leptos_router::components::Router>
-                <FlashMessages />
-                <AppRoutes />
-            </leptos_router::components::Router>
-        }
-    });
-    let mounted = MountedApp {
-        handle: Some(Box::new(handle)),
-        container: container.clone(),
-    };
-    (container, mounted, RestoreUrl)
-}
-
 fn blog_posts_json() -> String {
     include_str!("../contract/blog_posts.json").to_string()
 }
@@ -5916,7 +5824,7 @@ fn page_text(container: &web_sys::HtmlElement) -> String {
 #[wasm_bindgen_test]
 async fn blog_manage_renders_sections_from_api() {
     let _fetch = mock_fetch(&[(BLOG_POSTS_API, blog_posts_json())]);
-    let (container, _app, _url) = mount_blog_manage(None);
+    let (container, _url) = render_app("/account/blog");
     wait_until(|| exists(&container, "h2")).await;
 
     assert_eq!(text(&container, "h1"), "블로그 글 관리");
@@ -5948,7 +5856,7 @@ async fn blog_manage_shows_empty_states() {
         BLOG_POSTS_API,
         r#"{"drafts":[],"published":[],"trash":[]}"#.into(),
     )]);
-    let (container, _app, _url) = mount_blog_manage(None);
+    let (container, _url) = render_app("/account/blog");
     wait_until(|| exists(&container, "h2")).await;
 
     let body = page_text(&container);
@@ -5971,7 +5879,7 @@ async fn blog_manage_permanent_delete_confirms_then_refetches() {
             r#"{"id":"lf-trashed"}"#.into(),
         ),
     ]);
-    let (container, _app, _url) = mount_blog_manage(None);
+    let (container, _url) = render_app("/account/blog");
     wait_until(|| exists(&container, "h2")).await;
 
     button_with_text(&container, "완전 삭제").click();
@@ -6013,7 +5921,7 @@ async fn blog_manage_restore_sends_patch_and_flashes() {
             r#"{"id":"lf-trashed"}"#.into(),
         ),
     ]);
-    let (container, _app, _url) = mount_blog_manage(None);
+    let (container, _url) = render_app("/account/blog");
     wait_until(|| exists(&container, "h2")).await;
 
     button_with_text(&container, "복구").click();
@@ -6035,7 +5943,7 @@ async fn blog_manage_failed_action_keeps_list() {
             r#"{"error":"not_found"}"#.into(),
         ),
     ]);
-    let (container, _app, _url) = mount_blog_manage(None);
+    let (container, _url) = render_app("/account/blog");
     wait_until(|| exists(&container, "h2")).await;
 
     // 첫 "삭제"는 초안 행이다.
@@ -6057,8 +5965,18 @@ async fn blog_manage_failed_action_keeps_list() {
 #[wasm_bindgen_test]
 async fn blog_manage_unauthorized_redirects_to_login() {
     let _fetch = mock_fetch_status(&[(BLOG_POSTS_API, 401, r#"{"error":"unauthorized"}"#.into())]);
+    let _url = RestoreUrl;
+    set_url("/account/blog");
     let replaced = RwSignal::new(None::<String>);
-    let (container, _app, _url) = mount_blog_manage(Some(replaced));
+    let container = render(move || {
+        provide_context(ServerNavigate(replaced));
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
     wait_until(|| replaced.get_untracked().is_some()).await;
     assert_eq!(
         replaced.get_untracked().as_deref(),
