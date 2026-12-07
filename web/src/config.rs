@@ -72,6 +72,17 @@ impl Config {
         serde_json::from_str(json).map_err(|e| format!("config.json: {e}"))
     }
 
+    /// 셸 head의 `meta[name=spa-config]`(Rails가 싣는다). 없으면 `None`이라 `load`로 받는다(#1279).
+    pub fn inline() -> Option<Result<Self, String>> {
+        let content = web_sys::window()?
+            .document()?
+            .query_selector(r#"meta[name="spa-config"]"#)
+            .ok()
+            .flatten()?
+            .get_attribute("content")?;
+        Some(Self::parse(&content))
+    }
+
     pub async fn load() -> Result<Self, String> {
         crate::api::get("", CONFIG_PATH)
             .await

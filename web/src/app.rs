@@ -58,6 +58,14 @@ pub fn App() -> impl IntoView {
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     provide_context(i18n);
+    // 셸에 실린 설정이 있으면 config.json을 기다리지 않고 바로 그린다(#1279).
+    match Config::inline() {
+        Some(Ok(config)) => return view! { <Shell config=Arc::new(config) /> }.into_any(),
+        Some(Err(error)) => {
+            leptos::logging::warn!("spa-config meta를 읽지 못해 config.json을 받는다: {error}")
+        }
+        None => {}
+    }
     let config = LocalResource::new(Config::load);
     view! {
         <Suspense fallback=move || view! { <p role="status" class="p-4 text-sm text-content-muted">{loading.clone()}</p> }>
@@ -74,6 +82,7 @@ pub fn App() -> impl IntoView {
             }}
         </Suspense>
     }
+    .into_any()
 }
 
 #[component]

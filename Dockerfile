@@ -91,6 +91,7 @@ USER 1000:1000
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 RUN test -s /rails/public/spa-assets/index.html && grep -qF '<!--HEAD-->' /rails/public/spa-assets/index.html || (echo 'SPA 셸(public/spa-assets/index.html)이 없거나 <!--HEAD--> 마커가 없다: web stage 빌드를 확인한다' >&2 && false)
+RUN test -s /rails/public/spa-assets/config.json || (echo 'SPA 설정(public/spa-assets/config.json)이 없다: config/spa 복사를 확인한다' >&2 && false)
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
