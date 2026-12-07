@@ -116,8 +116,9 @@ RSpec.describe 'Passwords', type: :request do
 
         context '미확인 계정' do
           let(:raw_token) do
+            token = users(:john).send_reset_password_instructions
             users(:john).update_columns(confirmed_at: nil)
-            users(:john).send_reset_password_instructions
+            token
           end
 
           run_test! do |created|
