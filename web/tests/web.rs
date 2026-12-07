@@ -197,6 +197,7 @@ impl Drop for CseSandbox {
 // 클릭 후 속성 갱신은 렌더 이펙트가 다음 틱에 반영하므로 매번 기다린다.
 #[wasm_bindgen_test]
 async fn site_header_collapses_menu_behind_toggle_on_mobile() {
+    set_url("/");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -1738,6 +1739,7 @@ fn home_renders_body_when_sidebar_fails() {
 
 #[wasm_bindgen_test]
 fn site_header_home_links_are_client_routed() {
+    set_url("/");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -1976,19 +1978,23 @@ fn logged(mock: &FetchMock) -> Vec<String> {
     mock.log.iter().filter_map(|v| v.as_string()).collect()
 }
 
-/// 주소가 `path`와 다를 때만 `history.replaceState`를 부른다.
-/// 테스트 종료 시 `/`로 되돌리지 않고 각 테스트가 시작할 때 스스로 주소를 정해
-/// Chrome의 IPC flooding protection(10초 약 200회 한도)을 넘지 않게 한다(#1283).
-fn set_url(path: &str) {
-    let window = web_sys::window().unwrap();
+fn current_url(window: &web_sys::Window) -> String {
     let location = window.location();
-    let current = format!(
+    format!(
         "{}{}{}",
         location.pathname().unwrap_or_default(),
         location.search().unwrap_or_default(),
         location.hash().unwrap_or_default(),
-    );
-    if current == path {
+    )
+}
+
+/// 주소가 `path`와 다를 때만 `history.replaceState`를 부른다.
+/// 테스트 종료 시 주소를 복원하지 않는다. 주소에 기대는 테스트는 시작할 때 스스로 정한다.
+/// 이렇게 호출 수를 줄여 Chrome의 IPC flooding protection(10초 약 200회 한도)을 피한다(#1283).
+/// Chrome은 한도 초과 시 예외 없이 호출을 무시하므로, ASCII 경로는 직후 주소 반영을 단언한다.
+fn set_url(path: &str) {
+    let window = web_sys::window().unwrap();
+    if current_url(&window) == path {
         return;
     }
     window
@@ -1996,6 +2002,13 @@ fn set_url(path: &str) {
         .unwrap()
         .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
         .unwrap();
+    if path.is_ascii() {
+        assert_eq!(
+            current_url(&window),
+            path,
+            "history.replaceState가 무시되었습니다 (Chrome IPC flooding protection 가능성): {path}"
+        );
+    }
 }
 
 /// 조건이 맞을 때까지 타이머 틱을 기다린다(가짜 fetch의 Promise와 리소스 갱신이 끝나도록).
@@ -2461,6 +2474,7 @@ async fn pushed_flash_survives_the_first_navigation_only() {
 
 /// 셸과 같이 FlashMessages 옆에 등록 화면을 두고, 이동 뒤 기사 경로를 비운 화면으로 받는다.
 fn render_article_new() -> web_sys::HtmlElement {
+    set_url("/articles/new");
     render(|| {
         view! {
             <leptos_router::components::Router>
@@ -2472,10 +2486,6 @@ fn render_article_new() -> web_sys::HtmlElement {
             </leptos_router::components::Router>
         }
     })
-}
-
-fn go_to_article_new() {
-    set_url("/articles/new");
 }
 
 fn submit_url(container: &web_sys::HtmlElement, url: &str) {
@@ -2498,7 +2508,6 @@ fn submit_url(container: &web_sys::HtmlElement, url: &str) {
 /// Rails `Views::Articles::New` 순서: 배지 → 제목 → 부제 → 폼(라벨·입력·제출) → 목록 링크.
 #[wasm_bindgen_test]
 async fn article_new_orders_badge_heading_form_and_back_link_like_rails() {
-    go_to_article_new();
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
 
@@ -2534,7 +2543,6 @@ async fn article_new_orders_badge_heading_form_and_back_link_like_rails() {
 
 #[wasm_bindgen_test]
 async fn article_new_shows_validation_errors() {
-    go_to_article_new();
     let _fetch = mock_fetch_status(&[(
         "/api/v1/articles",
         422,
@@ -2585,7 +2593,6 @@ async fn article_new_shows_validation_errors() {
 
 #[wasm_bindgen_test]
 async fn article_new_shows_rate_limit_message() {
-    go_to_article_new();
     let _fetch = mock_fetch_status(&[(
         "/api/v1/articles",
         429,
@@ -2616,7 +2623,6 @@ async fn article_new_shows_rate_limit_message() {
 
 #[wasm_bindgen_test]
 async fn article_new_disables_submit_while_sending() {
-    go_to_article_new();
     let fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
@@ -2646,7 +2652,6 @@ async fn article_new_disables_submit_while_sending() {
 }
 
 async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) {
-    go_to_article_new();
     let fetch = mock_fetch_status(&[("/api/v1/articles", status, body.into())]);
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
