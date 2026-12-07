@@ -539,6 +539,45 @@ pub struct BlogDraft {
     pub draft_key: String,
 }
 
+/// `GET /blog_drafts/:key` 응답. 꺼내며 지워지는 작성창 본문이다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BlogDraftBody {
+    pub body: String,
+}
+
+/// `GET /blog_posts/:slug` 응답(편집기 조회). `status`는 `draft`·`published`다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BlogPostEditor {
+    pub id: String,
+    pub title: String,
+    pub body: String,
+    pub tag_list: Vec<String>,
+    pub status: String,
+    pub permalink: String,
+}
+
+/// `POST /blog_posts`(201, `permalink` 없음)와 `PATCH /blog_posts/:slug` 응답.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BlogPostSaved {
+    pub id: String,
+    pub saved_at: String,
+    #[serde(default)]
+    pub permalink: Option<String>,
+}
+
+/// `POST /blog_posts/:slug/publish` 응답. 첫 발행에서 slug가 바뀔 수 있어 주소를 돌려준다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BlogPostPublished {
+    pub id: String,
+    pub permalink: String,
+}
+
+/// 편집 API의 422 본문(`{ "errors": [...] }`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct PostErrors {
+    pub errors: Vec<String>,
+}
+
 /// `GET /feed?page=N` 응답. `next_page`가 없으면 마지막 페이지다.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct FeedPage {
@@ -574,6 +613,30 @@ mod tests {
             Some("/@john/blog/lf-published")
         );
         assert_eq!(list.trash[0].title, "지운 글");
+    }
+
+    #[test]
+    fn blog_post_editor_contract_deserializes() {
+        let editor: BlogPostEditor =
+            serde_json::from_str(include_str!("../contract/blog_post_editor.json")).unwrap();
+        assert_eq!(editor.id, "lf-draft");
+        assert_eq!(editor.status, "draft");
+        assert_eq!(editor.body, "<p>초안</p>");
+        assert!(editor.tag_list.is_empty());
+        assert_eq!(editor.permalink, "/@john/blog/lf-draft");
+    }
+
+    #[test]
+    fn blog_save_responses_deserialize() {
+        let created: BlogPostSaved =
+            serde_json::from_str(r#"{"id":"d1","saved_at":"12:00"}"#).unwrap();
+        assert_eq!(created.permalink, None);
+        let updated: BlogPostSaved =
+            serde_json::from_str(r#"{"id":"d1","saved_at":"12:00","permalink":"/@a/blog/d1"}"#)
+                .unwrap();
+        assert_eq!(updated.permalink.as_deref(), Some("/@a/blog/d1"));
+        let draft: BlogDraftBody = serde_json::from_str(r#"{"body":"<p>x</p>"}"#).unwrap();
+        assert_eq!(draft.body, "<p>x</p>");
     }
 
     #[test]
