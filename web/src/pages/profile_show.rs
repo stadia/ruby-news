@@ -14,6 +14,7 @@ use crate::components::follow_row::{FollowRow, FollowRowChange};
 use crate::components::pagination::Pagination;
 use crate::components::post_card::PostCard;
 use crate::components::profile_card::{ProfileCard, profile_href};
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::articles_index::parse_page;
@@ -67,13 +68,12 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
     });
     // 목록은 카드와 함께 바로 요청한다. 카드가 실패하면(없는 사용자 등) 탭·목록을 숨긴다.
     let card_failed = Memo::new(move |_| matches!(card.get(), Some(Err(_))));
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     view! {
         <div class="max-w-2xl mx-auto py-12 px-4 sm:px-6">
             {move || match card.get() {
-                None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+                None => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(ApiError::NotFound)) => view! { <NotFound /> }.into_any(),
                 Some(Err(_)) => view! {
                     <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
@@ -177,7 +177,6 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
         async move { api::get::<ActivityPage>(&api_base, &path).await }
     });
     let href_base = profile_href(&username, &format!("/{}?", tab.as_segment()));
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let empty = i18n.t(tab.empty_key());
@@ -186,8 +185,8 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
     }
     (move || {
         match result.get() {
-        None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
-        Some(Err(error)) if tab.is_own_only() && is_handed_off(&error) => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+        None => view! { <LoadingStatus /> }.into_any(),
+        Some(Err(error)) if tab.is_own_only() && is_handed_off(&error) => view! { <LoadingStatus /> }.into_any(),
         Some(Err(_)) => view! {
             <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
             <button type="button" class="min-h-11 text-link" on:click=move |_| result.refetch()>{retry.clone()}</button>
@@ -259,7 +258,6 @@ fn FollowList(
             }
         });
     });
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let empty = i18n.t(empty_key);
@@ -290,7 +288,7 @@ fn FollowList(
             </div>
         }
         .into_any(),
-        _ => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+        _ => view! { <LoadingStatus /> }.into_any(),
     }
     }
 }

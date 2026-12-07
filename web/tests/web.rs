@@ -24,6 +24,7 @@ use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
+use news_spa::components::ui::LoadingStatus;
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_new::ArticleNew;
@@ -5930,4 +5931,61 @@ async fn app_falls_back_to_config_json_when_inline_config_is_broken() {
     );
     wait_until(|| exists(&container, "main#main")).await;
     assert!(requested_config_json(&fetch), "{:?}", logged(&fetch));
+}
+
+// 페이지 데이터를 기다리는 자리: 200ms 안에 오면 보이지 않고, 늦으면 스켈레톤을 보인다. 문구는 낭독기에만 준다(#1279).
+#[wasm_bindgen_test]
+fn loading_status_is_delayed_skeleton_with_screen_reader_label() {
+    let container = render(|| view! { <LoadingStatus /> });
+
+    let status = container.query_selector("[role=status]").unwrap().unwrap();
+    assert_eq!(status.get_attribute("aria-busy").as_deref(), Some("true"));
+    assert!(
+        has_class(&status, "appear-delayed"),
+        "{:?}",
+        status.class_name()
+    );
+    assert_eq!(text(&container, "[role=status] .sr-only"), "로딩 중...");
+    let bars = container
+        .query_selector_all("[role=status] [aria-hidden=true]")
+        .unwrap();
+    assert!(bars.length() >= 3);
+    let bar: web_sys::Element = bars.item(0).unwrap().unchecked_into();
+    assert!(
+        has_class(&bar, "motion-safe:animate-pulse"),
+        "{:?}",
+        bar.class_name()
+    );
+    assert!(
+        !has_class(&bar, "animate-pulse"),
+        "움직임 줄이기 설정에서는 깜빡이지 않는다"
+    );
+}
+
+#[wasm_bindgen_test]
+fn loading_status_takes_screen_specific_label() {
+    let container = render(|| view! { <LoadingStatus label="불러오는 중...".to_string() /> });
+
+    assert_eq!(text(&container, "[role=status] .sr-only"), "불러오는 중...");
+}
+
+#[wasm_bindgen_test]
+async fn home_waits_with_loading_status_instead_of_text() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/home", 0, String::new()),
+        ("/api/v1/sidebar", 0, String::new()),
+    ]);
+    let (container, _url) = render_app("/");
+
+    wait_until(|| exists(&container, "[role=status]")).await;
+    assert!(exists(&container, "[role=status][aria-busy=true] .sr-only"));
+}
+
+#[wasm_bindgen_test]
+async fn article_show_waits_with_loading_status_instead_of_text() {
+    let _fetch = mock_fetch_status(&[("/api/v1/articles/ruby-3-4-features", 0, String::new())]);
+    let (container, _url) = render_app("/articles/ruby-3-4-features");
+
+    wait_until(|| exists(&container, "[role=status]")).await;
+    assert!(exists(&container, "[role=status][aria-busy=true] .sr-only"));
 }
