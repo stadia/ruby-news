@@ -1,0 +1,6 @@
+{
+  "provider": "google_oauth2",
+  "name": "Oauth Contract",
+  "email": "oauth-contract@example.com",
+  "username": "oauth_contract"
+}

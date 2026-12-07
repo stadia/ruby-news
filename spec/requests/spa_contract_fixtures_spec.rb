@@ -127,6 +127,18 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     # 가입 검증 실패는 messages와 필드별 fields를 함께 준다.
     capture 'auth_validation_failed', '/api/v1/auth/signup', method: :post, status: 422,
             params: { user: { username: users(:john).username, email: 'new@example.com', name: '뉴비', password: 'password123', password_confirmation: 'different' } }
+    # OAuth 콜백이 세션에 남긴 가입 정보를 SPA가 읽는다.
+    reset!
+    OmniAuth.config.test_mode = true
+    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+      provider: 'google_oauth2', uid: 'google-contract-1', info: { email: 'oauth-contract@example.com', name: 'Oauth Contract', email_verified: true }
+    )
+    allow(Configs::GoogleOauth).to receive(:configured?).and_return(true)
+    get user_google_oauth2_omniauth_callback_path
+    capture 'oauth_signup', '/api/v1/auth/oauth_signup'
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
+  ensure
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:google_oauth2] = nil
   end
 end
