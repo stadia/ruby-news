@@ -6205,7 +6205,9 @@ async fn profile_post_with_linked_article_does_not_skip_heading_levels() {
     ]);
     let container = render_app("/@john/boosts");
     wait_until(|| {
-        exists(&container, "article") && exists(&container, "[id^=post_] a[href^='/articles/']")
+        exists(&container, "h1")
+            && exists(&container, "article")
+            && exists(&container, "[id^=post_] a[href^='/articles/']")
     })
     .await;
 
