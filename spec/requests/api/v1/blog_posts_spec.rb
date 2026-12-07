@@ -54,7 +54,7 @@ RSpec.describe 'BlogPosts', type: :request do
                required: %w[drafts published trash]
 
         let!(:old_draft) { create_blog(user: john, slug: 'bp-old-draft', title: '오래된 초안', updated_at: 3.days.ago) }
-        let!(:new_draft) { create_blog(user: john, slug: 'bp-new-draft', title: '', updated_at: 1.day.ago) }
+        let!(:new_draft) { create_blog(user: john, slug: 'bp-new-draft', title: '   ', updated_at: 1.day.ago) }
         let!(:old_pub) { create_blog(user: john, slug: 'bp-old-pub', status: :published).tap { |p| p.update_columns(published_at: 5.days.ago) } }
         let!(:new_pub) { create_blog(user: john, slug: 'bp-new-pub', status: :published).tap { |p| p.update_columns(published_at: 1.day.ago) } }
         let!(:trashed) { create_blog(user: john, slug: 'bp-trashed', status: :published).tap(&:discard!) }

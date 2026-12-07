@@ -11,9 +11,9 @@ class BlogPostListItemSerializer
   # slug 도입 전 글은 slug가 비어 있다. to_param은 그때 id를 돌려준다.
   attribute :id, &:to_param
 
-  # 초안은 제목이 비어 있을 수 있다.
+  # 초안은 제목이 비어 있거나 공백뿐일 수 있다. SPA가 빈 문자열이면 제목 없음 문구로 대체한다.
   attribute :title do |post|
-    post.title.to_s
+    post.title.to_s.strip
   end
 
   # 발행됐고 휴지통에 없는 글만 공개 주소가 있다.
