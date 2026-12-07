@@ -281,7 +281,7 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response).to have_http_status(:ok)
       body = response.parsed_body
       expect(body['title']).to eq(blog.title)
-      expect(body['description']).to eq(blog.blog_summary)
+      expect(body['description']).to eq('장문 본문')
       expect(body['og']).to include('type' => 'article', 'published_time' => blog.published_at.iso8601)
       expect(body['json_ld'].map { |j| j['@type'] }).not_to include('BlogPosting')
     end
@@ -305,6 +305,31 @@ RSpec.describe 'API V1 Meta', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body['title']).to eq(I18n.t('posts.show.title'))
+    end
+
+    it '긴 짧은 글 path도 description을 160자 안에서 자른다' do
+      words = Array.new(60) { |i| "단어#{i}" }
+      short = Post.create!(body: "<p>#{words.join(' ')}</p>", user: users(:john))
+
+      get '/api/v1/meta', params: { path: "/posts/#{short.slug}" }
+
+      expect(response).to have_http_status(:ok)
+      description = response.parsed_body['description']
+      expect(description.length).to be <= 160
+      expect(description.length).to be > 140
+      expect(description).to end_with('...')
+    end
+
+    it '앞쪽 공백 뒤 공백 없는 긴 CJK 본문은 160자 하드컷으로 폴백한다' do
+      short = Post.create!(body: "<p>Ruby 3.4 #{'新機能' * 80}</p>", user: users(:john))
+
+      get '/api/v1/meta', params: { path: "/posts/#{short.slug}" }
+
+      expect(response).to have_http_status(:ok)
+      description = response.parsed_body['description']
+      expect(description.length).to eq(160)
+      expect(description).to start_with('Ruby 3.4 新機能')
+      expect(description).to end_with('...')
     end
 
     it '초안 블로그 path는 비로그인에게 404' do

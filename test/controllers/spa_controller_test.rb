@@ -605,8 +605,8 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     get post_path(post)
 
     assert_select 'meta[name="description"]', count: 1
-    assert_select 'meta[name="description"][content=?]', post.blog_summary
-    assert_select 'meta[property="og:description"][content=?]', post.blog_summary
+    assert_select 'meta[name="description"][content=?]', post.blog_plain_text
+    assert_select 'meta[property="og:description"][content=?]', post.blog_plain_text
   end
 
   { "/feed" => "피드", "/articles/new" => "기사 등록", "/account/blog" => "블로그 관리" }.each do |path, label|
@@ -667,7 +667,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # 검색 결과 스니펫 권장 길이(70~160자)를 넘지 않게, 연합우주 요약(280자)과 따로 자른다(OpenSEO meta-description-too-long).
+  # 검색 결과 스니펫 상한(160자)을 넘지 않게 연합우주 요약(280자)과 따로 자른다(OpenSEO meta-description-too-long).
   test "긴 블로그 글의 설명은 160자 안에서 단어 경계로 자른다" do
     blog = posts(:blog_published)
     words = Array.new(80) { |i| "단어#{i}" }
@@ -676,16 +676,30 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     get user_profile_blog_post_path(username: blog.user.username, slug: blog)
 
     description = css_select('meta[name="description"]').sole["content"]
+    body = description.delete_suffix("...")
 
     assert_operator description.length, :<=, 160
     assert_operator description.length, :>, 140
-    assert_match(/\A단어0 단어1 /, description)
-    assert description.delete_suffix("...").split(" ").all? { |word| words.include?(word) }, "단어 중간에서 자르지 않는다: #{description}"
+    assert_equal words.first(body.split.size).join(" "), body, "단어 중간에서 자르지 않는다: #{description}"
     assert_equal description, css_select('meta[property="og:description"]').sole["content"]
+  end
+
+  test "앞쪽에만 공백이 있는 긴 CJK 본문은 단어 경계가 너무 짧으면 160자 하드컷으로 폴백한다" do
+    blog = posts(:blog_published)
+    blog.update!(body: "<p>Ruby 3.4 #{'新機能' * 80}</p>")
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    description = css_select('meta[name="description"]').sole["content"]
+
+    assert_equal 160, description.length
+    assert description.start_with?("Ruby 3.4 新機能")
+    assert description.end_with?("...")
   end
 
   test "블로그 셸은 글 제목·article OG를 넣고 공개 캐시하지 않는다" do
     blog = posts(:blog_published)
+    # 공백 없는 본문은 157자 + "..." 하드컷 폴백으로 고정된다.
     blog.update!(body: %(<p>#{"가" * 600}</p><img src="/uploads/cover.png">))
 
     get user_profile_blog_post_path(username: blog.user.username, slug: blog)

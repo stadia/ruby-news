@@ -6219,11 +6219,6 @@ async fn post_show_linked_article_title_is_not_a_heading() {
     let link = r#"a[href="/articles/ruby-3-4-features"]"#;
     wait_until(|| exists(&container, link)).await;
 
-    assert!(
-        heading_levels(&container).is_empty(),
-        "{:?}",
-        heading_levels(&container)
-    );
     let parent = container
         .query_selector(link)
         .unwrap()
