@@ -10,6 +10,7 @@ use crate::components::google_search::GoogleSearch;
 use crate::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use crate::components::pagination::{Pagination, search_href_base};
 use crate::components::search_tabs::{SearchSource, SearchTabs};
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::article_list::{count_text, loaded_sidebar, provide_sidebar};
@@ -83,11 +84,10 @@ fn SearchResults(search: String, page: u32) -> impl IntoView {
         let path = path.clone();
         async move { api::get::<SearchPage>(&api_base, &path).await }
     });
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     view! {
-        <Transition fallback=move || view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }>
+        <Transition fallback=move || view! { <LoadingStatus /> }>
             {move || {
                 result.get().map(|response| match response {
                     Err(_) => view! {

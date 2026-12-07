@@ -10,6 +10,7 @@ use crate::api::{self, encode_component};
 use crate::components::article_card::ArticleCard;
 use crate::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use crate::components::load_more::LoadMore;
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{Article, ArticlesPage, Sidebar};
@@ -188,13 +189,12 @@ fn ListResults(source: ListSource) -> impl IntoView {
         }
     });
 
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let more_error = failed.clone();
     let retry = i18n.t("retry");
 
     view! {
-        <Transition fallback=move || view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }>
+        <Transition fallback=move || view! { <LoadingStatus /> }>
                 {move || {
                     first
                         .get()

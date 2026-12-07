@@ -281,6 +281,14 @@ class: "h-24 w-24 ring-4 ring-app bg-app shadow-xl"
 | amber | "Requesting" |
 | default | neutral state |
 
+### Loading (SPA)
+
+페이지 데이터를 기다리는 자리는 `web/src/components/ui.rs`의 `LoadingStatus`를 쓴다(#1279).
+- 200ms 안에 응답이 오면 보이지 않고(`appear-delayed`), 늦으면 `bg-surface-muted` 막대 스켈레톤을 보인다. 보이는 "로딩 중..." 문구를 새로 만들지 않는다.
+- 문구는 `role="status"` 안의 `sr-only`로 낭독기에만 준다. `aria-busy`는 두지 않는다(해제되지 않고 사라지는 영역이라 낭독만 미룬다).
+- 막대 깜빡임은 `motion-safe:animate-pulse`로만 켠다.
+- 같은 자리에서 대기 상태가 바뀌어도(응답 전 → 인계 중) 스켈레톤을 다시 만들지 않도록 대기 여부를 한 분기로 묶는다.
+
 ### Radius Mapping (radiusTone: rounded)
 
 `--radius: 0.625rem`(10px)을 기준으로 `@theme inline`이 `rounded-sm`(6px)·`md`(8px)·`lg`(10px)·`xl`(14px)·`2xl`(24px)를 만든다(`application.css`).

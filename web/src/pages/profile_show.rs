@@ -14,6 +14,7 @@ use crate::components::follow_row::{FollowRow, FollowRowChange};
 use crate::components::pagination::Pagination;
 use crate::components::post_card::PostCard;
 use crate::components::profile_card::{ProfileCard, profile_href};
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::articles_index::parse_page;
@@ -67,13 +68,12 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
     });
     // 목록은 카드와 함께 바로 요청한다. 카드가 실패하면(없는 사용자 등) 탭·목록을 숨긴다.
     let card_failed = Memo::new(move |_| matches!(card.get(), Some(Err(_))));
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     view! {
         <div class="max-w-2xl mx-auto py-12 px-4 sm:px-6">
             {move || match card.get() {
-                None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+                None => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(ApiError::NotFound)) => view! { <NotFound /> }.into_any(),
                 Some(Err(_)) => view! {
                     <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
@@ -177,17 +177,25 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
         async move { api::get::<ActivityPage>(&api_base, &path).await }
     });
     let href_base = profile_href(&username, &format!("/{}?", tab.as_segment()));
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let empty = i18n.t(tab.empty_key());
     if tab.is_own_only() {
         guard_own_tab(&username, move || result.get().and_then(Result::err));
     }
+    // 응답 전과 로그인·프로필 인계 중을 한 분기로 묶어, 그 사이에 스켈레톤이 다시 만들어져 지연이 재시작되지 않게 한다.
+    let waiting = Memo::new(move |_| match result.get() {
+        None => true,
+        Some(Err(error)) => tab.is_own_only() && is_handed_off(&error),
+        Some(Ok(_)) => false,
+    });
     (move || {
-        match result.get() {
-        None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
-        Some(Err(error)) if tab.is_own_only() && is_handed_off(&error) => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+        if waiting.get() {
+            return view! { <LoadingStatus /> }.into_any();
+        }
+        let (failed, retry, empty, href_base) = (failed.clone(), retry.clone(), empty.clone(), href_base.clone());
+        (move || match result.get() {
+        None => ().into_any(),
         Some(Err(_)) => view! {
             <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
             <button type="button" class="min-h-11 text-link" on:click=move |_| result.refetch()>{retry.clone()}</button>
@@ -218,7 +226,8 @@ fn ActivityList(username: String, tab: ProfileTab, page: u32) -> impl IntoView {
             </div>
         }
         .into_any(),
-    }
+    })
+    .into_any()
     })
     .into_any()
 }
@@ -259,15 +268,24 @@ fn FollowList(
             }
         });
     });
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     let empty = i18n.t(empty_key);
     // 바깥 분기는 비었는지만 본다. items를 직접 구독하면 행이 바뀔 때마다 For가 새로 만들어져
     // 다른 행의 요청 중 상태·실패 문구가 사라진다(For만 items를 구독한다).
     let empty_state = Memo::new(move |_| items.with(|items| items.as_ref().map(Vec::is_empty)));
+    // ActivityList와 같이 대기(응답 전·인계 중·목록 반영 전)를 한 분기로 묶는다.
+    let waiting = Memo::new(move |_| match result.get() {
+        None => true,
+        Some(Err(error)) => is_handed_off(&error),
+        Some(Ok(_)) => empty_state.get().is_none(),
+    });
     move || {
-        match (result.get(), empty_state.get()) {
+        if waiting.get() {
+            return view! { <LoadingStatus /> }.into_any();
+        }
+        let (failed, retry, empty) = (failed.clone(), retry.clone(), empty.clone());
+        (move || match (result.get(), empty_state.get()) {
         (Some(Err(error)), _) if !is_handed_off(&error) => view! {
             <p role="alert" class="text-sm text-danger-text">{failed.clone()}</p>
             <button type="button" class="min-h-11 text-link" on:click=move |_| result.refetch()>{retry.clone()}</button>
@@ -290,8 +308,9 @@ fn FollowList(
             </div>
         }
         .into_any(),
-        _ => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
-    }
+        _ => ().into_any(),
+    })
+    .into_any()
     }
 }
 

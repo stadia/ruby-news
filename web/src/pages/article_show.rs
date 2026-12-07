@@ -12,7 +12,7 @@ use crate::components::article_summary::ArticleSummary;
 use crate::components::comment_form::{CommentActions, CommentForm, CommentTarget};
 use crate::components::comment_tree::CommentList;
 use crate::components::icon::{CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS, Icon, NEWSPAPER};
-use crate::components::ui::{Badge, BadgeSize, Separator};
+use crate::components::ui::{Badge, BadgeSize, LoadingStatus, Separator};
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::pages::not_found::NotFound;
@@ -30,12 +30,11 @@ pub fn ArticleShow() -> impl IntoView {
         let api_base = api_base.clone();
         async move { api::get::<ArticleEnvelope>(&api_base, &path).await }
     });
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
 
     view! {
-        <Transition fallback=move || view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }>
+        <Transition fallback=move || view! { <LoadingStatus /> }>
             {move || {
                 detail
                     .get()

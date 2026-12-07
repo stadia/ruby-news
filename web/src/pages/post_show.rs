@@ -16,6 +16,7 @@ use crate::components::like_boost_buttons::{ReactionTarget, Reactions};
 use crate::components::post_card::PostCard;
 use crate::components::site_header::AccountState;
 use crate::components::thread_reply::ThreadReplyForm;
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
 use crate::pages::not_found::NotFound;
@@ -139,13 +140,12 @@ fn ThreadLoader(
             .or_else(|| last_thread.get())
     });
     let reload = Callback::new(move |_| thread.refetch());
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
 
     view! {
         {move || match shown.get() {
-            None => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+            None => view! { <LoadingStatus /> }.into_any(),
             Some(Ok(root_id)) => view! { <ThreadView root_id thread=current reload reload_failed=reload_failed.into() /> }.into_any(),
             Some(Err(ApiError::NotFound)) => view! { <NotFound /> }.into_any(),
             Some(Err(_)) => view! {
