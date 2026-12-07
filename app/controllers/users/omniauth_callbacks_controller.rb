@@ -3,6 +3,12 @@
 # rbs_inline: enabled
 
 class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
+  PROVIDER_NAMES = {
+    "google_oauth2" => "Google",
+    "apple" => "Apple",
+    "github" => "GitHub"
+  }.freeze
+
   layout -> { Components::Layout }
 
   before_action :verify_google_config, only: :google_oauth2
@@ -70,6 +76,7 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
   end
 
   def provider_name
-    request.env.dig("omniauth.auth", "provider").to_s.humanize.presence || "OAuth"
+    provider = request.env.dig("omniauth.auth", "provider").to_s
+    PROVIDER_NAMES.fetch(provider, provider.humanize.presence || "OAuth")
   end
 end
