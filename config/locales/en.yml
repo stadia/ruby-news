@@ -66,6 +66,8 @@ en:
     tagged:
       description: "Articles tagged #%{tag}, newest first."
       title: "#%{tag} Tagged Articles | Ruby-News"
+  auth:
+    rate_limited: Too many requests. Please try again later.
   errors:
     format: "%{attribute} %{message}"
     messages:

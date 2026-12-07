@@ -34,6 +34,33 @@ class CsrfProtectionTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "CSRF 토큰 없는 JSON 비밀번호 재설정 PUT은 허용되고 HTML PUT은 거부된다" do
+    params = { user: { reset_password_token: "bogus", password: "newpassword1", password_confirmation: "newpassword1" } }
+
+    put api_v1_auth_password_path, params: params, as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "validation_failed", response.parsed_body["error"]
+
+    put api_v1_auth_password_path, params: params
+
+    assert_response :unprocessable_entity
+    assert_not_equal "application/json", response.media_type
+  end
+
+  test "CSRF 토큰 없는 JSON 가입 POST는 허용되고 HTML POST는 거부된다" do
+    params = { user: { username: "csrfuser", email: "csrf@example.com", name: "씨씨", password: "password123", password_confirmation: "password123" } }
+
+    post api_v1_auth_signup_path, params: params, as: :json
+
+    assert_response :created
+
+    post api_v1_auth_signup_path, params: params.deep_merge(user: { email: "csrf2@example.com", username: "csrfuser2" })
+
+    assert_response :unprocessable_entity
+    assert_nil User.find_by(email: "csrf2@example.com")
+  end
+
   test "JSON format suffix does not bypass CSRF for form encoded API login" do
     user = users(:john)
 

@@ -66,6 +66,8 @@ ja:
     tagged:
       description: 「#%{tag}」タグが付いた記事を新しい順にまとめています。
       title: "#%{tag} タグの記事 | Ruby-News"
+  auth:
+    rate_limited: リクエストが多すぎます。しばらくしてからもう一度お試しください。
   errors:
     format: "%{attribute}%{message}"
     messages:

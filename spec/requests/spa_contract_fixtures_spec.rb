@@ -124,6 +124,9 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     capture 'blog_post_editor', '/api/v1/blog_posts/lf-draft', operation: '/api/v1/blog_posts/{slug}', headers: { 'Authorization' => login_token(users(:john)) }
     # 세션 전용 로그인은 토큰 없이 user와 redirect_to만 준다.
     capture 'auth_login_session', '/api/v1/auth/login', method: :post, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }
+    # 가입 검증 실패는 messages와 필드별 fields를 함께 준다.
+    capture 'auth_validation_failed', '/api/v1/auth/signup', method: :post, status: 422,
+            params: { user: { username: users(:john).username, email: 'new@example.com', name: '뉴비', password: 'password123', password_confirmation: 'different' } }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end

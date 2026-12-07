@@ -180,6 +180,18 @@ module RateLimiting
   requires_ancestor { ApplicationController }
 end
 
+module AuthRateLimiting
+  extend T::Helpers
+
+  requires_ancestor { ApplicationController }
+end
+
+module AuthJsonResponses
+  extend T::Helpers
+
+  requires_ancestor { ApplicationController }
+end
+
 module LocaleSwitcher
   extend T::Helpers
 

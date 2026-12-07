@@ -66,6 +66,8 @@ ko:
     tagged:
       description: "#%{tag} 태그가 붙은 글을 최신순으로 모았습니다."
       title: "#%{tag} 태그 글 | Ruby-News"
+  auth:
+    rate_limited: 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.
   errors:
     format: "%{attribute} %{message}"
     messages:

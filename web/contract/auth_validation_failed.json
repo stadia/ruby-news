@@ -1,0 +1,15 @@
+{
+  "error": "validation_failed",
+  "messages": [
+    "비밀번호 확인 이 일치하지 않습니다",
+    "아이디 은(는) 이미 사용 중입니다"
+  ],
+  "fields": {
+    "password_confirmation": [
+      "이 일치하지 않습니다"
+    ],
+    "username": [
+      "은(는) 이미 사용 중입니다"
+    ]
+  }
+}

@@ -37,6 +37,10 @@ Rails.application.routes.draw do
         devise_scope :user do
           post   :login,  to: "sessions#create"
           delete :logout, to: "sessions#destroy"
+          post   :signup, to: "registrations#create"
+          post   :password, to: "passwords#create"
+          put    :password, to: "passwords#update"
+          post   :confirmation, to: "confirmations#create"
         end
       end
 

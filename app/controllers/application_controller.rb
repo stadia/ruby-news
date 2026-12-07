@@ -36,7 +36,7 @@ class ApplicationController < ActionController::Base
   # 조합해야 한다.
   #: () -> bool
   def skip_csrf_for_json_write?
-    json_request? && action_name.in?(%w[create destroy])
+    json_request? && action_name.in?(%w[create update destroy])
   end
 
   #: () -> bool
