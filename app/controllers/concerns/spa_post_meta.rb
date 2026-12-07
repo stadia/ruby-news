@@ -8,6 +8,8 @@ require "schema_dot_org/blog_posting"
 module SpaPostMeta
   # BlogPosting articleBody에 넣는 본문 텍스트 상한.
   BLOG_ARTICLE_BODY_LENGTH = 500
+  # meta description 상한. 검색 결과 스니펫 권장 길이(70~160자) 안이다. 연합우주 요약(BLOG_SUMMARY_LENGTH)과 따로 둔다.
+  DESCRIPTION_LENGTH = 160
 
   private
 
@@ -35,7 +37,7 @@ module SpaPostMeta
     robots_noindex = !post.published? || korean_only_ja
     # 본문 평문은 한 번만 만들어 짧은 글 발췌·블로그 요약·BlogPosting 본문에 함께 쓴다.
     plain_text = post.blog_plain_text
-    description = plain_text.truncate(Posts::Blog::BLOG_SUMMARY_LENGTH)
+    description = plain_text.truncate(DESCRIPTION_LENGTH, separator: " ")
     meta = spa_listing_meta(base_title, description: description.presence).with(robots_noindex:)
     return meta unless post.blog?
 

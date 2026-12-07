@@ -667,6 +667,23 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # 검색 결과 스니펫 권장 길이(70~160자)를 넘지 않게, 연합우주 요약(280자)과 따로 자른다(OpenSEO meta-description-too-long).
+  test "긴 블로그 글의 설명은 160자 안에서 단어 경계로 자른다" do
+    blog = posts(:blog_published)
+    words = Array.new(80) { |i| "단어#{i}" }
+    blog.update!(body: "<p>#{words.join(' ')}</p>")
+
+    get user_profile_blog_post_path(username: blog.user.username, slug: blog)
+
+    description = css_select('meta[name="description"]').sole["content"]
+
+    assert_operator description.length, :<=, 160
+    assert_operator description.length, :>, 140
+    assert_match(/\A단어0 단어1 /, description)
+    assert description.delete_suffix("...").split(" ").all? { |word| words.include?(word) }, "단어 중간에서 자르지 않는다: #{description}"
+    assert_equal description, css_select('meta[property="og:description"]').sole["content"]
+  end
+
   test "블로그 셸은 글 제목·article OG를 넣고 공개 캐시하지 않는다" do
     blog = posts(:blog_published)
     blog.update!(body: %(<p>#{"가" * 600}</p><img src="/uploads/cover.png">))
@@ -676,7 +693,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "title", blog.title
     assert_select %(meta[property="og:type"][content="article"])
-    assert_select %(meta[property="og:description"][content=?]), blog.blog_summary
+    assert_select %(meta[property="og:description"][content=?]), "#{"가" * 157}..."
     assert_select %(meta[property="og:image"][content="http://www.example.com/uploads/cover.png"])
     assert_select %(meta[property="article:published_time"][content=?]), blog.published_at.iso8601
     assert_select 'meta[name="robots"][content="noindex, follow"]', count: 0

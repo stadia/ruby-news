@@ -208,9 +208,10 @@ fn ArticlePreview(article: PostArticle) -> impl IntoView {
                     <Icon path=NEWSPAPER />
                     {i18n.t("posts.post_card.linked_article")}
                 </div>
-                <h3 class="text-sm font-semibold text-content leading-snug">
+                // 카드 안 링크 이름이라 제목(h3)으로 두지 않는다. 프로필·피드에서 h1 → h3 건너뜀이 생긴다.
+                <p class="text-sm font-semibold text-content leading-snug">
                     <a href=article_path(&article.slug, "") class="inline-flex min-h-11 min-w-11 items-center hover:text-link-hover">{title}</a>
-                </h3>
+                </p>
             </div>
         </div>
     }
