@@ -77,7 +77,7 @@ RSpec.describe 'Passwords', type: :request do
     put '새 비밀번호 설정' do
       tags 'Authentication'
       description <<~DESC
-        메일로 받은 재설정 토큰과 새 비밀번호를 보냅니다. 성공하면 세션 쿠키로 로그인됩니다.
+        메일로 받은 재설정 토큰과 새 비밀번호를 보냅니다. 성공하면 활성 계정은 세션 쿠키로 로그인되고, 미확인 계정은 로그인 없이 안내만 남깁니다.
         CF-Connecting-IP 기준 1시간 20회, remote_ip 기준 15분 300회로 제한합니다.
       DESC
       consumes 'application/json'
@@ -112,6 +112,21 @@ RSpec.describe 'Passwords', type: :request do
           expect(users(:john).reload.valid_password?('newpassword1')).to be(true)
           get api_v1_account_path, as: :json
           expect(response).to have_http_status(:ok)
+        end
+
+        context '미확인 계정' do
+          let(:raw_token) do
+            users(:john).update_columns(confirmed_at: nil)
+            users(:john).send_reset_password_instructions
+          end
+
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/')
+            expect(flash[:notice]).to eq(I18n.t('devise.passwords.updated_not_active'))
+            expect(users(:john).reload.valid_password?('newpassword1')).to be(true)
+            get api_v1_account_path, as: :json
+            expect(response).to have_http_status(:unauthorized)
+          end
         end
       end
 

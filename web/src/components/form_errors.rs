@@ -65,12 +65,14 @@ impl FormSubmit {
     }
 
     pub fn pending(&self) -> bool {
-        self.action.pending().get()
+        self.action.pending().get() || matches!(self.action.value().get(), Some(Ok(_)))
     }
 
-    /// 전송 중이면 보내지 않는다(비활성 버튼을 건너뛴 Enter 제출 등).
+    /// 전송 중이거나 이미 성공해 이동 중이면 보내지 않는다(비활성 버튼을 건너뛴 Enter 제출 등).
     pub fn submit(&self, body: serde_json::Value) {
-        if !self.action.pending().get_untracked() {
+        if !self.action.pending().get_untracked()
+            && !matches!(self.action.value().get_untracked(), Some(Ok(_)))
+        {
             self.messages.set(Vec::new());
             self.fields.set(FieldErrors::new());
             self.action.dispatch(body);

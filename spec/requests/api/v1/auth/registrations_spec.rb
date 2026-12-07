@@ -47,7 +47,7 @@ RSpec.describe 'Registrations', type: :request do
                         username: { type: :string }, email: { type: :string, format: 'email' }, name: { type: :string },
                         password: { type: :string, format: 'password' }, password_confirmation: { type: :string, format: 'password' }
                       },
-                      required: %w[username email name password password_confirmation]
+                      required: %w[username email password password_confirmation]
                     }
                   },
                   required: %w[user]
@@ -66,9 +66,12 @@ RSpec.describe 'Registrations', type: :request do
           expect(created.headers['Cache-Control']).to eq('no-store')
           expect(user.signup_host).to eq(User::SUPPORTED_SIGNUP_HOSTS.first)
           expect(user.locale).to be_present
-          expect(flash[:notice]).to eq(I18n.t('devise.registrations.signed_up_but_unconfirmed'))
+          expect(flash[:notice]).to eq('가입이 완료되었습니다. 이메일로 발송된 확인 링크를 클릭해 계정을 활성화해 주세요.')
+          expect(request.session_options[:renew]).to be(true)
           get api_v1_account_path, as: :json
           expect(response).to have_http_status(:unauthorized)
+          get root_path
+          expect(response.body).to include('가입이 완료되었습니다. 이메일로 발송된 확인 링크를 클릭해 계정을 활성화해 주세요.')
         end
       end
 

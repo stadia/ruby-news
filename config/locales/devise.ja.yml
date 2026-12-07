@@ -21,7 +21,7 @@ ja:
               too_short: は2文字以上で入力してください
   devise:
     confirmations:
-      already_confirmed: Already confirmed
+      already_confirmed: このメールアドレスはすでに確認済みです。ログインしてください。
       new:
         title: メール確認
     failure:
@@ -41,11 +41,11 @@ ja:
         greeting: Greeting
         message: Message
       reset_password_instructions:
-        action: Action
-        greeting: Greeting
-        instruction: Instruction
-        instruction_2: Instruction 2
-        instruction_3: Instruction 3
+        action: パスワードを再設定する
+        greeting: '%{recipient}さん、こんにちは。'
+        instruction: パスワードの再設定がリクエストされました。以下のリンクから新しいパスワードを設定できます。
+        instruction_2: 心当たりがない場合は、このメールを無視してください。
+        instruction_3: リンクから新しいパスワードを設定するまで、現在のパスワードは変更されません。
       unlock_instructions:
         action: Action
         greeting: Greeting
@@ -55,5 +55,5 @@ ja:
       failure: Failure
       success: Success
     registrations:
-      signed_up_but_unconfirmed: Signed up but unconfirmed
+      signed_up_but_unconfirmed: 登録が完了しました。メールで送信された確認リンクをクリックしてアカウントを有効化してください。
       updated: Updated

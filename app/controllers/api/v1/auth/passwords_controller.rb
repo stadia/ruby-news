@@ -9,12 +9,17 @@ class Api::V1::Auth::PasswordsController < Devise::PasswordsController
 
   skip_before_action :verify_authenticity_token, if: :skip_csrf_for_json_write?
 
+  # shortcut: 이메일 한도(5/1h)는 타인이 이메일을 지정해 소진할 수 있으나 메일 남발 방지를 우선한다.
   rate_limit to: 5, within: 1.hour, by: :auth_email_key, with: :render_auth_rate_limited,
              name: "password-email", only: :create, unless: :auth_email_blank?
   rate_limit to: 20, within: 1.hour, by: :auth_client_ip_key, with: :render_auth_rate_limited,
-             name: "password-ip", only: %i[create update]
+             name: "password-create-ip", only: :create
   rate_limit to: 300, within: 15.minutes, by: :auth_remote_ip_key, with: :render_auth_rate_limited,
-             name: "password-remote-ip", only: %i[create update]
+             name: "password-create-remote-ip", only: :create
+  rate_limit to: 20, within: 1.hour, by: :auth_client_ip_key, with: :render_auth_rate_limited,
+             name: "password-update-ip", only: :update
+  rate_limit to: 300, within: 15.minutes, by: :auth_remote_ip_key, with: :render_auth_rate_limited,
+             name: "password-update-remote-ip", only: :update
 
   respond_to :json
 

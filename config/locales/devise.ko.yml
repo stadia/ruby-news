@@ -21,7 +21,7 @@ ko:
               too_short: 은(는) 2자 이상이어야 합니다
   devise:
     confirmations:
-      already_confirmed: Already confirmed
+      already_confirmed: 이미 확인이 완료된 이메일입니다. 로그인해 주세요.
       new:
         title: 이메일 확인
     failure:
@@ -41,11 +41,11 @@ ko:
         greeting: Greeting
         message: Message
       reset_password_instructions:
-        action: Action
-        greeting: Greeting
-        instruction: Instruction
-        instruction_2: Instruction 2
-        instruction_3: Instruction 3
+        action: 비밀번호 재설정
+        greeting: 안녕하세요 %{recipient}님,
+        instruction: 비밀번호 재설정이 요청되었습니다. 아래 링크에서 새 비밀번호를 설정할 수 있습니다.
+        instruction_2: 본인이 요청하지 않으셨다면 이 메일을 무시해 주세요.
+        instruction_3: 위 링크에서 새 비밀번호를 설정하기 전까지 현재 비밀번호는 유지됩니다.
       unlock_instructions:
         action: Action
         greeting: Greeting
@@ -55,5 +55,5 @@ ko:
       failure: Failure
       success: Success
     registrations:
-      signed_up_but_unconfirmed: Signed up but unconfirmed
+      signed_up_but_unconfirmed: 가입이 완료되었습니다. 이메일로 발송된 확인 링크를 클릭해 계정을 활성화해 주세요.
       updated: Updated

@@ -12,6 +12,9 @@ module AuthJsonResponses
   #: (String, String, ?status: Symbol) -> void
   def render_auth_redirect(path, notice, status: :ok)
     flash[:notice] = notice
+    # 운영 세션 저장소(:cache_store)는 쿠키에 세션 ID만 담겨 flash만 써서는 쿠키 값이 바뀌지 않는다.
+    # 세션 ID를 갱신해야 공개 셸의 `Vary: Cookie` 캐시 키가 갈려 다음 셸에서 알림이 유실되지 않는다.
+    request.session_options[:renew] = true
     response.headers["Cache-Control"] = "no-store"
     render json: { redirect_to: path }, status: status
   end

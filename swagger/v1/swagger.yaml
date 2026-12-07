@@ -1627,7 +1627,7 @@ paths:
       tags:
       - Authentication
       description: |
-        메일로 받은 재설정 토큰과 새 비밀번호를 보냅니다. 성공하면 세션 쿠키로 로그인됩니다.
+        메일로 받은 재설정 토큰과 새 비밀번호를 보냅니다. 성공하면 활성 계정은 세션 쿠키로 로그인되고, 미확인 계정은 로그인 없이 안내만 남깁니다.
         CF-Connecting-IP 기준 1시간 20회, remote_ip 기준 15분 300회로 제한합니다.
       security: []
       parameters: []
@@ -1791,7 +1791,6 @@ paths:
                   required:
                   - username
                   - email
-                  - name
                   - password
                   - password_confirmation
               required:
