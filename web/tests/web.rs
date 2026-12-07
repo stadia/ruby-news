@@ -5870,31 +5870,64 @@ fn inline_config_reports_broken_meta() {
     assert!(Config::inline().unwrap().is_err());
 }
 
-// 첫 진입에서 config.json을 기다리며 "로딩 중"을 그리지 않는다(#1279).
-#[wasm_bindgen_test]
-async fn app_renders_shell_at_once_from_inline_config() {
-    let _meta = InlineConfig::install(
-        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
-    );
-    let fetch = mock_fetch(&[]);
+const INLINE_CONFIG: &str =
+    r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#;
+
+/// `App`을 통째로 마운트한다. config.json은 mock이 응답한다.
+fn mount_app() -> (web_sys::HtmlElement, FetchMock, RestoreUrl) {
+    let fetch = mock_fetch(&[("/spa-assets/config.json", INLINE_CONFIG.to_string())]);
     let container: web_sys::HtmlElement = document()
         .create_element("section")
         .unwrap()
         .unchecked_into();
     document().body().unwrap().append_child(&container).unwrap();
-    let _url = RestoreUrl;
+    let url = RestoreUrl;
     leptos::mount::mount_to(container.clone(), App).forget();
+    (container, fetch, url)
+}
+
+fn requested_config_json(fetch: &FetchMock) -> bool {
+    logged(fetch)
+        .iter()
+        .any(|path| path == "/spa-assets/config.json")
+}
+
+// 첫 진입에서 config.json을 기다리며 "로딩 중"을 그리지 않는다(#1279).
+#[wasm_bindgen_test]
+async fn app_renders_shell_at_once_from_inline_config() {
+    let _meta = InlineConfig::install(INLINE_CONFIG);
+    let (container, fetch, _url) = mount_app();
 
     assert!(
         exists(&container, "main#main"),
         "설정을 기다리지 않고 셸을 바로 그린다"
     );
     leptos::task::tick().await;
+    assert!(!requested_config_json(&fetch), "{:?}", logged(&fetch));
+}
+
+// meta가 없거나(trunk serve, 옛 셸) 깨졌으면 기존처럼 config.json을 받아 셸을 그린다.
+#[wasm_bindgen_test]
+async fn app_falls_back_to_config_json_without_inline_config() {
+    let (container, fetch, _url) = mount_app();
+
     assert!(
-        !logged(&fetch)
-            .iter()
-            .any(|path| path.contains("config.json")),
-        "{:?}",
-        logged(&fetch)
+        !exists(&container, "main#main"),
+        "설정을 받기 전에는 셸이 없다"
     );
+    wait_until(|| exists(&container, "main#main")).await;
+    assert!(requested_config_json(&fetch), "{:?}", logged(&fetch));
+}
+
+#[wasm_bindgen_test]
+async fn app_falls_back_to_config_json_when_inline_config_is_broken() {
+    let _meta = InlineConfig::install(r#"{"service_name":"x"}"#);
+    let (container, fetch, _url) = mount_app();
+
+    assert!(
+        !exists(&container, "main#main"),
+        "설정을 받기 전에는 셸이 없다"
+    );
+    wait_until(|| exists(&container, "main#main")).await;
+    assert!(requested_config_json(&fetch), "{:?}", logged(&fetch));
 }

@@ -52,13 +52,12 @@ class SpaController < ApplicationController
 
     private
 
+    # 설정은 부가 정보라 어떤 읽기·파싱 오류도 셸 응답을 막지 않는다. 운영은 nil도 메모이즈하므로 경고는 한 번 남는다.
     #: () -> String?
     def read_config
       JSON.generate(JSON.parse(config_path.read))
-    rescue Errno::ENOENT
-      nil
-    rescue JSON::ParserError => e
-      Rails.logger.error("SPA 설정을 읽지 못했다(#{config_path}): #{e.message}")
+    rescue SystemCallError, JSON::JSONError => e
+      Rails.logger.warn("SPA 설정을 읽지 못해 셸에 싣지 않는다(#{config_path}): #{e.class}: #{e.message}")
       nil
     end
 
