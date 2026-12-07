@@ -75,9 +75,8 @@ class BlogPostsTest < ApplicationSystemTestCase
   test "owner re-opens a draft in the editor" do
     draft = posts(:blog_draft)
 
-    # 초안은 내 블로그 관리 화면(/account/blog)에 편집기 링크로 노출된다.
-    visit account_blog_path
-    click_link draft.title
+    # 관리 목록(/account/blog)은 SPA 화면이라 편집 링크의 도착지인 편집기로 바로 간다.
+    visit edit_blog_post_path(draft)
 
     assert_text I18n.t("posts.blog.edit_heading")
     # 초안 본문이 편집기에 다시 로드된다.

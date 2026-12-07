@@ -24,6 +24,8 @@ module SpaMeta
   # 셸 <head>의 <link rel="preload" as="image"> 값. SPA 히어로 <img>와 같은 srcset·sizes다.
   PreloadImage = Data.define(:srcset, :sizes)
   HERO_SIZES = "(min-width: 1024px) 66vw, 100vw"
+  # 제목만 있는 로그인 전용 셸의 I18n 키(description 없음).
+  TITLE_ONLY_PAGES = { "new" => "articles.new.title", "feed" => "activities.feed.title", "blog_manage" => "posts.blog.manage_title" }.freeze
   # SPA는 page를 u32로 읽는다.
   SEARCH_PAGE_MAX = 4_294_967_295
 
@@ -46,12 +48,12 @@ module SpaMeta
 
     id, keyword, username, slug = spa_route_values(route) || return
 
+    return spa_listing_meta(t(TITLE_ONLY_PAGES.fetch(action))) if TITLE_ONLY_PAGES.key?(action)
+
     case action
     when "home" then spa_home_meta
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_index_meta(search, page)
-    when "new" then spa_listing_meta(t("articles.new.title"))
-    when "feed" then spa_listing_meta(t("activities.feed.title"))
     when "others" then spa_listing_meta(t("articles.others.title"), description: t("articles.others.description"))
     # 정적 문서는 문서마다 description이 다르다.
     when "about", "privacy_policy", "terms" then spa_listing_meta(t(:title, scope: [ :home, action ]), description: t(:description, scope: [ :home, action ]))

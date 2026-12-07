@@ -50,6 +50,7 @@ impl ApiError {
 pub enum Method {
     Post,
     Put,
+    Patch,
     Delete,
 }
 
@@ -127,6 +128,14 @@ pub fn feed_path(page: u32) -> String {
     format!("/feed?page={page}")
 }
 
+/// 본인 블로그 관리 목록 API 경로.
+pub const BLOG_POSTS_PATH: &str = "/blog_posts";
+
+/// 블로그 관리 동작 API 경로. `suffix`는 `""`(삭제), `"/undiscard"`(복구), `"/permanent"`(완전 삭제).
+pub fn blog_post_path(slug: &str, suffix: &str) -> String {
+    format!("{BLOG_POSTS_PATH}/{}{suffix}", encode_component(slug))
+}
+
 /// 블로그 편집기로 넘길 작성창 본문 보관 API 경로.
 pub const BLOG_DRAFTS_PATH: &str = "/blog_drafts";
 
@@ -185,6 +194,7 @@ pub async fn send<T: DeserializeOwned>(
     let builder = match method {
         Method::Post => Request::post(&url),
         Method::Put => Request::put(&url),
+        Method::Patch => Request::patch(&url),
         Method::Delete => Request::delete(&url),
     };
     send_request(
@@ -322,6 +332,19 @@ mod tests {
         assert_eq!(
             profile_tab_path("한", ProfileTab::Boosts, 2),
             "/users/%ED%95%9C/boosts?page=2"
+        );
+    }
+
+    #[test]
+    fn builds_blog_post_paths() {
+        assert_eq!(blog_post_path("a b", ""), "/blog_posts/a%20b");
+        assert_eq!(
+            blog_post_path("lf", "/undiscard"),
+            "/blog_posts/lf/undiscard"
+        );
+        assert_eq!(
+            blog_post_path("lf", "/permanent"),
+            "/blog_posts/lf/permanent"
         );
     }
 

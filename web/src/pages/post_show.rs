@@ -10,6 +10,7 @@ use leptos_router::hooks::{use_navigate, use_params_map};
 
 use crate::api::{self, ApiError, Method, blog_thread_path, encode_component, post_path};
 use crate::components::comment_form::{CommentActions, CommentTarget};
+use crate::components::confirm_dialog::ConfirmDialog;
 use crate::components::flash_messages::Flash;
 use crate::components::icon::{ARROW_LEFT, Icon};
 use crate::components::like_boost_buttons::{ReactionTarget, Reactions};
@@ -384,7 +385,6 @@ fn BlogArticle(post: Post) -> impl IntoView {
 }
 
 const OWNER_LINK: &str = "inline-flex min-h-11 items-center text-sm font-medium text-content-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
-const DIALOG_BUTTON: &str = "inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md px-4 py-2 text-sm font-medium transition-colors aria-disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
 
 /// 수정 링크(Rails 편집 화면)와 삭제 버튼. 삭제는 확인 대화상자를 거친다(브라우저 confirm 금지).
 #[component]
@@ -394,8 +394,6 @@ fn OwnerControls(post: Post) -> impl IntoView {
     let open = RwSignal::new(false);
     let failed = RwSignal::new(false);
     let trigger = NodeRef::<html::Button>::new();
-    let cancel_button = NodeRef::<html::Button>::new();
-    let confirm_button = NodeRef::<html::Button>::new();
     let api_base = config.api_base.clone();
     let id = post.id;
     let delete = Action::new_local(move |_: &()| {
@@ -428,40 +426,6 @@ fn OwnerControls(post: Post) -> impl IntoView {
         }
         None => {}
     });
-    // 열리면 취소 버튼으로, 닫히면 삭제 버튼으로 포커스를 옮긴다(RubyUI AlertDialog와 같다).
-    Effect::new(move |was_open: Option<bool>| {
-        let is_open = open.get();
-        if is_open {
-            if let Some(button) = cancel_button.get() {
-                let _ = button.focus();
-            }
-        } else if was_open == Some(true)
-            && let Some(button) = trigger.get()
-        {
-            let _ = button.focus();
-        }
-        is_open
-    });
-    let close = move || open.set(false);
-    // 두 버튼 사이에서만 Tab이 돈다(aria-modal).
-    let on_keydown = move |event: web_sys::KeyboardEvent| match event.key().as_str() {
-        "Escape" => close(),
-        "Tab" => {
-            let (from, to) = if event.shift_key() {
-                (cancel_button, confirm_button)
-            } else {
-                (confirm_button, cancel_button)
-            };
-            let active = document().active_element();
-            if let (Some(from), Some(to)) = (from.get(), to.get())
-                && active.as_ref() == Some(from.as_ref())
-            {
-                event.prevent_default();
-                let _ = to.focus();
-            }
-        }
-        _ => {}
-    };
     let title = post.title.clone().unwrap_or_default();
     let delete_failed = i18n.t("posts.blog.delete_failed");
 
@@ -486,47 +450,17 @@ fn OwnerControls(post: Post) -> impl IntoView {
                 {move || failed.get().then(|| delete_failed.clone())}
             </p>
         </div>
-        {move || open.get().then(|| view! {
-            <div>
-                <div class="fixed inset-0 z-50 bg-app/80 backdrop-blur-sm" aria-hidden="true" on:click=move |_| close()></div>
-                <div
-                    role="alertdialog"
-                    aria-modal="true"
-                    aria-labelledby="blog-delete-title"
-                    aria-describedby="blog-delete-description"
-                    class="fixed left-1/2 top-1/2 z-50 flex w-full max-w-lg max-h-screen -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-y-auto border border-border-strong bg-surface p-6 text-content shadow-lg sm:rounded-lg"
-                    on:keydown=on_keydown
-                >
-                    <h2 id="blog-delete-title" class="text-lg font-semibold">{i18n.t("posts.blog.delete_confirm")}</h2>
-                    <p id="blog-delete-description" class="text-sm text-content-secondary">{title.clone()}</p>
-                    <div class="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                        <button
-                            type="button"
-                            data-dialog="cancel"
-                            node_ref=cancel_button
-                            class=format!("{DIALOG_BUTTON} border border-border-strong bg-surface text-content hover:bg-surface-hover")
-                            on:click=move |_| close()
-                        >
-                            {i18n.t("cancel")}
-                        </button>
-                        <button
-                            type="button"
-                            data-dialog="confirm"
-                            node_ref=confirm_button
-                            class=format!("{DIALOG_BUTTON} bg-danger-solid text-brand-foreground hover:bg-danger-solid-hover")
-                            aria-disabled=move || delete.pending().get().to_string()
-                            on:click=move |_| {
-                                if !delete.pending().get_untracked() {
-                                    delete.dispatch(());
-                                }
-                            }
-                        >
-                            {i18n.t("posts.blog.delete")}
-                        </button>
-                    </div>
-                </div>
-            </div>
-        })}
+        <ConfirmDialog
+            open
+            message=i18n.t("posts.blog.delete_confirm")
+            confirm_label=i18n.t("posts.blog.delete")
+            description=title
+            pending=delete.pending().into()
+            on_confirm=Callback::new(move |_| {
+                delete.dispatch(());
+            })
+            trigger
+        />
     }
 }
 

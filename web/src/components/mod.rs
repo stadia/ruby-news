@@ -3,6 +3,7 @@ pub mod article_header;
 pub mod article_summary;
 pub mod comment_form;
 pub mod comment_tree;
+pub mod confirm_dialog;
 pub mod doc_section;
 pub mod featured_articles;
 pub mod feed_composer;
