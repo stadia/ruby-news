@@ -108,6 +108,8 @@
   "posts.blog.delete_confirm": "この投稿を削除しますか？",
   "posts.blog.deleted": "投稿を削除しました。",
   "posts.blog.delete_failed": "投稿を削除できませんでした。しばらくしてからもう一度お試しください。",
+  "posts.blog.restore_failed": "投稿を復元できませんでした。しばらくしてからもう一度お試しください。",
+  "posts.blog.destroy_permanently_failed": "投稿を完全に削除できませんでした。しばらくしてからもう一度お試しください。",
   "posts.blog.read_more": "本文を読む",
   "posts.blog.manage_heading": "ブログ記事の管理",
   "posts.blog.untitled_draft": "無題の下書き",

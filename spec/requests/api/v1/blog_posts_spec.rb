@@ -215,4 +215,50 @@ RSpec.describe 'BlogPosts', type: :request do
       end
     end
   end
+
+  describe '연합 활동 및 비ASCII slug 처리' do
+    let(:headers) { { 'Authorization' => auth_token(john) } }
+
+    it '초안 삭제는 Fedipub Delete 활동을 생성하지 않는다' do
+      draft = create_blog(user: john, slug: 'bp-draft-no-fed')
+
+      expect {
+        delete "/api/v1/blog_posts/#{draft.slug}", headers: headers
+      }.not_to change { Fedipub::Activity.where(action: 'Delete').count }
+
+      expect(response).to have_http_status(:ok)
+      expect(draft.reload).to be_discarded
+    end
+
+    it '발행 글 영구 삭제는 Fedipub Delete 활동을 생성한다' do
+      published = create_blog(user: john, slug: 'bp-pub-perm-fed', status: :published).tap(&:discard!)
+
+      expect {
+        delete "/api/v1/blog_posts/#{published.slug}/permanent", headers: headers
+      }.to change { Fedipub::Activity.where(action: 'Delete').count }.by(1)
+
+      expect(response).to have_http_status(:ok)
+      expect(Post.exists?(published.id)).to be(false)
+    end
+
+    it '한글 slug의 퍼센트 인코딩 경로로 삭제·복구·영구 삭제가 동작한다' do
+      blog = create_blog(user: john, slug: '한글-관리', status: :published)
+      encoded = CGI.escape(blog.slug)
+
+      delete "/api/v1/blog_posts/#{encoded}", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(blog.reload).to be_discarded
+
+      patch "/api/v1/blog_posts/#{encoded}/undiscard", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(blog.reload).to be_kept
+
+      delete "/api/v1/blog_posts/#{encoded}", headers: headers
+      expect(response).to have_http_status(:ok)
+
+      delete "/api/v1/blog_posts/#{encoded}/permanent", headers: headers
+      expect(response).to have_http_status(:ok)
+      expect(Post.exists?(blog.id)).to be(false)
+    end
+  end
 end

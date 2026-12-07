@@ -10,6 +10,7 @@ use serde::de::IgnoredAny;
 use crate::api::{self, ApiError, BLOG_POSTS_PATH, Method, blog_post_path, encode_component};
 use crate::components::confirm_dialog::ConfirmDialog;
 use crate::components::flash_messages::Flash;
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{BlogPostItem, BlogPostList};
@@ -48,13 +49,21 @@ impl Op {
             Op::Permanent => "posts.blog.destroyed_permanently",
         }
     }
+
+    fn error_key(self) -> &'static str {
+        match self {
+            Op::Delete => "posts.blog.delete_failed",
+            Op::Restore => "posts.blog.restore_failed",
+            Op::Permanent => "posts.blog.destroy_permanently_failed",
+        }
+    }
 }
 
 /// 행 동작이 성공하면 목록을 다시 받고, 실패하면 화면 위 알림을 켠다.
 #[derive(Clone, Copy)]
 struct Manage {
     reload: Callback<()>,
-    failed: RwSignal<bool>,
+    failed_key: RwSignal<Option<&'static str>>,
 }
 
 /// `/account/blog`.
@@ -67,10 +76,10 @@ pub fn BlogManagePage() -> impl IntoView {
         let api_base = api_base.clone();
         async move { api::get::<BlogPostList>(&api_base, BLOG_POSTS_PATH).await }
     });
-    let failed = RwSignal::new(false);
+    let failed_key = RwSignal::new(None::<&'static str>);
     provide_context(Manage {
         reload: Callback::new(move |_| list.refetch()),
-        failed,
+        failed_key,
     });
     let login_url = config.login_url.clone();
     Effect::new(move |_| {
@@ -78,10 +87,9 @@ pub fn BlogManagePage() -> impl IntoView {
             api::redirect_to_login(&login_url);
         }
     });
-    let loading = i18n.t("loading");
     let error = i18n.t("error.generic");
     let retry = i18n.t("retry");
-    let delete_failed = i18n.t("posts.blog.delete_failed");
+    let i18n_error = i18n.clone();
 
     view! {
         <div class="max-w-2xl mx-auto py-10 px-4 sm:px-6">
@@ -89,10 +97,10 @@ pub fn BlogManagePage() -> impl IntoView {
                 <h1 class="scroll-m-20 lg:text-4xl text-2xl font-bold text-content tracking-tight">{i18n.t("posts.blog.manage_heading")}</h1>
             </div>
             <p role="alert" class="mb-4 px-1 text-sm text-danger-text empty:hidden">
-                {move || failed.get().then(|| delete_failed.clone())}
+                {move || failed_key.get().map(|key| i18n_error.t(key))}
             </p>
             {move || match list.get() {
-                None | Some(Err(ApiError::Unauthorized)) => view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }.into_any(),
+                None | Some(Err(ApiError::Unauthorized)) => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(_)) => view! {
                     <p role="alert" class="text-sm text-danger-text">{error.clone()}</p>
                     <button type="button" class="min-h-11 text-link" on:click=move |_| list.refetch()>{retry.clone()}</button>
@@ -171,15 +179,18 @@ fn BlogRow(item: BlogPostItem, section: Section) -> impl IntoView {
             manage.reload.run(());
         }
         Some((_, Err(ApiError::Unauthorized))) => api::redirect_to_login(&login_url),
-        Some((_, Err(_))) => {
+        Some((op, Err(err))) => {
             open.set(false);
-            manage.failed.set(true);
+            manage.failed_key.set(Some(op.error_key()));
+            if matches!(err, ApiError::NotFound) {
+                manage.reload.run(());
+            }
         }
         None => {}
     });
     let run = move |op: Op| {
         if !action.pending().get_untracked() {
-            manage.failed.set(false);
+            manage.failed_key.set(None);
             action.dispatch(op);
         }
     };
@@ -204,7 +215,7 @@ fn BlogRow(item: BlogPostItem, section: Section) -> impl IntoView {
             node_ref=trigger
             class=format!("{ROW_ACTION} cursor-pointer hover:text-danger-text")
             on:click=move |_| {
-                manage.failed.set(false);
+                manage.failed_key.set(None);
                 open.set(true);
             }
         >

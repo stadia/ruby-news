@@ -5935,13 +5935,28 @@ async fn blog_manage_restore_sends_patch_and_flashes() {
 }
 
 #[wasm_bindgen_test]
+async fn blog_manage_waits_with_loading_status_instead_of_text() {
+    let _fetch = mock_fetch_status(&[(BLOG_POSTS_API, 0, String::new())]);
+    let (container, _url) = render_app("/account/blog");
+
+    wait_until(|| exists(&container, "[role=status].appear-delayed .sr-only")).await;
+    assert!(
+        container
+            .query_selector("p[role=status]")
+            .unwrap()
+            .is_none(),
+        "보이는 로딩 문구 대신 공용 LoadingStatus 스켈레톤을 쓴다"
+    );
+}
+
+#[wasm_bindgen_test]
 async fn blog_manage_failed_action_keeps_list() {
     let fetch = mock_fetch_status(&[
         (BLOG_POSTS_API, 200, blog_posts_json()),
         (
             "/api/v1/blog_posts/lf-draft",
-            404,
-            r#"{"error":"not_found"}"#.into(),
+            500,
+            r#"{"error":"internal_error"}"#.into(),
         ),
     ]);
     let (container, _url) = render_app("/account/blog");
@@ -5961,6 +5976,24 @@ async fn blog_manage_failed_action_keeps_list() {
     assert!(exists(&container, r#"a[href="/blog_posts/lf-draft/edit"]"#));
     assert_eq!(blog_get_count(&fetch), 1);
     assert!(!page_text(&container).contains("글을 삭제했습니다."));
+}
+
+#[wasm_bindgen_test]
+async fn blog_manage_restore_404_shows_restore_error_and_refetches() {
+    let fetch = mock_fetch_status(&[
+        (BLOG_POSTS_API, 200, blog_posts_json()),
+        (
+            "/api/v1/blog_posts/lf-trashed/undiscard",
+            404,
+            r#"{"error":"not_found"}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/account/blog");
+    wait_until(|| exists(&container, "h2")).await;
+
+    button_with_text(&container, "복구").click();
+    wait_until(|| page_text(&container).contains("글을 복구하지 못했습니다.")).await;
+    wait_until(|| blog_get_count(&fetch) == 2).await;
 }
 
 #[wasm_bindgen_test]

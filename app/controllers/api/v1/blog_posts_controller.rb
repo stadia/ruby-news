@@ -8,27 +8,35 @@ class Api::V1::BlogPostsController < Api::V1::BaseController
   before_action :set_post, only: %i[destroy undiscard permanent]
   before_action :authorize_owner!, only: %i[destroy undiscard permanent]
 
+  rescue_from Discard::RecordNotDiscarded, Discard::RecordNotUndiscarded do
+    render json: { error: "not_found" }, status: :not_found
+  end
+
+  rescue_from ActiveRecord::RecordNotDestroyed do
+    render json: { error: "unprocessable_content" }, status: :unprocessable_content
+  end
+
   def index
     posts = current_user.posts.blog.includes(:user)
     render json: {
-      drafts: serialize(posts.draft.kept.order(updated_at: :desc)),
-      published: serialize(posts.published.kept.order(published_at: :desc)),
-      trash: serialize(posts.discarded.order(updated_at: :desc))
+      drafts: serialize(posts.draft.kept.order(updated_at: :desc, id: :desc)),
+      published: serialize(posts.published.kept.order(published_at: :desc, id: :desc)),
+      trash: serialize(posts.discarded.order(updated_at: :desc, id: :desc))
     }
   end
 
   def destroy
-    @post.discard
+    @post.discard!
     render json: { id: @post.to_param }
   end
 
   def undiscard
-    @post.undiscard
+    @post.undiscard!
     render json: { id: @post.to_param }
   end
 
   def permanent
-    @post.destroy
+    @post.destroy!
     render json: { id: @post.to_param }
   end
 
