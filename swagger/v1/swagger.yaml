@@ -1645,8 +1645,9 @@ paths:
                     type: string
                   reason:
                     type: string
-                    description: 실패 사유(invalid, unconfirmed, unauthenticated 등). 없는
-                      이메일도 invalid로 내려 계정 존재 여부를 숨긴다
+                    description: 실패 사유(invalid, unconfirmed, unauthenticated, invalid_token
+                      등). 없는 이메일도 invalid로 내려 계정 존재 여부를 숨기고, 만료·무효 토큰은 invalid_token으로
+                      고정한다
                 required:
                 - error
                 - reason

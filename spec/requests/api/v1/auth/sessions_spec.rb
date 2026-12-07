@@ -91,7 +91,7 @@ RSpec.describe 'Sessions', type: :request do
         schema type: :object,
                properties: {
                  error: { type: :string },
-                 reason: { type: :string, description: '실패 사유(invalid, unconfirmed, unauthenticated 등). 없는 이메일도 invalid로 내려 계정 존재 여부를 숨긴다' }
+                 reason: { type: :string, description: '실패 사유(invalid, unconfirmed, unauthenticated, invalid_token 등). 없는 이메일도 invalid로 내려 계정 존재 여부를 숨기고, 만료·무효 토큰은 invalid_token으로 고정한다' }
                },
                required: %w[error reason]
 
@@ -147,6 +147,8 @@ RSpec.describe 'Sessions', type: :request do
           before do
             RefreshToken.issue(users(:john))
             post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }, as: :json
+            get api_v1_account_path, headers: { 'Accept' => 'application/json' }
+            expect(response).to have_http_status(:ok)
           end
 
           run_test! do
@@ -199,6 +201,17 @@ RSpec.describe 'Sessions', type: :request do
       expect(response).to have_http_status(:too_many_requests)
     end
 
+    it 'CF-Connecting-IP와 이메일을 돌려도 같은 remote_ip의 301번째 요청은 429다' do
+      300.times do |i|
+        login("user#{i}@example.com", ip: "203.0.#{i / 250}.#{i % 250}")
+        expect(response).to have_http_status(:unauthorized)
+      end
+
+      login('another@example.com', ip: '198.51.100.1')
+      expect(response).to have_http_status(:too_many_requests)
+      expect(response.parsed_body['error']).to eq('rate_limited')
+    end
+
     it 'CF-Connecting-IP가 다르면 IP 한도를 따로 센다' do
       50.times { |i| login("user#{i}@example.com", ip: '203.0.113.7') }
 
@@ -212,6 +225,13 @@ RSpec.describe 'Sessions', type: :request do
       post api_v1_auth_login_path, params: { user: { email: 'nobody@example.com', password: 'x' } }, as: :json
 
       expect(response.parsed_body).to eq('error' => 'unauthorized', 'reason' => 'invalid')
+    end
+
+    it '만료·무효 Bearer 토큰은 라이브러리 메시지 대신 invalid_token이다' do
+      get api_v1_account_path, headers: { 'Accept' => 'application/json', 'Authorization' => 'Bearer not.a.jwt' }
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(response.parsed_body).to eq('error' => 'unauthorized', 'reason' => 'invalid_token')
     end
 
     it '이메일 확인 전 사용자는 unconfirmed다' do
@@ -239,6 +259,17 @@ RSpec.describe 'Sessions', type: :request do
 
       get api_v1_account_path
       expect(response).to have_http_status(:ok)
+    end
+
+    # JSON 요청은 navigational이 아니라 Devise가 user_return_to를 지우지 않으므로 직접 꺼내 한 번만 쓰이게 한다.
+    it '저장된 이동 경로를 한 번 돌려주고 세션에서 지운다' do
+      get edit_user_registration_path
+      expect(session['user_return_to']).to eq(edit_user_registration_path)
+
+      post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }, as: :json
+
+      expect(response.parsed_body['redirect_to']).to eq(edit_user_registration_path)
+      expect(session['user_return_to']).to be_nil
     end
   end
 

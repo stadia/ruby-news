@@ -15,6 +15,8 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   # 키가 회원 ID인 RateLimiting은 로그인 전이라 맞지 않아, 이메일·IP로 센다.
   rate_limit to: 10, within: 15.minutes, by: :login_email_key, with: :render_login_rate_limited, name: "login-email", only: :create
   rate_limit to: 50, within: 15.minutes, by: :login_ip_key, with: :render_login_rate_limited, name: "login-ip", only: :create
+  # CF-Connecting-IP는 Cloudflare가 덮어쓰기 때문에만 믿는다. 오리진을 직접 치며 헤더를 돌리는 우회는 remote_ip 상한이 막는다.
+  rate_limit to: 300, within: 15.minutes, by: :login_remote_ip_key, with: :render_login_rate_limited, name: "login-remote-ip", only: :create
 
   respond_to :json
 
@@ -64,7 +66,7 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
 
     render json: {
       user: UserSerializer.new(resource).serializable_hash,
-      redirect_to: stored_location_for(:user) || "/"
+      redirect_to: session.delete("user_return_to") || "/"
     }, status: :ok
   end
 
@@ -83,6 +85,11 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   #: () -> String
   def login_ip_key
     request.headers["CF-Connecting-IP"].presence || request.remote_ip
+  end
+
+  #: () -> String
+  def login_remote_ip_key
+    request.remote_ip
   end
 
   #: () -> void
