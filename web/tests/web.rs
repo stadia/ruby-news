@@ -7523,6 +7523,29 @@ async fn oauth_signup_shows_field_error_and_keeps_input() {
     assert!(navigated.get_untracked().is_none());
 }
 
+/// 화면을 연 뒤 세션의 가입 정보가 사라지면(다른 탭에서 완료 등) 제출 404에 셸을 다시 받는다.
+/// 셸 guard가 Rails처럼 `/login`과 만료 알림으로 보낸다.
+#[wasm_bindgen_test]
+async fn oauth_signup_submit_session_missing_reloads_shell() {
+    let _fetch = mock_fetch_status(&[
+        (OAUTH_SIGNUP_ROUTE, 200, oauth_signup_info()),
+        (
+            &format!("POST {OAUTH_SIGNUP_ROUTE}"),
+            404,
+            r#"{"error":"session_missing","message":"만료"}"#.to_string(),
+        ),
+    ]);
+    let (container, navigated) = render_login("/account/oauth-signup");
+    wait_until(|| exists(&container, OAUTH_SIGNUP_FORM)).await;
+
+    submit(&container, OAUTH_SIGNUP_FORM);
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(
+        navigated.get_untracked().as_deref(),
+        Some("/account/oauth-signup")
+    );
+}
+
 /// 세션에 가입 정보가 없으면(뒤로 가기·새 탭) 폼 없이 만료 안내와 로그인 링크를 보인다.
 #[wasm_bindgen_test]
 async fn oauth_signup_session_missing_shows_login_link() {

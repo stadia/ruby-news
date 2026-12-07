@@ -19,6 +19,8 @@ use crate::types::OauthSignupInfo;
 
 /// 로그인 화면 경로. 링크는 `rel="external"`로 전체 페이지를 받는다(서버 셸이 로그인 상태를 본다).
 const LOGIN_PATH: &str = "/login";
+/// 이 화면 경로. 제출 중 세션이 사라지면(404) 셸을 다시 받아 셸 guard가 `/login`과 만료 알림으로 보내게 한다.
+const OAUTH_SIGNUP_PATH: &str = "/account/oauth-signup";
 
 #[component]
 pub fn OauthSignupPage() -> impl IntoView {
@@ -67,6 +69,12 @@ fn OauthSignupForm(info: OauthSignupInfo) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let username = RwSignal::new(info.username);
     let form = FormSubmit::new(Method::Post, "/auth/oauth_signup");
+    let server = use_context::<crate::app::ServerNavigate>();
+    Effect::new(move |_| {
+        if form.not_found.get() {
+            api::assign_location(OAUTH_SIGNUP_PATH, server);
+        }
+    });
     let on_submit = move |event: leptos::ev::SubmitEvent| {
         event.prevent_default();
         form.submit(serde_json::json!({ "user": { "username": username.get_untracked() } }));

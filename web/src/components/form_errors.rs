@@ -34,6 +34,8 @@ pub struct FormSubmit {
     action: Action<Body, Result<FormRedirect, FormError>>,
     /// 검증 실패(422) 응답이 올 때마다 참이 된다(다음 제출 시작에 거짓으로 돌아간다). 비밀번호 칸 비우기처럼 `messages`가 비어도 반응해야 할 때 쓴다.
     pub invalid: RwSignal<bool>,
+    /// 404 응답이 오면 참이 된다. 서버 상태(세션)가 사라진 폼이 셸을 다시 받아 서버 판단을 따르게 할 때 쓴다.
+    pub not_found: RwSignal<bool>,
     pub messages: RwSignal<Vec<String>>,
     pub fields: RwSignal<FieldErrors>,
 }
@@ -45,6 +47,7 @@ impl FormSubmit {
         let flash = expect_context::<Flash>();
         let server = use_context::<ServerNavigate>();
         let invalid = RwSignal::new(false);
+        let not_found = RwSignal::new(false);
         let messages = RwSignal::new(Vec::new());
         let fields = RwSignal::new(FieldErrors::new());
         let api_base = config.api_base.clone();
@@ -73,11 +76,15 @@ impl FormSubmit {
                 fields.set(f);
             }
             Some(Err(FormError::RateLimited(message))) => flash.replace("alert", message),
-            Some(Err(FormError::Failed(_))) => flash.replace("alert", i18n.t("forms.failed")),
+            Some(Err(FormError::Failed(error))) => {
+                not_found.set(matches!(error, api::ApiError::NotFound));
+                flash.replace("alert", i18n.t("forms.failed"));
+            }
         });
         Self {
             action,
             invalid,
+            not_found,
             messages,
             fields,
         }
