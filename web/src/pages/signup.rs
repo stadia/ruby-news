@@ -13,11 +13,11 @@ use crate::components::form_errors::{
 use crate::components::icon::{ARROW_LONG_RIGHT, Icon};
 use crate::i18n::I18n;
 
-/// `Components::Users::Form::InputStyling#input_classes`의 기본과 오류판.
-const INPUT: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted focus:outline-none focus:ring-2 transition-all duration-200 border-input focus:ring-brand/30 focus:border-brand/50";
-const INPUT_INVALID: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted focus:outline-none focus:ring-2 transition-all duration-200 border-danger-text focus:ring-destructive/30";
+/// `Components::Users::Form::InputStyling#input_classes`의 기본과 오류판(포커스 링은 DESIGN.md 규칙 적용).
+const INPUT: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-input focus:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+const INPUT_INVALID: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 /// `Components::Users::Form::Actions`의 제출 버튼(`RubyUI::Button`에 Rails 화면의 class를 합친 결과, 터치 영역 44px).
-const SUBMIT: &str = "group relative whitespace-nowrap flex items-center justify-center gap-2 transition-all disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand px-4 py-2 min-h-11 rounded-xl bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground font-bold text-sm active:scale-95 shadow-lg shadow-brand/20 cursor-pointer";
+const SUBMIT: &str = "group relative whitespace-nowrap flex items-center justify-center gap-2 transition-all disabled:pointer-events-none disabled:opacity-50 px-4 py-2 min-h-11 rounded-xl bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground font-bold text-sm active:scale-95 shadow-lg shadow-brand/20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 
 /// 입력 하나와 그 아래 필드 오류. 오류가 있으면 오류 테두리와 `aria-invalid`를 갖는다.
 #[component]

@@ -13,12 +13,12 @@ use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{FieldErrors, FormRedirect};
 
-pub const INPUT: &str = "block shadow-sm rounded-md border border-input px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-colors duration-200";
-/// `INPUT`의 오류판. Rails `Views::Confirmations::New#input_classes`가 오류 때 테두리·포커스 링을 바꿨다.
-pub const INPUT_INVALID: &str = "block shadow-sm rounded-md border border-danger-text px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-destructive/30 focus:border-danger-text transition-colors duration-200";
+pub const INPUT: &str = "block shadow-sm rounded-md border border-input px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app focus:border-transparent transition-colors duration-200";
+/// `INPUT`의 오류판. 오류 테두리는 유지하되 포커스 링은 DESIGN.md 규칙(brand 2px + offset)을 따른다.
+pub const INPUT_INVALID: &str = "block shadow-sm rounded-md border border-danger-text px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app focus:border-danger-text transition-colors duration-200";
 pub const LABEL: &str = "empty:hidden text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 peer-aria-disabled:cursor-not-allowed peer-aria-disabled:opacity-70 peer-aria-disabled:pointer-events-none";
 /// `RubyUI::Button(variant: :primary, size: :lg)`에 Rails 화면의 class를 합친 결과(터치 영역 44px).
-pub const SUBMIT: &str = "whitespace-nowrap items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand px-4 py-2 min-h-11 text-base shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground inline-flex font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
+pub const SUBMIT: &str = "whitespace-nowrap items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 px-4 py-2 min-h-11 text-base shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground inline-flex font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 
 /// 폼 하나의 제출 상태. 성공하면 서버가 정한 이동처로 전체 페이지를 옮기고, 검증 실패는 `messages`·`fields`에 담고,
 /// 횟수 제한(429)과 그 밖의 실패는 상단 알림으로 보인다.

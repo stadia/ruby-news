@@ -110,7 +110,7 @@
   - `web/tests/contract.rs`: `auth_validation_failed.json`이 `FormError::from_response(422, …)`에서 `Invalid`로 해석되고 `fields`가 비어 있지 않다.
 - [ ] **Step 2: 실패 확인** — 컨트롤러가 `wrun.sh recovery_` 실행(구현자는 `cargo check --tests --target wasm32-unknown-unknown`까지).
 - [ ] **Step 3: 구현** — Global Constraints의 마크업·문구.
-- [ ] **Step 4: 통과 확인** — `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test` PASS(wasm은 컨트롤러).
+- [ ] **Step 4: 통과 확인** — `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` PASS(wasm은 컨트롤러).
 - [ ] **Step 5: 커밋** — `feat(spa): 비밀번호 재설정·확인 메일 화면을 SPA로 옮긴다`
 
 ### Task 4: SPA 가입 화면
