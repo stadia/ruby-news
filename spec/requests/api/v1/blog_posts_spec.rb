@@ -167,6 +167,16 @@ RSpec.describe 'BlogPosts', type: :request do
           expect(json['body']).to eq(BlogBody.editor_value(blog.body))
           expect(json['body']).to include('<action-text-attachment')
         end
+
+        context '태그가 있는 발행 글' do
+          let!(:blog) { create_blog(user: john, slug: 'bp-edit-pub', status: :published, tag_list: %w[ruby rails]) }
+
+          run_test! do |response|
+            json = JSON.parse(response.body)
+            expect(json['status']).to eq('published')
+            expect(json['tag_list']).to contain_exactly('ruby', 'rails')
+          end
+        end
       end
 
       response '403', '남의 글' do
