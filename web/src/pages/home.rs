@@ -11,6 +11,7 @@ use crate::components::article_card::{ArticleCard, CardSize};
 use crate::components::featured_articles::FeaturedArticles;
 use crate::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use crate::components::recent_comments_sidebar::RecentCommentsSidebar;
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{HomeFeed, Sidebar};
@@ -42,11 +43,10 @@ pub fn Home() -> impl IntoView {
         None => {}
     });
 
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     view! {
-        <Transition fallback=move || view! { <p role="status" class="text-sm text-content-muted">{loading.clone()}</p> }>
+        <Transition fallback=move || view! { <LoadingStatus /> }>
             {move || {
                 feed.get().map(|result| match result {
                     Ok(feed) => view! { <HomeBody feed sidebar=Signal::from(sidebar) /> }.into_any(),

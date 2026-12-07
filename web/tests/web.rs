@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
-use news_spa::app::{AppRoutes, HistoryNavigation, ServerNavigate};
+use news_spa::app::{App, AppRoutes, HistoryNavigation, ServerNavigate};
 use news_spa::components::article_card::{ArticleCard, CardSize};
 use news_spa::components::article_header::ArticleHeader;
 use news_spa::components::article_summary::ArticleSummary;
@@ -24,6 +24,7 @@ use news_spa::components::site_footer::SiteFooter;
 use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
+use news_spa::components::ui::LoadingStatus;
 use news_spa::config::Config;
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_new::ArticleNew;
@@ -5983,4 +5984,193 @@ async fn blog_manage_unauthorized_redirects_to_login() {
         Some("/login?return_to=%2Faccount%2Fblog")
     );
     assert!(!exists(&container, "h2"));
+}
+
+/// 셸 head에 `meta[name=spa-config]`를 넣고, 테스트가 끝나면(패닉해도) 지운다.
+struct InlineConfig(web_sys::Element);
+
+impl InlineConfig {
+    fn install(json: &str) -> Self {
+        let meta = document().create_element("meta").unwrap();
+        meta.set_attribute("name", "spa-config").unwrap();
+        meta.set_attribute("content", json).unwrap();
+        document().head().unwrap().append_child(&meta).unwrap();
+        Self(meta)
+    }
+}
+
+impl Drop for InlineConfig {
+    fn drop(&mut self) {
+        self.0.remove();
+    }
+}
+
+#[wasm_bindgen_test]
+fn inline_config_reads_spa_config_meta() {
+    assert_eq!(Config::inline(), None);
+    let _meta = InlineConfig::install(
+        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
+    );
+
+    let config = Config::inline()
+        .expect("meta가 있으면 설정을 읽는다")
+        .unwrap();
+    assert_eq!(config.service_name, "Ruby-News");
+}
+
+#[wasm_bindgen_test]
+fn inline_config_reports_broken_meta() {
+    let _meta = InlineConfig::install(r#"{"service_name":"x"}"#);
+
+    assert!(Config::inline().unwrap().is_err());
+}
+
+const INLINE_CONFIG: &str =
+    r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#;
+
+/// `App`을 통째로 마운트한다. config.json은 mock이 응답한다.
+fn mount_app() -> (web_sys::HtmlElement, FetchMock, RestoreUrl) {
+    let fetch = mock_fetch(&[("/spa-assets/config.json", INLINE_CONFIG.to_string())]);
+    let container: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&container).unwrap();
+    let url = RestoreUrl;
+    leptos::mount::mount_to(container.clone(), App).forget();
+    (container, fetch, url)
+}
+
+fn requested_config_json(fetch: &FetchMock) -> bool {
+    logged(fetch)
+        .iter()
+        .any(|path| path == "/spa-assets/config.json")
+}
+
+// 첫 진입에서 config.json을 기다리며 "로딩 중"을 그리지 않는다(#1279).
+#[wasm_bindgen_test]
+async fn app_renders_shell_at_once_from_inline_config() {
+    let _meta = InlineConfig::install(INLINE_CONFIG);
+    let (container, fetch, _url) = mount_app();
+
+    assert!(
+        exists(&container, "main#main"),
+        "설정을 기다리지 않고 셸을 바로 그린다"
+    );
+    leptos::task::tick().await;
+    assert!(!requested_config_json(&fetch), "{:?}", logged(&fetch));
+}
+
+// meta가 없거나(trunk serve, 옛 셸) 깨졌으면 기존처럼 config.json을 받아 셸을 그린다.
+#[wasm_bindgen_test]
+async fn app_falls_back_to_config_json_without_inline_config() {
+    let (container, fetch, _url) = mount_app();
+
+    assert!(
+        !exists(&container, "main#main"),
+        "설정을 받기 전에는 셸이 없다"
+    );
+    wait_until(|| exists(&container, "main#main")).await;
+    assert!(requested_config_json(&fetch), "{:?}", logged(&fetch));
+}
+
+#[wasm_bindgen_test]
+async fn app_falls_back_to_config_json_when_inline_config_is_broken() {
+    let _meta = InlineConfig::install(r#"{"service_name":"x"}"#);
+    let (container, fetch, _url) = mount_app();
+
+    assert!(
+        !exists(&container, "main#main"),
+        "설정을 받기 전에는 셸이 없다"
+    );
+    wait_until(|| exists(&container, "main#main")).await;
+    assert!(requested_config_json(&fetch), "{:?}", logged(&fetch));
+}
+
+// 페이지 데이터를 기다리는 자리: 200ms 안에 오면 보이지 않고, 늦으면 스켈레톤을 보인다. 문구는 낭독기에만 준다(#1279).
+#[wasm_bindgen_test]
+fn loading_status_is_delayed_skeleton_with_screen_reader_label() {
+    let container = render(|| view! { <LoadingStatus /> });
+
+    let status = container.query_selector("[role=status]").unwrap().unwrap();
+    // busy가 해제되지 않고 사라지는 영역이라 aria-busy를 두지 않는다(낭독이 미뤄질 수 있다).
+    assert_eq!(status.get_attribute("aria-busy"), None);
+    assert!(
+        has_class(&status, "appear-delayed"),
+        "{:?}",
+        status.class_name()
+    );
+    assert_eq!(text(&container, "[role=status] .sr-only"), "로딩 중...");
+    let bars = container
+        .query_selector_all("[role=status] [aria-hidden=true]")
+        .unwrap();
+    assert!(bars.length() >= 3);
+    let bar: web_sys::Element = bars.item(0).unwrap().unchecked_into();
+    assert!(
+        has_class(&bar, "motion-safe:animate-pulse"),
+        "{:?}",
+        bar.class_name()
+    );
+    assert!(
+        !has_class(&bar, "animate-pulse"),
+        "움직임 줄이기 설정에서는 깜빡이지 않는다"
+    );
+}
+
+#[wasm_bindgen_test]
+fn loading_status_takes_screen_specific_label() {
+    let container = render(|| view! { <LoadingStatus label="불러오는 중...".to_string() /> });
+
+    assert_eq!(text(&container, "[role=status] .sr-only"), "불러오는 중...");
+}
+
+#[wasm_bindgen_test]
+async fn home_waits_with_loading_status_instead_of_text() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/home", 0, String::new()),
+        ("/api/v1/sidebar", 0, String::new()),
+    ]);
+    let (container, _url) = render_app("/");
+
+    wait_until(|| exists(&container, "[role=status]")).await;
+    assert!(exists(&container, "[role=status].appear-delayed .sr-only"));
+}
+
+#[wasm_bindgen_test]
+async fn article_show_waits_with_loading_status_instead_of_text() {
+    let _fetch = mock_fetch_status(&[("/api/v1/articles/ruby-3-4-features", 0, String::new())]);
+    let (container, _url) = render_app("/articles/ruby-3-4-features");
+
+    wait_until(|| exists(&container, "[role=status]")).await;
+    assert!(exists(&container, "[role=status].appear-delayed .sr-only"));
+}
+
+#[wasm_bindgen_test]
+async fn feed_waits_with_screen_specific_loading_label() {
+    let _fetch = mock_fetch_status(&[("/api/v1/feed?page=1", 0, String::new())]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+
+    wait_until(|| exists(&container, "[role=status].appear-delayed")).await;
+    assert_eq!(
+        text(&container, "[role=status].appear-delayed .sr-only"),
+        "불러오는 중..."
+    );
+}
+
+#[wasm_bindgen_test]
+async fn profile_waits_with_loading_status_instead_of_text() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 0, String::new()),
+        ("/api/v1/users/john/posts?page=1", 0, String::new()),
+    ]);
+    let (container, _url) = render_app("/@john");
+
+    wait_until(|| exists(&container, "[role=status].appear-delayed .sr-only")).await;
+    assert!(
+        container
+            .query_selector("p[role=status]")
+            .unwrap()
+            .is_none(),
+        "보이는 로딩 문구 대신 스켈레톤을 쓴다"
+    );
 }

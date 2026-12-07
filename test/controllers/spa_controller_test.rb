@@ -337,6 +337,73 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # 첫 진입에서 SPA가 config.json을 따로 받기 전까지 "로딩 중"을 그리지 않도록 셸에 설정을 싣는다(#1279).
+  test "셸 head에 spa-config meta로 SPA 설정을 내린다" do
+    get "/articles"
+
+    assert_response :success
+    content = css_select(%(head meta[name="spa-config"])).sole["content"]
+
+    assert_equal JSON.parse(file_fixture("spa_config.json").read), JSON.parse(content)
+    refute_includes response.body, "<루비>"
+  end
+
+  test "SPA 설정 파일이 없으면 spa-config meta를 내지 않고 경고를 남긴다" do
+    warnings = []
+
+    Rails.logger.stub(:warn, ->(message) { warnings << message }) do
+      SpaController.stub(:config_path, Rails.root.join("tmp/no-such-spa-config.json")) do
+        get "/articles"
+      end
+    end
+
+    assert_response :success
+    assert_select %(meta[name="spa-config"]), count: 0
+    assert_match(/no-such-spa-config\.json/, warnings.join("\n"))
+  end
+
+  # 설정은 부가 정보라 어떤 읽기 오류도 셸 응답을 500으로 만들지 않는다. SPA가 config.json을 직접 받는다.
+  test "SPA 설정을 읽다 다른 시스템 오류가 나도 셸을 응답하고 meta만 뺀다" do
+    unreadable = Object.new
+    def unreadable.read = raise(Errno::EACCES, "spa config")
+
+    SpaController.stub(:config_path, unreadable) do
+      get "/articles"
+    end
+
+    assert_response :success
+    assert_select %(meta[name="spa-config"]), count: 0
+  end
+
+  test "운영에서는 SPA 설정을 프로세스당 한 번만 읽는다" do
+    reads = 0
+    counting = Object.new
+    counting.define_singleton_method(:read) do
+      reads += 1
+      '{"api_base":"/api/v1"}'
+    end
+    SpaController.remove_instance_variable(:@config_json) if SpaController.instance_variable_defined?(:@config_json)
+
+    Rails.env.stub(:production?, true) do
+      SpaController.stub(:config_path, counting) do
+        2.times { assert_equal '{"api_base":"/api/v1"}', SpaController.config_json }
+      end
+    end
+
+    assert_equal 1, reads
+  ensure
+    SpaController.remove_instance_variable(:@config_json) if SpaController.instance_variable_defined?(:@config_json)
+  end
+
+  test "SPA 설정이 JSON이 아니면 spa-config meta를 내지 않는다" do
+    SpaController.stub(:config_path, StringIO.new("{")) do
+      get "/articles"
+    end
+
+    assert_response :success
+    assert_select %(meta[name="spa-config"]), count: 0
+  end
+
   test "셸에 html lang 속성이 없으면 locale을 적용할 수 없어 실패한다" do
     SpaController.stub(:shell_path, StringIO.new("<html><head><!--HEAD--></head><body></body></html>")) do
       error = assert_raises(SpaController::ShellError) { get "/articles" }
@@ -515,7 +582,15 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   # config.x(Configuration::Custom)의 미설정 키는 nil이 아니라 빈 OrderedOptions(truthy)를 돌려준다.
-  # 테스트 밖(development·production)에서 기본 public 경로로 떨어지는지 고정한다.
+  # 테스트 밖(development·production)에서 기본 public 경로로 떨어지는지 아래 두 테스트로 고정한다.
+  test "SPA 설정 경로 설정이 없으면 public/spa-assets/config.json을 쓴다" do
+    unset = Rails::Application::Configuration::Custom.new
+
+    Rails.configuration.stub(:x, -> { unset }) do
+      assert_equal Rails.public_path.join("spa-assets/config.json"), SpaController.config_path
+    end
+  end
+
   test "셸 경로 설정이 없으면 public/spa-assets/index.html을 쓴다" do
     unset = Rails::Application::Configuration::Custom.new
 

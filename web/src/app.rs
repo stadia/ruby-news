@@ -12,6 +12,7 @@ use wasm_bindgen::closure::Closure;
 use crate::components::flash_messages::FlashMessages;
 use crate::components::site_footer::SiteFooter;
 use crate::components::site_header::SiteHeader;
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
 use crate::meta::MetaSync;
@@ -55,13 +56,20 @@ fn current_pathname() -> String {
 #[component]
 pub fn App() -> impl IntoView {
     let i18n = Arc::new(I18n::new(Locale::from_document()));
-    let loading = i18n.t("loading");
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
     provide_context(i18n);
+    // 셸에 실린 설정이 있으면 config.json을 기다리지 않고 바로 그린다(#1279).
+    match Config::inline() {
+        Some(Ok(config)) => return view! { <Shell config=Arc::new(config) /> }.into_any(),
+        Some(Err(error)) => {
+            leptos::logging::warn!("spa-config meta를 읽지 못해 config.json을 받는다: {error}")
+        }
+        None => {}
+    }
     let config = LocalResource::new(Config::load);
     view! {
-        <Suspense fallback=move || view! { <p role="status" class="p-4 text-sm text-content-muted">{loading.clone()}</p> }>
+        <Suspense fallback=move || view! { <div class="p-4"><LoadingStatus /></div> }>
             {move || {
                 config
                     .get()
@@ -75,6 +83,7 @@ pub fn App() -> impl IntoView {
             }}
         </Suspense>
     }
+    .into_any()
 }
 
 #[component]

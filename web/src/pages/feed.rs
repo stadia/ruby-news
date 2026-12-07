@@ -14,6 +14,7 @@ use crate::components::feed_composer::{FeedComposer, ReplyTarget};
 use crate::components::like_boost_buttons::Reaction;
 use crate::components::load_more::LoadMore;
 use crate::components::post_card::PostCard;
+use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{self, Post, ReactionState};
@@ -211,7 +212,7 @@ pub fn FeedPage() -> impl IntoView {
                 <LoadMore next_page pending on_load=Callback::new(move |_: String| load_next()) />
             </Show>
             <Show when=move || !state.loaded.get() && !failed.get()>
-                <p role="status" class="text-sm text-content-muted">{loading.clone()}</p>
+                <LoadingStatus label=loading.clone() />
             </Show>
             <Show when=move || failed.get()>
                 <div class="mt-6 flex flex-col items-center gap-2">

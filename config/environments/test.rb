@@ -55,4 +55,5 @@ Rails.application.configure do
 
   # SPA 셸(SpaController): CI Rails job에는 web 빌드 산출물이 없어 fixture 셸을 쓴다.
   config.x.spa_shell_path = Rails.root.join("test/fixtures/files/spa_index.html")
+  config.x.spa_config_path = Rails.root.join("test/fixtures/files/spa_config.json")
 end

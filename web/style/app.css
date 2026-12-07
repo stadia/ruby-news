@@ -115,3 +115,17 @@ body select {
         }
     }
 }
+
+/* 응답이 빠르면 로딩 표시를 보이지 않는다(LoadingStatus, #1279). 움직임 줄이기에서도 지연은 그대로 남는다. */
+@keyframes appear-delayed {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@utility appear-delayed {
+    animation: appear-delayed 150ms ease-out 200ms both;
+}
