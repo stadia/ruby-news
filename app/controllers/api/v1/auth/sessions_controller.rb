@@ -75,10 +75,13 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   #: (User, ?location: String?) -> void
   def render_session_only_login(resource, location: nil)
     request.env.delete(Warden::JWTAuth::Hooks::PREPARED_TOKEN_ENV_KEY)
+    # JSON 요청은 navigational이 아니라 Devise stored_location_for가 값을 읽기만 하고 지우지 않는다.
+    # location(= 그 값)이 있어도 세션에서 항상 꺼내 한 번만 쓰이게 한다.
+    stored = session.delete("user_return_to")
 
     render json: {
       user: UserSerializer.new(resource).serializable_hash,
-      redirect_to: location.presence || session.delete("user_return_to") || "/"
+      redirect_to: location.presence || stored || "/"
     }, status: :ok
   end
 
