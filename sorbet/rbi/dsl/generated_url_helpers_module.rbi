@@ -58,7 +58,16 @@ module GeneratedUrlHelpersModule
   def api_v1_auth_refresh_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_draft_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_blog_drafts_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_post_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_posts_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_feed_url(*args); end
@@ -100,16 +109,7 @@ module GeneratedUrlHelpersModule
   def articles_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def blog_post_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def blog_posts_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def cancel_user_registration_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def destroy_permanently_blog_post_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def destroy_user_session_url(*args); end
@@ -295,13 +295,16 @@ module GeneratedUrlHelpersModule
   def others_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def permanent_api_v1_blog_post_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def post_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def privacy_policy_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def publish_blog_post_url(*args); end
+  def publish_api_v1_blog_post_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def push_subscription_url(*args); end
@@ -463,7 +466,7 @@ module GeneratedUrlHelpersModule
   def turbo_resume_historical_location_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def undiscard_blog_post_url(*args); end
+  def undiscard_api_v1_blog_post_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def update_rails_disk_service_url(*args); end

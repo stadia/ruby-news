@@ -21,6 +21,7 @@ use crate::pages::article_show::ArticleShow;
 use crate::pages::articles_index::ArticlesIndex;
 use crate::pages::articles_others::ArticlesOthers;
 use crate::pages::articles_tag::ArticlesTag;
+use crate::pages::blog_editor::BlogEditorPage;
 use crate::pages::blog_manage::BlogManagePage;
 use crate::pages::feed::{FeedPage, FeedState};
 use crate::pages::home::Home;
@@ -138,6 +139,8 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/privacy-policy") view=PrivacyPolicyPage />
             <Route path=path!("/terms") view=TermsPage />
             <Route path=path!("/account/blog") view=BlogManagePage />
+            <Route path=path!("/blog_posts/new") view=BlogEditorPage />
+            <Route path=path!("/blog_posts/:id/edit") view=BlogEditorPage />
             <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
             // 한 Route로 두어야 `/@u` ↔ `/@u/comments` 이동에서 화면(카드)이 다시 만들어지지 않는다.
             <Route path=path!("/:handle/:tab?") view=ProfileShow />
@@ -153,7 +156,8 @@ fn is_spa_path(path: &str) -> bool {
             "",
             "articles" | "others" | "feed" | "about" | "privacy-policy" | "terms",
         ] => true,
-        ["", "account", "blog"] => true,
+        ["", "account", "blog"] | ["", "blog_posts", "new"] => true,
+        ["", "blog_posts", id, "edit"] => !id.is_empty(),
         ["", "tag", keyword] => !keyword.is_empty(),
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
         ["", "articles" | "posts", slug] => !slug.is_empty() && !slug.contains('.'),
@@ -291,6 +295,8 @@ mod tests {
             "/privacy-policy",
             "/terms",
             "/account/blog",
+            "/blog_posts/new",
+            "/blog_posts/x/edit",
             "/tag/ruby",
             "/articles/ruby-3",
             "/articles/new",
@@ -321,7 +327,9 @@ mod tests {
             "/articles/ruby.md",
             "/posts/x.json",
             "/account",
-            "/blog_posts/x/edit",
+            "/blog_posts",
+            "/blog_posts/x",
+            "/blog_posts//edit",
         ] {
             assert!(!is_spa_path(path), "{path}");
         }

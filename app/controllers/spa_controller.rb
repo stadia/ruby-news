@@ -8,10 +8,11 @@ class SpaController < ApplicationController
   include SpaMeta
   include WebOnlyFormats
 
-  # 기사 등록·피드·블로그 관리 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
+  # 기사 등록·피드·블로그 관리·블로그 편집기 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
   # 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
   skip_before_action :authenticate_user!, unless: :login_required_page?
   before_action :redirect_to_profile_unless_owner, if: :own_only_tab?
+  before_action :authorize_blog_edit, if: :blog_edit_page?
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -135,7 +136,7 @@ class SpaController < ApplicationController
 
   #: () -> bool
   def login_required_page?
-    %w[new feed blog_manage].include?(params[:spa_page]) || own_only_tab?
+    %w[new feed blog_manage blog_new blog_edit].include?(params[:spa_page]) || own_only_tab?
   end
 
   #: () -> bool
@@ -148,5 +149,17 @@ class SpaController < ApplicationController
   def redirect_to_profile_unless_owner
     user = User.find_by!(username: params[:username].to_s)
     redirect_to user_profile_base_path(username: user.username), alert: t("profiles.own_only") unless current_user == user
+  end
+
+  #: () -> bool
+  def blog_edit_page?
+    params[:spa_page] == "blog_edit"
+  end
+
+  # 편집기는 본인 글만 연다. 없는 글·휴지통 글은 404, 남의 글은 피드로 돌려보낸다(옛 Rails 편집기 컨트롤러의 owner 검사와 같다).
+  #: () -> void
+  def authorize_blog_edit
+    post = Post.blog.kept.find_by!(slug: BlogSlug.lookup_key(params[:id]))
+    redirect_to feed_path, alert: t("posts.blog.forbidden") unless post.user == current_user
   end
 end

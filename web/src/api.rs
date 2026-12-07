@@ -6,7 +6,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 use crate::app::ServerNavigate;
-use crate::types::{ErrorBody, FollowDirection, ProfileTab};
+use crate::types::{ErrorBody, FollowDirection, PostErrors, ProfileTab};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum ApiError {
@@ -31,6 +31,11 @@ impl ApiError {
         match status {
             401 => Self::Unauthorized,
             404 => Self::NotFound,
+            // 블로그 편집 API의 검증 실패는 `{ "errors": [...] }`다.
+            422 if let Ok(PostErrors { errors }) = serde_json::from_str(body) => Self::Invalid {
+                messages: errors,
+                url_messages: vec![],
+            },
             _ => match serde_json::from_str::<ErrorBody>(body).ok() {
                 Some(b) if status == 422 && b.error == "validation_failed" => Self::Invalid {
                     messages: b.messages,
@@ -139,6 +144,11 @@ pub fn blog_post_path(slug: &str, suffix: &str) -> String {
 /// 블로그 편집기로 넘길 작성창 본문 보관 API 경로.
 pub const BLOG_DRAFTS_PATH: &str = "/blog_drafts";
 
+/// 보관한 작성창 본문을 꺼내는 API 경로(한 번 꺼내면 지워진다).
+pub fn blog_draft_path(key: &str) -> String {
+    format!("{BLOG_DRAFTS_PATH}/{}", encode_component(key))
+}
+
 /// 로그인 후 돌아올 위치(경로·쿼리·프래그먼트)를 `return_to` 하나로 담는다.
 pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     let separator = if login_url.contains('?') { '&' } else { '?' };
@@ -190,20 +200,35 @@ pub async fn send<T: DeserializeOwned>(
     api_base: &str,
     path: &str,
 ) -> Result<T, ApiError> {
-    let url = api_url(api_base, path);
-    let builder = match method {
-        Method::Post => Request::post(&url),
-        Method::Put => Request::put(&url),
-        Method::Patch => Request::patch(&url),
-        Method::Delete => Request::delete(&url),
-    };
     send_request(
-        builder.header("Content-Type", "application/json"),
+        method_builder(method, &api_url(api_base, path)).header("Content-Type", "application/json"),
         path,
         None,
         DEFAULT_TIMEOUT_MS,
     )
     .await
+}
+
+fn method_builder(method: Method, url: &str) -> RequestBuilder {
+    match method {
+        Method::Post => Request::post(url),
+        Method::Put => Request::put(url),
+        Method::Patch => Request::patch(url),
+        Method::Delete => Request::delete(url),
+    }
+}
+
+/// 메서드를 지정해 JSON 본문을 보낸다(편집기의 `PATCH` 저장 등).
+pub async fn send_json_as<T: DeserializeOwned, B: Serialize>(
+    method: Method,
+    api_base: &str,
+    path: &str,
+    body: &B,
+) -> Result<T, ApiError> {
+    let body = serde_json::to_string(body).map_err(|e| ApiError::Decode(e.to_string()))?;
+    let builder =
+        method_builder(method, &api_url(api_base, path)).header("Content-Type", "application/json");
+    send_request(builder, path, Some(body), DEFAULT_TIMEOUT_MS).await
 }
 
 /// JSON 본문을 실어 보낸다(댓글 작성 등).
@@ -345,6 +370,32 @@ mod tests {
         assert_eq!(
             blog_post_path("lf", "/permanent"),
             "/blog_posts/lf/permanent"
+        );
+    }
+
+    #[test]
+    fn builds_blog_draft_path() {
+        assert_eq!(
+            blog_draft_path("8402afdac36ed7b0"),
+            "/blog_drafts/8402afdac36ed7b0"
+        );
+        assert_eq!(blog_draft_path("a/b c"), "/blog_drafts/a%2Fb%20c");
+        assert_eq!(blog_post_path("lf", "/publish"), "/blog_posts/lf/publish");
+    }
+
+    #[test]
+    fn reads_editor_errors_body_as_invalid() {
+        assert_eq!(
+            ApiError::from_response(422, r#"{"errors":["제목을 입력해 주세요"]}"#),
+            ApiError::Invalid {
+                messages: vec!["제목을 입력해 주세요".into()],
+                url_messages: vec![]
+            }
+        );
+        // 422가 아니거나 모양이 다르면 기존 분류를 따른다.
+        assert_eq!(
+            ApiError::from_response(500, r#"{"errors":["x"]}"#),
+            ApiError::Status(500, None)
         );
     }
 

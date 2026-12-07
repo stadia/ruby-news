@@ -297,7 +297,7 @@
    Lexxy Highlight Palette
    저장된 본문의 --highlight-*를 두 테마의 시맨틱 토큰에 연결한다.
    Rails에서 나중에 로드하는 레이어 밖 Lexxy :root보다 우선하도록
-   레이어 밖 html:root를 사용한다. SPA에서는 Lexxy를 따로 불러오지 않는다.
+   레이어 밖 html:root를 사용한다. SPA 편집기도 이 토큰을 공유한다.
    ======================================== */
 html:root {
     --highlight-1: var(--semantic-highlight-1);

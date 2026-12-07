@@ -11,6 +11,7 @@ pub mod flash_messages;
 pub mod follow_row;
 pub mod google_search;
 pub mod icon;
+pub mod lexxy_editor;
 pub mod like_boost_buttons;
 pub mod list_sidebar;
 pub mod load_more;

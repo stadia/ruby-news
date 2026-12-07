@@ -13,6 +13,7 @@ use news_spa::components::comment_tree::CommentList;
 use news_spa::components::featured_articles::FeaturedArticles;
 use news_spa::components::flash_messages::{Flash, FlashMessages};
 use news_spa::components::google_search::{GoogleSearch, reset_loader_for_tests};
+use news_spa::components::lexxy_editor::{LexxyEditor, LexxyLoader, reset_lexxy_loader_for_tests};
 use news_spa::components::like_boost_buttons::{ReactionTarget, Reactions};
 use news_spa::components::list_sidebar::{RecentBlogPostsSidebar, TagsSidebar};
 use news_spa::components::load_more::LoadMore;
@@ -31,6 +32,7 @@ use news_spa::pages::article_new::ArticleNew;
 use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
+use news_spa::pages::blog_editor::AutosaveInterval;
 use news_spa::pages::feed::{FeedPage, FeedState};
 use news_spa::pages::home::HomeBody;
 use news_spa::pages::post_show::{BlogPostShow, PostShow};
@@ -1906,6 +1908,7 @@ async fn flash_messages_stay_when_only_the_hash_changes() {
 }
 
 /// 전역 `fetch`를 가로채 `routes`(API 경로+쿼리 → JSON 본문)로 답한다. 없는 경로는 404.
+/// 같은 경로를 메서드마다 다르게 답하려면 키 앞에 메서드를 붙인다(`"PATCH /api/v1/…"`).
 /// 요청 경로가 `log`에 쌓이고, 돌려준 값이 사라질 때(테스트가 패닉해도) 진짜 `fetch`로 되돌린다.
 fn mock_fetch(routes: &[(&str, String)]) -> FetchMock {
     let routes: Vec<_> = routes
@@ -1932,6 +1935,7 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
         globalThis.fetch = (input) => {
             const url = new URL(typeof input === "string" ? input : input.url, location.href);
             const key = url.pathname + url.search;
+            const method = typeof input === "string" ? "GET" : input.method;
             log.push(key);
             // 쓰기 요청 모양 단언용: "METHOD 경로 본문"을 비동기로 남긴다.
             // 이전 mock의 지연된 text() 콜백이 새 mock의 배열을 오염시키지 않도록 인스턴스 배열에 담는다.
@@ -1939,13 +1943,20 @@ fn mock_fetch_status(routes: &[(&str, u16, String)]) -> FetchMock {
                 const method = input.method;
                 input.clone().text().then((body) => requests.push(`${method} ${key} ${body}`));
             }
-            const [status, body] = table.get(key) ?? [404, '{"error":"not_found"}'];
+            const [status, body] =
+                table.get(`${method} ${key}`) ?? table.get(key) ?? [404, '{"error":"not_found"}'];
             if (status === 0) return new Promise(() => {});
             // 204 등 본문 없는 상태는 null 본문이어야 Response가 만들어진다.
-            return Promise.resolve(new Response(status === 204 ? null : body, {
+            const reply = () => new Response(status === 204 ? null : body, {
                 status,
                 headers: { "Content-Type": "application/json" },
-            }));
+            });
+            // `hold_fetch`로 붙잡은 요청은 `release_fetch` 때 답한다.
+            const held = globalThis.__fetchHeld;
+            if (held?.key === `${method} ${key}`) {
+                return new Promise((resolve) => held.waiting.push(() => resolve(reply())));
+            }
+            return Promise.resolve(reply());
         };
         "#,
     )
@@ -1970,8 +1981,29 @@ struct FetchMock {
 
 impl Drop for FetchMock {
     fn drop(&mut self) {
-        js_sys::eval("globalThis.fetch = globalThis.__realFetch ?? globalThis.fetch").unwrap();
+        js_sys::eval(
+            "globalThis.fetch = globalThis.__realFetch ?? globalThis.fetch; globalThis.__fetchHeld = undefined;",
+        )
+        .unwrap();
     }
+}
+
+/// `"METHOD 경로"` 요청의 응답을 `release_fetch`까지 붙잡는다(전송 중 상태 확인용).
+fn hold_fetch(route: &str) {
+    js_sys::Reflect::set(
+        &js_sys::global(),
+        &"__fetchHeld".into(),
+        &js_sys::eval(&format!("({{ key: {route:?}, waiting: [] }})")).unwrap(),
+    )
+    .unwrap();
+}
+
+/// 붙잡은 요청에 답한다.
+fn release_fetch() {
+    js_sys::eval(
+        "const held = globalThis.__fetchHeld; globalThis.__fetchHeld = undefined; held?.waiting.forEach((reply) => reply());",
+    )
+    .unwrap();
 }
 
 fn logged(mock: &FetchMock) -> Vec<String> {
@@ -5122,6 +5154,8 @@ async fn open_composer(
         ("/api/v1/posts", posts.0, posts.1),
         ("/api/v1/blog_drafts", drafts.0, drafts.1),
     ]);
+    // 블로그로 넘기기는 SPA 이동이라 주소로 확인한다. 앞 테스트가 남긴 주소와 섞이지 않게 정한다.
+    set_url("/feed");
     let (container, observer, navigated) = render_feed_navigating(FeedState::new(), false);
     wait_until(|| exists(&container, "#post_1")).await;
     (container, observer, navigated, fetch)
@@ -5352,12 +5386,10 @@ async fn composer_blog_handoff_navigates_with_key() {
     type_body(&container, "블로그로");
 
     click(&container, "#post_blog");
-    wait_until(|| navigated.get_untracked().is_some()).await;
+    wait_until(|| current_url(&window()) == "/blog_posts/new?draft_key=abcd").await;
 
-    assert_eq!(
-        navigated.get_untracked().as_deref(),
-        Some("/blog_posts/new?draft_key=abcd")
-    );
+    // 전체 페이지 이동이 아니라 SPA 이동이다.
+    assert_eq!(navigated.get_untracked(), None);
     wait_until(|| !writes().is_empty()).await;
     assert_eq!(
         writes(),
@@ -5368,14 +5400,14 @@ async fn composer_blog_handoff_navigates_with_key() {
 /// 보관이 끝나 이동을 시작한 뒤에는 "게시"가 같은 본문을 짧은 글로 올리지 않는다.
 #[wasm_bindgen_test]
 async fn composer_blocks_actions_after_blog_handoff_starts() {
-    let (container, _observer, navigated, fetch) = open_composer(
+    let (container, _observer, _navigated, fetch) = open_composer(
         (201, created_feed_post_json(9)),
         (201, r#"{"draft_key":"abcd"}"#.into()),
     )
     .await;
     type_body(&container, "블로그로");
     click(&container, "#post_blog");
-    wait_until(|| navigated.get_untracked().is_some()).await;
+    wait_until(|| current_url(&window()) == "/blog_posts/new?draft_key=abcd").await;
     leptos::task::tick().await;
 
     assert_eq!(
@@ -5409,18 +5441,15 @@ async fn composer_blog_handoff_empty_body_skips_stash() {
         open_composer((404, "{}".into()), (201, r#"{"draft_key":"abcd"}"#.into())).await;
 
     click(&container, "#post_blog");
-    wait_until(|| navigated.get_untracked().is_some()).await;
+    wait_until(|| current_url(&window()) == "/blog_posts/new").await;
 
-    assert_eq!(
-        navigated.get_untracked().as_deref(),
-        Some("/blog_posts/new")
-    );
+    assert_eq!(navigated.get_untracked(), None);
     assert_eq!(blog_draft_requests(&fetch), 0);
 }
 
 #[wasm_bindgen_test]
 async fn composer_blog_handoff_failure_stays() {
-    let (container, _observer, navigated, failing) = open_composer(
+    let (container, _observer, _navigated, failing) = open_composer(
         (404, "{}".into()),
         (
             503,
@@ -5437,7 +5466,7 @@ async fn composer_blog_handoff_failure_stays() {
             .contains("편집기로 초안을 넘기지 못했습니다. 다시 시도해 주세요.")
     })
     .await;
-    assert_eq!(navigated.get_untracked(), None);
+    assert_eq!(current_url(&window()), "/feed");
     assert_eq!(area_value(&container, "#post_body"), "남을 글");
     drop(failing);
 
@@ -5463,7 +5492,7 @@ async fn composer_blog_handoff_failure_stays() {
     leptos::task::tick().await;
 
     assert_eq!(blog_draft_requests(&pending), 1);
-    assert_eq!(navigated.get_untracked(), None);
+    assert_eq!(current_url(&window()), "/feed");
 }
 
 #[wasm_bindgen_test]
@@ -5566,48 +5595,6 @@ async fn composer_reload_while_next_page_pending_refetches_first_page() {
 
     wait_until(|| feed_requests(&fetch, 1) == 2).await;
     wait_until(|| feed_ids(&container) == ["post_3", "post_2", "post_1"]).await;
-}
-
-#[wasm_bindgen_test]
-async fn composer_bfcache_pageshow_unlocks_after_blog_handoff() {
-    let (container, _observer, navigated, _fetch) = open_composer(
-        (201, created_feed_post_json(9)),
-        (201, r#"{"draft_key":"abcd"}"#.into()),
-    )
-    .await;
-    type_body(&container, "블로그로");
-    click(&container, "#post_blog");
-    wait_until(|| navigated.get_untracked().is_some()).await;
-    leptos::task::tick().await;
-
-    assert!(
-        container
-            .query_selector("#post_body[readonly]")
-            .unwrap()
-            .is_some()
-    );
-
-    let init = web_sys::PageTransitionEventInit::new();
-    init.set_persisted(true);
-    let event = web_sys::PageTransitionEvent::new_with_event_init_dict("pageshow", &init).unwrap();
-    window().dispatch_event(&event).unwrap();
-    leptos::task::tick().await;
-
-    assert!(
-        container
-            .query_selector("#post_body[readonly]")
-            .unwrap()
-            .is_none()
-    );
-    assert_eq!(
-        container
-            .query_selector("#post_form button[type=submit]")
-            .unwrap()
-            .unwrap()
-            .get_attribute("aria-disabled")
-            .as_deref(),
-        Some("false")
-    );
 }
 
 // --- 정적 문서(`/about`, `/privacy-policy`, `/terms`) ---
@@ -6229,6 +6216,544 @@ async fn post_show_linked_article_title_is_not_a_heading() {
         .unwrap();
     assert_eq!(parent.tag_name(), "P");
     assert!(has_class(&parent, "font-semibold"));
+}
+
+// --- 블로그 편집기(`/blog_posts/new`, `/blog_posts/:id/edit`) ---
+
+/// 자동저장이 테스트 중에 돌지 않을 만큼 긴 주기.
+const NO_AUTOSAVE: u32 = 600_000;
+const EDITOR_D1: &str = "/blog_posts/d1/edit";
+const SAVED_D1: &str = r#"{"id":"d1","saved_at":"12월 7일 10:00","permalink":"/@john/blog/d1"}"#;
+const CREATED_N1: &str = r#"{"id":"n1","saved_at":"10:00"}"#;
+
+/// 진짜 lexxy(CDN) 대신 `value` 프로퍼티만 가진 가짜 `<lexxy-editor>`를 한 번 정의한다.
+fn define_fake_lexxy() {
+    js_sys::eval(
+        r#"customElements.get("lexxy-editor") ?? customElements.define("lexxy-editor", class extends HTMLElement {
+            get value() { return this._value ?? this.getAttribute("value") ?? ""; }
+            set value(v) { this._value = v; }
+        })"#,
+    )
+    .unwrap();
+}
+
+/// 셸과 같은 경로표를 `path`에서 그린다. 돌려준 핸들이 사라지면 화면을 내려 자동저장 타이머를 멈춘다.
+fn mount_routes(
+    path: &str,
+    interval: u32,
+    setup: impl FnOnce() + 'static,
+) -> (web_sys::HtmlElement, Box<dyn std::any::Any>) {
+    define_fake_lexxy();
+    set_url(path);
+    let container: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&container).unwrap();
+    let config = Config::parse(INLINE_CONFIG).unwrap();
+    let handle = leptos::mount::mount_to(container.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(Arc::new(config));
+        provide_context(AutosaveInterval(interval));
+        setup();
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    (container, Box::new(handle))
+}
+
+fn render_editor(path: &str, interval: u32) -> (web_sys::HtmlElement, Box<dyn std::any::Any>) {
+    mount_routes(path, interval, || {})
+}
+
+fn editor_json() -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/blog_post_editor.json")).unwrap();
+    value["id"] = "d1".into();
+    value["title"] = "제목".into();
+    value["body"] = "<p>본문</p>".into();
+    value.to_string()
+}
+
+fn lexxy(container: &web_sys::HtmlElement) -> web_sys::HtmlElement {
+    container
+        .query_selector("lexxy-editor")
+        .unwrap()
+        .expect("lexxy-editor")
+        .unchecked_into()
+}
+
+fn lexxy_prop(container: &web_sys::HtmlElement) -> String {
+    js_sys::Reflect::get(&lexxy(container), &"value".into())
+        .unwrap()
+        .as_string()
+        .unwrap_or_default()
+}
+
+/// lexxy처럼 본문을 바꾸고 `lexxy:change`를 보낸다.
+fn edit_body(container: &web_sys::HtmlElement, html: &str) {
+    let editor = lexxy(container);
+    js_sys::Reflect::set(&editor, &"value".into(), &html.into()).unwrap();
+    editor
+        .dispatch_event(&web_sys::Event::new("lexxy:change").unwrap())
+        .unwrap();
+}
+
+fn title_input(container: &web_sys::HtmlElement) -> web_sys::Element {
+    container
+        .query_selector("input[type=text]")
+        .unwrap()
+        .expect("title input")
+}
+
+fn editor_status(container: &web_sys::HtmlElement) -> String {
+    text(container, "p[aria-live]")
+}
+
+fn requests_with_prefix(prefix: &str) -> usize {
+    writes().iter().filter(|w| w.starts_with(prefix)).count()
+}
+
+/// 타이머 몇 주기만큼 기다린다.
+async fn pause() {
+    let mut n = 0;
+    wait_for(|| {
+        n += 1;
+        n > 20
+    })
+    .await;
+}
+
+/// Rails `Views::BlogPosts::Edit` + `Components::Posts::BlogEditor`와 같은 구조. 새 글은 요청을 보내지 않는다.
+#[wasm_bindgen_test]
+async fn blog_editor_new_renders_rails_structure() {
+    let fetch = mock_fetch(&[]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    assert!(exists(
+        &container,
+        "div.max-w-4xl.mx-auto.py-8.px-4.space-y-6"
+    ));
+    assert_eq!(text(&container, "h1.sr-only"), "블로그 쓰기");
+    assert_eq!(editor_status(&container), "자동 저장 준비됨");
+    button_with_text(&container, "미리보기");
+    button_with_text(&container, "발행");
+    let editor = lexxy(&container);
+    assert_eq!(
+        editor.class_name(),
+        "post-composer-editor lexxy-content w-full min-h-[520px] text-content"
+    );
+    assert_eq!(editor.get_attribute("toolbar").as_deref(), Some("true"));
+    assert_eq!(
+        editor.get_attribute("placeholder").as_deref(),
+        Some("블로그 글을 작성하세요")
+    );
+    assert_eq!(editor.get_attribute("autocomplete").as_deref(), Some("off"));
+    assert!(!editor.has_attribute("data-direct-upload-url"));
+    assert!(!editor.has_attribute("data-blob-url-template"));
+    assert_eq!(
+        title_input(&container)
+            .get_attribute("placeholder")
+            .as_deref(),
+        Some("제목을 입력하세요")
+    );
+    assert_eq!(texts(&container, ".border-t > span"), ["태그 없음", "초안"]);
+    assert!(exists(&container, "a[href='/feed']"));
+    assert!(!exists(&container, "form, [name], input[type=hidden]"));
+    pause().await;
+    assert!(logged(&fetch).is_empty(), "{:?}", logged(&fetch));
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_edit_loads_post() {
+    let _fetch = mock_fetch(&[("/api/v1/blog_posts/d1", editor_json())]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    assert_eq!(area_value(&container, "input[type=text]"), "제목");
+    assert_eq!(
+        lexxy(&container).get_attribute("value").as_deref(),
+        Some("<p>본문</p>")
+    );
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_autosaves_only_when_dirty() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    pause().await;
+    assert_eq!(writes(), Vec::<String>::new());
+
+    edit_body(&container, "<p>바뀐 본문</p>");
+    leptos::task::tick().await;
+    assert_eq!(editor_status(&container), "저장 대기 중");
+    wait_until(|| editor_status(&container) == "저장됨 12월 7일 10:00").await;
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [r#"PATCH /api/v1/blog_posts/d1 {"post":{"title":"제목","body":"<p>바뀐 본문</p>"}}"#]
+    );
+
+    pause().await;
+    assert_eq!(requests_with_prefix("PATCH "), 1);
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_new_post_creates_then_updates() {
+    let _fetch = mock_fetch_status(&[
+        ("POST /api/v1/blog_posts", 201, CREATED_N1.into()),
+        ("PATCH /api/v1/blog_posts/n1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor("/blog_posts/new", 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    input_text(&title_input(&container), "새 글");
+    wait_until(|| editor_status(&container) == "저장됨 10:00").await;
+    wait_until(|| requests_with_prefix("POST ") == 1).await;
+    assert_eq!(
+        writes(),
+        [r#"POST /api/v1/blog_posts {"post":{"title":"새 글","body":""}}"#]
+    );
+
+    edit_body(&container, "<p>더</p>");
+    wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/n1 ") == 1).await;
+    assert_eq!(requests_with_prefix("POST "), 1);
+}
+
+/// 생성 POST가 진행 중일 때 발행하면 POST는 한 번만 나가고, 응답의 id로 발행한다.
+#[wasm_bindgen_test]
+async fn blog_editor_publish_waits_for_inflight_create() {
+    let fetch = mock_fetch_status(&[
+        ("POST /api/v1/blog_posts", 201, CREATED_N1.into()),
+        (
+            "PATCH /api/v1/blog_posts/n1/publish",
+            200,
+            r#"{"id":"n1","permalink":"/@john/blog/n1"}"#.into(),
+        ),
+    ]);
+    hold_fetch("POST /api/v1/blog_posts");
+    let (container, _mounted) = render_editor("/blog_posts/new", 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "발행할 글");
+    wait_until(|| logged(&fetch).iter().any(|p| p == "/api/v1/blog_posts")).await;
+    // 생성 응답을 기다리는 동안 유효한 본문을 입력해 발행 PATCH가 최신 본문을 보내는지 함께 확인한다.
+    edit_body(&container, "<p>발행할 본문</p>");
+
+    let publish = button_with_text(&container, "발행");
+    publish.click();
+    leptos::task::tick().await;
+    assert!(publish.has_attribute("disabled"));
+    publish.click();
+    pause().await;
+    let count = |path: &str| logged(&fetch).iter().filter(|p| *p == path).count();
+    assert_eq!(count("/api/v1/blog_posts"), 1);
+    assert_eq!(count("/api/v1/blog_posts/n1/publish"), 0);
+
+    release_fetch();
+    wait_until(|| current_url(&window()) == "/@john/blog/n1").await;
+    assert_eq!(count("/api/v1/blog_posts"), 1);
+    assert_eq!(count("/api/v1/blog_posts/n1/publish"), 1);
+    wait_until(|| page_text(&container).contains("글을 발행했습니다.")).await;
+    // 쓰기 로그는 요청 본문을 비동기로 읽어 남기므로, 이동·flash보다 늦게 들어올 수 있다.
+    let published =
+        r#"PATCH /api/v1/blog_posts/n1/publish {"post":{"title":"발행할 글","body":"<p>발행할 본문</p>"}}"#
+            .to_string();
+    assert!(
+        wait_for(|| writes().contains(&published)).await,
+        "{:?}",
+        writes()
+    );
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_preview_new_post_stays_and_replaces_url() {
+    let fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", 201, CREATED_N1.into())]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "미리 볼 글");
+
+    button_with_text(&container, "미리보기").click();
+    wait_until(|| current_url(&window()) == "/blog_posts/n1/edit").await;
+
+    assert_eq!(
+        logged(&fetch)
+            .iter()
+            .filter(|p| *p == "/api/v1/blog_posts")
+            .count(),
+        1
+    );
+    assert!(exists(&container, "lexxy-editor"));
+    assert_eq!(area_value(&container, "input[type=text]"), "미리 볼 글");
+    wait_until(|| editor_status(&container) == "저장됨 10:00").await;
+    assert!(!button_with_text(&container, "미리보기").has_attribute("disabled"));
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_preview_saved_post_navigates_with_updated() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    button_with_text(&container, "미리보기").click();
+    wait_until(|| current_url(&window()) == "/@john/blog/d1").await;
+
+    wait_until(|| page_text(&container).contains("글을 수정했습니다.")).await;
+    wait_until(|| requests_with_prefix("PATCH ") == 1).await;
+    assert_eq!(
+        writes(),
+        [r#"PATCH /api/v1/blog_posts/d1 {"post":{"title":"제목","body":"<p>본문</p>"}}"#]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_publish_validation_errors_stay() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        (
+            "PATCH /api/v1/blog_posts/d1/publish",
+            422,
+            r#"{"errors":["제목을 입력하세요"]}"#.into(),
+        ),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "");
+    edit_body(&container, "<p>유지</p>");
+
+    button_with_text(&container, "발행").click();
+    wait_until(|| exists(&container, "[role=alert] li")).await;
+
+    let alert = container.query_selector("[role=alert]").unwrap().unwrap();
+    assert_eq!(
+        alert.class_name(),
+        "rounded-lg border border-danger-solid/20 bg-danger-solid/10 p-4 text-sm text-danger-text"
+    );
+    assert_eq!(text(&container, "[role=alert] li"), "제목을 입력하세요");
+    assert_eq!(current_url(&window()), EDITOR_D1);
+    assert_eq!(area_value(&container, "input[type=text]"), "");
+    assert_eq!(lexxy_prop(&container), "<p>유지</p>");
+    assert!(!button_with_text(&container, "발행").has_attribute("disabled"));
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_draft_key_loads_body_dirty() {
+    let _fetch = mock_fetch_status(&[
+        (
+            "GET /api/v1/blog_drafts/k",
+            200,
+            r#"{"body":"<p>넘긴 글</p>"}"#.into(),
+        ),
+        ("POST /api/v1/blog_posts", 0, String::new()),
+    ]);
+    let (container, _mounted) = render_editor("/blog_posts/new?draft_key=k", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    assert_eq!(
+        lexxy(&container).get_attribute("value").as_deref(),
+        Some("<p>넘긴 글</p>")
+    );
+    // 저장 대기를 거치지 않고 곧바로 첫 저장에 들어간다.
+    wait_until(|| editor_status(&container) == "저장 중").await;
+}
+
+/// 피드에서 넘긴 본문은 자동저장 주기(10분)를 기다리지 않고 곧바로 초안으로 저장한다.
+#[wasm_bindgen_test]
+async fn blog_editor_draft_key_saves_immediately() {
+    let _fetch = mock_fetch_status(&[
+        (
+            "GET /api/v1/blog_drafts/k",
+            200,
+            r#"{"body":"<p>넘긴 글</p>"}"#.into(),
+        ),
+        ("POST /api/v1/blog_posts", 201, CREATED_N1.into()),
+    ]);
+    let (container, _mounted) = render_editor("/blog_posts/new?draft_key=k", NO_AUTOSAVE);
+    // 상태 줄은 보관본을 불러온 뒤에야 그려진다(`editor_status`는 없으면 패닉한다).
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    wait_until(|| editor_status(&container) == "저장됨 10:00").await;
+    assert_eq!(current_url(&window()), "/blog_posts/n1/edit");
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [r#"POST /api/v1/blog_posts {"post":{"title":"","body":"<p>넘긴 글</p>"}}"#]
+    );
+}
+
+/// 새 글 미리보기가 네트워크·서버 오류로 실패하면 발행과 같은 실패 문구를 오류 상자에 보인다.
+#[wasm_bindgen_test]
+async fn blog_editor_preview_failure_shows_error() {
+    let _fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", 503, r#"{"error":"x"}"#.into())]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "미리 볼 글");
+
+    button_with_text(&container, "미리보기").click();
+    wait_until(|| exists(&container, "[role=alert] li")).await;
+
+    assert_eq!(
+        text(&container, "[role=alert] li"),
+        "글을 등록하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    );
+    assert_eq!(current_url(&window()), "/blog_posts/new");
+    assert_eq!(area_value(&container, "input[type=text]"), "미리 볼 글");
+    assert!(!button_with_text(&container, "미리보기").has_attribute("disabled"));
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_expired_draft_key_shows_notice() {
+    let _fetch = mock_fetch(&[]);
+    let (container, _mounted) = render_editor("/blog_posts/new?draft_key=gone", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    leptos::task::tick().await;
+
+    assert!(
+        page_text(&container).contains("이어받을 초안이 남아 있지 않아 빈 편집기로 열었습니다.")
+    );
+    assert_eq!(editor_status(&container), "자동 저장 준비됨");
+    assert_eq!(
+        lexxy(&container).get_attribute("value").as_deref(),
+        Some("")
+    );
+}
+
+static LEXXY_LOADS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
+fn counting_lexxy_load() -> js_sys::Promise {
+    LEXXY_LOADS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    js_sys::Promise::resolve(&wasm_bindgen::JsValue::UNDEFINED)
+}
+
+fn render_lexxy(loader: LexxyLoader) -> web_sys::HtmlElement {
+    render(move || {
+        provide_context(loader);
+        view! {
+            <LexxyEditor
+                initial_value=String::new()
+                placeholder=String::new()
+                node_ref=NodeRef::new()
+                on_change=Callback::new(|_| ())
+            />
+        }
+    })
+}
+
+/// lexxy는 앱 수명 동안 한 번만 불러오고, 이미 정의돼 있으면 불러오지 않는다.
+#[wasm_bindgen_test]
+fn blog_editor_loads_lexxy_once() {
+    define_fake_lexxy();
+    reset_lexxy_loader_for_tests();
+    LEXXY_LOADS.store(0, std::sync::atomic::Ordering::SeqCst);
+    let undefined = LexxyLoader {
+        defined: || false,
+        load: counting_lexxy_load,
+    };
+    render_lexxy(undefined);
+    render_lexxy(undefined);
+    assert_eq!(LEXXY_LOADS.load(std::sync::atomic::Ordering::SeqCst), 1);
+
+    reset_lexxy_loader_for_tests();
+    LEXXY_LOADS.store(0, std::sync::atomic::Ordering::SeqCst);
+    render_lexxy(LexxyLoader {
+        load: counting_lexxy_load,
+        ..LexxyLoader::default()
+    });
+    assert_eq!(LEXXY_LOADS.load(std::sync::atomic::Ordering::SeqCst), 0);
+    reset_lexxy_loader_for_tests();
+}
+
+/// 피드의 "블로그 쓰기"는 전체 페이지 이동 없이 편집기로 간다.
+#[wasm_bindgen_test]
+async fn blog_editor_reached_by_spa_navigation() {
+    let _observer = StubObserver::install();
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/feed?page=1", 200, composer_feed_json(&[1])),
+        ("/api/v1/blog_drafts", 201, r#"{"draft_key":"abcd"}"#.into()),
+        (
+            "/api/v1/blog_drafts/abcd",
+            200,
+            r#"{"body":"<p>블로그로</p>"}"#.into(),
+        ),
+    ]);
+    let navigated = RwSignal::new(None::<String>);
+    let (container, _mounted) = mount_routes("/feed", NO_AUTOSAVE, move || {
+        provide_context(ServerNavigate(navigated));
+    });
+    wait_until(|| exists(&container, "#post_1")).await;
+    type_body(&container, "블로그로");
+
+    click(&container, "#post_blog");
+    wait_until(|| current_url(&window()) == "/blog_posts/new?draft_key=abcd").await;
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    assert_eq!(navigated.get_untracked(), None);
+    assert_eq!(
+        lexxy(&container).get_attribute("value").as_deref(),
+        Some("<p>블로그로</p>")
+    );
+}
+
+#[wasm_bindgen_test]
+async fn blog_editor_rejects_file_uploads() {
+    let _fetch = mock_fetch(&[]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    let prevented = js_sys::Function::new_with_args(
+        "el",
+        r#"const event = new CustomEvent("lexxy:file-accept", { cancelable: true, detail: { file: null } });
+        el.dispatchEvent(event);
+        return event.defaultPrevented;"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &lexxy(&container))
+    .unwrap();
+    assert_eq!(prevented.as_bool(), Some(true));
+}
+
+/// 일시 실패(503)는 "저장 실패"를 보이고 다음 주기에 재시도한다.
+/// 영구 실패(401)는 로그인으로 보내지 않고 "저장 실패"를 보이며 다음 편집 전까지 자동 재시도를 멈춘다.
+#[wasm_bindgen_test]
+async fn blog_editor_autosave_failure_shows_failed_and_retries() {
+    for (status, retries) in [(503, true), (401, false)] {
+        let _fetch = mock_fetch_status(&[
+            ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+            (
+                "PATCH /api/v1/blog_posts/d1",
+                status,
+                r#"{"error":"x"}"#.into(),
+            ),
+        ]);
+        let navigated = RwSignal::new(None::<String>);
+        let (container, mounted) = mount_routes(EDITOR_D1, 20, move || {
+            provide_context(ServerNavigate(navigated));
+        });
+        wait_until(|| exists(&container, "lexxy-editor")).await;
+
+        edit_body(&container, "<p>실패할 본문</p>");
+        wait_until(|| editor_status(&container) == "저장 실패").await;
+        if retries {
+            wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1 ") >= 2).await;
+        } else {
+            pause().await;
+            assert_eq!(requests_with_prefix("PATCH /api/v1/blog_posts/d1 "), 1);
+        }
+
+        assert_eq!(navigated.get_untracked(), None, "{status}");
+        assert_eq!(current_url(&window()), EDITOR_D1, "{status}");
+        drop(mounted);
+    }
 }
 
 // 화면 이동 뒤 포커스를 받는 자리(`main`, 목록·검색 제목)는 조작 대상이 아니라 낭독기 위치만 옮긴다.

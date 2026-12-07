@@ -133,6 +133,15 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response.parsed_body['title']).to eq(I18n.t('posts.blog.manage_title'))
     end
 
+    it '블로그 편집기 두 경로는 제목만 준다' do
+      %w[/blog_posts/new /blog_posts/some-slug/edit].each do |path|
+        get '/api/v1/meta', params: { path: }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['title']).to eq(I18n.t('posts.blog.edit_title'))
+      end
+    end
+
     it '/about 은 셸과 같은 제목과 문서별 description을 준다' do
       get '/api/v1/meta', params: { path: '/about' }
 

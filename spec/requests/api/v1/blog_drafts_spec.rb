@@ -15,7 +15,7 @@ RSpec.describe 'BlogDrafts', type: :request do
       tags 'BlogDrafts'
       description <<~DESC
         작성창 본문을 캐시에 1주일 보관하고 키를 돌려줍니다. 클라이언트는 이 키로 `/blog_posts/new?draft_key=`를 열어 편집기에 본문을 이어 받습니다.
-        본문은 한 번 꺼내면 지워지고 보관한 사용자만 꺼낼 수 있습니다. body가 없으면 빈 본문을 보관합니다.
+        보관한 사용자만 읽을 수 있으며 TTL(1주일) 동안 유지됩니다. body가 없으면 빈 본문을 보관합니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -53,15 +53,6 @@ RSpec.describe 'BlogDrafts', type: :request do
             expect(Rails.cache.read("blog_draft:#{users(:john).id}:#{key}")).to eq('')
           end
         end
-
-        context '받은 키로 블로그 편집기를 열면' do
-          run_test! do |created|
-            key = JSON.parse(created.body)['draft_key']
-            get '/blog_posts/new', params: { draft_key: key }, headers: { 'Authorization' => send(:Authorization) }
-            expect(response.body).to include('넘길 본문')
-            expect(Rails.cache.read("blog_draft:#{users(:john).id}:#{key}")).to be_nil
-          end
-        end
       end
 
       response '503', '보관 실패(캐시 쓰기 실패)' do
@@ -78,6 +69,57 @@ RSpec.describe 'BlogDrafts', type: :request do
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/blog_drafts/{key}' do
+    get '보관한 작성창 본문 꺼내기' do
+      tags 'BlogDrafts'
+      description '`POST /api/v1/blog_drafts`로 보관한 본문을 읽습니다. TTL 동안 재조회할 수 있고, 없거나 만료됐거나 남의 키면 404입니다.'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :key, in: :path, type: :string, required: true, description: '보관 키'
+
+      let(:Authorization) { auth_token(users(:john)) }
+      let(:owner) { users(:john) }
+      let(:key) { BlogDrafts.stash(user: owner, body: '<p>보관한 본문</p>') }
+
+      around do |example|
+        original = Rails.cache
+        Rails.cache = ActiveSupport::Cache::MemoryStore.new
+        example.run
+      ensure
+        Rails.cache = original
+      end
+
+      response '200', '꺼내기 성공' do
+        schema type: :object, properties: { body: { type: :string } }, required: %w[body]
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('body' => '<p>보관한 본문</p>')
+        end
+      end
+
+      it '같은 키를 두 번째로 조회해도 보관한 본문을 그대로 돌려준다' do
+        2.times { get "/api/v1/blog_drafts/#{key}", headers: { 'Authorization' => send(:Authorization) } }
+
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)).to eq('body' => '<p>보관한 본문</p>')
+      end
+
+      response '404', '없거나 남의 키' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        let(:owner) { users(:jane) }
+
+        run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'not_found') }
+      end
+
+      response '401', '인증 실패' do
+        let(:Authorization) { nil }
+        let(:key) { 'abcdef0123456789' }
 
         run_test!
       end

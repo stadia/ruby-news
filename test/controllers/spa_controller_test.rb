@@ -307,6 +307,81 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_equal "/account/blog", session["user_return_to"]
   end
 
+  test "로그인한 사용자의 블로그 새 글 경로는 SPA 셸을 공개 캐시 없이 응답한다" do
+    sign_in_as users(:john)
+
+    [ new_blog_post_path, new_blog_post_path(draft_key: "x") ].each do |path|
+      get path
+
+      assert_response :success
+      assert_includes response.body, %(src="/spa-assets/news-spa-test.js")
+      assert_select "title", I18n.t("posts.blog.edit_title")
+      refute_includes response.headers["Cache-Control"].to_s, "public"
+    end
+  end
+
+  test "본인 블로그 글 편집 경로는 SPA 셸을 공개 캐시 없이 응답한다" do
+    sign_in_as users(:john)
+    get edit_blog_post_path(posts(:blog_draft))
+
+    assert_response :success
+    assert_includes response.body, %(src="/spa-assets/news-spa-test.js")
+    assert_select "title", I18n.t("posts.blog.edit_title")
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "남의 블로그 글 편집 경로는 피드로 돌려보내고 alert를 남긴다" do
+    sign_in_as users(:jane)
+    get edit_blog_post_path(posts(:blog_draft))
+
+    assert_redirected_to feed_path
+    assert_equal I18n.t("posts.blog.forbidden"), flash[:alert]
+  end
+
+  test "한글 slug 편집 경로도 대소문자·NFD가 다른 slug로 글을 찾는다" do
+    sign_in_as users(:john)
+    draft = posts(:blog_draft)
+    draft.update!(title: "Ruby 관리", body: "<p>본문</p>")
+    draft.publish!
+
+    get "/blog_posts/#{ERB::Util.url_encode("RUBY-관리".unicode_normalize(:nfd))}/edit"
+
+    assert_response :success
+  end
+
+  test "휴지통 글의 편집 경로는 404다" do
+    sign_in_as users(:john)
+    posts(:blog_draft).discard
+
+    get edit_blog_post_path(posts(:blog_draft))
+
+    assert_response :not_found
+  end
+
+  test "없는 slug의 편집 경로는 404다" do
+    sign_in_as users(:john)
+    get "/blog_posts/no-such-slug/edit"
+
+    assert_response :not_found
+  end
+
+  test "비로그인 블로그 편집기 경로는 로그인 화면으로 보내고 돌아올 경로를 저장한다" do
+    [ new_blog_post_path, edit_blog_post_path(posts(:blog_draft)) ].each do |path|
+      get path
+
+      assert_redirected_to new_user_session_path
+      assert_equal path, session["user_return_to"]
+    end
+  end
+
+  test "Rails 블로그 편집기의 쓰기 라우트는 더 이상 없다(저장·발행은 /api/v1/blog_posts)" do
+    [ [ :post, "/blog_posts" ], [ :patch, "/blog_posts/x" ], [ :patch, "/blog_posts/x/publish" ] ].each do |verb, path|
+      assert_raises(ActionController::RoutingError, "#{verb} #{path}") do
+        Rails.application.routes.recognize_path(path, method: verb)
+      end
+    end
+  end
+
   test "기사 마크다운 응답은 기존 경로를 유지한다" do
     get "/articles/#{articles(:ruby_article).slug}.md"
 
@@ -609,7 +684,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_select 'meta[property="og:description"][content=?]', post.blog_plain_text
   end
 
-  { "/feed" => "피드", "/articles/new" => "기사 등록", "/account/blog" => "블로그 관리" }.each do |path, label|
+  { "/feed" => "피드", "/articles/new" => "기사 등록", "/account/blog" => "블로그 관리", "/blog_posts/new" => "블로그 새 글" }.each do |path, label|
     test "로그인 전용 #{label} 셸은 공통 설명을 붙이지 않는다" do
       sign_in_as users(:john)
       get path

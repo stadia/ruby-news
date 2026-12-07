@@ -218,7 +218,7 @@ module ArticlePresentable
   end
 end
 
-# SpaController·ArticlesController·BlogPostsController 등이 include한다. 모두 ApplicationController를
+# SpaController·ArticlesController 등이 include한다. 모두 ApplicationController를
 # 상속하므로 그 인스턴스를 self로 선언하면 `request`/`head`가 해소된다.
 # `included` 블록은 `before_action`을 부르므로 바인드를 includer의 클래스로 준다.
 module WebOnlyFormats
