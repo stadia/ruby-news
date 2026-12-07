@@ -209,6 +209,11 @@ pub async fn send<T: DeserializeOwned>(
     .await
 }
 
+/// 쿠키 세션을 끝낸다(`DELETE /auth/logout`, 204). JSON 요청이라 CSRF 면제를 받는다.
+pub async fn logout(api_base: &str) -> Result<(), ApiError> {
+    send::<()>(Method::Delete, api_base, "/auth/logout").await
+}
+
 fn method_builder(method: Method, url: &str) -> RequestBuilder {
     match method {
         Method::Post => Request::post(url),

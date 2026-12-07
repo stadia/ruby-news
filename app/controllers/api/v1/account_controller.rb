@@ -19,8 +19,7 @@ class Api::V1::AccountController < Api::V1::BaseController
       feed: feed_path,
       new_article: new_article_path,
       profile: user_profile_path(current_user),
-      settings: edit_user_registration_path,
-      logout: destroy_user_session_path
+      settings: edit_user_registration_path
     }
   end
 end

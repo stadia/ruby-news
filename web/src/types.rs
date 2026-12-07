@@ -175,7 +175,6 @@ pub struct AccountLinks {
     pub new_article: String,
     pub profile: String,
     pub settings: String,
-    pub logout: String,
 }
 
 #[derive(Clone, Debug, Deserialize, PartialEq)]

@@ -1022,7 +1022,9 @@ fn account_menu_controls_keep_mobile_touch_targets() {
     let trigger = container.query_selector("summary").unwrap().unwrap();
     assert!(has_class(&trigger, "min-h-11") && has_class(&trigger, "min-w-11"));
 
-    let entries = container.query_selector_all("details a").unwrap();
+    let entries = container
+        .query_selector_all("details a, details button")
+        .unwrap();
     assert_eq!(entries.length(), 3);
     for i in 0..entries.length() {
         let link = entries
@@ -2449,6 +2451,55 @@ async fn site_header_search_routes_on_the_client() {
     let location = web_sys::window().unwrap().location();
     wait_until(|| location.search().unwrap_or_default() == "?search=ruby").await;
     assert_eq!(location.pathname().unwrap(), "/articles");
+}
+
+/// 헤더를 로그인 상태로 그린다. `/account`는 계정 fixture로 답하고, 로그아웃 요청은 `logout_status`로 답한다.
+async fn render_logged_in_header(
+    logout_status: u16,
+) -> (web_sys::HtmlElement, RwSignal<Option<String>>, FetchMock) {
+    set_url("/articles");
+    let navigated = RwSignal::new(None::<String>);
+    let mock = mock_fetch_status(&[
+        (
+            "/api/v1/account",
+            200,
+            include_str!("../contract/account.json").to_string(),
+        ),
+        ("DELETE /api/v1/auth/logout", logout_status, String::new()),
+    ]);
+    let container = render(move || {
+        provide_context(ServerNavigate(navigated));
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| exists(&container, "details button[type=button]")).await;
+    (container, navigated, mock)
+}
+
+/// 로그아웃은 링크가 아니라 버튼이고, 로그아웃 API를 부른 뒤 홈을 전체 페이지로 다시 연다.
+#[wasm_bindgen_test]
+async fn site_header_logout_calls_api_then_reloads_home() {
+    let (container, navigated, _mock) = render_logged_in_header(204).await;
+    assert!(!exists(&container, r#"a[href="/logout"]"#));
+    click(&container, "details button[type=button]");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+
+    assert_eq!(writes(), ["DELETE /api/v1/auth/logout "]);
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
+}
+
+/// 요청이 실패해도 홈으로 간다(새 셸이 실제 로그인 상태를 보여 준다).
+#[wasm_bindgen_test]
+async fn site_header_logout_reloads_even_if_request_fails() {
+    let (container, navigated, _mock) = render_logged_in_header(500).await;
+    click(&container, "details button[type=button]");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+
+    assert_eq!(writes(), ["DELETE /api/v1/auth/logout "]);
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
 }
 
 #[component]

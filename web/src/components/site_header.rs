@@ -14,6 +14,7 @@ use leptos_router::hooks::{use_location, use_query_map};
 use wasm_bindgen::JsCast;
 
 use crate::api::{self, ApiError};
+use crate::app::ServerNavigate;
 use crate::components::icon::{ARROW_RIGHT_ON_RECTANGLE, BARS_3, COG_6_TOOTH, Icon, USER, X_MARK};
 use crate::components::ui::UserAvatar;
 use crate::config::Config;
@@ -117,6 +118,10 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                 .unwrap_or_default();
             // 터치 기기(태블릿 포함)는 44px. 마우스(pointer: fine)는 RubyUI DropdownMenuItem과 같은 32px(세로로 붙은 항목이라 음수 margin을 쓰면 누르는 영역이 겹친다).
             let item = "flex min-h-11 min-w-11 items-center rounded-sm px-2 py-1.5 pointer-fine:min-h-0 text-sm text-content transition-colors hover:bg-surface-hover focus-visible:bg-surface-hover focus-visible:outline-none";
+            let api_base = expect_context::<Arc<Config>>().api_base.clone();
+            // 이벤트 핸들러에서는 문맥을 못 찾으므로 만들 때 받아 둔다.
+            let server = use_context::<ServerNavigate>();
+            let logging_out = RwSignal::new(false);
             // Rails DropdownMenu처럼 바깥 클릭이나 Esc로 닫는다.
             let details = NodeRef::<leptos::html::Details>::new();
             let outside = window_event_listener(leptos::ev::click, move |event| {
@@ -160,9 +165,22 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                                 <Icon path=COG_6_TOOTH class="mr-2 size-4 shrink-0 text-content-secondary" />{i18n.t("nav.settings")}
                             </a>
                             <div role="separator" class="-mx-1 my-1 h-px bg-surface-muted"></div>
-                            <a href=account.links.logout rel="external" class=item>
+                            // 로그아웃은 DELETE만 받아 링크가 아니라 버튼이다. 실패해도 새 셸이 실제 로그인 상태를 보여 주므로 홈으로 이동한다.
+                            <button
+                                type="button"
+                                class=format!("{item} w-full text-left disabled:opacity-50")
+                                disabled=move || logging_out.get()
+                                on:click=move |_| {
+                                    logging_out.set(true);
+                                    let api_base = api_base.clone();
+                                    leptos::task::spawn_local(async move {
+                                        let _ = api::logout(&api_base).await;
+                                        api::assign_location("/", server);
+                                    });
+                                }
+                            >
                                 <Icon path=ARROW_RIGHT_ON_RECTANGLE class="mr-2 size-4 shrink-0 text-content-secondary" />{i18n.t("nav.logout")}
-                            </a>
+                            </button>
                         </div>
                     </details>
                 </li>

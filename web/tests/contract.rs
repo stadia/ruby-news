@@ -78,7 +78,6 @@ fn error_fixture() {
 #[test]
 fn account_fixture() {
     let account: Account = fixture(include_str!("../contract/account.json"));
-    assert_eq!(account.links.logout, "/logout");
     assert_eq!(
         account.links.profile,
         format!("/@{}", account.user.username)

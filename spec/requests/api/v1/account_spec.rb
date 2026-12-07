@@ -43,9 +43,9 @@ RSpec.describe 'Current User', type: :request do
                    description: '헤더에 보여 줄 계정 링크(같은 출처 상대 경로). SPA는 이 경로를 하드코딩하지 않는다.',
                    properties: {
                      feed: { type: :string }, new_article: { type: :string },
-                     profile: { type: :string }, settings: { type: :string }, logout: { type: :string }
+                     profile: { type: :string }, settings: { type: :string }
                    },
-                   required: %w[feed new_article profile settings logout]
+                   required: %w[feed new_article profile settings]
                  }
                },
                required: %w[user links]
@@ -55,7 +55,7 @@ RSpec.describe 'Current User', type: :request do
         run_test! do |response|
           expect(response.headers["Cache-Control"]).to eq("no-store")
           links = response.parsed_body["links"]
-          expect(links["logout"]).to eq("/logout")
+          expect(links).not_to have_key("logout")
           expect(links["profile"]).to eq("/@#{users(:john).username}")
           expect(links.values_at("feed", "new_article", "settings")).to eq([ "/feed", "/articles/new", "/account/edit" ])
         end

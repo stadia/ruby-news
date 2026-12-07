@@ -94,14 +94,11 @@ paths:
                         type: string
                       settings:
                         type: string
-                      logout:
-                        type: string
                     required:
                     - feed
                     - new_article
                     - profile
                     - settings
-                    - logout
                 required:
                 - user
                 - links
