@@ -24,7 +24,8 @@ class OauthController < ApplicationController
         return
       end
     else
-      redirect_to oauth_result_path(provider:, success: "false", error: t("oauth.errors.unsupported_provider"))
+      # 결과 화면은 slack·discord만 연다(라우트 제약). 지원하지 않는 provider는 홈에서 알린다.
+      redirect_to root_path, alert: t("oauth.errors.unsupported_provider")
       return
     end
 
@@ -49,18 +50,5 @@ class OauthController < ApplicationController
     end
 
     redirect_to authorize_url, allow_other_host: true
-  end
-
-  def result
-    @provider = params[:provider]
-    @success = params[:success] == "true"
-    @channel_name = params[:channel_name]
-    @error = params[:error]
-    render Views::Oauth::Result.new(
-      provider: @provider,
-      success: @success,
-      channel_name: @channel_name,
-      error: @error
-    )
   end
 end

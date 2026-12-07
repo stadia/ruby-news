@@ -697,7 +697,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "description을 정하지 않은 Rails 화면은 사이트 설명으로 폴백한다" do
-    get oauth_result_path(provider: "slack", success: "true")
+    get lookup_actors_path
 
     assert_select 'meta[name="description"][content=?]', I18n.t("layout.default_description")
   end
@@ -1181,6 +1181,75 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     ensure
       ActionController::Base.allow_forgery_protection = original
     end
+  end
+
+  # OAuth 가입 마무리·연동 결과 화면(8단계 D). 헬퍼 이름은 OmniAuth 콜백과 Slack·Discord 컨트롤러가 쓰므로 그대로다.
+  test "OAuth 가입 마무리 셸은 세션에 가입 정보가 있으면 제목과 함께 200이고 no-store다" do
+    payload = { "provider" => "apple", "uid" => "apple-123", "email" => "new-user@example.com" }
+    Configs::AppleOauth.stub(:configured?, true) do
+      OauthAccounts::Callbacks.stub(:handle_callback, OauthAccounts::Callbacks::CompleteSignup.new(signup_payload: payload)) do
+        OmniAuth.config.test_mode = true
+        OmniAuth.config.mock_auth[:apple] = OmniAuth::AuthHash.new(provider: "apple", uid: "apple-123")
+        get user_apple_omniauth_callback_path
+      end
+    end
+
+    get new_user_oauth_registration_path
+
+    assert_equal "/account/oauth-signup", new_user_oauth_registration_path
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    assert_select "title", I18n.t("users.oauth_signup.heading")
+    assert_equal "no-store", response.headers["Cache-Control"]
+  ensure
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:apple] = nil
+  end
+
+  test "OAuth 가입 마무리 셸은 세션에 가입 정보가 없으면 로그인으로 보내고 안내한다" do
+    get new_user_oauth_registration_path
+
+    assert_redirected_to new_user_session_path
+    assert_equal I18n.t("users.oauth_signup.session_missing"), flash[:alert]
+  end
+
+  test "Rails의 OAuth 가입 처리 라우트는 없다" do
+    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/account/oauth-signup", method: "POST") }
+  end
+
+  test "연동 성공 결과 셸은 성공 제목을 낸다" do
+    get oauth_result_path(provider: "slack", success: "true")
+
+    assert_equal "/slack/result?success=true", oauth_result_path(provider: "slack", success: "true")
+    assert_response :success
+    assert_includes response.body, "news-spa-test.js"
+    title = I18n.t("oauth.result.success_title", provider: "Slack")
+
+    assert_select "title", I18n.t("oauth.result.page_title", title:)
+  end
+
+  test "연동 실패 결과 셸은 실패 제목을 낸다" do
+    get oauth_result_path(provider: "discord", success: "false", error: "x")
+
+    assert_response :success
+    title = I18n.t("oauth.result.failure_title", provider: "Discord")
+
+    assert_select "title", I18n.t("oauth.result.page_title", title:)
+  end
+
+  test "success 쿼리가 없으면 연동 결과 셸은 실패 제목이다" do
+    get oauth_result_path(provider: "slack")
+
+    assert_response :success
+    title = I18n.t("oauth.result.failure_title", provider: "Slack")
+
+    assert_select "title", I18n.t("oauth.result.page_title", title:)
+  end
+
+  test "slack·discord 외 provider의 결과 경로는 404다" do
+    get "/foo/result"
+
+    assert_response :not_found
   end
 
   test "Rails의 계정 수정 처리 라우트는 없고 계정 삭제만 남는다" do

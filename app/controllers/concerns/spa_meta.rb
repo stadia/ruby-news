@@ -26,7 +26,7 @@ module SpaMeta
   HERO_SIZES = "(min-width: 1024px) 66vw, 100vw"
   # 제목만 있는 셸의 I18n 키(description 없음; 로그인 전용 화면과 로그인·가입·재설정·확인·계정 편집 화면).
   TITLE_ONLY_PAGES = { "new" => "articles.new.title", "feed" => "activities.feed.title", "blog_manage" => "posts.blog.manage_title", "blog_new" => "posts.blog.edit_title", "blog_edit" => "posts.blog.edit_title",
-                      "login" => "sessions.new.title", "signup" => "users.new.title", "password_new" => "passwords.new.heading", "password_edit" => "passwords.edit.heading", "confirmation_new" => "devise.confirmations.new.title", "account_edit" => "users.edit.title", "account_password" => "users.password.title" }.freeze
+                      "login" => "sessions.new.title", "signup" => "users.new.title", "password_new" => "passwords.new.heading", "password_edit" => "passwords.edit.heading", "confirmation_new" => "devise.confirmations.new.title", "account_edit" => "users.edit.title", "account_password" => "users.password.title", "oauth_signup" => "users.oauth_signup.heading" }.freeze
   # SPA는 page를 u32로 읽는다.
   SEARCH_PAGE_MAX = 4_294_967_295
 
@@ -53,6 +53,8 @@ module SpaMeta
 
     case action
     when "home" then spa_home_meta
+    # 성공 여부는 쿼리 success로만 정한다(meta API는 쿼리를 받지 않아 실패 제목이다).
+    when "oauth_result" then spa_listing_meta(OauthResult.page_title(provider: route[:provider], success: params[:success] == "true"))
     when "show" then spa_article_meta(Article.kept.friendly.find(id))
     when "index" then spa_index_meta(search, page)
     when "others" then spa_listing_meta(t("articles.others.title"), description: t("articles.others.description"))

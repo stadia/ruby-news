@@ -70,10 +70,6 @@ ja:
     rate_limited: リクエストが多すぎます。しばらくしてからもう一度お試しください。
   errors:
     format: "%{attribute}%{message}"
-    messages:
-      form_errors:
-        one: "%{count}件のエラーがあります"
-        other: "%{count}件のエラーがあります"
   fedipub_layout:
     brand_subtitle: ソーシャル
     menu: メニュー
@@ -111,7 +107,6 @@ ja:
         new_password: 新しいパスワードを入力してください
         new_password_confirmation: 新しいパスワードをもう一度入力してください
         password: パスワード
-        username: 英字、数字、アンダースコア、ドット
   home:
     about:
       description: Ruby-News는 Ruby·Rails 생태계 소식을 AI 보조 번역으로 매일 한국어로 제공하는 기술 뉴스 집약 서비스입니다.
@@ -183,18 +178,9 @@ ja:
       slack_not_configured: Slack連携がまだ設定されていません。管理者にお問い合わせください。
       unsupported_provider: サポートされていない連携です。
     result:
-      back_to_home: ホームに戻る
-      channel_connected: "%{channel} %{kind}の連携に成功しました。"
-      failure_message: "%{provider} の連携中にエラーが発生しました。"
       failure_title: "%{provider} の連携に失敗しました"
-      no_bot_required: ボットの招待や追加設定なしで通知が送信されます。
-      notification_guide_heading: 通知設定のご案内
       page_title: "%{title} | Ruby-News"
-      provider_connected: "%{provider} の連携に成功しました。"
-      server: サーバー
       success_title: "%{provider} の連携が完了しました"
-      webhook_configured: "%{provider} のWebhookが設定されました。選択したチャンネルに新着記事の通知が自動配信されます。"
-      workspace: ワークスペース
   passwords:
     edit:
       heading: 新しいパスワードを設定
@@ -257,8 +243,6 @@ ja:
       duplicate_account: このOAuthアカウントはすでに連携されています。
       heading: OAuth登録を完了
       session_missing: OAuth登録セッションの有効期限が切れました。もう一度ログインしてください。
-      submit: 登録を完了
-      subtitle: 利用するユーザーIDを確認して登録を完了してください。
     omniauth_callbacks:
       not_configured: "%{provider}ログインはまだ設定されていません。管理者にお問い合わせください。"
     password:

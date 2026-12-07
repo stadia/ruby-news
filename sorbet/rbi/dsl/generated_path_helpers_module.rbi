@@ -502,7 +502,6 @@ module GeneratedPathHelpersModule
   def user_google_oauth2_omniauth_callback_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def user_oauth_registration_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def user_profile_base_path(*args); end

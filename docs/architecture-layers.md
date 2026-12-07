@@ -32,10 +32,9 @@ Rails MVC 구조는 그대로 두고, 책임이 섞이기 쉬운 곳부터 계�
 ```
 [presentation] Users::OmniauthCallbacksController
                   └──▶ OauthAccounts::Callbacks.handle_callback
-               Users::OauthRegistrationsController
+               Api::V1::Auth::OauthSignupsController (루트 패키지)
                   ├──▶ OauthAccounts::Callbacks.suggest_username
-                  ├──▶ OauthAccounts::Registration.register_user
-                  └──▶ Views::Users::OauthSignup (렌더링)
+                  └──▶ OauthAccounts::Registration.register_user
 
 [application]  OauthAccounts::Callbacks ───▶ User, OauthAccount [domain]
                   └──▶ GithubEmails [infrastructure]
@@ -44,8 +43,8 @@ Rails MVC 구조는 그대로 두고, 책임이 섞이기 쉬운 곳부터 계�
 
 | 패키지 | 계층 | 구성 |
 | --- | --- | --- |
-| `app/controllers/users` | presentation | `Users::OmniauthCallbacksController`, `Users::OauthRegistrationsController`, 그 밖의 Devise 컨트롤러 |
-| `app/views/users` | presentation | `Views::Users::OauthSignup`, 인증·프로필 편집 화면, jbuilder |
+| `app/controllers/users` | presentation | `Users::OmniauthCallbacksController`, 그 밖의 Devise 컨트롤러 |
+| `app/views/users` | presentation | jbuilder |
 | `app/functions/oauth_accounts` | application | `OauthAccounts::Callbacks`, `OauthAccounts::Registration` |
 | `app/models` | domain | `User`, `OauthAccount`, `Configs::*Oauth` 등 모든 모델 |
 | `app/clients` | infrastructure | `GithubEmails` 등 모든 외부 API client |

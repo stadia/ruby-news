@@ -14,10 +14,10 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
   # production.rb와 같은 형태: ruby-news.jp만 same-origin, 나머지는 asset host.
   PRODUCTION_ASSET_HOST = ->(_source, request = nil) { request&.host == "ruby-news.jp" ? nil : "https://assets.example.test" }
 
-  # 루트·소개·로그인·가입은 SPA 셸이라 Rails 레이아웃을 쓰는 OAuth 결과 화면으로 본다. 이 화면이 SPA로 옮겨지면 다른 Rails 화면으로 다시 옮긴다(8단계 C·D).
+  # 루트·소개·로그인·가입·OAuth 결과는 SPA 셸이라 Rails 레이아웃을 쓰는 연합 계정 조회 화면으로 본다.
   def visit_layout_page(host = nil)
     host!(host) if host
-    get oauth_result_path(provider: "slack", success: "true")
+    get lookup_actors_path
 
     assert_response :success
     Nokogiri::HTML(response.body).at("head").tap { assert it }
