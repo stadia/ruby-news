@@ -94,6 +94,52 @@ body select {
     margin-block: 0;
 }
 
+/* Rails site.css의 블로그 편집기(lexxy) 토큰 오버라이드 사본. 런타임에 Rails 파일을 참조하지 않는다. */
+lexxy-editor.post-composer-editor {
+    --lexxy-color-canvas: var(--color-bg-secondary);
+    --lexxy-color-ink: var(--color-text-primary);
+    --lexxy-color-text: var(--color-text-primary);
+    --lexxy-color-text-subtle: var(--color-text-muted);
+    --lexxy-color-ink-lighter: var(--color-border-light);
+    --lexxy-color-ink-lightest: var(--color-bg-secondary);
+    --lexxy-color-selected: var(--color-bg-secondary);
+    --lexxy-color-selected-hover: var(--color-bg-hover);
+    --lexxy-color-selected-dark: var(--status-info);
+    --lexxy-color-link: var(--semantic-link);
+    --lexxy-color-table-header-bg: var(--color-bg-hover);
+    --lexxy-color-table-cell-border: var(--color-border-light);
+    --lexxy-focus-ring-color: var(--status-info);
+    --lexxy-editor-padding: 0;
+    --lexxy-editor-rows: 5lh;
+    --lexxy-radius: 0.75rem;
+
+    @apply overflow-hidden rounded-lg border border-border-muted bg-surface text-content shadow-none transition-colors duration-200;
+}
+
+/* 커스텀 엘리먼트가 업그레이드되기 전에도 content 5줄 높이를 예약한다(Rails와 같은 이유). */
+.post-composer-editor {
+    min-block-size: calc(5 * 1.5rem);
+}
+
+lexxy-editor.post-composer-editor:focus-within {
+    @apply border-border-strong ring-0;
+}
+
+lexxy-editor.post-composer-editor .lexxy-editor__content {
+    @apply px-3.5 py-3 text-sm leading-6;
+}
+
+lexxy-editor.post-composer-editor.lexxy-editor--empty .lexxy-editor__content::before {
+    @apply text-content-muted;
+    opacity: 0.82;
+}
+
+/* 이미지 업로드는 지원하지 않는다. 툴바의 업로드 버튼(문서의 `toolbar.upload` 이름)과 파일 선택 입력을 품은 버튼을 숨긴다.
+   새 파일은 `lexxy:file-accept`에서도 거부한다. */
+lexxy-editor.post-composer-editor :is([name="upload"], [name="image"], [name="file"], :has(> input[type="file"])) {
+    display: none;
+}
+
 @layer base {
     /* Rails application.css base와 같이 테두리 기본색을 토큰으로 둔다(없으면 currentColor). */
     * {

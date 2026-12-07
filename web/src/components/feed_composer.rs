@@ -5,10 +5,11 @@ use std::sync::Arc;
 
 use leptos::html;
 use leptos::prelude::*;
+use leptos_router::NavigateOptions;
+use leptos_router::hooks::use_navigate;
 use serde::Serialize;
 
 use crate::api::{self, ApiError};
-use crate::app::ServerNavigate;
 use crate::components::comment_form::{
     CharacterCounter, CommentTarget, MAX_BODY_LENGTH, RootDraft, TEXTAREA, plain_text_to_html,
 };
@@ -118,7 +119,10 @@ pub fn FeedComposer(
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     // 이벤트 핸들러에서는 문맥을 찾을 수 없어 미리 받아 둔다.
-    let server = use_context::<ServerNavigate>();
+    let navigate = use_navigate();
+    let to_blog = move |draft_key: Option<&str>| {
+        navigate(&blog_editor_url(draft_key), NavigateOptions::default())
+    };
     let draft = RootDraft::new();
     let RootDraft {
         text,
@@ -197,20 +201,14 @@ pub fn FeedComposer(
         }
         None => {}
     });
-    // 보관이 끝나 이동을 시작한 뒤에는 페이지가 내려갈 때까지 버튼·입력을 다시 열지 않는다(같은 본문이 짧은 글로 올라가는 것을 막는다).
-    // 브라우저 뒤로 가기(bfcache 복원)로 돌아오면 pageshow(persisted)에서 잠금을 푼다.
+    // 보관이 끝나 이동을 시작한 뒤에는 화면이 내려갈 때까지 버튼·입력을 다시 열지 않는다(같은 본문이 짧은 글로 올라가는 것을 막는다).
     let leaving = RwSignal::new(false);
-    let pageshow = window_event_listener(leptos::ev::pageshow, move |event| {
-        if event.persisted() {
-            leaving.set(false);
-        }
-    });
-    on_cleanup(move || pageshow.remove());
     let login_url = config.login_url.clone();
+    let to_blog_after_stash = to_blog.clone();
     Effect::new(move |_| match stash.value().get() {
         Some(Ok(draft)) => {
             leaving.set(true);
-            assign_blog(server, Some(&draft.draft_key));
+            to_blog_after_stash(Some(&draft.draft_key));
         }
         Some(Err(ApiError::Unauthorized)) => api::redirect_to_login(&login_url),
         // 서버 문구는 같은 번역 키(`posts.blog.draft_stash_failed`)라 SPA 문구로 보인다.
@@ -246,7 +244,7 @@ pub fn FeedComposer(
         }
         let body = plain_text_to_html(&text.get_untracked());
         if body.is_empty() {
-            assign_blog(server, None);
+            to_blog(None);
             return;
         }
         clear_errors();
@@ -365,11 +363,6 @@ pub fn FeedComposer(
             </div>
         </div>
     }
-}
-
-/// 블로그 편집기는 Rails 화면이라 전체 페이지로 이동한다.
-fn assign_blog(server: Option<ServerNavigate>, draft_key: Option<&str>) {
-    api::assign_location(&blog_editor_url(draft_key), server);
 }
 
 /// 감소된 모션을 원하면 바로 옮긴다(Rails `scrollBehavior()`).
