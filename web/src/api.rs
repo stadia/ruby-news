@@ -374,6 +374,14 @@ pub fn csrf_token() -> Option<String> {
     meta_content("csrf-token")
 }
 
+/// `url`이 셸(현재 페이지)과 같은 출처인가. 상대 경로는 같은 출처이고, 해석하지 못하면 아니다.
+fn same_origin(url: &str) -> bool {
+    let Some(origin) = web_sys::window().and_then(|w| w.location().origin().ok()) else {
+        return false;
+    };
+    web_sys::Url::new_with_base(url, &origin).is_ok_and(|resolved| resolved.origin() == origin)
+}
+
 /// 파일이 든 계정 폼을 multipart로 보낸다. JSON이 아니라 CSRF 면제를 받지 못하므로 `X-CSRF-Token`을 싣는다.
 /// Content-Type은 브라우저가 boundary와 함께 정하도록 두고, 업로드라 타임아웃은 길게 준다.
 pub async fn submit_multipart(
@@ -387,7 +395,8 @@ pub async fn submit_multipart(
         UPLOAD_TIMEOUT_MS,
     )
     .header("Accept", "application/json");
-    if let Some(token) = csrf_token() {
+    // 토큰은 셸과 같은 출처로만 보낸다(`api_base`가 다른 호스트일 수 있다).
+    if let Some(token) = csrf_token().filter(|_| same_origin(&api_url(api_base, path))) {
         builder = builder.header("X-CSRF-Token", &token);
     }
     let sent = builder

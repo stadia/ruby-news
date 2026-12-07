@@ -82,7 +82,7 @@ pub fn AccountPasswordPage() -> impl IntoView {
     let confirmation = RwSignal::new(String::new());
     let form = FormSubmit::new(Method::Put, "/account/password");
     Effect::new(move |_| {
-        if !form.messages.with(Vec::is_empty) {
+        if form.invalid.get() {
             current.set(String::new());
             password.set(String::new());
             confirmation.set(String::new());

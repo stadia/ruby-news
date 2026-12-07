@@ -7789,7 +7789,7 @@ async fn account_password_submit_disables_button_while_pending() {
 // --- CSRF 토큰과 multipart 제출(계정 편집이 쓴다) ---
 
 #[wasm_bindgen_test]
-fn account_password_csrf_token_reads_the_shell_meta() {
+fn api_csrf_token_reads_the_shell_meta() {
     let _meta = HeadMeta::install(&[("csrf-token", "token-abc")]);
     assert_eq!(news_spa::api::csrf_token().as_deref(), Some("token-abc"));
 }
@@ -7797,7 +7797,7 @@ fn account_password_csrf_token_reads_the_shell_meta() {
 /// 파일이 든 PATCH는 JSON이 아니라 CSRF 면제를 못 받으므로 `X-CSRF-Token`이 실려야 하고,
 /// Content-Type은 브라우저가 boundary와 함께 정한다.
 #[wasm_bindgen_test]
-async fn account_password_submit_multipart_sends_csrf_header_and_form_data() {
+async fn api_csrf_submit_multipart_sends_header_and_form_data() {
     let _meta = HeadMeta::install(&[("csrf-token", "token-abc")]);
     let _fetch = mock_fetch_status(&[(
         "PATCH /api/v1/account",
@@ -7841,4 +7841,38 @@ async fn account_password_submit_multipart_sends_csrf_header_and_form_data() {
     assert!(request.starts_with("PATCH /api/v1/account "), "{request}");
     assert!(request.contains(r#"name="user[name]""#), "{request}");
     assert!(request.contains("새 이름"), "{request}");
+}
+
+/// `api_base`가 다른 출처면 셸의 CSRF 토큰을 싣지 않는다(토큰이 셸 밖으로 새지 않게).
+#[wasm_bindgen_test]
+async fn api_csrf_submit_multipart_omits_header_for_other_origin() {
+    let _meta = HeadMeta::install(&[("csrf-token", "token-abc")]);
+    let _fetch = mock_fetch_status(&[(
+        "PATCH /api/v1/account",
+        200,
+        REDIRECT_ACCOUNT_EDIT.to_string(),
+    )]);
+    js_sys::eval(
+        r#"
+        const inner = globalThis.fetch;
+        globalThis.__seenHeaders = [];
+        globalThis.fetch = (input) => {
+            globalThis.__seenHeaders.push(input.headers.get("X-CSRF-Token"));
+            return inner(input);
+        };
+        "#,
+    )
+    .unwrap();
+    for api_base in ["https://other.example/api/v1", "//other.example/api/v1"] {
+        let form = web_sys::FormData::new().unwrap();
+        form.append_with_str("user[name]", "새 이름").unwrap();
+        news_spa::api::submit_multipart(api_base, news_spa::api::Method::Patch, "/account", form)
+            .await
+            .unwrap();
+    }
+    let seen = js_sys::eval("JSON.stringify(globalThis.__seenHeaders)")
+        .unwrap()
+        .as_string()
+        .unwrap();
+    assert_eq!(seen, "[null,null]");
 }

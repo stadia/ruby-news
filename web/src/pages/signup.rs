@@ -61,7 +61,7 @@ pub fn SignupPage() -> impl IntoView {
     let confirmation = RwSignal::new(String::new());
     let form = FormSubmit::new(Method::Post, "/auth/signup");
     Effect::new(move |_| {
-        if !form.messages.with(Vec::is_empty) {
+        if form.invalid.get() {
             password.set(String::new());
             confirmation.set(String::new());
         }

@@ -25,6 +25,8 @@ pub const SUBMIT: &str = "whitespace-nowrap items-center justify-center transiti
 #[derive(Clone, Copy)]
 pub struct FormSubmit {
     action: Action<serde_json::Value, Result<FormRedirect, FormError>>,
+    /// 검증 실패(422) 응답이 올 때마다 참이 된다(다음 제출 시작에 거짓으로 돌아간다). 비밀번호 칸 비우기처럼 `messages`가 비어도 반응해야 할 때 쓴다.
+    pub invalid: RwSignal<bool>,
     pub messages: RwSignal<Vec<String>>,
     pub fields: RwSignal<FieldErrors>,
 }
@@ -35,6 +37,7 @@ impl FormSubmit {
         let config = expect_context::<Arc<Config>>();
         let flash = expect_context::<Flash>();
         let server = use_context::<ServerNavigate>();
+        let invalid = RwSignal::new(false);
         let messages = RwSignal::new(Vec::new());
         let fields = RwSignal::new(FieldErrors::new());
         let api_base = config.api_base.clone();
@@ -52,6 +55,7 @@ impl FormSubmit {
                 fields: f,
             })) => {
                 messages.set(m);
+                invalid.set(true);
                 fields.set(f);
             }
             Some(Err(FormError::RateLimited(message))) => flash.replace("alert", message),
@@ -59,6 +63,7 @@ impl FormSubmit {
         });
         Self {
             action,
+            invalid,
             messages,
             fields,
         }
@@ -73,6 +78,7 @@ impl FormSubmit {
         if !self.action.pending().get_untracked()
             && !matches!(self.action.value().get_untracked(), Some(Ok(_)))
         {
+            self.invalid.set(false);
             self.messages.set(Vec::new());
             self.fields.set(FieldErrors::new());
             self.action.dispatch(body);
