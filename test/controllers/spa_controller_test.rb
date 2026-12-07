@@ -290,6 +290,23 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_equal "/feed", session["user_return_to"]
   end
 
+  test "로그인한 사용자의 블로그 관리 경로는 SPA 셸을 공개 캐시 없이 응답한다" do
+    sign_in_as users(:john)
+    get "/account/blog"
+
+    assert_response :success
+    assert_includes response.body, %(src="/spa-assets/news-spa-test.js")
+    assert_select "title", I18n.t("posts.blog.manage_title")
+    refute_includes response.headers["Cache-Control"].to_s, "public"
+  end
+
+  test "비로그인 블로그 관리 경로는 로그인 화면으로 보내고 돌아올 경로를 저장한다" do
+    get "/account/blog"
+
+    assert_redirected_to new_user_session_path
+    assert_equal "/account/blog", session["user_return_to"]
+  end
+
   test "기사 마크다운 응답은 기존 경로를 유지한다" do
     get "/articles/#{articles(:ruby_article).slug}.md"
 
@@ -517,7 +534,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_select 'meta[property="og:description"][content=?]', post.blog_summary
   end
 
-  { "/feed" => "피드", "/articles/new" => "기사 등록" }.each do |path, label|
+  { "/feed" => "피드", "/articles/new" => "기사 등록", "/account/blog" => "블로그 관리" }.each do |path, label|
     test "로그인 전용 #{label} 셸은 공통 설명을 붙이지 않는다" do
       sign_in_as users(:john)
       get path

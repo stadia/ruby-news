@@ -26,8 +26,6 @@ Rails.application.routes.draw do
     post "account/oauth-signup", to: "users/oauth_registrations#create", as: :user_oauth_registration
   end
 
-  get "account/blog", to: "blog_posts#index", as: :account_blog
-
   namespace :api do
     namespace :v1 do
       namespace :auth do
@@ -86,11 +84,9 @@ Rails.application.routes.draw do
   end
 
   resource :push_subscription, only: %i[ create destroy ]
-  resources :blog_posts, only: [ :create, :edit, :update, :destroy ] do
+  resources :blog_posts, only: [ :create, :edit, :update ] do
     member do
       patch :publish
-      patch :undiscard
-      delete :destroy_permanently
     end
   end
   # Renders the editor for an unsaved draft (lazy creation). A blank editor, or one that carries over
@@ -116,6 +112,8 @@ Rails.application.routes.draw do
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
   # 피드도 셸이다. `feed_path`·`feed_url`은 이 라우트가 정의하고, 셸은 로그인한 사용자에게만 응답한다(SpaController).
   get "feed", to: "spa#show", format: false, defaults: { spa_page: "feed" }, as: :feed
+  # 내 블로그 관리 목록도 셸이다(로그인 전용). 편집기(`/blog_posts/*`)는 Rails에 남고, 삭제·복원·영구 삭제는 `/api/v1/blog_posts`가 맡는다.
+  get "account/blog", to: "spa#show", format: false, defaults: { spa_page: "blog_manage" }, as: :account_blog
   # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
   get "about", to: "spa#show", format: false, defaults: { spa_page: "about" }, as: :about
   get "privacy-policy", to: "spa#show", format: false, defaults: { spa_page: "privacy_policy" }, as: :privacy_policy
