@@ -108,7 +108,7 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             <MetaSync />
             <FocusOnNavigation />
             // max-w-350(1400px)·px-4·py-8은 Rails 레이아웃 main(`container` 1400px + px-4 py-8)과 같다.
-            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-350 grow px-4 py-8">
+            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-350 grow px-4 py-8 focus:outline-none">
                 <FlashMessages />
                 <AppRoutes />
             </main>
