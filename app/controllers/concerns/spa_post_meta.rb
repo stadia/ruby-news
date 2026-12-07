@@ -8,6 +8,10 @@ require "schema_dot_org/blog_posting"
 module SpaPostMeta
   # BlogPosting articleBody에 넣는 본문 텍스트 상한.
   BLOG_ARTICLE_BODY_LENGTH = 500
+  # meta description 문자 수 상한(160자). 연합우주 요약(BLOG_SUMMARY_LENGTH)과 따로 둔다.
+  DESCRIPTION_LENGTH = 160
+  # 공백이 앞쪽에만 있는 CJK 본문이 극단적으로 짧게 잘리지 않도록 단어 경계 최소 길이를 둔다.
+  DESCRIPTION_MIN_LENGTH = 80
 
   private
 
@@ -35,7 +39,7 @@ module SpaPostMeta
     robots_noindex = !post.published? || korean_only_ja
     # 본문 평문은 한 번만 만들어 짧은 글 발췌·블로그 요약·BlogPosting 본문에 함께 쓴다.
     plain_text = post.blog_plain_text
-    description = plain_text.truncate(Posts::Blog::BLOG_SUMMARY_LENGTH)
+    description = spa_post_description(plain_text)
     meta = spa_listing_meta(base_title, description: description.presence).with(robots_noindex:)
     return meta unless post.blog?
 
@@ -54,6 +58,15 @@ module SpaPostMeta
       og_article:,
       blog_posting: (spa_blog_posting_schema(post, plain_text:, description:, og_image:, og_article:, korean_only_ja:) if post.published?)
     )
+  end
+
+  # shortcut: 공백이 드문 CJK 본문은 단어 경계 결과가 DESCRIPTION_MIN_LENGTH 미만이면 157자 하드컷으로 폴백한다.
+  #: (String plain_text) -> String
+  def spa_post_description(plain_text)
+    return plain_text if plain_text.length <= DESCRIPTION_LENGTH
+
+    by_word = plain_text.truncate(DESCRIPTION_LENGTH, separator: " ")
+    by_word.length >= DESCRIPTION_MIN_LENGTH ? by_word : plain_text.truncate(DESCRIPTION_LENGTH)
   end
 
   # 본문 첫 이미지를 카드 썸네일로 쓴다. 없으면 레이아웃 기본 이미지로 폴백한다.

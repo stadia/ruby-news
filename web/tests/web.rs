@@ -6192,3 +6192,41 @@ async fn profile_waits_with_loading_status_instead_of_text() {
         "보이는 로딩 문구 대신 스켈레톤을 쓴다"
     );
 }
+
+// 글 카드의 연결 기사 이름은 섹션 제목이 아니라 링크 카드 이름이다. 프로필 h1 바로 아래에서 h3로 건너뛰지 않는다.
+#[wasm_bindgen_test]
+async fn profile_post_with_linked_article_does_not_skip_heading_levels() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        (
+            "/api/v1/users/john/boosts?page=1",
+            include_str!("../contract/profile_boosts.json").to_string(),
+        ),
+    ]);
+    let container = render_app("/@john/boosts");
+    wait_until(|| {
+        exists(&container, "h1")
+            && exists(&container, "article")
+            && exists(&container, "[id^=post_] a[href^='/articles/']")
+    })
+    .await;
+
+    assert_heading_order(&container);
+}
+
+#[wasm_bindgen_test]
+async fn post_show_linked_article_title_is_not_a_heading() {
+    let _fetch = mock_fetch(&[("/api/v1/posts/abc", short_thread_json())]);
+    let container = render_app("/posts/abc");
+    let link = r#"a[href="/articles/ruby-3-4-features"]"#;
+    wait_until(|| exists(&container, link)).await;
+
+    let parent = container
+        .query_selector(link)
+        .unwrap()
+        .unwrap()
+        .parent_element()
+        .unwrap();
+    assert_eq!(parent.tag_name(), "P");
+    assert!(has_class(&parent, "font-semibold"));
+}
