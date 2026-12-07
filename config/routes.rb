@@ -21,7 +21,7 @@ Rails.application.routes.draw do
   devise_scope :user do
     delete "logout", to: "devise/sessions#destroy", as: :destroy_user_session
     # 계정 편집·비밀번호 화면(account/edit, account/password)과 수정 처리는 SPA 셸과 /api/v1/account가 맡는다(아래 SPA 블록).
-    # 계정 삭제(UI 없음)만 Rails에 남는다. 헬퍼 이름 user_registration은 SPA 쪽 링크와 테스트가 쓰므로 그대로 둔다.
+    # 계정 삭제(UI 없음)만 Rails에 남는다. 헬퍼 이름 user_registration은 테스트가 쓰므로 그대로 둔다.
     delete "account", to: "users/registrations#destroy", as: :user_registration
     get "account/oauth-signup", to: "users/oauth_registrations#new", as: :new_user_oauth_registration
     post "account/oauth-signup", to: "users/oauth_registrations#create", as: :user_oauth_registration

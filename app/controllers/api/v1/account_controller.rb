@@ -30,7 +30,7 @@ class Api::V1::AccountController < Api::V1::BaseController
     password_params = params.expect(user: [ :current_password, :password, :password_confirmation ])
     return render_auth_validation_failed(current_user.errors) unless current_user.update_with_password(password_params)
 
-    bypass_sign_in current_user # 비밀번호가 바뀌어 무효가 된 세션을 새 값으로 유지한다.
+    bypass_sign_in current_user unless bearer_request? # 쿠키 세션만 새 값으로 유지한다. Bearer 클라이언트에는 세션을 발급하지 않는다.
     render_auth_redirect(ACCOUNT_EDIT_PATH, I18n.t("devise.registrations.updated"))
   end
 

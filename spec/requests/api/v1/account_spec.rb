@@ -159,10 +159,17 @@ RSpec.describe 'Current User', type: :request do
         end
 
         context '아바타 삭제' do
-          before { users(:john).avatar.attach(io: StringIO.new(png), filename: 'a.png', content_type: 'image/png') }
+          before do
+            users(:john).avatar.attach(io: StringIO.new(png), filename: 'a.png', content_type: 'image/png')
+            expect(users(:john).fedipub_actor.reload.extensions).to have_key('icon')
+          end
           let(:account_fields) { { remove_avatar: '1' } }
 
-          run_test! { expect(users(:john).reload.avatar).not_to be_attached }
+          run_test! do
+            expect(users(:john).reload.avatar).not_to be_attached
+            expect(users(:john).fedipub_actor.reload.extensions).not_to have_key('icon')
+            expect(ActiveStorage::PurgeJob).to have_been_enqueued
+          end
         end
       end
 
@@ -299,6 +306,16 @@ RSpec.describe 'Current User', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(users(:john).reload.name).to eq('쿠키이름')
+    end
+
+    it 'Bearer 비밀번호 변경은 쿠키 세션을 발급하지 않는다' do
+      token = auth_token(users(:john))
+      cookies.delete(Rails.application.config.session_options[:key]) # 로그인 응답이 남긴 세션을 지워 비밀번호 변경이 새로 만드는 세션만 본다.
+      put '/api/v1/account/password', as: :json, headers: { 'Authorization' => token },
+          params: { user: { current_password: 'password', password: 'newpassword1', password_confirmation: 'newpassword1' } }
+
+      expect(response).to have_http_status(:ok)
+      expect(session.keys).not_to include('warden.user.user.key') # flash가 세션 쿠키를 쓰므로 Set-Cookie 대신 로그인 키를 본다.
     end
 
     it '토큰 없는 JSON 비밀번호 PUT은 200이다' do
