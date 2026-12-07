@@ -6461,11 +6461,14 @@ async fn blog_editor_publish_waits_for_inflight_create() {
     assert_eq!(count("/api/v1/blog_posts"), 1);
     assert_eq!(count("/api/v1/blog_posts/n1/publish"), 1);
     wait_until(|| page_text(&container).contains("글을 발행했습니다.")).await;
+    // 쓰기 로그는 요청 본문을 비동기로 읽어 남기므로, 이동·flash보다 늦게 들어올 수 있다.
+    let published =
+        r#"PATCH /api/v1/blog_posts/n1/publish {"post":{"title":"발행할 글","body":""}}"#
+            .to_string();
     assert!(
-        writes().contains(
-            &r#"PATCH /api/v1/blog_posts/n1/publish {"post":{"title":"발행할 글","body":""}}"#
-                .to_string()
-        )
+        wait_for(|| writes().contains(&published)).await,
+        "{:?}",
+        writes()
     );
 }
 
