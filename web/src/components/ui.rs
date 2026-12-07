@@ -76,12 +76,13 @@ pub fn UserAvatar(
 
 /// 페이지 데이터를 기다리는 자리. 200ms 안에 응답이 오면 보이지 않고(`appear-delayed`), 늦으면 범용 스켈레톤을 보인다.
 /// 문구는 낭독기에만 준다. 움직임 줄이기 설정에서는 막대가 깜빡이지 않는다(#1279).
+/// `aria-busy`는 두지 않는다. 이 영역은 끝날 때 해제되지 않고 통째로 사라지므로, busy는 문구 낭독만 미루게 한다.
 #[component]
 pub fn LoadingStatus(#[prop(optional)] label: Option<String>) -> impl IntoView {
     let label = label.unwrap_or_else(|| expect_context::<Arc<I18n>>().t("loading"));
-    let bar = "h-4 rounded bg-surface-muted motion-safe:animate-pulse";
+    let bar = "h-4 rounded-sm bg-surface-muted motion-safe:animate-pulse";
     view! {
-        <div role="status" aria-busy="true" class="appear-delayed space-y-3 py-2">
+        <div role="status" class="appear-delayed space-y-3 py-2">
             <span class="sr-only">{label}</span>
             <div aria-hidden="true" class=format!("{bar} w-3/4")></div>
             <div aria-hidden="true" class=format!("{bar} w-full")></div>

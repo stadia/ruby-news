@@ -71,6 +71,12 @@ jobs:
       - name: Release build
         run: trunk build --release
 
+      # wasm 테스트는 app.css를 로드하지 않으므로, 페이지 로딩 스켈레톤의 지연 표시 CSS가 산출물에 있는지 여기서 본다(#1279).
+      - name: Check delayed loading CSS
+        run: |
+          grep -q '@keyframes appear-delayed' dist/*.css
+          grep -q 'animation: appear-delayed 150ms ease-out 200ms both' dist/*.css
+
   scan_ruby:
     runs-on: ubuntu-latest
 

@@ -5939,7 +5939,8 @@ fn loading_status_is_delayed_skeleton_with_screen_reader_label() {
     let container = render(|| view! { <LoadingStatus /> });
 
     let status = container.query_selector("[role=status]").unwrap().unwrap();
-    assert_eq!(status.get_attribute("aria-busy").as_deref(), Some("true"));
+    // busy가 해제되지 않고 사라지는 영역이라 aria-busy를 두지 않는다(낭독이 미뤄질 수 있다).
+    assert_eq!(status.get_attribute("aria-busy"), None);
     assert!(
         has_class(&status, "appear-delayed"),
         "{:?}",
@@ -5978,7 +5979,7 @@ async fn home_waits_with_loading_status_instead_of_text() {
     let (container, _url) = render_app("/");
 
     wait_until(|| exists(&container, "[role=status]")).await;
-    assert!(exists(&container, "[role=status][aria-busy=true] .sr-only"));
+    assert!(exists(&container, "[role=status].appear-delayed .sr-only"));
 }
 
 #[wasm_bindgen_test]
@@ -5987,5 +5988,35 @@ async fn article_show_waits_with_loading_status_instead_of_text() {
     let (container, _url) = render_app("/articles/ruby-3-4-features");
 
     wait_until(|| exists(&container, "[role=status]")).await;
-    assert!(exists(&container, "[role=status][aria-busy=true] .sr-only"));
+    assert!(exists(&container, "[role=status].appear-delayed .sr-only"));
+}
+
+#[wasm_bindgen_test]
+async fn feed_waits_with_screen_specific_loading_label() {
+    let _fetch = mock_fetch_status(&[("/api/v1/feed?page=1", 0, String::new())]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+
+    wait_until(|| exists(&container, "[role=status].appear-delayed")).await;
+    assert_eq!(
+        text(&container, "[role=status].appear-delayed .sr-only"),
+        "불러오는 중..."
+    );
+}
+
+#[wasm_bindgen_test]
+async fn profile_waits_with_loading_status_instead_of_text() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 0, String::new()),
+        ("/api/v1/users/john/posts?page=1", 0, String::new()),
+    ]);
+    let (container, _url) = render_app("/@john");
+
+    wait_until(|| exists(&container, "[role=status].appear-delayed .sr-only")).await;
+    assert!(
+        container
+            .query_selector("p[role=status]")
+            .unwrap()
+            .is_none(),
+        "보이는 로딩 문구 대신 스켈레톤을 쓴다"
+    );
 }
