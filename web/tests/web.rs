@@ -6746,3 +6746,48 @@ async fn blog_editor_autosave_failure_shows_failed_and_retries() {
         drop(mounted);
     }
 }
+
+// 화면 이동 뒤 포커스를 받는 자리(`main`, 목록·검색 제목)는 조작 대상이 아니라 낭독기 위치만 옮긴다.
+// 키보드 이동 직후 :focus-visible이 되어 브라우저 기본 포커스 링이 영역 전체에 그려지지 않게 한다.
+#[wasm_bindgen_test]
+async fn main_focus_target_does_not_draw_a_focus_ring() {
+    let _meta = InlineConfig::install(INLINE_CONFIG);
+    let (container, _fetch) = mount_app();
+    let main = container.query_selector("main#main").unwrap().unwrap();
+    assert!(
+        has_class(&main, "focus:outline-none"),
+        "{}",
+        main.class_name()
+    );
+}
+
+#[wasm_bindgen_test]
+async fn article_list_and_search_headings_do_not_draw_a_focus_ring() {
+    let _fetch = mock_fetch(&[
+        (
+            "/api/v1/articles",
+            include_str!("../contract/articles_index.json").to_string(),
+        ),
+        (
+            "/api/v1/articles/search?q=rails&page=1",
+            search_json(true, 1, 1, 1, &[]),
+        ),
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").to_string(),
+        ),
+    ]);
+    for path in ["/articles", "/articles?search=rails"] {
+        let container = render_app(path);
+        wait_until(|| exists(&container, "h1#list-heading")).await;
+        let heading = container
+            .query_selector("h1#list-heading")
+            .unwrap()
+            .unwrap();
+        assert!(
+            has_class(&heading, "focus:outline-none"),
+            "{path}: {}",
+            heading.class_name()
+        );
+    }
+}

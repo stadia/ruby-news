@@ -31,7 +31,7 @@ pub fn ArticleSearch(
     let heading = i18n.t("articles.index.heading");
     view! {
         <section aria-labelledby="list-heading">
-            <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1>
+            <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl focus:outline-none">{heading}</h1>
             {move || {
                 let source = source.get();
                 view! {

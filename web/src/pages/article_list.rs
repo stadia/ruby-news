@@ -102,7 +102,7 @@ pub fn ArticleList(
     // Rails처럼 지난 글은 제목이 전체 폭, 나머지는 제목이 목록 칸 안에 있다.
     let full_width_heading = move || matches!(source.get(), ListSource::Index);
     let h1 = move || {
-        view! { <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl">{heading}</h1> }
+        view! { <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl focus:outline-none">{heading}</h1> }
     };
     view! {
         <section aria-labelledby="list-heading">
