@@ -14,6 +14,7 @@ pub mod feed;
 pub mod home;
 pub mod login;
 pub mod not_found;
+pub mod oauth_result;
 pub mod oauth_signup;
 pub mod password_edit;
 pub mod password_new;

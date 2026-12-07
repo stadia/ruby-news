@@ -7547,6 +7547,77 @@ async fn oauth_signup_session_missing_shows_login_link() {
     assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
 }
 
+// --- Slack·Discord 연동 결과(`/slack/result`, `/discord/result`) ---
+
+/// Rails `Views::Oauth::Result`: 결과 카드(아이콘·제목, 문구) → 성공일 때만 알림 안내 카드 → 홈 링크.
+#[wasm_bindgen_test]
+async fn oauth_result_slack_success_with_channel_shows_workspace_and_guide() {
+    let container = render_app("/slack/result?success=true&channel_name=Acme%20Team");
+    wait_until(|| exists(&container, "h2")).await;
+
+    assert_eq!(text(&container, "h2"), "Slack 연결 완료");
+    assert!(exists(&container, "h2 ~ svg, svg + h2"));
+    assert_eq!(text(&container, "h3"), "알림 설정 안내");
+    assert_eq!(
+        texts(&container, "p"),
+        [
+            "Acme Team 워크스페이스가 성공적으로 연결되었습니다.",
+            "Slack Webhook이 설정되었습니다. 선택한 채널로 새 기사 알림이 자동으로 발송됩니다.",
+            "별도의 봇 초대나 추가 설정 없이 바로 알림이 전송됩니다.",
+        ]
+    );
+    assert_eq!(text(&container, r#"a[href="/"]"#).trim(), "홈으로 돌아가기");
+}
+
+#[wasm_bindgen_test]
+async fn oauth_result_discord_success_with_channel_shows_server() {
+    let container = render_app("/discord/result?success=true&channel_name=Ruby%20Club");
+    wait_until(|| exists(&container, "h2")).await;
+
+    assert_eq!(text(&container, "h2"), "Discord 연결 완료");
+    assert_eq!(
+        texts(&container, "p")[0],
+        "Ruby Club 서버가 성공적으로 연결되었습니다."
+    );
+    assert!(exists(&container, "h3"));
+}
+
+#[wasm_bindgen_test]
+async fn oauth_result_success_without_channel_shows_provider_connected() {
+    let container = render_app("/slack/result?success=true");
+    wait_until(|| exists(&container, "h2")).await;
+
+    assert_eq!(
+        texts(&container, "p")[0],
+        "Slack이 성공적으로 연결되었습니다."
+    );
+    assert!(exists(&container, "h3"));
+}
+
+#[wasm_bindgen_test]
+async fn oauth_result_failure_shows_error_without_guide() {
+    let container = render_app("/slack/result?success=false&error=access_denied");
+    wait_until(|| exists(&container, "h2")).await;
+
+    assert_eq!(text(&container, "h2"), "Slack 연결 실패");
+    assert!(!exists(&container, "h3"));
+    assert_eq!(
+        texts(&container, "p"),
+        ["Slack 연결 중 오류가 발생했습니다.", "access_denied"]
+    );
+    assert_eq!(text(&container, r#"a[href="/"]"#).trim(), "홈으로 돌아가기");
+}
+
+/// `error` 쿼리에 HTML이 들어와도 텍스트로만 그린다.
+#[wasm_bindgen_test]
+async fn oauth_result_error_query_renders_as_text_only() {
+    let container = render_app("/discord/result?success=false&error=%3Cb%3Ex%3C%2Fb%3E");
+    wait_until(|| exists(&container, "h2")).await;
+
+    assert_eq!(texts(&container, "p")[1], "<b>x</b>");
+    assert!(!exists(&container, "b"));
+}
+
 // --- 가입(`/account/signup`) ---
 
 const SIGNUP_ROUTE: &str = "/api/v1/auth/signup";
