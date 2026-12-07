@@ -4,9 +4,9 @@
 
 **Goal:** `/blog_posts/new`·`/blog_posts/:id/edit`(블로그 편집기)를 SPA 화면으로 옮기고, 편집 API를 `/api/v1`에 두고, Rails 편집기(`BlogPostsController` HTML·`Views::BlogPosts::Edit`·`Components::Posts::BlogEditor`·`blog_autosave` Stimulus)를 지운다.
 
-**Architecture:** `web/`은 독립 프로젝트이고 Rails가 아닌 백엔드에도 붙어야 한다(사용자 결정 2026-12-07). 그래서 lexxy는 Rails 자산(importmap·젬)이 아니라 `web/`이 npm 패키지 `@37signals/lexxy`로 받아 SPA 빌드에 넣는다. 편집 경로는 일반 로그인 전용 SPA 셸이고 Rails는 접근 제한만 한다. 편집기 화면이 처음 그려질 때 lexxy 번들을 동적 import로 불러오므로 다른 화면에는 비용이 없고, 편집기 진입도 SPA 안쪽 이동이다. Leptos가 `<lexxy-editor>`를 그리고 값·이벤트로 연결하며, 자동저장 상태 기계는 순수 Rust로 두어 호스트에서 단위 테스트한다.
+**Architecture:** `web/`은 독립 프로젝트이고 Rails가 아닌 백엔드에도 붙어야 한다(사용자 결정 2026-12-07). 그래서 lexxy는 Rails 자산(importmap·젬)이 아니라 `web/`이 lexxy 공식 문서의 CDN 방식(esm.sh 모듈 + unpkg 스타일시트, 버전 고정)으로 직접 불러온다(사용자 제안 lexxy.dev/docs#with-cdns-such-as-esmsh). 편집 경로는 일반 로그인 전용 SPA 셸이고 Rails는 접근 제한만 한다. 편집기 화면이 처음 그려질 때 lexxy 번들을 동적 import로 불러오므로 다른 화면에는 비용이 없고, 편집기 진입도 SPA 안쪽 이동이다. Leptos가 `<lexxy-editor>`를 그리고 값·이벤트로 연결하며, 자동저장 상태 기계는 순수 Rust로 두어 호스트에서 단위 테스트한다.
 
-**Tech Stack:** Rails 8.1, Alba, rswag, Minitest/RSpec, npm `@37signals/lexxy`(esbuild로 단일 파일 번들), Leptos 0.9-rc1 CSR, gloo-net, wasm-bindgen-test.
+**Tech Stack:** Rails 8.1, Alba, rswag, Minitest/RSpec, lexxy 1.0.4(esm.sh CDN), Leptos 0.9-rc1 CSR, gloo-net, wasm-bindgen-test.
 
 **Spec:** `docs/rubypowers/specs/2026-12-06-spa-7-blog-management-design.md` (이 계획은 PR B 범위, PR A는 #1284로 머지됨)
 
@@ -124,9 +124,9 @@
 ### Task 4: 편집기 화면(SPA)
 
 **Files:**
-- Create: `web/src/pages/blog_editor/page.rs`(화면·흐름), `web/src/components/lexxy_editor.rs`(`<lexxy-editor>` 연결과 lexxy 번들 동적 로드), `web/package.json`·`web/package-lock.json`(`@37signals/lexxy` 1.0.4 고정, 피어 `@rails/activestorage`, devDependency `esbuild`; 스크립트 `npm run vendor:lexxy`), `web/vendor/lexxy/lexxy-<버전>.js`(esbuild `--bundle --format=esm --minify`로 만든 단일 파일, 커밋한다), `web/vendor/lexxy/lexxy-<버전>.css`(패키지 `dist/stylesheets/lexxy.css` 사본), `web/vendor/lexxy/README.md`(재생성 방법 3줄)
-- 번들 공급 결정(내 결정): trunk·Docker web 스테이지에 Node를 넣지 않으려고 번들을 커밋한다. 재현성은 CI `web` 잡에 `actions/setup-node` + `npm ci && npm run vendor:lexxy && git diff --exit-code vendor/`를 추가해 지킨다. `index.html`에 `<link data-trunk rel="copy-dir" href="vendor/lexxy" />`(해시 없는 경로라 파일 이름에 버전을 넣는다). 로드는 `#[wasm_bindgen(inline_js = ...)]`의 `import(url)` 한 줄과 `<link rel=stylesheet>` 추가로 하고, URL은 `Config`의 기존 자산 기준 경로(`/spa-assets/`)에서 만든다 — 한 번만 로드(이미 정의돼 있으면 `customElements.get("lexxy-editor")`로 건너뜀). 로드 실패 시 편집기 자리에 오류 알림.
-- Modify: `web/src/app.rs`(Route `/blog_posts/new`·`/blog_posts/:id/edit` → 편집기 화면, `is_spa_path`에 두 경로 추가 — 기존 `/blog_posts/x/edit`가 SPA 경로가 아니라는 테스트는 뒤집는다), `web/src/components/feed_composer.rs`(블로그로 넘기기를 서버 이동 대신 SPA 이동으로), `web/src/pages/post_show.rs`·`web/src/pages/blog_manage.rs`(편집 링크가 SPA 이동이 되는지 확인 — 일반 `<a>`면 그대로), `index.html`, `.github/workflows/ci.yml`, `web/src/pages/blog_editor/mod.rs`, `web/src/components/mod.rs`, `web/style/app.css`(Rails `app/assets/tailwind/site.css`의 `lexxy-editor.post-composer-editor { … }` 토큰 오버라이드 블록 사본(런타임에 Rails 파일을 참조하지 않는다) — 참조 토큰이 `web/style/tokens.css`에 있는지 확인. 그리고 lexxy 툴바의 파일 업로드 버튼을 숨기는 규칙 — 셀렉터·`lexxy:file-accept`·`attachments` 동작은 lexxy 공식 문서(Context7)로 확인하고 젬 소스는 읽지 않는다), `web/locales/{ko,ja}.json`
+- Create: `web/src/pages/blog_editor/page.rs`(화면·흐름), `web/src/components/lexxy_editor.rs`(`<lexxy-editor>` 연결과 CDN 동적 로드), 상수 `LEXXY_MODULE_URL = "https://esm.sh/@37signals/lexxy@1.0.4?bundle"`(`?bundle`로 의존성까지 한 파일 — 하위 의존성이 버전 범위로 흔들리지 않게), `LEXXY_CSS_URL = "https://unpkg.com/@37signals/lexxy@1.0.4/dist/stylesheets/lexxy.css"`
+- 로드 방식: `#[wasm_bindgen(inline_js = ...)]`의 `import(url)` 한 줄과 head에 `<link rel=stylesheet>` 추가. 한 번만 로드(`customElements.get("lexxy-editor")`가 있으면 건너뜀). 로드 실패 시 편집기 자리에 오류 알림(`posts.blog.editor_load_failed` 새 문구). Node·번들 커밋·CI 단계는 두지 않는다.
+- Modify: `web/src/app.rs`(Route `/blog_posts/new`·`/blog_posts/:id/edit` → 편집기 화면, `is_spa_path`에 두 경로 추가 — 기존 `/blog_posts/x/edit`가 SPA 경로가 아니라는 테스트는 뒤집는다), `web/src/components/feed_composer.rs`(블로그로 넘기기를 서버 이동 대신 SPA 이동으로), `web/src/pages/post_show.rs`·`web/src/pages/blog_manage.rs`(편집 링크가 SPA 이동이 되는지 확인 — 일반 `<a>`면 그대로), `web/src/pages/blog_editor/mod.rs`, `web/src/components/mod.rs`, `web/style/app.css`(Rails `app/assets/tailwind/site.css`의 `lexxy-editor.post-composer-editor { … }` 토큰 오버라이드 블록 사본(런타임에 Rails 파일을 참조하지 않는다) — 참조 토큰이 `web/style/tokens.css`에 있는지 확인. 그리고 lexxy 툴바의 파일 업로드 버튼을 숨기는 규칙 — 셀렉터·`lexxy:file-accept`·`attachments` 동작은 lexxy 공식 문서(Context7)로 확인하고 젬 소스는 읽지 않는다), `web/locales/{ko,ja}.json`
 - Test: `web/tests/web.rs`
 
 **Interfaces:**
