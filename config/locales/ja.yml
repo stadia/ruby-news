@@ -247,6 +247,7 @@ ja:
       sign_up: 新規登録
       submit: ログイン
       title: ログイン
+    rate_limited: ログイン試行が多すぎます。しばらくしてからもう一度お試しください。
   sign_in: ログイン
   sign_out: ログアウト
   sign_up: 新規登録

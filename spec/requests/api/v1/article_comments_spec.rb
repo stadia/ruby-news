@@ -151,6 +151,8 @@ RSpec.describe 'Article comments', type: :request do
         let(:payload) { { post: { body: '<p>한도 초과</p>' } } }
 
         before do
+          # 로그인(auth_token)도 다른 키로 increment를 부르므로 기본 동작을 먼저 연다.
+          allow(Rails.cache).to receive(:increment).and_call_original
           allow(Rails.cache).to receive(:increment).with("rate-limit:posts:#{users(:john).id}", 1, anything).and_return(21)
         end
 

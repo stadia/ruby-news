@@ -122,6 +122,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     Post.create!(title: '지운 글', body: '<p>본문</p>', user: users(:john), post_type: :blog, status: :draft, slug: 'lf-trashed').discard!
     capture 'blog_posts', '/api/v1/blog_posts', headers: { 'Authorization' => login_token(users(:john)) }
     capture 'blog_post_editor', '/api/v1/blog_posts/lf-draft', operation: '/api/v1/blog_posts/{slug}', headers: { 'Authorization' => login_token(users(:john)) }
+    # 세션 전용 로그인은 토큰 없이 user와 redirect_to만 준다.
+    capture 'auth_login_session', '/api/v1/auth/login', method: :post, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end

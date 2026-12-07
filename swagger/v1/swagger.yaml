@@ -1528,11 +1528,14 @@ paths:
         이메일과 비밀번호로 로그인하여 JWT 액세스 토큰과 리프레시 토큰을 발급받습니다.
 
         응답 헤더 `Authorization`에 Bearer 토큰이 포함됩니다.
+
+        `session_only: true`를 보내면 웹 SPA용 세션 쿠키 로그인으로 동작해 토큰(`Authorization` 헤더, `refresh_token`)을 발급하지 않고,
+        응답에 로그인 뒤 이동할 `redirect_to`를 담습니다.
       security: []
       parameters: []
       responses:
         '200':
-          description: 로그인 성공
+          description: 세션 전용 로그인 성공(토큰 없음)
           headers:
             Authorization:
               schema:
@@ -1579,15 +1582,15 @@ paths:
                     - id
                     - email
                     - username
-                    - likees_count
-                    - created_at
-                    - updated_at
                   refresh_token:
                     type: string
                     description: 리프레시 토큰
+                  redirect_to:
+                    type: string
+                    description: 로그인 뒤 이동할 경로. 저장된 위치가 없으면 /
                 required:
                 - user
-                - refresh_token
+                - redirect_to
         '401':
           description: 로그인 실패
           content:
@@ -1597,8 +1600,27 @@ paths:
                 properties:
                   error:
                     type: string
+                  reason:
+                    type: string
+                    description: 실패 사유(invalid, unconfirmed, unauthenticated 등). 없는
+                      이메일도 invalid로 내려 계정 존재 여부를 숨긴다
                 required:
                 - error
+                - reason
+        '429':
+          description: 로그인 시도 횟수 초과
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
       requestBody:
         content:
           application/json:
@@ -1619,6 +1641,9 @@ paths:
                   required:
                   - email
                   - password
+                session_only:
+                  type: boolean
+                  description: true면 토큰 없이 세션 쿠키로만 로그인한다(웹 SPA)
               required:
               - user
         required: true
@@ -1627,8 +1652,8 @@ paths:
       summary: 로그아웃
       tags:
       - Authentication
-      description: 유효한 Bearer 토큰을 보내면 인증된 사용자를 로그아웃하고 활성 리프레시 토큰을 폐기합니다. 미인증 상태에서도
-        204를 반환합니다.
+      description: 유효한 Bearer 토큰을 보내면 인증된 사용자를 로그아웃하고 활성 리프레시 토큰을 모두 폐기합니다. 세션 쿠키로
+        호출하면 세션만 끝내고 리프레시 토큰은 남깁니다. 미인증 상태에서도 204를 반환합니다.
       security:
       - bearer_auth: []
       - {}

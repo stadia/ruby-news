@@ -247,6 +247,7 @@ en:
       sign_up: Sign up
       submit: Sign in
       title: Sign In
+    rate_limited: Too many login attempts. Please try again later.
   sign_in: Sign in
   sign_out: Sign out
   sign_up: Sign up

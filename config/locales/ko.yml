@@ -261,6 +261,7 @@ ko:
       sign_up: 회원 가입
       submit: 로그인
       title: 로그인
+    rate_limited: 로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.
   sign_in: 로그인
   sign_out: 로그아웃
   sign_up: 회원가입

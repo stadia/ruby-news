@@ -12,10 +12,16 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   # 파라미터 인증을 수행하므로 ApplicationController의 인증 callback과 중복되지 않게 제외한다.
   skip_before_action :authenticate_user!, only: :create
 
+  # 키가 회원 ID인 RateLimiting은 로그인 전이라 맞지 않아, 이메일·IP로 센다.
+  rate_limit to: 10, within: 15.minutes, by: :login_email_key, with: :render_login_rate_limited, name: "login-email", only: :create
+  rate_limit to: 50, within: 15.minutes, by: :login_ip_key, with: :render_login_rate_limited, name: "login-ip", only: :create
+
   respond_to :json
 
+  # 리프레시 토큰은 모바일 기기마다 따로 있어, Bearer 로그아웃만 전부 폐기한다.
+  # 웹 쿠키 로그아웃은 세션만 끝내 다른 기기의 로그인을 끊지 않는다.
   def destroy
-    current_user&.refresh_tokens&.active&.update_all(revoked_at: Time.current)
+    current_user&.refresh_tokens&.active&.update_all(revoked_at: Time.current) if bearer_logout_request?
     super
   end
 
@@ -36,8 +42,10 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
   end
 
   def respond_with(resource, _opts = {})
-    _record, raw = RefreshToken.issue(resource)
     response.headers["Cache-Control"] = "no-store"
+    return render_session_only_login(resource) if session_only?
+
+    _record, raw = RefreshToken.issue(resource)
 
     render json: {
       user: UserSerializer.new(resource).serializable_hash,
@@ -47,5 +55,38 @@ class Api::V1::Auth::SessionsController < Devise::SessionsController
 
   def respond_to_on_destroy(non_navigational_status: :no_content)
     head :no_content
+  end
+
+  # 웹 SPA는 세션 쿠키만 쓴다. devise-jwt가 준비한 토큰을 지워 Authorization 헤더가 실리지 않게 한다.
+  #: (User) -> void
+  def render_session_only_login(resource)
+    request.env.delete(Warden::JWTAuth::Hooks::PREPARED_TOKEN_ENV_KEY)
+
+    render json: {
+      user: UserSerializer.new(resource).serializable_hash,
+      redirect_to: stored_location_for(:user) || "/"
+    }, status: :ok
+  end
+
+  #: () -> bool
+  def session_only?
+    ActiveModel::Type::Boolean.new.cast(params[:session_only]) || false
+  end
+
+  #: () -> String
+  def login_email_key
+    params.dig(:user, :email).to_s.strip.downcase
+  end
+
+  # 서버가 보는 remote_ip는 Cloudflare 엣지라 여러 사용자가 나눠 쓰므로 원 IP 헤더를 먼저 본다.
+  # 헤더를 위조해도 이메일 한도는 남는다.
+  #: () -> String
+  def login_ip_key
+    request.headers["CF-Connecting-IP"].presence || request.remote_ip
+  end
+
+  #: () -> void
+  def render_login_rate_limited
+    render json: { error: "rate_limited", message: I18n.t("sessions.rate_limited") }, status: :too_many_requests
   end
 end

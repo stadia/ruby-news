@@ -27,6 +27,13 @@ class JsonFailureApp < Devise::FailureApp
   def json_error_response
     self.status = 401
     self.content_type = "application/json"
-    self.response_body = { error: "unauthorized" }.to_json
+    self.response_body = { error: "unauthorized", reason: failure_reason }.to_json
+  end
+
+  # Devise 실패 메시지를 그대로 내리되, 없는 이메일은 계정 존재 여부가 드러나지 않게 invalid로 합친다.
+  #: () -> String
+  def failure_reason
+    reason = (warden_message || :unauthenticated).to_s
+    reason == "not_found_in_database" ? "invalid" : reason
   end
 end
