@@ -28,9 +28,9 @@ ja:
       unconfirmed: メールアドレスの確認が必要です。確認メールをご確認ください。
     mailer:
       confirmation_instructions:
-        action: Action
-        greeting: Greeting
-        instruction: Instruction
+        action: メールアドレスを確認する
+        greeting: '%{recipient}さん、こんにちは。'
+        instruction: 以下のリンクをクリックしてメールアドレスを確認してください。
         message: '以下のリンクをクリックしてメール確認を完了してください:'
         title: メール確認が必要です
       email_changed:
@@ -56,4 +56,4 @@ ja:
       success: Success
     registrations:
       signed_up_but_unconfirmed: 登録が完了しました。メールで送信された確認リンクをクリックしてアカウントを有効化してください。
-      updated: Updated
+      updated: アカウント情報を更新しました。

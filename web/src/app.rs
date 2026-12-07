@@ -16,6 +16,8 @@ use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::{I18n, Locale};
 use crate::meta::MetaSync;
+use crate::pages::account_edit::AccountEditPage;
+use crate::pages::account_password::AccountPasswordPage;
 use crate::pages::article_new::ArticleNew;
 use crate::pages::article_show::ArticleShow;
 use crate::pages::articles_index::ArticlesIndex;
@@ -149,6 +151,8 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/confirmation/new") view=ConfirmationNewPage />
             <Route path=path!("/account/signup") view=SignupPage />
             <Route path=path!("/account/blog") view=BlogManagePage />
+            <Route path=path!("/account/edit") view=AccountEditPage />
+            <Route path=path!("/account/password") view=AccountPasswordPage />
             <Route path=path!("/blog_posts/new") view=BlogEditorPage />
             <Route path=path!("/blog_posts/:id/edit") view=BlogEditorPage />
             <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
@@ -166,7 +170,8 @@ fn is_spa_path(path: &str) -> bool {
             "",
             "articles" | "others" | "feed" | "about" | "privacy-policy" | "terms",
         ] => true,
-        ["", "account", "blog"] | ["", "blog_posts", "new"] => true,
+        // account/edit은 제외한다: multipart 저장에 필요한 csrf-token meta가 계정 셸 head에만 있어 전체 로드가 필요하다.
+        ["", "account", "blog" | "password"] | ["", "blog_posts", "new"] => true,
         ["", "blog_posts", id, "edit"] => !id.is_empty(),
         ["", "tag", keyword] => !keyword.is_empty(),
         // 점이 든 경로(.md·.json 등)는 서버 응답이다.
@@ -305,6 +310,7 @@ mod tests {
             "/privacy-policy",
             "/terms",
             "/account/blog",
+            "/account/password",
             "/blog_posts/new",
             "/blog_posts/x/edit",
             "/tag/ruby",
@@ -337,6 +343,8 @@ mod tests {
             "/articles/ruby.md",
             "/posts/x.json",
             "/account",
+            // 계정 편집은 multipart 저장에 셸 head의 csrf-token meta가 필요해 전체 로드로 연다.
+            "/account/edit",
             "/blog_posts",
             "/blog_posts/x",
             "/blog_posts//edit",

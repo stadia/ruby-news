@@ -20,11 +20,20 @@ pub const LABEL: &str = "empty:hidden text-sm font-medium leading-none peer-disa
 /// `RubyUI::Button(variant: :primary, size: :lg)`에 Rails 화면의 class를 합친 결과(터치 영역 44px).
 pub const SUBMIT: &str = "whitespace-nowrap items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 px-4 py-2 min-h-11 text-base shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground inline-flex font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 
+/// 제출 본문. 파일이 든 폼만 multipart(`api::submit_multipart`)로 보낸다.
+#[derive(Clone)]
+enum Body {
+    Json(serde_json::Value),
+    Multipart(web_sys::FormData),
+}
+
 /// 폼 하나의 제출 상태. 성공하면 서버가 정한 이동처로 전체 페이지를 옮기고, 검증 실패는 `messages`·`fields`에 담고,
 /// 횟수 제한(429)과 그 밖의 실패는 상단 알림으로 보인다.
 #[derive(Clone, Copy)]
 pub struct FormSubmit {
-    action: Action<serde_json::Value, Result<FormRedirect, FormError>>,
+    action: Action<Body, Result<FormRedirect, FormError>>,
+    /// 검증 실패(422) 응답이 올 때마다 참이 된다(다음 제출 시작에 거짓으로 돌아간다). 비밀번호 칸 비우기처럼 `messages`가 비어도 반응해야 할 때 쓴다.
+    pub invalid: RwSignal<bool>,
     pub messages: RwSignal<Vec<String>>,
     pub fields: RwSignal<FieldErrors>,
 }
@@ -35,12 +44,20 @@ impl FormSubmit {
         let config = expect_context::<Arc<Config>>();
         let flash = expect_context::<Flash>();
         let server = use_context::<ServerNavigate>();
+        let invalid = RwSignal::new(false);
         let messages = RwSignal::new(Vec::new());
         let fields = RwSignal::new(FieldErrors::new());
         let api_base = config.api_base.clone();
-        let action = Action::new_local(move |body: &serde_json::Value| {
+        let action = Action::new_local(move |body: &Body| {
             let (api_base, body) = (api_base.clone(), body.clone());
-            async move { api::submit_form(&api_base, method, path, &body).await }
+            async move {
+                match body {
+                    Body::Json(json) => api::submit_form(&api_base, method, path, &json).await,
+                    Body::Multipart(form) => {
+                        api::submit_multipart(&api_base, method, path, form).await
+                    }
+                }
+            }
         });
         Effect::new(move |_| match action.value().get() {
             None => {}
@@ -52,6 +69,7 @@ impl FormSubmit {
                 fields: f,
             })) => {
                 messages.set(m);
+                invalid.set(true);
                 fields.set(f);
             }
             Some(Err(FormError::RateLimited(message))) => flash.replace("alert", message),
@@ -59,6 +77,7 @@ impl FormSubmit {
         });
         Self {
             action,
+            invalid,
             messages,
             fields,
         }
@@ -70,9 +89,19 @@ impl FormSubmit {
 
     /// 전송 중이거나 이미 성공해 이동 중이면 보내지 않는다(비활성 버튼을 건너뛴 Enter 제출 등).
     pub fn submit(&self, body: serde_json::Value) {
+        self.dispatch(Body::Json(body));
+    }
+
+    /// `submit`과 같되 파일이 든 폼(`FormData`)을 multipart로 보낸다.
+    pub fn submit_multipart(&self, form: web_sys::FormData) {
+        self.dispatch(Body::Multipart(form));
+    }
+
+    fn dispatch(&self, body: Body) {
         if !self.action.pending().get_untracked()
             && !matches!(self.action.value().get_untracked(), Some(Ok(_)))
         {
+            self.invalid.set(false);
             self.messages.set(Vec::new());
             self.fields.set(FieldErrors::new());
             self.action.dispatch(body);

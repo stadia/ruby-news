@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
+use crate::api;
 use crate::i18n::I18n;
 use crate::types::OauthProvider;
 
@@ -20,17 +21,10 @@ const GITHUB: &str = "inline-flex h-11 w-full items-center justify-center gap-3 
 
 /// CSRF 필드 이름·값과 provider 목록. 하나라도 없거나 깨졌으면 `None`이다.
 fn read_meta() -> Option<(String, String, Vec<OauthProvider>)> {
-    let content = |name: &str| {
-        document()
-            .query_selector(&format!(r#"meta[name="{name}"]"#))
-            .ok()
-            .flatten()
-            .and_then(|meta| meta.get_attribute("content"))
-    };
     let (Some(param), Some(token), Some(oauth)) = (
-        content("csrf-param"),
-        content("csrf-token"),
-        content("spa-oauth"),
+        api::meta_content("csrf-param"),
+        api::csrf_token(),
+        api::meta_content("spa-oauth"),
     ) else {
         leptos::logging::warn!("로그인 셸의 csrf·spa-oauth meta가 없습니다");
         return None;

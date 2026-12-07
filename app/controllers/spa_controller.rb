@@ -2,13 +2,13 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·로그인·가입·비밀번호 재설정·확인 메일 재전송·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·로그인·가입·비밀번호 재설정·확인 메일 재전송·계정 편집·비밀번호 변경·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
   include WebOnlyFormats
 
-  # 기사 등록·피드·블로그 관리·블로그 편집기 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
+  # 기사 등록·피드·블로그 관리·블로그 편집기·계정 편집·비밀번호 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
   # 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
   skip_before_action :authenticate_user!, unless: :login_required_page?
   before_action :redirect_to_profile_unless_owner, if: :own_only_tab?
@@ -131,10 +131,10 @@ class SpaController < ApplicationController
 
   #: (SpaMeta::Page page, flash_messages: Array[SpaFlash::Message]) -> void
   def render_spa_shell(page, flash_messages:)
-    response.headers["Cache-Control"] = "no-store" if login_page?
+    response.headers["Cache-Control"] = "no-store" if login_page? || account_page?
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:,
-                                config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?))
+                                config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?), csrf: login_page? || account_page?)
     head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.
@@ -146,6 +146,12 @@ class SpaController < ApplicationController
   #: () -> bool
   def login_page?
     params[:spa_page] == "login"
+  end
+
+  # 계정 편집(multipart PATCH)은 쿠키 세션에서 CSRF 토큰이 필요해 셸 head가 csrf meta를 싣는다.
+  #: () -> bool
+  def account_page?
+    %w[account_edit account_password].include?(params[:spa_page])
   end
 
   # 로그인·가입·비밀번호 재설정 요청·새 비밀번호 셸은 로그인 상태면 홈으로 보낸다(Devise require_no_authentication과 같다).
@@ -197,7 +203,7 @@ class SpaController < ApplicationController
 
   #: () -> bool
   def login_required_page?
-    %w[new feed blog_manage blog_new blog_edit].include?(params[:spa_page]) || own_only_tab?
+    %w[new feed blog_manage blog_new blog_edit account_edit account_password].include?(params[:spa_page]) || own_only_tab?
   end
 
   #: () -> bool

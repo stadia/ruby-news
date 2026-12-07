@@ -1,3 +1,5 @@
+pub mod account_edit;
+pub mod account_password;
 pub mod article_list;
 pub mod article_new;
 pub mod article_search;

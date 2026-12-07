@@ -1,4 +1,4 @@
-//! 가입 화면. 예전 Rails `Views::Users::New`(삭제됨)와 `Components::Users::Form`(계정 편집에서 계속 사용)의 구성·문구를 옮겼다.
+//! 가입 화면. 예전 Rails `Views::Users::New`(삭제됨)와 `Components::Users::Form`(둘 다 삭제됨)의 구성·문구를 옮겼다.
 //! Rails와 다른 점: 제출은 `/api/v1/auth/signup`이 받고, 오류가 있는 입력은 `aria-invalid`를 갖는다.
 //! 검증에 실패하면 비밀번호 두 칸을 비운다(Rails `clean_up_passwords`와 같다).
 
@@ -61,7 +61,7 @@ pub fn SignupPage() -> impl IntoView {
     let confirmation = RwSignal::new(String::new());
     let form = FormSubmit::new(Method::Post, "/auth/signup");
     Effect::new(move |_| {
-        if !form.messages.with(Vec::is_empty) {
+        if form.invalid.get() {
             password.set(String::new());
             confirmation.set(String::new());
         }

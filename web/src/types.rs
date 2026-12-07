@@ -209,7 +209,11 @@ pub struct AccountLinks {
 pub struct AccountUser {
     pub username: String,
     #[serde(default)]
+    pub email: Option<String>,
+    #[serde(default)]
     pub name: Option<String>,
+    #[serde(default)]
+    pub locale: Option<String>,
     #[serde(default)]
     pub avatar_url: Option<String>,
 }

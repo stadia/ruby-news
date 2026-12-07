@@ -1154,6 +1154,42 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  # 계정 편집·비밀번호 화면(8단계 C). 헬퍼 이름은 Rails 헤더 메뉴와 계정 API links.settings가 쓰므로 그대로다.
+  {
+    "/account/edit" => [ "users.edit.title", :edit_user_registration_path ],
+    "/account/password" => [ "users.password.title", :account_password_path ]
+  }.each do |path, (title_key, helper)|
+    test "#{path} 셸은 비로그인이면 로그인으로 보낸다" do
+      get path
+
+      assert_redirected_to new_user_session_path
+      assert_equal path, public_send(helper)
+    end
+
+    test "#{path} 셸은 제목과 csrf meta와 함께 200이고 no-store다" do
+      original = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      sign_in_as users(:john)
+      get path
+
+      assert_response :success
+      assert_includes response.body, "news-spa-test.js"
+      assert_select "title", I18n.t(title_key)
+      assert_select "meta[name=csrf-token]", count: 1
+      assert_select "meta[name=spa-oauth]", count: 0
+      assert_equal "no-store", response.headers["Cache-Control"]
+    ensure
+      ActionController::Base.allow_forgery_protection = original
+    end
+  end
+
+  test "Rails의 계정 수정 처리 라우트는 없고 계정 삭제만 남는다" do
+    %w[PATCH PUT POST].each do |verb|
+      assert_raises(ActionController::RoutingError, "#{verb} /account") { Rails.application.routes.recognize_path("/account", method: verb) }
+    end
+    assert_equal({ controller: "users/registrations", action: "destroy" }, Rails.application.routes.recognize_path("/account", method: "DELETE"))
+  end
+
   test "토큰 없는 새 비밀번호 셸은 로그인으로 보내고 안내한다" do
     get "/passwords/edit"
 

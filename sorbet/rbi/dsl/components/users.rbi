@@ -7,32 +7,12 @@
 
 module Components::Users
   sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def Form(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-  def PwdForm(*args, **kwargs, &block); end
-
-  sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
   def User(*args, **kwargs, &block); end
 
   class << self
     sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def Form(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
-    def PwdForm(*args, **kwargs, &block); end
-
-    sig { params(args: T.untyped, kwargs: T.untyped, block: T.untyped).returns(T.untyped) }
     def User(*args, **kwargs, &block); end
   end
-end
-
-class Components::Users::Form
-  include Components::Users
-end
-
-class Components::Users::PwdForm
-  include Components::Users
 end
 
 class Components::Users::User
