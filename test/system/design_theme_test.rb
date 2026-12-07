@@ -3,9 +3,9 @@
 require "application_system_test_case"
 
 class DesignThemeTest < ApplicationSystemTestCase
-  # OAuth 결과 화면도 이후 PR(8단계 PR 4)에서 SPA로 옮겨지므로, 그때 이 테마 테스트들의 Rails 화면도 다시 바꿔야 한다.
+  # Rails 레이아웃이 남은 화면(연합 계정 조회)으로 테마 동작을 본다.
   test "테마 선택은 주소창 색을 바꾸고 선택을 지우면 OS media로 복원한다" do
-    visit oauth_result_path(provider: "slack", success: "true")
+    visit lookup_actors_path
     page.execute_script("localStorage.theme = 'light'")
     page.refresh
 
@@ -26,7 +26,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   end
 
   test "모듈 로드 없이도 첫 화면의 주소창 색은 저장된 테마를 따른다" do
-    visit oauth_result_path(provider: "slack", success: "true")
+    visit lookup_actors_path
     page.execute_script("localStorage.theme = 'light'")
     browser = page.driver.browser
     browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "dark" } ])
@@ -43,7 +43,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   end
 
   test "저장소 읽기가 차단돼도 초기 스크립트와 컨트롤러는 OS 테마를 적용한다" do
-    visit oauth_result_path(provider: "slack", success: "true")
+    visit lookup_actors_path
     browser = page.driver.browser
     script = browser.execute_cdp("Page.addScriptToEvaluateOnNewDocument", source: <<~JS)
       Object.defineProperty(window, 'localStorage', {
@@ -75,7 +75,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   end
 
   test "저장소 쓰기가 차단돼도 선택한 테마와 주소창 색을 적용한다" do
-    visit oauth_result_path(provider: "slack", success: "true")
+    visit lookup_actors_path
     page.execute_script(<<~JS)
       localStorage.theme = 'light';
       const storage = localStorage;
@@ -106,7 +106,7 @@ class DesignThemeTest < ApplicationSystemTestCase
   test "저장소 접근이 차단돼도 Turbo 이동 후 선택한 테마를 유지한다" do
     browser = nil
     [ true, false ].each do |block_read|
-      visit oauth_result_path(provider: "slack", success: "true")
+      visit lookup_actors_path
       browser = page.driver.browser
       browser.execute_cdp("Emulation.setEmulatedMedia", features: [ { name: "prefers-color-scheme", value: "light" } ])
       page.execute_script("localStorage.theme = 'light'")
@@ -129,10 +129,10 @@ class DesignThemeTest < ApplicationSystemTestCase
 
       assert_selector "html.dark.theme-dark"
 
-      # 로그인·가입·비밀번호 찾기·개인정보처리방침은 SPA 셸이 됐고 OAuth 결과 화면에는 다른 Rails 화면으로 가는 링크가 없어, Rails 화면끼리의 Turbo 이동은 Turbo.visit으로 연다.
-      page.execute_script("Turbo.visit('#{oauth_result_path(provider: "discord", success: "true")}')")
+      # 로그인·가입·비밀번호 찾기·개인정보처리방침·OAuth 결과는 SPA 셸이 됐고 계정 조회 화면에는 다른 Rails 화면으로 가는 링크가 없어, Rails 화면끼리의 Turbo 이동은 Turbo.visit으로 연다.
+      page.execute_script("Turbo.visit('#{lookup_actors_path(ref: "theme")}')")
 
-      assert_current_path oauth_result_path(provider: "discord", success: "true")
+      assert_current_path lookup_actors_path(ref: "theme")
       assert_equal "same-document", page.evaluate_script("window.themeNavigationMarker")
       assert_selector "html.dark.theme-dark"
       assert_no_selector "html.light, html.theme-light"

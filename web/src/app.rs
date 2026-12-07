@@ -30,6 +30,8 @@ use crate::pages::feed::{FeedPage, FeedState};
 use crate::pages::home::Home;
 use crate::pages::login::LoginPage;
 use crate::pages::not_found::NotFound;
+use crate::pages::oauth_result::OauthResultPage;
+use crate::pages::oauth_signup::OauthSignupPage;
 use crate::pages::password_edit::PasswordEditPage;
 use crate::pages::password_new::PasswordNewPage;
 use crate::pages::post_show::{BlogPostShow, PostShow};
@@ -150,11 +152,16 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/passwords/edit") view=PasswordEditPage />
             <Route path=path!("/confirmation/new") view=ConfirmationNewPage />
             <Route path=path!("/account/signup") view=SignupPage />
+            // 세션 payload 검사는 셸이 하므로 `is_spa_path`에 두지 않는다(항상 전체 로드).
+            <Route path=path!("/account/oauth-signup") view=OauthSignupPage />
             <Route path=path!("/account/blog") view=BlogManagePage />
             <Route path=path!("/account/edit") view=AccountEditPage />
             <Route path=path!("/account/password") view=AccountPasswordPage />
             <Route path=path!("/blog_posts/new") view=BlogEditorPage />
             <Route path=path!("/blog_posts/:id/edit") view=BlogEditorPage />
+            // `/:handle/:tab?`(프로필)보다 먼저 맞아야 한다. 결과 화면도 항상 전체 로드한다(`is_spa_path`에 두지 않는다).
+            <Route path=path!("/slack/result") view=|| view! { <OauthResultPage provider="slack" /> } />
+            <Route path=path!("/discord/result") view=|| view! { <OauthResultPage provider="discord" /> } />
             <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
             // 한 Route로 두어야 `/@u` ↔ `/@u/comments` 이동에서 화면(카드)이 다시 만들어지지 않는다.
             <Route path=path!("/:handle/:tab?") view=ProfileShow />

@@ -32,10 +32,9 @@ Rails MVC 구조는 그대로 두고, 책임이 섞이기 쉬운 곳부터 계�
 ```
 [presentation] Users::OmniauthCallbacksController
                   └──▶ OauthAccounts::Callbacks.handle_callback
-               Users::OauthRegistrationsController
+               Api::V1::Auth::OauthSignupsController (루트 패키지)
                   ├──▶ OauthAccounts::Callbacks.suggest_username
-                  ├──▶ OauthAccounts::Registration.register_user
-                  └──▶ Views::Users::OauthSignup (렌더링)
+                  └──▶ OauthAccounts::Registration.register_user
 
 [application]  OauthAccounts::Callbacks ───▶ User, OauthAccount [domain]
                   └──▶ GithubEmails [infrastructure]
@@ -44,18 +43,18 @@ Rails MVC 구조는 그대로 두고, 책임이 섞이기 쉬운 곳부터 계�
 
 | 패키지 | 계층 | 구성 |
 | --- | --- | --- |
-| `app/controllers/users` | presentation | `Users::OmniauthCallbacksController`, `Users::OauthRegistrationsController`, 그 밖의 Devise 컨트롤러 |
-| `app/views/users` | presentation | `Views::Users::OauthSignup`, 인증·프로필 편집 화면, jbuilder |
+| `app/controllers/users` | presentation | `Users::OmniauthCallbacksController`, 그 밖의 Devise 컨트롤러 |
+| `app/views/users` | presentation | jbuilder |
 | `app/functions/oauth_accounts` | application | `OauthAccounts::Callbacks`, `OauthAccounts::Registration` |
 | `app/models` | domain | `User`, `OauthAccount`, `Configs::*Oauth` 등 모든 모델 |
 | `app/clients` | infrastructure | `GithubEmails` 등 모든 외부 API client |
 
-Packwerk 패키지는 디렉터리 단위라서 domain과 infrastructure는 흐름의 파일만 떼어 낼 수 없다. `app/models`와 `app/clients`를 통째로 패키지로 만들었다. 두 디렉터리는 원래 그 계층의 책임만 갖기 때문이다. 흐름 쪽 세 패키지는 `app/controllers/users`, `app/views/users`, `app/functions/oauth_accounts`다. application 디렉터리는 OAuth 흐름 전용이지만, 두 presentation 디렉터리는 다른 Devise 컨트롤러와 프로필 편집 화면도 포함한다. `app/components`와 `app/services`는 목표 계층 배치만 정했으며 현재는 루트 패키지라 검사하지 않는다.
+Packwerk 패키지는 디렉터리 단위라서 domain과 infrastructure는 흐름의 파일만 떼어 낼 수 없다. `app/models`와 `app/clients`를 통째로 패키지로 만들었다. 두 디렉터리는 원래 그 계층의 책임만 갖기 때문이다. 흐름 쪽 세 패키지는 `app/controllers/users`, `app/views/users`, `app/functions/oauth_accounts`다. application 디렉터리는 OAuth 흐름 전용이지만, `app/controllers/users`는 다른 Devise 컨트롤러도 포함한다(계정·프로필 화면은 SPA로 이전됨). `app/components`와 `app/services`는 목표 계층 배치만 정했으며 현재는 루트 패키지라 검사하지 않는다.
 
 ### 허용 방향과 금지 방향
 
 - presentation → application → domain → infrastructure 방향만 허용한다.
-- application이 presentation을 참조하면 안 된다. 예를 들어 `OauthAccounts::*`가 `Users::*` 컨트롤러 상수나 `Views::Users::*`를 참조하는 경우다. 다른 컨트롤러와 `Views::*`는 루트 패키지이므로 현재 검사에서 빠진다.
+- application이 presentation을 참조하면 안 된다. 예를 들어 `OauthAccounts::*`가 `Users::*` 컨트롤러 상수를 참조하는 경우다. 다른 컨트롤러와 `Views::*`는 루트 패키지이므로 현재 검사에서 빠진다.
 - domain이 흐름의 application·presentation을 참조하면 안 된다. 예를 들어 모델이 `OauthAccounts::Callbacks`를 부르는 경우다.
 - infrastructure는 domain도 참조하면 안 된다. client는 받은 값으로 외부 API만 호출한다.
 

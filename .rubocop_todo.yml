@@ -14,7 +14,7 @@ Metrics/CyclomaticComplexity:
 # Offense count: 2
 # Configuration parameters: CountComments, CountAsOne.
 Metrics/ModuleLength:
-  Max: 146
+  Max: 147
 
 # Offense count: 30
 # Configuration parameters: AllowedMethods, AllowedPatterns.

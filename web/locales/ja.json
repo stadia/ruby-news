@@ -322,5 +322,20 @@
   "users.form.save_changes": "変更を保存",
   "activerecord.attributes.user.avatar": "プロフィール画像",
   "activerecord.attributes.user.locale": "表示言語",
-  "activerecord.attributes.user.name": "名前"
+  "activerecord.attributes.user.name": "名前",
+  "users.oauth_signup.heading": "OAuth登録を完了",
+  "users.oauth_signup.subtitle": "利用するユーザーIDを確認して登録を完了してください。",
+  "users.oauth_signup.submit": "登録を完了",
+  "users.oauth_signup.session_missing": "OAuth登録セッションの有効期限が切れました。もう一度ログインしてください。",
+  "oauth.result.success_title": "%{provider} の連携が完了しました",
+  "oauth.result.failure_title": "%{provider} の連携に失敗しました",
+  "oauth.result.back_to_home": "ホームに戻る",
+  "oauth.result.channel_connected": "%{channel} %{kind}の連携に成功しました。",
+  "oauth.result.failure_message": "%{provider} の連携中にエラーが発生しました。",
+  "oauth.result.no_bot_required": "ボットの招待や追加設定なしで通知が送信されます。",
+  "oauth.result.notification_guide_heading": "通知設定のご案内",
+  "oauth.result.provider_connected": "%{provider} の連携に成功しました。",
+  "oauth.result.server": "サーバー",
+  "oauth.result.webhook_configured": "%{provider} のWebhookが設定されました。選択したチャンネルに新着記事の通知が自動配信されます。",
+  "oauth.result.workspace": "ワークスペース"
 }

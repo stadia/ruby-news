@@ -4,8 +4,8 @@
 use news_spa::api::FormError;
 use news_spa::types::{
     Account, ActivityItem, ActivityPage, ArticleEnvelope, ArticlesPage, BlogDraft, Comments,
-    ErrorBody, FeedPage, FollowPage, FollowStatus, HomeFeed, LoginResponse, Meta, PostThread,
-    ProfileResponse, SearchPage, Sidebar, SimilarArticles,
+    ErrorBody, FeedPage, FollowPage, FollowStatus, HomeFeed, LoginResponse, Meta, OauthSignupInfo,
+    PostThread, ProfileResponse, SearchPage, Sidebar, SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -83,6 +83,12 @@ fn account_fixture() {
         account.links.profile,
         format!("/@{}", account.user.username)
     );
+}
+
+#[test]
+fn oauth_signup_fixture() {
+    let info: OauthSignupInfo = fixture(include_str!("../contract/oauth_signup.json"));
+    assert_eq!(info.username, "oauth_contract");
 }
 
 #[test]

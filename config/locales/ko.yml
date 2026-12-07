@@ -70,10 +70,6 @@ ko:
     rate_limited: 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.
   errors:
     format: "%{attribute} %{message}"
-    messages:
-      form_errors:
-        one: "%{count}건의 오류가 있습니다"
-        other: "%{count}건의 오류가 있습니다"
   fedipub_layout:
     brand_subtitle: 소셜
     menu: 메뉴
@@ -111,7 +107,6 @@ ko:
         new_password: 새 비밀번호를 입력하세요
         new_password_confirmation: 새 비밀번호를 다시 입력하세요
         password: 비밀번호
-        username: 영문, 숫자, 밑줄, 점
   home:
     about:
       description: Ruby-News는 Ruby·Rails 생태계 소식을 AI 보조 번역으로 매일 한국어로 제공하는 기술 뉴스 집약 서비스입니다.
@@ -164,10 +159,6 @@ ko:
     theme: 테마
     theme_dark: 다크 모드로 전환
     theme_light: 라이트 모드로 전환
-  login_required:
-    go_to_login: 로그인 하러 가기
-    message: 댓글을 작성하거나 대화에 참여하려면 로그인이 필요합니다.
-    title: 로그인이 필요합니다
   madmin:
     social:
       title: 소셜 미디어 연동
@@ -197,18 +188,9 @@ ko:
       slack_not_configured: Slack 연동이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요.
       unsupported_provider: 지원하지 않는 연동입니다.
     result:
-      back_to_home: 홈으로 돌아가기
-      channel_connected: "%{channel} %{kind}가 성공적으로 연결되었습니다."
-      failure_message: "%{provider} 연결 중 오류가 발생했습니다."
       failure_title: "%{provider} 연결 실패"
-      no_bot_required: 별도의 봇 초대나 추가 설정 없이 바로 알림이 전송됩니다.
-      notification_guide_heading: 알림 설정 안내
       page_title: "%{title} | Ruby-News"
-      provider_connected: "%{provider}이 성공적으로 연결되었습니다."
-      server: 서버
       success_title: "%{provider} 연결 완료"
-      webhook_configured: "%{provider} Webhook이 설정되었습니다. 선택한 채널로 새 기사 알림이 자동으로 발송됩니다."
-      workspace: 워크스페이스
   passwords:
     edit:
       heading: 새 비밀번호 설정
@@ -271,8 +253,6 @@ ko:
       duplicate_account: 이미 연결된 OAuth 계정입니다.
       heading: OAuth 가입 마무리
       session_missing: OAuth 가입 세션이 만료되었습니다. 다시 로그인해 주세요.
-      submit: 가입 완료
-      subtitle: 사용할 아이디를 확인하고 가입을 완료하세요.
     omniauth_callbacks:
       not_configured: "%{provider} 로그인이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요."
     password:

@@ -66,9 +66,10 @@ class OauthControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "GET install redirects with alert for unsupported provider" do
+  test "GET install redirects to root with alert for unsupported provider" do
     get "/unknown/install"
 
-    assert_redirected_to oauth_result_path(provider: "unknown", success: "false", error: "지원하지 않는 연동입니다.")
+    assert_redirected_to root_path
+    assert_equal I18n.t("oauth.errors.unsupported_provider"), flash[:alert]
   end
 end

@@ -7,7 +7,7 @@ class LayoutNavBarTest < ActionDispatch::IntegrationTest
   test "로그인한 내비게이션의 로그아웃은 DELETE로 /logout을 호출한다" do
     sign_in_as(users(:john))
 
-    get oauth_result_path(provider: "slack", success: "true") # Rails 레이아웃이 남은 화면
+    get lookup_actors_path # Rails 레이아웃이 남은 화면
 
     assert_select "a[href='/logout'][data-turbo-method='delete']"
   end

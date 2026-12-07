@@ -9,7 +9,7 @@ class PwaThemeColorTest < ActionDispatch::IntegrationTest
   DARK = "#0f172a"
 
   test "head에 OS 테마별 theme-color 메타를 둔다" do
-    get oauth_result_path(provider: "slack", success: "true")
+    get lookup_actors_path
 
     assert_response :success
     assert_select "meta[name='theme-color'][data-theme='light'][media='(prefers-color-scheme: light)'][content='#{LIGHT}']", 1

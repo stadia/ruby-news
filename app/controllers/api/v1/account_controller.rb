@@ -69,7 +69,9 @@ class Api::V1::AccountController < Api::V1::BaseController
 
   #: (untyped avatar) -> bool
   def invalid_avatar_upload?(avatar)
-    avatar.present? && !avatar.respond_to?(:original_filename)
+    return false if avatar.blank?
+
+    !avatar.respond_to?(:original_filename)
   end
 
   # SPA 헤더용 링크. 백엔드 고유 경로라 계약 필드로 넘긴다.

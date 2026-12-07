@@ -25,10 +25,10 @@ module GeneratedPathHelpersModule
   def account_password_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def account_path(*args); end
+  def actor_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def actor_path(*args); end
+  def api_v1_account_password_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_account_path(*args); end
@@ -59,6 +59,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_logout_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_oauth_signup_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_password_path(*args); end
@@ -500,9 +503,6 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def user_google_oauth2_omniauth_callback_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def user_oauth_registration_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def user_profile_base_path(*args); end

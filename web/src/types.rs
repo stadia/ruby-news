@@ -168,6 +168,14 @@ pub struct FormRedirect {
     pub redirect_to: String,
 }
 
+/// `GET /api/v1/auth/oauth_signup`: OAuth 콜백이 세션에 남긴 가입 정보와 제안 username.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct OauthSignupInfo {
+    pub name: Option<String>,
+    pub email: Option<String>,
+    pub username: String,
+}
+
 /// `POST /api/v1/auth/login`(`session_only`) 응답. 사용자 정보는 새 셸이 다시 읽으므로 이동처만 쓴다.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct LoginResponse {

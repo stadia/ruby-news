@@ -23,8 +23,6 @@ Rails.application.routes.draw do
     # 계정 편집·비밀번호 화면(account/edit, account/password)과 수정 처리는 SPA 셸과 /api/v1/account가 맡는다(아래 SPA 블록).
     # 계정 삭제(UI 없음)만 Rails에 남는다. 헬퍼 이름 user_registration은 테스트가 쓰므로 그대로 둔다.
     delete "account", to: "users/registrations#destroy", as: :user_registration
-    get "account/oauth-signup", to: "users/oauth_registrations#new", as: :new_user_oauth_registration
-    post "account/oauth-signup", to: "users/oauth_registrations#create", as: :user_oauth_registration
     # 확인 메일의 링크. 재전송 화면(confirmation/new)과 요청은 SPA와 API다.
     get "confirmation", to: "users/confirmations#show", as: :user_confirmation
   end
@@ -33,6 +31,8 @@ Rails.application.routes.draw do
     namespace :v1 do
       namespace :auth do
         post :refresh, to: "tokens#refresh"
+        # OmniAuth 콜백이 세션에 남긴 가입 정보로 가입을 마무리한다.
+        resource :oauth_signup, only: %i[show create]
 
         # Devise 컨트롤러는 매핑 스코프 안에서만 resource를 해석할 수 있다.
         devise_scope :user do
@@ -129,6 +129,10 @@ Rails.application.routes.draw do
   # 계정 편집·비밀번호 변경도 로그인 전용 셸이다. 헬퍼 이름은 Rails 헤더 메뉴와 계정 API의 links.settings가 쓴다.
   get "account/edit", to: "spa#show", format: false, defaults: { spa_page: "account_edit" }, as: :edit_user_registration
   get "account/password", to: "spa#show", format: false, defaults: { spa_page: "account_password" }, as: :account_password
+  # OAuth 가입 마무리와 Slack·Discord 연동 결과도 셸이다. 헬퍼 이름은 OmniAuth 콜백과 Slack·Discord 컨트롤러가 쓴다.
+  # 가입 셸은 세션의 oauth_signup이 없으면 로그인으로 보낸다(SpaController). 결과 셸은 쿼리(success·channel_name·error)를 SPA가 읽고, provider는 slack·discord만 연다.
+  get "account/oauth-signup", to: "spa#show", format: false, defaults: { spa_page: "oauth_signup" }, as: :new_user_oauth_registration
+  get ":provider/result", to: "spa#show", format: false, constraints: { provider: /slack|discord/ }, defaults: { spa_page: "oauth_result" }, as: :oauth_result
   # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
   get "about", to: "spa#show", format: false, defaults: { spa_page: "about" }, as: :about
   get "privacy-policy", to: "spa#show", format: false, defaults: { spa_page: "privacy_policy" }, as: :privacy_policy
@@ -180,7 +184,6 @@ Rails.application.routes.draw do
   post "slack/events", to: "slack#events", as: :slack_events
 
   get ":provider/install", to: "oauth#install", as: :oauth_install
-  get ":provider/result", to: "oauth#result", as: :oauth_result
 
   # 프로필(`/@username`)과 모든 탭은 위 SPA 블록이 맡는다(fedipub의 profile_url도 `user_profile_url` → `user_profile_base`를 쓴다).
   # 블로그 상세는 SPA 셸이다(SpaController가 표기 다른 slug를 표준 URL로 301 보낸다).

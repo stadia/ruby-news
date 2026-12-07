@@ -52,8 +52,8 @@ ja:
         instruction: Instruction
         message: Message
     omniauth_callbacks:
-      failure: Failure
-      success: Success
+      failure: '%{kind}アカウントの認証に失敗しました（%{reason}）。'
+      success: '%{kind}アカウントでログインしました。'
     registrations:
       signed_up_but_unconfirmed: 登録が完了しました。メールで送信された確認リンクをクリックしてアカウントを有効化してください。
       updated: アカウント情報を更新しました。

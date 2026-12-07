@@ -52,8 +52,8 @@ ko:
         instruction: Instruction
         message: Message
     omniauth_callbacks:
-      failure: Failure
-      success: Success
+      failure: '%{kind} 계정 인증에 실패했습니다(사유: %{reason}).'
+      success: '%{kind} 계정으로 로그인되었습니다.'
     registrations:
       signed_up_but_unconfirmed: 가입이 완료되었습니다. 이메일로 발송된 확인 링크를 클릭해 계정을 활성화해 주세요.
       updated: 계정 정보가 성공적으로 업데이트되었습니다.

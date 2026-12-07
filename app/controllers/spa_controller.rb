@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·로그인·가입·비밀번호 재설정·확인 메일 재전송·계정 편집·비밀번호 변경·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·로그인·가입·OAuth 가입 마무리·OAuth 연동 결과·비밀번호 재설정·확인 메일 재전송·계정 편집·비밀번호 변경·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
@@ -15,6 +15,7 @@ class SpaController < ApplicationController
   before_action :authorize_blog_edit, if: :blog_edit_page?
   before_action :redirect_signed_in_user, if: :guest_only_page?
   before_action :require_reset_password_token, if: :password_edit_page?
+  before_action :require_oauth_signup_session, if: :oauth_signup_page?
   before_action :remember_return_to, if: :login_page?
 
   ShellError = Class.new(RuntimeError)
@@ -131,7 +132,7 @@ class SpaController < ApplicationController
 
   #: (SpaMeta::Page page, flash_messages: Array[SpaFlash::Message]) -> void
   def render_spa_shell(page, flash_messages:)
-    response.headers["Cache-Control"] = "no-store" if login_page? || account_page?
+    response.headers["Cache-Control"] = "no-store" if login_page? || account_page? || oauth_signup_page?
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:,
                                 config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?), csrf: login_page? || account_page?)
@@ -152,6 +153,17 @@ class SpaController < ApplicationController
   #: () -> bool
   def account_page?
     %w[account_edit account_password].include?(params[:spa_page])
+  end
+
+  #: () -> bool
+  def oauth_signup_page?
+    params[:spa_page] == "oauth_signup"
+  end
+
+  # OmniAuth 콜백이 세션에 남긴 가입 정보가 없으면(뒤로 가기·새 탭·완료 뒤 재방문) 로그인으로 보낸다. 로그인 상태도 연다(옛 컨트롤러와 같다).
+  #: () -> void
+  def require_oauth_signup_session
+    redirect_to new_user_session_path, alert: t("users.oauth_signup.session_missing") unless session[:oauth_signup]
   end
 
   # 로그인·가입·비밀번호 재설정 요청·새 비밀번호 셸은 로그인 상태면 홈으로 보낸다(Devise require_no_authentication과 같다).
