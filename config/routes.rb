@@ -10,7 +10,7 @@ Rails.application.routes.draw do
   draw :madmin
 
   # 로그인·가입·비밀번호 재설정·확인 메일 재전송 화면은 SPA 셸이고(아래 SPA 블록) 처리는 /api/v1/auth가 맡는다.
-  # Devise는 로그아웃(DELETE /logout)과 OmniAuth 콜백, 메일의 확인 링크, 계정 편집·삭제만 라우팅한다.
+  # Devise는 로그아웃(DELETE /logout)과 OmniAuth 콜백, 메일의 확인 링크, 계정 삭제만 라우팅한다.
   devise_for :users, path: "", skip: [ :sessions, :registrations, :passwords, :confirmations ], path_names: {
     sign_in: "login", sign_out: "logout", sign_up: "signup",
     password: "passwords", registration: "account"

@@ -200,7 +200,7 @@ paths:
       summary: 비밀번호 변경
       tags:
       - Account
-      description: 현재 비밀번호를 확인한 뒤 바꿉니다. 성공해도 로그인 세션은 유지됩니다.
+      description: 현재 비밀번호를 확인한 뒤 바꿉니다. 쿠키 세션 요청은 성공해도 로그인 세션이 유지됩니다.
       security:
       - cookie_auth: []
       - bearer_auth: []

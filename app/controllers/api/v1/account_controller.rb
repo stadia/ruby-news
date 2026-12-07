@@ -28,9 +28,13 @@ class Api::V1::AccountController < Api::V1::BaseController
 
   def update_password
     password_params = params.expect(user: [ :current_password, :password, :password_confirmation ])
+    if password_params[:password].to_s.strip.blank?
+      current_user.errors.add(:password, :blank)
+      return render_auth_validation_failed(current_user.errors)
+    end
     return render_auth_validation_failed(current_user.errors) unless current_user.update_with_password(password_params)
 
-    bypass_sign_in current_user unless bearer_request? # 쿠키 세션만 새 값으로 유지한다. Bearer 클라이언트에는 세션을 발급하지 않는다.
+    bypass_sign_in current_user unless bearer_request? # 쿠키 세션만 새 값으로 유지한다. Bearer 클라이언트에는 로그인 세션을 발급하지 않는다.
     render_auth_redirect(ACCOUNT_EDIT_PATH, I18n.t("devise.registrations.updated"))
   end
 
@@ -39,12 +43,18 @@ class Api::V1::AccountController < Api::V1::BaseController
   #: () -> bool
   def update_account_with_avatar
     permitted = params.expect(user: [ :email, :name, :avatar, :remove_avatar, :locale ])
+    avatar = permitted[:avatar]
+    if invalid_avatar_upload?(avatar)
+      current_user.errors.add(:avatar, "이미지 파일만 업로드할 수 있습니다")
+      return false
+    end
+
     remove_avatar = ActiveModel::Type::Boolean.new.cast(permitted[:remove_avatar])
     current_user.assign_attributes(permitted.except(:avatar, :remove_avatar))
 
     detached = User.transaction do
       blob = current_user.detach_avatar if remove_avatar
-      current_user.avatar.attach(permitted[:avatar]) if permitted[:avatar].present?
+      current_user.avatar.attach(avatar) if avatar.present?
       raise ActiveRecord::Rollback unless current_user.save
 
       blob
@@ -55,6 +65,11 @@ class Api::V1::AccountController < Api::V1::BaseController
     detached&.purge_later
     current_user.sync_fedipub_actor_extensions if detached
     true
+  end
+
+  #: (untyped avatar) -> bool
+  def invalid_avatar_upload?(avatar)
+    avatar.present? && !avatar.respond_to?(:original_filename)
   end
 
   # SPA 헤더용 링크. 백엔드 고유 경로라 계약 필드로 넘긴다.

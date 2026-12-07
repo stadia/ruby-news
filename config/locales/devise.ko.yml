@@ -28,9 +28,9 @@ ko:
       unconfirmed: 이메일 주소 확인이 필요합니다. 확인 메일을 확인해 주세요.
     mailer:
       confirmation_instructions:
-        action: Action
-        greeting: Greeting
-        instruction: Instruction
+        action: 이메일 확인하기
+        greeting: 안녕하세요 %{recipient}님,
+        instruction: 아래 링크를 클릭하여 이메일 주소를 확인해 주세요.
         message: '아래 링크를 클릭하여 이메일을 확인해주세요:'
         title: 이메일 확인이 필요합니다
       email_changed:
@@ -56,4 +56,4 @@ ko:
       success: Success
     registrations:
       signed_up_but_unconfirmed: 가입이 완료되었습니다. 이메일로 발송된 확인 링크를 클릭해 계정을 활성화해 주세요.
-      updated: Updated
+      updated: 계정 정보가 성공적으로 업데이트되었습니다.

@@ -28,9 +28,9 @@ en:
       unconfirmed: Unconfirmed
     mailer:
       confirmation_instructions:
-        action: Action
-        greeting: Greeting
-        instruction: Instruction
+        action: Confirm my account
+        greeting: Welcome %{recipient}!
+        instruction: 'You can confirm your account email through the link below:'
         message: 'Click the link below to confirm your email:'
         title: Email confirmation required
       email_changed:
@@ -56,4 +56,4 @@ en:
       success: Success
     registrations:
       signed_up_but_unconfirmed: You have signed up successfully. Please follow the link sent to your email to activate your account.
-      updated: Updated
+      updated: Your account has been updated successfully.

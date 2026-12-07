@@ -126,14 +126,22 @@ RSpec.describe 'Current User', type: :request do
         schema redirect_schema
 
         context '이름·locale' do
-          let(:account_fields) { { name: '새이름', locale: 'ja' } }
+          let(:account_fields) { { name: '새이름', locale: 'ja', username: 'hijacked', roles: %w[admin] } }
 
           run_test! do |response|
             expect(response.parsed_body).to eq('redirect_to' => '/account/edit')
             expect(response.headers['Cache-Control']).to eq('no-store')
-            expect(flash[:notice]).to eq(I18n.t('devise.registrations.updated'))
-            expect(users(:john).reload).to have_attributes(name: '새이름', locale: 'ja')
+            expect(flash[:notice]).to eq('계정 정보가 성공적으로 업데이트되었습니다.')
+            expect(users(:john).reload).to have_attributes(name: '새이름', locale: 'ja', username: 'john')
+            expect(users(:john).admin?).to be false
           end
+        end
+
+        context '빈 locale은 자동(nil)으로 저장' do
+          before { users(:john).update!(locale: 'ja') }
+          let(:account_fields) { { locale: '' } }
+
+          run_test! { expect(users(:john).reload.locale).to be_nil }
         end
 
         context '이메일 변경은 확인 대기' do
@@ -151,6 +159,27 @@ RSpec.describe 'Current User', type: :request do
           let(:account_fields) { { avatar: png_upload.call } }
 
           run_test! { expect(users(:john).reload.avatar).to be_attached }
+        end
+
+        context '아바타 교체' do
+          before { users(:john).avatar.attach(io: StringIO.new(png), filename: 'old.png', content_type: 'image/png') }
+          let(:account_fields) { { avatar: upload.call(StringIO.new(png), 'new.png', 'image/png') } }
+
+          run_test! do
+            expect(users(:john).reload.avatar).to be_attached
+            expect(users(:john).avatar.filename.to_s).to eq('new.png')
+          end
+        end
+
+        context '아바타 삭제와 새 파일 동시 전송' do
+          before { users(:john).avatar.attach(io: StringIO.new(png), filename: 'old.png', content_type: 'image/png') }
+          let(:account_fields) { { remove_avatar: '1', avatar: upload.call(StringIO.new(png), 'new.png', 'image/png') } }
+
+          run_test! do
+            expect(users(:john).reload.avatar).to be_attached
+            expect(users(:john).avatar.filename.to_s).to eq('new.png')
+            expect(ActiveStorage::PurgeJob).to have_been_enqueued
+          end
         end
 
         context '아바타 삭제' do
@@ -196,6 +225,16 @@ RSpec.describe 'Current User', type: :request do
             blob = users(:john).reload.avatar.blob
             expect(users(:john).avatar).to be_attached
             expect(blob.service.exist?(blob.key)).to be true
+            expect(ActiveStorage::PurgeJob).not_to have_been_enqueued
+          end
+        end
+
+        context '아바타가 파일이 아닌 문자열' do
+          let(:account_fields) { { avatar: 'not-a-file' } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('avatar')
+            expect(users(:john).reload.avatar).not_to be_attached
           end
         end
       end
@@ -212,7 +251,7 @@ RSpec.describe 'Current User', type: :request do
   path '/api/v1/account/password' do
     put '비밀번호 변경' do
       tags 'Account'
-      description '현재 비밀번호를 확인한 뒤 바꿉니다. 성공해도 로그인 세션은 유지됩니다.'
+      description '현재 비밀번호를 확인한 뒤 바꿉니다. 쿠키 세션 요청은 성공해도 로그인 세션이 유지됩니다.'
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
@@ -247,11 +286,32 @@ RSpec.describe 'Current User', type: :request do
 
       response '422', '검증 실패' do
         schema validation_schema
-        let(:body) { { user: { current_password: 'wrong', password: 'newpassword1', password_confirmation: 'newpassword1' } } }
 
-        run_test! do |response|
-          expect(response.parsed_body['fields']).to have_key('current_password')
-          expect(users(:john).reload.valid_password?('password')).to be true
+        context '현재 비밀번호 불일치' do
+          let(:body) { { user: { current_password: 'wrong', password: 'newpassword1', password_confirmation: 'newpassword1' } } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('current_password')
+            expect(users(:john).reload.valid_password?('password')).to be true
+          end
+        end
+
+        context '새 비밀번호 공백' do
+          let(:body) { { user: { current_password: 'password', password: '   ', password_confirmation: '   ' } } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('password')
+            expect(users(:john).reload.valid_password?('password')).to be true
+          end
+        end
+
+        context '비밀번호 확인 불일치' do
+          let(:body) { { user: { current_password: 'password', password: 'newpassword1', password_confirmation: 'different1' } } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('password_confirmation')
+            expect(users(:john).reload.valid_password?('password')).to be true
+          end
         end
       end
 

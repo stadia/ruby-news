@@ -284,7 +284,7 @@ pub async fn login(
         .map_err(|e| failed(ApiError::Decode(e.to_string())))
 }
 
-/// 계정 폼(가입·비밀번호 재설정·확인 메일) 제출 실패.
+/// 계정 폼(가입·비밀번호 재설정·확인 메일·계정 편집·비밀번호 변경) 제출 실패.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FormError {
     /// 422 `validation_failed`. `fields`는 속성별 문구(없으면 빈 map).

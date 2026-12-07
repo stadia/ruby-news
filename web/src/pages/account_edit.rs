@@ -19,7 +19,7 @@ use crate::types::Account;
 
 const PASSWORD_PATH: &str = "/account/password";
 const BLOG_PATH: &str = "/account/blog";
-/// 서버가 받는 아바타 형식(Rails `accept`와 같다).
+/// 파일 선택창의 아바타 형식 필터(Rails `accept`와 같다).
 const AVATAR_ACCEPT: &str = "image/png,image/jpeg,image/webp,image/gif";
 
 /// 한 칸: 라벨 → 입력(`children`) → 필드 오류. 입력의 오류 클래스는 호출부가 `has_error`로 정한다.
