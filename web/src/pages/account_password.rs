@@ -20,15 +20,16 @@ use crate::types::{Account, AccountUser};
 const EDIT_PATH: &str = "/account/edit";
 
 /// 예전 `PwdForm`의 `input_classes`(포커스 링은 DESIGN.md 규칙 적용).
-const INPUT: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-input focus:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
-const INPUT_INVALID: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+pub(super) const INPUT: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-input focus:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+pub(super) const INPUT_INVALID: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 /// 버튼 공통(터치 영역 44px). 저장은 `RubyUI::Button`, 돌아가기는 `RubyUI::Link`에 Rails 화면의 class를 합친 결과다.
-const BUTTON: &str = "group relative whitespace-nowrap flex items-center justify-center gap-2 transition-all px-4 py-2 min-h-11 rounded-xl font-bold text-sm active:scale-95 shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
-const SAVE: &str = "disabled:pointer-events-none disabled:opacity-50 bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground shadow-brand/20";
-const BACK: &str = "bg-surface hover:bg-surface-muted text-content border border-border-strong";
+pub(super) const BUTTON: &str = "group relative whitespace-nowrap flex items-center justify-center gap-2 transition-all px-4 py-2 min-h-11 rounded-xl font-bold text-sm active:scale-95 shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
+pub(super) const SAVE: &str = "disabled:pointer-events-none disabled:opacity-50 bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground shadow-brand/20";
+pub(super) const BACK: &str =
+    "bg-surface hover:bg-surface-muted text-content border border-border-strong";
 
 /// 아바타 이니셜: 이름, 없으면 이메일의 첫 글자(대문자), 둘 다 없으면 `U`.
-fn initial(user: Option<&AccountUser>) -> String {
+pub(super) fn initial(user: Option<&AccountUser>) -> String {
     user.and_then(|u| {
         [u.name.as_deref(), u.email.as_deref()]
             .into_iter()

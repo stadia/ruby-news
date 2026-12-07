@@ -7786,6 +7786,344 @@ async fn account_password_submit_disables_button_while_pending() {
     wait_until(|| navigated.get_untracked().is_some()).await;
 }
 
+// --- 계정 편집(`/account/edit`) ---
+
+const ACCOUNT_ROUTE: &str = "PATCH /api/v1/account";
+const EDIT_FORM: &str = "#account_edit_form";
+
+/// 계약 픽스처의 계정에 아바타·locale을 입힌다.
+fn account_json_with(avatar_url: Option<&str>, locale: Option<&str>) -> String {
+    let mut account: serde_json::Value = serde_json::from_str(ACCOUNT_JSON).unwrap();
+    account["user"]["avatar_url"] = avatar_url.into();
+    account["user"]["locale"] = locale.into();
+    account.to_string()
+}
+
+fn edit_fetch(account: String, status: u16, body: &str) -> FetchMock {
+    mock_fetch_status(&[
+        ("/api/v1/account", 200, account),
+        (ACCOUNT_ROUTE, status, body.into()),
+    ])
+}
+
+fn select_value(container: &web_sys::HtmlElement, selector: &str) -> String {
+    let select = container.query_selector(selector).unwrap().unwrap();
+    js_sys::Reflect::get(&select, &"value".into())
+        .unwrap()
+        .as_string()
+        .unwrap()
+}
+
+/// Rails `Views::Users::Edit` + `Components::Users::Form`: 제목·부제 → 카드(장식 머리, 이니셜·이메일, 아바타·이름·이메일·언어, 링크·저장) → 블로그 관리 링크.
+#[wasm_bindgen_test]
+async fn account_edit_renders_form_without_avatar() {
+    let _fetch = edit_fetch(ACCOUNT_JSON.into(), 200, REDIRECT_ACCOUNT_EDIT);
+    let (container, _navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+
+    assert_eq!(text(&container, "h1"), "사용자 정보 수정");
+    assert_eq!(text(&container, "h1 + p"), "계정 정보를 업데이트합니다.");
+    assert_eq!(text(&container, &format!("{EDIT_FORM} h2")), "정보 수정");
+    assert_eq!(
+        text(&container, &format!("{EDIT_FORM} .rounded-full")),
+        "존"
+    );
+    assert!(!exists(&container, &format!("{EDIT_FORM} img")));
+    assert_eq!(
+        text(&container, &format!("{EDIT_FORM} .text-lg")),
+        "john@example.com"
+    );
+    assert!(!exists(&container, "#error_explanation"));
+    // 아바타가 없으면 삭제 체크박스도 없다.
+    assert!(!exists(&container, "#user_remove_avatar"));
+    assert_eq!(
+        text(
+            &container,
+            &format!("{EDIT_FORM} p.text-content-muted.mb-1")
+        ),
+        "정사각형 대표 썸네일로 400x400 크롭되어 외부에 공개됩니다."
+    );
+
+    let avatar = container.query_selector("#user_avatar").unwrap().unwrap();
+    assert_eq!(avatar.get_attribute("type").as_deref(), Some("file"));
+    assert_eq!(
+        avatar.get_attribute("name").as_deref(),
+        Some("user[avatar]")
+    );
+    assert_eq!(
+        avatar.get_attribute("accept").as_deref(),
+        Some("image/png,image/jpeg,image/webp,image/gif")
+    );
+    assert_eq!(input_value(&container, "#user_name"), "존 도");
+    assert_eq!(input_value(&container, "#user_email"), "john@example.com");
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert_eq!(email.get_attribute("type").as_deref(), Some("email"));
+    assert_eq!(
+        email.get_attribute("autocomplete").as_deref(),
+        Some("email")
+    );
+    for (id, label) in [
+        ("user_avatar", "프로필 사진"),
+        ("user_name", "이름"),
+        ("user_email", "이메일"),
+        ("user_locale", "표시 언어"),
+    ] {
+        assert_eq!(text(&container, &format!(r#"label[for="{id}"]"#)), label);
+    }
+    assert_eq!(select_value(&container, "#user_locale"), "");
+    assert_eq!(
+        texts(&container, "#user_locale option"),
+        ["자동 (브라우저 설정)", "한국어", "일본어", "영어"]
+    );
+
+    let links = container
+        .query_selector_all(&format!("{EDIT_FORM} a"))
+        .unwrap();
+    let hrefs: Vec<_> = (0..links.length())
+        .map(|i| {
+            let link: web_sys::Element = links.item(i).unwrap().unchecked_into();
+            (
+                link.get_attribute("href").unwrap(),
+                link.text_content().unwrap().trim().to_string(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        hrefs,
+        [
+            ("/account/password".to_string(), "비밀번호 변경".to_string()),
+            ("/@john".to_string(), "돌아가기".to_string()),
+        ]
+    );
+    assert!(exists(&container, &format!("{EDIT_FORM} a svg")));
+    let button = format!("{EDIT_FORM} button[type=submit]");
+    assert_eq!(text(&container, &button).trim(), "변경사항 저장");
+    assert!(exists(&container, &format!("{button} svg")));
+    let blog = container
+        .query_selector("a[href='/account/blog']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(blog.text_content().as_deref(), Some("블로그 글 관리"));
+}
+
+#[wasm_bindgen_test]
+async fn account_edit_shows_avatar_remove_checkbox_and_locale() {
+    let _fetch = edit_fetch(
+        account_json_with(Some("https://cdn.example/me.png"), Some("ja")),
+        200,
+        REDIRECT_ACCOUNT_EDIT,
+    );
+    let (container, _navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+
+    let image = container
+        .query_selector(&format!("{EDIT_FORM} img"))
+        .unwrap()
+        .unwrap();
+    assert_eq!(
+        image.get_attribute("src").as_deref(),
+        Some("https://cdn.example/me.png")
+    );
+    assert_eq!(image.get_attribute("alt").as_deref(), Some("존 도"));
+    assert!(!exists(
+        &container,
+        &format!("{EDIT_FORM} span.rounded-full")
+    ));
+    let checkbox = container
+        .query_selector("#user_remove_avatar")
+        .unwrap()
+        .unwrap();
+    assert_eq!(checkbox.get_attribute("type").as_deref(), Some("checkbox"));
+    assert_eq!(
+        checkbox.get_attribute("name").as_deref(),
+        Some("user[remove_avatar]")
+    );
+    assert_eq!(
+        text(&container, r#"label[for="user_remove_avatar"]"#),
+        "현재 프로필 사진 제거"
+    );
+    assert_eq!(select_value(&container, "#user_locale"), "ja");
+}
+
+/// 저장은 multipart다: `X-CSRF-Token`(셸 meta)과 브라우저가 정한 boundary, `user[...]` 필드, 고른 파일, 체크한 삭제 값.
+#[wasm_bindgen_test]
+async fn account_edit_submit_sends_multipart_with_csrf_and_navigates() {
+    let _meta = HeadMeta::install(&[("csrf-token", "token-edit")]);
+    let _fetch = edit_fetch(
+        account_json_with(Some("https://cdn.example/me.png"), Some("ja")),
+        200,
+        REDIRECT_ACCOUNT_EDIT,
+    );
+    let (container, navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+    js_sys::eval(
+        r#"
+        const inner = globalThis.fetch;
+        globalThis.__seenHeaders = [];
+        globalThis.fetch = (input) => {
+            if (input.method === "PATCH") {
+                globalThis.__seenHeaders.push([input.headers.get("X-CSRF-Token"), input.headers.get("Content-Type")]);
+            }
+            return inner(input);
+        };
+        "#,
+    )
+    .unwrap();
+
+    fill_input(&container, "#user_name", "새 이름");
+    fill_input(&container, "#user_email", "new@example.com");
+    click(&container, "#user_remove_avatar");
+    let avatar = container.query_selector("#user_avatar").unwrap().unwrap();
+    js_sys::Function::new_with_args(
+        "input",
+        r#"const data = new DataTransfer(); data.items.add(new File(["png"], "me.png", { type: "image/png" })); input.files = data.files;"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &avatar)
+    .unwrap();
+    submit(&container, EDIT_FORM);
+
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/account/edit"));
+    let seen = js_sys::eval("JSON.stringify(globalThis.__seenHeaders)")
+        .unwrap()
+        .as_string()
+        .unwrap();
+    let seen: Vec<(String, String)> = serde_json::from_str(&seen).unwrap();
+    assert_eq!(seen.len(), 1);
+    assert_eq!(seen[0].0, "token-edit");
+    assert!(
+        seen[0].1.starts_with("multipart/form-data; boundary="),
+        "{}",
+        seen[0].1
+    );
+
+    wait_until(|| !writes().is_empty()).await;
+    let request = writes().remove(0);
+    assert!(request.starts_with("PATCH /api/v1/account "), "{request}");
+    for (field, value) in [
+        ("user[name]", "새 이름"),
+        ("user[email]", "new@example.com"),
+        ("user[locale]", "ja"),
+        ("user[remove_avatar]", "1"),
+    ] {
+        assert!(
+            request.contains(&format!("name=\"{field}\"\r\n\r\n{value}\r\n")),
+            "{field}: {request}"
+        );
+    }
+    assert!(
+        request.contains(r#"name="user[avatar]"; filename="me.png""#),
+        "{request}"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn account_edit_leaves_remove_avatar_out_unless_checked() {
+    let _fetch = edit_fetch(
+        account_json_with(Some("https://cdn.example/me.png"), None),
+        200,
+        REDIRECT_ACCOUNT_EDIT,
+    );
+    let (container, navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+
+    submit(&container, EDIT_FORM);
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    wait_until(|| !writes().is_empty()).await;
+    let request = writes().remove(0);
+    assert!(!request.contains("user[remove_avatar]"), "{request}");
+    assert!(
+        request.contains("name=\"user[locale]\"\r\n\r\n\r\n"),
+        "{request}"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn account_edit_shows_field_errors_and_keeps_input() {
+    let _fetch = edit_fetch(
+        ACCOUNT_JSON.into(),
+        422,
+        r#"{"error":"validation_failed","messages":["이메일 이미 사용 중"],"fields":{"email":["이미 사용 중"]}}"#,
+    );
+    let (container, navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+
+    fill_input(&container, "#user_name", "새 이름");
+    fill_input(&container, "#user_email", "taken@example.com");
+    submit(&container, EDIT_FORM);
+    wait_until(|| exists(&container, "#error_explanation")).await;
+
+    assert_eq!(
+        text(&container, "#error_explanation h2"),
+        "1건의 오류가 있습니다"
+    );
+    assert_eq!(
+        texts(&container, "#error_explanation li"),
+        ["이메일 이미 사용 중"]
+    );
+    assert_eq!(
+        texts(&container, &format!("{EDIT_FORM} p.text-danger-text")),
+        ["이미 사용 중"]
+    );
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert!(email.class_name().contains("border-danger-text"));
+    assert_eq!(email.get_attribute("aria-invalid").as_deref(), Some("true"));
+    let name = container.query_selector("#user_name").unwrap().unwrap();
+    assert!(!name.has_attribute("aria-invalid"));
+    // 입력값은 남는다.
+    assert_eq!(input_value(&container, "#user_name"), "새 이름");
+    assert_eq!(input_value(&container, "#user_email"), "taken@example.com");
+    assert!(navigated.get_untracked().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn account_edit_submit_disables_button_while_pending() {
+    let _fetch = edit_fetch(ACCOUNT_JSON.into(), 200, REDIRECT_ACCOUNT_EDIT);
+    hold_fetch(ACCOUNT_ROUTE);
+    let (container, navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+    let button = format!("{EDIT_FORM} button[type=submit]");
+
+    submit(&container, EDIT_FORM);
+    wait_until(|| {
+        container
+            .query_selector(&button)
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    })
+    .await;
+    // 비활성 버튼을 건너뛴 제출(Enter 키 등)도 두 번째 요청을 보내지 않는다.
+    let form = container.query_selector(EDIT_FORM).unwrap().unwrap();
+    js_sys::Function::new_with_args(
+        "form",
+        r#"form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &form)
+    .unwrap();
+    wait_until(|| !writes().is_empty()).await;
+    leptos::task::tick().await;
+    assert_eq!(writes().len(), 1);
+
+    release_fetch();
+    wait_until(|| navigated.get_untracked().is_some()).await;
+}
+
+/// 계정을 못 불러오면 빈 폼 대신 오류만 보인다(빈 값으로 저장하지 못한다).
+#[wasm_bindgen_test]
+async fn account_edit_shows_error_when_account_fails_to_load() {
+    let _fetch = mock_fetch_status(&[("/api/v1/account", 500, r#"{"error":"boom"}"#.into())]);
+    let (container, _navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, "[role=alert]")).await;
+
+    assert!(!exists(&container, EDIT_FORM));
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
+    );
+    assert!(writes().is_empty());
+}
+
 // --- CSRF 토큰과 multipart 제출(계정 편집이 쓴다) ---
 
 #[wasm_bindgen_test]

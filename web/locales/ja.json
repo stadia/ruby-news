@@ -305,5 +305,22 @@
   "users.password.heading": "パスワード変更",
   "users.password.subtitle": "パスワードを変更します。",
   "users.password_form.back": "戻る",
-  "users.password_form.save": "パスワードを保存"
+  "users.password_form.save": "パスワードを保存",
+  "users.edit.heading": "ユーザー情報を編集",
+  "users.edit.subtitle": "アカウント情報を更新します。",
+  "users.edit.blog_link": "ブログ記事の管理",
+  "users.form.edit_heading": "情報を編集",
+  "users.form.avatar_alt_default": "プロフィール画像",
+  "users.form.avatar_hint": "正方形の代表サムネイルとして400x400にクロップされ、外部に公開されます。",
+  "users.form.remove_avatar": "現在のプロフィール画像を削除",
+  "users.form.locale_auto": "自動 (ブラウザ設定)",
+  "users.form.locale_options.ko": "韓国語",
+  "users.form.locale_options.ja": "日本語",
+  "users.form.locale_options.en": "英語",
+  "users.form.change_password": "パスワード変更",
+  "users.form.back": "戻る",
+  "users.form.save_changes": "変更を保存",
+  "activerecord.attributes.user.avatar": "プロフィール画像",
+  "activerecord.attributes.user.locale": "表示言語",
+  "activerecord.attributes.user.name": "名前"
 }

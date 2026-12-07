@@ -305,5 +305,22 @@
   "users.password.heading": "비밀번호 수정",
   "users.password.subtitle": "비밀번호를 변경합니다.",
   "users.password_form.back": "돌아가기",
-  "users.password_form.save": "비밀번호 저장"
+  "users.password_form.save": "비밀번호 저장",
+  "users.edit.heading": "사용자 정보 수정",
+  "users.edit.subtitle": "계정 정보를 업데이트합니다.",
+  "users.edit.blog_link": "블로그 글 관리",
+  "users.form.edit_heading": "정보 수정",
+  "users.form.avatar_alt_default": "프로필 이미지",
+  "users.form.avatar_hint": "정사각형 대표 썸네일로 400x400 크롭되어 외부에 공개됩니다.",
+  "users.form.remove_avatar": "현재 프로필 사진 제거",
+  "users.form.locale_auto": "자동 (브라우저 설정)",
+  "users.form.locale_options.ko": "한국어",
+  "users.form.locale_options.ja": "일본어",
+  "users.form.locale_options.en": "영어",
+  "users.form.change_password": "비밀번호 변경",
+  "users.form.back": "돌아가기",
+  "users.form.save_changes": "변경사항 저장",
+  "activerecord.attributes.user.avatar": "프로필 사진",
+  "activerecord.attributes.user.locale": "표시 언어",
+  "activerecord.attributes.user.name": "이름"
 }
