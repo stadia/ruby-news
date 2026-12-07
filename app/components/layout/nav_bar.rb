@@ -92,7 +92,7 @@ class Components::Layout::NavBar < Components::Base
           plain t("layout.nav.settings")
         end
         DropdownMenuSeparator()
-        DropdownMenuItem(href: destroy_user_session_path) do
+        DropdownMenuItem(href: destroy_user_session_path, data_turbo_method: "delete") do
           render PhlexIcons::Hero::ArrowRightOnRectangle.new(variant: :outline, class: "w-4 h-4 mr-2 shrink-0 text-content-secondary")
           plain t("sign_out")
         end

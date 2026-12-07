@@ -9,6 +9,7 @@ pub mod blog_editor;
 pub mod blog_manage;
 pub mod feed;
 pub mod home;
+pub mod login;
 pub mod not_found;
 pub mod post_show;
 pub mod profile_show;

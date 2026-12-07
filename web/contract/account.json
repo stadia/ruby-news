@@ -15,7 +15,6 @@
     "feed": "/feed",
     "new_article": "/articles/new",
     "profile": "/@john",
-    "settings": "/account/edit",
-    "logout": "/logout"
+    "settings": "/account/edit"
   }
 }

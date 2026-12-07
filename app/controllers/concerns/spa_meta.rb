@@ -24,9 +24,9 @@ module SpaMeta
   # 셸 <head>의 <link rel="preload" as="image"> 값. SPA 히어로 <img>와 같은 srcset·sizes다.
   PreloadImage = Data.define(:srcset, :sizes)
   HERO_SIZES = "(min-width: 1024px) 66vw, 100vw"
-  # 제목만 있는 로그인 전용 셸의 I18n 키(description 없음).
+  # 제목만 있는 셸의 I18n 키(description 없음; 로그인 전용 화면 및 로그인 화면).
   TITLE_ONLY_PAGES = { "new" => "articles.new.title", "feed" => "activities.feed.title", "blog_manage" => "posts.blog.manage_title",
-                      "blog_new" => "posts.blog.edit_title", "blog_edit" => "posts.blog.edit_title" }.freeze
+                      "blog_new" => "posts.blog.edit_title", "blog_edit" => "posts.blog.edit_title", "login" => "sessions.new.title" }.freeze
   # SPA는 page를 u32로 읽는다.
   SEARCH_PAGE_MAX = 4_294_967_295
 

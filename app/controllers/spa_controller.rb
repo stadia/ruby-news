@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·로그인·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
@@ -13,6 +13,8 @@ class SpaController < ApplicationController
   skip_before_action :authenticate_user!, unless: :login_required_page?
   before_action :redirect_to_profile_unless_owner, if: :own_only_tab?
   before_action :authorize_blog_edit, if: :blog_edit_page?
+  before_action :redirect_signed_in_user_from_login, if: :login_page?
+  before_action :remember_return_to, if: :login_page?
 
   ShellError = Class.new(RuntimeError)
   HEAD_MARKER = "<!--HEAD-->"
@@ -110,7 +112,7 @@ class SpaController < ApplicationController
     [ flash_messages, flash_pending ]
   end
 
-  # head 내용은 사용자와 무관하다. 응답마다 조회를 도는 홈과 검색 셸, 내용이 고정된 정적 문서 셸만 캐시한다.
+  # 공개 캐시 대상(홈·검색·정적 문서)의 head는 사용자와 무관하다. 로그인 셸은 csrf-token이 실려 캐시하지 않는다.
   # 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
   #: (search: String?, flash_pending: bool) -> bool
   def cacheable_spa_page?(search:, flash_pending:)
@@ -123,15 +125,50 @@ class SpaController < ApplicationController
 
   #: (SpaMeta::Page page, flash_messages: Array[SpaFlash::Message]) -> void
   def render_spa_shell(page, flash_messages:)
+    response.headers["Cache-Control"] = "no-store" if login_page?
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:,
-                                config_json: self.class.config_json)
+                                config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?))
     head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.
       .sub(HEAD_MARKER) { head_html }
       .sub(LANG_ATTRIBUTE) { %(<html lang="#{I18n.locale}") }
     render html: html.html_safe, layout: false # rubocop:disable Rails/OutputSafety -- 빌드 산출물 + 서버 렌더링 조각
+  end
+
+  #: () -> bool
+  def login_page?
+    params[:spa_page] == "login"
+  end
+
+  #: () -> void
+  def redirect_signed_in_user_from_login
+    redirect_to root_url if user_signed_in?
+  end
+
+  # 로그인 뒤 돌아갈 경로. 같은 출처 경로만 받는다(//·\\·제어문자는 외부 이동이나 헤더 주입으로 쓰일 수 있다).
+  # 거부된 return_to가 들어오면 이전 세션에 남은 경로도 비워 낡은 목적지로 이동하지 않게 한다.
+  #: () -> void
+  def remember_return_to
+    return unless params.key?(:return_to)
+
+    target = params[:return_to]
+    if target.is_a?(String) && target.start_with?("/") && !target.start_with?("//") && !target.match?(/[[:cntrl:]\\]/)
+      store_location_for(:user, target)
+    else
+      session.delete(:user_return_to)
+    end
+  end
+
+  # 설정된 OAuth provider만, 로그인 화면이 버튼을 그리는 순서대로 낸다.
+  #: () -> Array[Hash[String, String]]
+  def login_oauth_providers
+    [
+      ("google_oauth2" if Configs::GoogleOauth.configured?),
+      ("apple" if Configs::AppleOauth.configured?),
+      ("github" if Configs::GithubOauth.configured?)
+    ].compact.map { |provider| { "provider" => provider, "url" => public_send(:"user_#{provider}_omniauth_authorize_path") } }
   end
 
   #: () -> bool

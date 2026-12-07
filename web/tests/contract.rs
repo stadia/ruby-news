@@ -3,8 +3,8 @@
 
 use news_spa::types::{
     Account, ActivityItem, ActivityPage, ArticleEnvelope, ArticlesPage, BlogDraft, Comments,
-    ErrorBody, FeedPage, FollowPage, FollowStatus, HomeFeed, Meta, PostThread, ProfileResponse,
-    SearchPage, Sidebar, SimilarArticles,
+    ErrorBody, FeedPage, FollowPage, FollowStatus, HomeFeed, LoginResponse, Meta, PostThread,
+    ProfileResponse, SearchPage, Sidebar, SimilarArticles,
 };
 
 fn fixture<T: serde::de::DeserializeOwned>(json: &str) -> T {
@@ -78,7 +78,6 @@ fn error_fixture() {
 #[test]
 fn account_fixture() {
     let account: Account = fixture(include_str!("../contract/account.json"));
-    assert_eq!(account.links.logout, "/logout");
     assert_eq!(
         account.links.profile,
         format!("/@{}", account.user.username)
@@ -232,4 +231,10 @@ fn feed_fixture_has_a_boosted_post() {
     assert_eq!(page.pagination.next_page, Some(2));
     assert_eq!(page.posts[0].boosted_by.as_deref(), Some("존 도"));
     assert!(page.posts[1..].iter().all(|post| post.boosted_by.is_none()));
+}
+
+#[test]
+fn auth_login_session_fixture_has_redirect_to() {
+    let login: LoginResponse = fixture(include_str!("../contract/auth_login_session.json"));
+    assert_eq!(login.redirect_to, "/");
 }

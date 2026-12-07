@@ -1000,7 +1000,7 @@ fn account_menu_shows_server_links_for_logged_in_user() {
         .unwrap()
         .expect("/feed link");
     assert_eq!(feed.get_attribute("rel"), None);
-    for href in ["/@john", "/account/edit", "/logout"] {
+    for href in ["/@john", "/account/edit"] {
         let link = container
             .query_selector(&format!(r#"a[href="{href}"]"#))
             .unwrap()
@@ -1008,6 +1008,9 @@ fn account_menu_shows_server_links_for_logged_in_user() {
         assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
     }
     assert!(!has(&container, r#"a[href^="/login"]"#));
+    // 로그아웃은 DELETE만 받아 링크가 아니라 버튼이다.
+    assert!(!has(&container, r#"a[href="/logout"]"#));
+    assert!(has(&container, "details button[type=button]"));
     // 사용자 메뉴는 키보드로 열리는 details/summary이고, Rails처럼 아바타를 보인다.
     // 사진이 없으면 머리글자를 보이고 이름은 스크린 리더용 글자로 읽힌다.
     assert_eq!(text(&container, "summary [aria-hidden=true]"), "J");
@@ -1022,7 +1025,9 @@ fn account_menu_controls_keep_mobile_touch_targets() {
     let trigger = container.query_selector("summary").unwrap().unwrap();
     assert!(has_class(&trigger, "min-h-11") && has_class(&trigger, "min-w-11"));
 
-    let entries = container.query_selector_all("details a").unwrap();
+    let entries = container
+        .query_selector_all("details a, details button")
+        .unwrap();
     assert_eq!(entries.length(), 3);
     for i in 0..entries.length() {
         let link = entries
@@ -2449,6 +2454,66 @@ async fn site_header_search_routes_on_the_client() {
     let location = web_sys::window().unwrap().location();
     wait_until(|| location.search().unwrap_or_default() == "?search=ruby").await;
     assert_eq!(location.pathname().unwrap(), "/articles");
+}
+
+/// 헤더를 로그인 상태로 그린다. `/account`는 계정 fixture로 답하고, 로그아웃 요청은 `logout_status`로 답한다.
+async fn render_logged_in_header(
+    logout_status: u16,
+) -> (web_sys::HtmlElement, RwSignal<Option<String>>, FetchMock) {
+    set_url("/articles");
+    let navigated = RwSignal::new(None::<String>);
+    let mock = mock_fetch_status(&[
+        (
+            "/api/v1/account",
+            200,
+            include_str!("../contract/account.json").to_string(),
+        ),
+        ("DELETE /api/v1/auth/logout", logout_status, String::new()),
+    ]);
+    let container = render(move || {
+        provide_context(ServerNavigate(navigated));
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| exists(&container, "details button[type=button]")).await;
+    (container, navigated, mock)
+}
+
+/// 로그아웃은 링크가 아니라 버튼이고, 로그아웃 API를 부른 뒤 홈을 전체 페이지로 다시 연다.
+#[wasm_bindgen_test]
+async fn site_header_logout_calls_api_then_reloads_home() {
+    let (container, navigated, _mock) = render_logged_in_header(204).await;
+    assert!(!exists(&container, r#"a[href="/logout"]"#));
+    click(&container, "details button[type=button]");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+
+    assert_eq!(writes(), ["DELETE /api/v1/auth/logout "]);
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
+}
+
+/// 로그아웃 500 실패는 이동하지 않고 메뉴에 오류를 알리며 버튼을 되살린다. 401(이미 만료)은 홈으로 이동한다.
+#[wasm_bindgen_test]
+async fn site_header_logout_shows_error_on_500_and_reloads_on_401() {
+    let (container, navigated, _mock) = render_logged_in_header(500).await;
+    click(&container, "details button[type=button]");
+    wait_until(|| text(&container, "details [role=alert]").contains("로그아웃하지 못했습니다."))
+        .await;
+
+    assert_eq!(writes(), ["DELETE /api/v1/auth/logout "]);
+    assert_eq!(navigated.get_untracked(), None);
+    let button = container
+        .query_selector("details button[type=button]")
+        .unwrap()
+        .unwrap();
+    assert!(!button.has_attribute("disabled"));
+
+    let (container_401, navigated_401, _mock_401) = render_logged_in_header(401).await;
+    click(&container_401, "details button[type=button]");
+    wait_until(|| navigated_401.get_untracked().is_some()).await;
+    assert_eq!(navigated_401.get_untracked().as_deref(), Some("/"));
 }
 
 #[component]
@@ -6799,4 +6864,304 @@ async fn article_list_and_search_headings_do_not_draw_a_focus_ring() {
             heading.class_name()
         );
     }
+}
+
+// --- 로그인(`/login`) ---
+
+const OAUTH_META: &str = r#"[{"provider":"google_oauth2","url":"/auth/google_oauth2"},{"provider":"github","url":"/auth/github"}]"#;
+const LOGIN_ROUTE: &str = "POST /api/v1/auth/login";
+const LOGIN_FORM: &str = "form#login_form";
+
+/// 셸 head에 넣은 meta. 테스트가 끝나면 지운다.
+struct HeadMeta(Vec<web_sys::Element>);
+
+impl HeadMeta {
+    fn install(pairs: &[(&str, &str)]) -> Self {
+        Self(
+            pairs
+                .iter()
+                .map(|(name, content)| {
+                    let meta = document().create_element("meta").unwrap();
+                    meta.set_attribute("name", name).unwrap();
+                    meta.set_attribute("content", content).unwrap();
+                    document().head().unwrap().append_child(&meta).unwrap();
+                    meta
+                })
+                .collect(),
+        )
+    }
+
+    /// 로그인 셸이 내리는 CSRF meta와 OAuth provider meta.
+    fn login_shell(oauth: &str) -> Self {
+        Self::install(&[
+            ("csrf-param", "authenticity_token"),
+            ("csrf-token", "token-123"),
+            ("spa-oauth", oauth),
+        ])
+    }
+}
+
+impl Drop for HeadMeta {
+    fn drop(&mut self) {
+        self.0.iter().for_each(|meta| meta.remove());
+    }
+}
+
+/// 셸처럼 Flash 옆에 경로표를 그리고, 서버 화면 이동은 `ServerNavigate` 신호로 받는다.
+fn render_login(path: &str) -> (web_sys::HtmlElement, RwSignal<Option<String>>) {
+    set_url(path);
+    let navigated = RwSignal::new(None::<String>);
+    let container = render(move || {
+        provide_context(ServerNavigate(navigated));
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    (container, navigated)
+}
+
+fn input_value(container: &web_sys::HtmlElement, selector: &str) -> String {
+    container
+        .query_selector(selector)
+        .unwrap()
+        .unwrap_or_else(|| panic!("{selector} not found"))
+        .unchecked_into::<web_sys::HtmlInputElement>()
+        .value()
+}
+
+fn fill_input(container: &web_sys::HtmlElement, selector: &str, value: &str) {
+    let input = container.query_selector(selector).unwrap().unwrap();
+    js_sys::Reflect::set(&input, &"value".into(), &value.into()).unwrap();
+    input
+        .dispatch_event(&web_sys::Event::new("input").unwrap())
+        .unwrap();
+}
+
+fn submit_login(container: &web_sys::HtmlElement) {
+    fill_input(container, "#user_email", "john@example.com");
+    fill_input(container, "#user_password", "secret");
+    submit(container, LOGIN_FORM);
+}
+
+async fn rejected_login(status: u16, body: &str) -> (web_sys::HtmlElement, FetchMock, HeadMeta) {
+    let meta = HeadMeta::login_shell(OAUTH_META);
+    let fetch = mock_fetch_status(&[(LOGIN_ROUTE, status, body.to_string())]);
+    let (container, _navigated) = render_login("/login");
+    wait_until(|| exists(&container, LOGIN_FORM)).await;
+    submit_login(&container);
+    wait_until(|| exists(&container, "[role=alert]")).await;
+    (container, fetch, meta)
+}
+
+/// Rails `Views::Sessions::New`: 제목 → OAuth 버튼 줄 → 이메일·비밀번호 → 로그인·회원가입·비밀번호 찾기.
+#[wasm_bindgen_test]
+async fn login_page_renders_form_and_oauth_buttons() {
+    let _meta = HeadMeta::login_shell(OAUTH_META);
+    let container = render_app("/login");
+    wait_until(|| exists(&container, LOGIN_FORM)).await;
+
+    assert_eq!(text(&container, "h1"), "로그인");
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert_eq!(email.get_attribute("type").as_deref(), Some("email"));
+    assert_eq!(email.get_attribute("name").as_deref(), Some("user[email]"));
+    assert_eq!(
+        email.get_attribute("autocomplete").as_deref(),
+        Some("username")
+    );
+    assert!(email.has_attribute("required"));
+    assert!(email.has_attribute("autofocus"));
+    let password = container.query_selector("#user_password").unwrap().unwrap();
+    assert_eq!(password.get_attribute("type").as_deref(), Some("password"));
+    assert_eq!(
+        password.get_attribute("autocomplete").as_deref(),
+        Some("current-password")
+    );
+    assert_eq!(password.get_attribute("maxlength").as_deref(), Some("72"));
+    assert!(password.has_attribute("required"));
+    assert_eq!(text(&container, r#"label[for="user_email"]"#), "이메일");
+
+    let oauth = container
+        .query_selector_all(r#"form[method="post"][action]"#)
+        .unwrap();
+    let forms: Vec<(String, String, String)> = (0..oauth.length())
+        .map(|i| {
+            let form: web_sys::Element = oauth.item(i).unwrap().unchecked_into();
+            let token = form
+                .query_selector(r#"input[type="hidden"][name="authenticity_token"]"#)
+                .unwrap()
+                .expect("csrf input");
+            (
+                form.get_attribute("action").unwrap(),
+                token.get_attribute("value").unwrap(),
+                form.text_content().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        forms,
+        [
+            (
+                "/auth/google_oauth2".to_string(),
+                "token-123".to_string(),
+                "Google로 계속하기".to_string()
+            ),
+            (
+                "/auth/github".to_string(),
+                "token-123".to_string(),
+                "GitHub로 계속하기".to_string()
+            ),
+        ]
+    );
+
+    for (href, label) in [
+        ("/account/signup", "회원 가입"),
+        ("/passwords/new", "비밀번호를 잊으셨나요?"),
+    ] {
+        let selector = format!(r#"a[href="{href}"][rel="external"]"#);
+        assert_eq!(text(&container, &selector), label, "{href}");
+    }
+    assert_eq!(
+        text(&container, &format!("{LOGIN_FORM} button[type=submit]")),
+        "로그인"
+    );
+    assert!(!exists(&container, r#"a[href="/confirmation/new"]"#));
+}
+
+/// meta가 없거나 깨지면 OAuth 버튼 줄은 비고 로그인 폼은 그대로다.
+#[wasm_bindgen_test]
+async fn login_page_without_valid_oauth_meta_renders_no_oauth_forms() {
+    for oauth in ["not json", "[]"] {
+        let _meta = HeadMeta::login_shell(oauth);
+        let container = render_app("/login");
+        wait_until(|| exists(&container, LOGIN_FORM)).await;
+        assert!(!exists(&container, "form[action]"), "{oauth}");
+    }
+    let container = render_app("/login");
+    wait_until(|| exists(&container, LOGIN_FORM)).await;
+    assert!(!exists(&container, "form[action]"));
+}
+
+#[wasm_bindgen_test]
+async fn login_page_prefills_email_from_query() {
+    let container = render_app("/login?email=a%40b.c");
+    wait_until(|| exists(&container, LOGIN_FORM)).await;
+    assert_eq!(input_value(&container, "#user_email"), "a@b.c");
+}
+
+#[wasm_bindgen_test]
+async fn login_success_navigates_to_redirect_to() {
+    let _meta = HeadMeta::login_shell(OAUTH_META);
+    let body = include_str!("../contract/auth_login_session.json")
+        .replace(r#""redirect_to": "/""#, r#""redirect_to": "/feed""#);
+    let _fetch = mock_fetch_status(&[(LOGIN_ROUTE, 200, body)]);
+    let (container, navigated) = render_login("/login");
+    wait_until(|| exists(&container, LOGIN_FORM)).await;
+
+    submit_login(&container);
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/feed"));
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"{LOGIN_ROUTE} {{"session_only":true,"user":{{"email":"john@example.com","password":"secret"}}}}"#
+        )]
+    );
+}
+
+/// 실패 문구는 main 상단 알림(Rails flash alert 자리)에 하나만 뜨고 입력값은 남는다.
+#[wasm_bindgen_test]
+async fn login_invalid_shows_alert() {
+    let (container, _fetch, _meta) =
+        rejected_login(401, r#"{"error":"unauthorized","reason":"invalid"}"#).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "이메일 또는 비밀번호가 올바르지 않습니다."
+    );
+    assert_eq!(input_value(&container, "#user_email"), "john@example.com");
+    assert!(!exists(&container, r#"a[href="/confirmation/new"]"#));
+
+    // 다시 실패해도 알림이 쌓이지 않는다.
+    submit(&container, LOGIN_FORM);
+    wait_until(|| writes().len() == 2).await;
+    leptos::task::tick().await;
+    leptos::task::tick().await;
+    assert_eq!(
+        container
+            .query_selector_all("[role=alert]")
+            .unwrap()
+            .length(),
+        1
+    );
+}
+
+#[wasm_bindgen_test]
+async fn login_unconfirmed_shows_resend_link() {
+    let (container, _fetch, _meta) =
+        rejected_login(401, r#"{"error":"unauthorized","reason":"unconfirmed"}"#).await;
+
+    assert_eq!(
+        text(&container, "[role=alert]"),
+        "이메일 주소 확인이 필요합니다. 확인 메일을 확인해 주세요."
+    );
+    assert_eq!(
+        text(&container, r#"a[href="/confirmation/new"][rel="external"]"#),
+        "인증 메일을 다시 받으시겠어요?"
+    );
+}
+
+#[wasm_bindgen_test]
+async fn login_rate_limited_shows_server_message() {
+    let (container, _fetch, _meta) =
+        rejected_login(429, r#"{"error":"rate_limited","message":"잠시 후"}"#).await;
+    assert_eq!(text(&container, "[role=alert]"), "잠시 후");
+}
+
+#[wasm_bindgen_test]
+async fn login_submit_disables_button_while_pending() {
+    let _meta = HeadMeta::login_shell(OAUTH_META);
+    let _fetch = mock_fetch_status(&[(
+        LOGIN_ROUTE,
+        401,
+        r#"{"error":"unauthorized","reason":"invalid"}"#.to_string(),
+    )]);
+    hold_fetch(LOGIN_ROUTE);
+    let (container, _navigated) = render_login("/login");
+    wait_until(|| exists(&container, LOGIN_FORM)).await;
+    let button = format!("{LOGIN_FORM} button[type=submit]");
+
+    submit_login(&container);
+    wait_until(|| {
+        container
+            .query_selector(&button)
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    })
+    .await;
+    // 비활성 버튼을 건너뛴 제출(Enter 키 등)도 두 번째 요청을 보내지 않는다.
+    let form = container.query_selector(LOGIN_FORM).unwrap().unwrap();
+    js_sys::Function::new_with_args(
+        "form",
+        r#"form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &form)
+    .unwrap();
+    wait_until(|| !writes().is_empty()).await;
+    leptos::task::tick().await;
+    assert_eq!(writes().len(), 1);
+
+    release_fetch();
+    wait_until(|| exists(&container, "[role=alert]")).await;
+    assert!(
+        !container
+            .query_selector(&button)
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    );
 }

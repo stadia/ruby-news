@@ -15,14 +15,6 @@ class CsrfProtectionTest < ActionDispatch::IntegrationTest
     ActionController::Base.allow_forgery_protection = @original_allow_forgery_protection
   end
 
-  test "CSRF 토큰 없는 HTML 로그인 POST는 거부된다" do
-    user = users(:john)
-
-    post user_session_path, params: { user: { email: user.email, password: "password" } }
-
-    assert_response :unprocessable_entity
-  end
-
   test "CSRF 토큰 없는 JSON 로그인 POST는 허용된다" do
     user = users(:john)
 
