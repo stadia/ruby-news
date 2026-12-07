@@ -20,8 +20,6 @@ pub enum ApiError {
     },
     /// 429 중 본문에 안내 문구(`message`)가 있는 응답.
     RateLimited(String),
-    /// 호출부가 `AbortSignal`로 취소한 요청. 오류가 아니므로 로그를 남기지 않는다.
-    Aborted,
     Network(String),
     Decode(String),
 }
@@ -192,7 +190,6 @@ pub async fn get<T: DeserializeOwned>(api_base: &str, path: &str) -> Result<T, A
         path,
         None,
         DEFAULT_TIMEOUT_MS,
-        None,
     )
     .await
 }
@@ -208,7 +205,6 @@ pub async fn send<T: DeserializeOwned>(
         path,
         None,
         DEFAULT_TIMEOUT_MS,
-        None,
     )
     .await
 }
@@ -222,19 +218,17 @@ fn method_builder(method: Method, url: &str) -> RequestBuilder {
     }
 }
 
-/// JSON 본문을 실은 쓰기 요청을 `signal`로 취소할 수 있게 보낸다(편집기 자동저장).
-/// 취소되면 `ApiError::Aborted`다. 기본 타임아웃은 그대로 적용된다.
-pub async fn send_json_abortable<T: DeserializeOwned, B: Serialize>(
+/// 메서드를 지정해 JSON 본문을 보낸다(편집기의 `PATCH` 저장 등).
+pub async fn send_json_as<T: DeserializeOwned, B: Serialize>(
     method: Method,
     api_base: &str,
     path: &str,
     body: &B,
-    signal: Option<&web_sys::AbortSignal>,
 ) -> Result<T, ApiError> {
     let body = serde_json::to_string(body).map_err(|e| ApiError::Decode(e.to_string()))?;
     let builder =
         method_builder(method, &api_url(api_base, path)).header("Content-Type", "application/json");
-    send_request(builder, path, Some(body), DEFAULT_TIMEOUT_MS, signal).await
+    send_request(builder, path, Some(body), DEFAULT_TIMEOUT_MS).await
 }
 
 /// JSON 본문을 실어 보낸다(댓글 작성 등).
@@ -256,27 +250,17 @@ pub async fn send_json_with_timeout<T: DeserializeOwned, B: Serialize>(
     let body = serde_json::to_string(body).map_err(|e| ApiError::Decode(e.to_string()))?;
     let builder =
         Request::post(&api_url(api_base, path)).header("Content-Type", "application/json");
-    send_request(builder, path, Some(body), timeout_ms, None).await
+    send_request(builder, path, Some(body), timeout_ms).await
 }
 
 const DEFAULT_TIMEOUT_MS: u32 = 15_000;
 
 pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
-    with_timeout_ms(builder, DEFAULT_TIMEOUT_MS, None)
+    with_timeout_ms(builder, DEFAULT_TIMEOUT_MS)
 }
 
-/// 타임아웃 신호에 호출부의 취소 신호를 합쳐 어느 쪽이든 먼저 오면 요청을 끊는다.
-fn with_timeout_ms(
-    builder: RequestBuilder,
-    timeout_ms: u32,
-    cancel: Option<&web_sys::AbortSignal>,
-) -> RequestBuilder {
-    let timeout = web_sys::AbortSignal::timeout_with_u32(timeout_ms);
-    let signal = match cancel {
-        Some(cancel) => web_sys::AbortSignal::any(&js_sys::Array::of2(&timeout, cancel).into()),
-        None => timeout,
-    };
-    builder.abort_signal(Some(&signal))
+fn with_timeout_ms(builder: RequestBuilder, timeout_ms: u32) -> RequestBuilder {
+    builder.abort_signal(Some(&web_sys::AbortSignal::timeout_with_u32(timeout_ms)))
 }
 
 async fn send_request<T: DeserializeOwned>(
@@ -284,18 +268,10 @@ async fn send_request<T: DeserializeOwned>(
     path: &str,
     body: Option<String>,
     timeout_ms: u32,
-    cancel: Option<&web_sys::AbortSignal>,
 ) -> Result<T, ApiError> {
-    let mut result = fetch_json(builder, body, timeout_ms, cancel).await;
-    // 취소로 끊긴 요청은 Network·Decode 등 어떤 오류로 올라와도 Aborted로 본다.
-    if result.is_err() && cancel.is_some_and(web_sys::AbortSignal::aborted) {
-        result = Err(ApiError::Aborted);
-    }
+    let result = fetch_json(builder, body, timeout_ms).await;
     if let Err(error) = &result
-        && !matches!(
-            error,
-            ApiError::NotFound | ApiError::Unauthorized | ApiError::Aborted
-        )
+        && !matches!(error, ApiError::NotFound | ApiError::Unauthorized)
     {
         let endpoint = path.split('?').next().unwrap_or(path);
         leptos::logging::error!("API {endpoint}: {error:?}");
@@ -307,9 +283,8 @@ async fn fetch_json<T: DeserializeOwned>(
     builder: RequestBuilder,
     body: Option<String>,
     timeout_ms: u32,
-    cancel: Option<&web_sys::AbortSignal>,
 ) -> Result<T, ApiError> {
-    let builder = with_timeout_ms(builder, timeout_ms, cancel).header("Accept", "application/json");
+    let builder = with_timeout_ms(builder, timeout_ms).header("Accept", "application/json");
     let sent = match body {
         Some(body) => {
             builder
