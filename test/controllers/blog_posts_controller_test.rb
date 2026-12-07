@@ -16,76 +16,6 @@ class BlogPostsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_url
   end
 
-  test "opening the new editor does not persist a draft" do
-    sign_in @user
-
-    assert_no_difference -> { Post.blog.count } do
-      get new_blog_post_url
-    end
-
-    assert_response :success
-    assert_select ".post-composer-editor"
-    assert_select "form[action='#{blog_posts_path}']"
-  end
-
-  test "the new editor route is GET only" do
-    sign_in @user
-
-    post new_blog_post_url, params: { post: { body: "<p>본문</p>" } }
-
-    assert_response :not_found
-  end
-
-  test "new editor prefills body carried from the composer" do
-    sign_in @user
-
-    # The test env uses :null_store, which never retains writes. Swap in a real
-    # in-memory store just for this case so the stash-then-read round-trips.
-    with_memory_cache do
-      draft_key = BlogDrafts.stash(user: @user, body: "<p>이관된 본문</p>")
-
-      assert_no_difference -> { Post.blog.count } do
-        get new_blog_post_url(draft_key: draft_key)
-      end
-
-      assert_response :success
-      assert_includes response.body, "이관된 본문"
-    end
-  end
-
-  test "a stashed draft body is not readable by another user" do
-    # The cache key is namespaced by current_user.id, so the nonce alone must not
-    # let a different account read the body user A stashed. This is the single
-    # property that distinguishes the user-scoped cache from a shared stash.
-    with_memory_cache do
-      draft_key = BlogDrafts.stash(user: @user, body: "<p>john의 비밀 초안</p>")
-
-      assert_predicate draft_key, :present?
-
-      sign_in @other_user
-
-      assert_no_difference -> { Post.blog.count } do
-        get new_blog_post_url(draft_key: draft_key)
-      end
-
-      assert_response :success
-      assert_not_includes response.body, "john의 비밀 초안"
-    end
-  end
-
-  test "opening the editor with an unknown draft key notifies instead of silently blanking" do
-    sign_in @user
-
-    # A nonce with no matching stash (expired, consumed, or a failed write) must
-    # not drop the user into a blank editor with no explanation.
-    with_memory_cache do
-      get new_blog_post_url(draft_key: "deadbeef")
-    end
-
-    assert_response :success
-    assert_includes response.body, I18n.t("posts.blog.draft_expired")
-  end
-
   test "first autosave creates the draft and returns the persisted urls" do
     sign_in @user
 
@@ -127,48 +57,6 @@ class BlogPostsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_entity
-  end
-
-  test "renders edit page for owner draft" do
-    sign_in @user
-    get edit_blog_post_url(@draft)
-
-    assert_response :success
-    assert_select "h1", "블로그 쓰기"
-  end
-
-  test "edit page renders blog editor form" do
-    sign_in @user
-
-    get edit_blog_post_url(@draft)
-
-    assert_response :success
-    assert_select "form[action='#{blog_post_path(@draft)}']"
-    assert_select "input[name='post[title]']"
-    assert_select "[data-controller~='blog-autosave']"
-    assert_select ".post-composer-editor"
-    assert_select "button", "발행"
-  end
-
-  test "edit page hands saved image figures to the editor as captioned attachments" do
-    @draft.update!(body: %(<figure><img src="/a.png" alt="대체 텍스트"><figcaption>사진 설명</figcaption></figure>))
-    sign_in @user
-
-    get edit_blog_post_url(@draft)
-
-    assert_response :success
-    value = Nokogiri::HTML5.fragment(css_select("lexxy-editor").first["value"])
-
-    assert_equal "사진 설명", value.at_css("action-text-attachment")&.[]("caption"), value.to_html
-    assert_nil value.at_css("figcaption"), value.to_html
-  end
-
-  test "does not allow editing another user's draft" do
-    @draft.update!(user: @other_user)
-    sign_in @user
-    get edit_blog_post_url(@draft)
-
-    assert_redirected_to feed_url
   end
 
   test "autosaves draft fields" do
@@ -239,38 +127,15 @@ class BlogPostsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "lf-published-fixture", @published.slug
   end
 
-  test "한글 slug로 발행한 글의 관리 경로에서 편집 수정할 수 있다" do
+  test "한글 slug로 발행한 글의 관리 경로에서 수정할 수 있다" do
     sign_in @user
     @draft.update!(title: "한글 관리", body: "<p>본문</p>")
     @draft.publish!
     path = "/blog_posts/#{ERB::Util.url_encode("한글-관리")}"
 
-    get "#{path}/edit"
-
-    assert_response :success
     patch path, params: { post: { title: "수정 제목" } }
 
     assert_response :redirect
     assert_equal "한글-관리", @draft.reload.slug
-  end
-
-  test "관리 경로도 대소문자·NFD가 다른 slug로 글을 찾는다" do
-    sign_in @user
-    @draft.update!(title: "Ruby 관리", body: "<p>본문</p>")
-    @draft.publish!
-
-    get "/blog_posts/#{ERB::Util.url_encode("RUBY-관리".unicode_normalize(:nfd))}/edit"
-
-    assert_response :success
-  end
-
-  private
-
-  # test.rb pins the cache to :null_store, so any code under test that relies on
-  # Rails.cache round-tripping needs a real store for the duration of the block.
-  # Rails.stub restores the original store on block exit and avoids the global
-  # reassignment footgun if the suite ever moves to thread-based parallelism.
-  def with_memory_cache(&)
-    Rails.stub(:cache, ActiveSupport::Cache::MemoryStore.new, &)
   end
 end

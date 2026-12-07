@@ -53,15 +53,6 @@ RSpec.describe 'BlogDrafts', type: :request do
             expect(Rails.cache.read("blog_draft:#{users(:john).id}:#{key}")).to eq('')
           end
         end
-
-        context '받은 키로 블로그 편집기를 열면' do
-          run_test! do |created|
-            key = JSON.parse(created.body)['draft_key']
-            get '/blog_posts/new', params: { draft_key: key }, headers: { 'Authorization' => send(:Authorization) }
-            expect(response.body).to include('넘길 본문')
-            expect(Rails.cache.read("blog_draft:#{users(:john).id}:#{key}")).to be_nil
-          end
-        end
       end
 
       response '503', '보관 실패(캐시 쓰기 실패)' do

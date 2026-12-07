@@ -9,20 +9,8 @@ class BlogPostsController < ApplicationController
   AUTOSAVE_JSON_ACTIONS = %w[create update].freeze
 
   before_action :authenticate_user!
-  before_action :set_post, only: [ :edit, :update, :publish ]
-  before_action :authorize_owner!, only: [ :edit, :update, :publish ]
-
-  # Opens the editor for an unsaved draft (no row until the first autosave via
-  # #create). `draft_key` carries over a body the SPA composer stashed through
-  # POST /api/v1/blog_drafts; it is read and consumed once.
-  def new
-    @post = current_user.posts.new(
-      post_type: :blog,
-      status: :draft,
-      body: carried_over_draft_body
-    )
-    render Views::BlogPosts::Edit.new(post: @post)
-  end
+  before_action :set_post, only: [ :update, :publish ]
+  before_action :authorize_owner!, only: [ :update, :publish ]
 
   def create
     @post = current_user.posts.new(blog_post_params)
@@ -48,10 +36,6 @@ class BlogPostsController < ApplicationController
     render Views::BlogPosts::Edit.new(post: @post), status: :unprocessable_entity
   end
 
-  def edit
-    render Views::BlogPosts::Edit.new(post: @post)
-  end
-
   def update
     if @post.update(blog_post_params)
       respond_to do |format|
@@ -75,18 +59,6 @@ class BlogPostsController < ApplicationController
   end
 
   private
-
-  # Reads and consumes the body stashed by the composer. No nonce opens a
-  # fresh editor; a nonce with no stash (expired/consumed/failed write) surfaces
-  # a notice instead of silently dropping the in-progress body.
-  def carried_over_draft_body
-    body = BlogDrafts.take(user: current_user, key: params[:draft_key])
-    return body if body
-
-    logger.warn("[BlogPosts#new] draft stash miss for user=#{current_user.id} key=#{params[:draft_key]}")
-    flash.now[:notice] = t("posts.blog.draft_expired")
-    ""
-  end
 
   # The publish button on an unsaved draft submits to #create with a publish
   # flag (HTML), so the draft is created and published in one request.

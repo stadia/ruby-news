@@ -29,7 +29,8 @@ class WebOnlyFormatsTest < ActionDispatch::IntegrationTest
       "spa#show (profile posts)" => "/@#{@user.username}/posts",
       "posts#show" => "/posts/#{@post.to_param}",
       "spa#show (blog_manage)" => "/account/blog",
-      "blog_posts#new" => "/blog_posts/new",
+      "spa#show (blog_new)" => "/blog_posts/new",
+      "spa#show (blog_edit)" => "/blog_posts/#{posts(:blog_draft).slug}/edit",
       "actors#lookup" => "/actors/lookup"
     }
   end

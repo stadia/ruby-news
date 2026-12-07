@@ -85,14 +85,11 @@ Rails.application.routes.draw do
   end
 
   resource :push_subscription, only: %i[ create destroy ]
-  resources :blog_posts, only: [ :create, :edit, :update ] do
+  resources :blog_posts, only: [ :create, :update ] do
     member do
       patch :publish
     end
   end
-  # Renders the editor for an unsaved draft (lazy creation). A blank editor, or one that carries over
-  # an in-progress body stashed by POST /api/v1/blog_drafts (`?draft_key=`).
-  get "blog_posts/new", to: "blog_posts#new", as: :new_blog_post
   # 홈(/)과 피드, 기사 목록·검색·등록·상세·태그·others, 글·블로그 상세, 프로필과 공개·본인 전용 탭 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
   # - 홈과 기사 목록은 검색어가 있어도 셸이다. 검색 결과 화면은 SPA가 그린다.
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
@@ -113,8 +110,11 @@ Rails.application.routes.draw do
   get "others", to: "spa#show", format: false, defaults: { spa_page: "others" }, as: :others
   # 피드도 셸이다. `feed_path`·`feed_url`은 이 라우트가 정의하고, 셸은 로그인한 사용자에게만 응답한다(SpaController).
   get "feed", to: "spa#show", format: false, defaults: { spa_page: "feed" }, as: :feed
-  # 내 블로그 관리 목록도 셸이다(로그인 전용). 편집기(`/blog_posts/*`)는 Rails에 남고, 삭제·복원·영구 삭제는 `/api/v1/blog_posts`가 맡는다.
+  # 내 블로그 관리 목록도 셸이다(로그인 전용). 편집기는 아래 `blog_posts/*` 셸이 맡고, 삭제·복원·영구 삭제는 `/api/v1/blog_posts`가 맡는다.
   get "account/blog", to: "spa#show", format: false, defaults: { spa_page: "blog_manage" }, as: :account_blog
+  # 블로그 편집기도 로그인 전용 셸이다. 새 글(`?draft_key=`는 SPA가 /api/v1/blog_drafts/:key로 소비한다)과 편집(본인 글만, SpaController).
+  get "blog_posts/new", to: "spa#show", format: false, defaults: { spa_page: "blog_new" }, as: :new_blog_post
+  get "blog_posts/:id/edit", to: "spa#show", format: false, defaults: { spa_page: "blog_edit" }, as: :edit_blog_post
   # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
   get "about", to: "spa#show", format: false, defaults: { spa_page: "about" }, as: :about
   get "privacy-policy", to: "spa#show", format: false, defaults: { spa_page: "privacy_policy" }, as: :privacy_policy
