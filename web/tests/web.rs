@@ -1762,6 +1762,7 @@ fn set_flash_meta(content: &str) -> web_sys::Element {
 }
 
 fn render_flash() -> web_sys::HtmlElement {
+    set_url("/");
     render(|| {
         view! {
             <leptos_router::components::Router>
@@ -1975,18 +1976,26 @@ fn logged(mock: &FetchMock) -> Vec<String> {
     mock.log.iter().filter_map(|v| v.as_string()).collect()
 }
 
-/// 라우팅으로 바꾼 주소를 테스트가 끝날 때(패닉해도) `/`로 되돌린다.
-struct RestoreUrl;
-
-impl Drop for RestoreUrl {
-    fn drop(&mut self) {
-        web_sys::window()
-            .unwrap()
-            .history()
-            .unwrap()
-            .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/"))
-            .unwrap();
+/// 주소가 `path`와 다를 때만 `history.replaceState`를 부른다.
+/// 테스트 종료 시 `/`로 되돌리지 않고 각 테스트가 시작할 때 스스로 주소를 정해
+/// Chrome의 IPC flooding protection(10초 약 200회 한도)을 넘지 않게 한다(#1283).
+fn set_url(path: &str) {
+    let window = web_sys::window().unwrap();
+    let location = window.location();
+    let current = format!(
+        "{}{}{}",
+        location.pathname().unwrap_or_default(),
+        location.search().unwrap_or_default(),
+        location.hash().unwrap_or_default(),
+    );
+    if current == path {
+        return;
     }
+    window
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
+        .unwrap();
 }
 
 /// 조건이 맞을 때까지 타이머 틱을 기다린다(가짜 fetch의 Promise와 리소스 갱신이 끝나도록).
@@ -2320,7 +2329,7 @@ async fn google_search_renders_results_when_cse_is_loaded() {
 /// 라우터로 검색어가 바뀌면 이전 결과를 버리고 새 검색어로 다시 요청한다.
 #[wasm_bindgen_test]
 async fn articles_index_refetches_when_the_search_query_changes() {
-    let _url = RestoreUrl;
+    set_url("/");
     let log = mock_fetch(&[
         (
             "/api/v1/articles/search?q=alpha&page=1",
@@ -2373,7 +2382,7 @@ async fn articles_index_refetches_when_the_search_query_changes() {
 /// 헤더 검색은 전체 페이지를 다시 읽지 않고 클라이언트 라우팅으로 이동한다.
 #[wasm_bindgen_test]
 async fn site_header_search_routes_on_the_client() {
-    let _url = RestoreUrl;
+    set_url("/");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -2409,7 +2418,7 @@ fn PushFlash() -> impl IntoView {
 
 #[wasm_bindgen_test]
 async fn pushed_flash_survives_the_first_navigation_only() {
-    let _url = RestoreUrl;
+    set_url("/");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -2465,14 +2474,8 @@ fn render_article_new() -> web_sys::HtmlElement {
     })
 }
 
-fn go_to_article_new() -> RestoreUrl {
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles/new"))
-        .unwrap();
-    RestoreUrl
+fn go_to_article_new() {
+    set_url("/articles/new");
 }
 
 fn submit_url(container: &web_sys::HtmlElement, url: &str) {
@@ -2495,7 +2498,7 @@ fn submit_url(container: &web_sys::HtmlElement, url: &str) {
 /// Rails `Views::Articles::New` 순서: 배지 → 제목 → 부제 → 폼(라벨·입력·제출) → 목록 링크.
 #[wasm_bindgen_test]
 async fn article_new_orders_badge_heading_form_and_back_link_like_rails() {
-    let _url = go_to_article_new();
+    go_to_article_new();
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
 
@@ -2531,7 +2534,7 @@ async fn article_new_orders_badge_heading_form_and_back_link_like_rails() {
 
 #[wasm_bindgen_test]
 async fn article_new_shows_validation_errors() {
-    let _url = go_to_article_new();
+    go_to_article_new();
     let _fetch = mock_fetch_status(&[(
         "/api/v1/articles",
         422,
@@ -2582,7 +2585,7 @@ async fn article_new_shows_validation_errors() {
 
 #[wasm_bindgen_test]
 async fn article_new_shows_rate_limit_message() {
-    let _url = go_to_article_new();
+    go_to_article_new();
     let _fetch = mock_fetch_status(&[(
         "/api/v1/articles",
         429,
@@ -2613,7 +2616,7 @@ async fn article_new_shows_rate_limit_message() {
 
 #[wasm_bindgen_test]
 async fn article_new_disables_submit_while_sending() {
-    let _url = go_to_article_new();
+    go_to_article_new();
     let fetch = mock_fetch_status(&[("/api/v1/articles", 0, String::new())]);
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
@@ -2643,7 +2646,7 @@ async fn article_new_disables_submit_while_sending() {
 }
 
 async fn assert_submit_moves_with_flash(status: u16, body: &str, message: &str) {
-    let _url = go_to_article_new();
+    go_to_article_new();
     let fetch = mock_fetch_status(&[("/api/v1/articles", status, body.into())]);
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
@@ -2684,13 +2687,7 @@ async fn article_new_moves_to_the_existing_article_with_flash() {
 /// 검색어만 바뀌어도(같은 `/articles`) 셸이 낸 이전 검색 결과 ItemList를 지우고, 다른 JSON-LD는 남긴다.
 #[wasm_bindgen_test]
 async fn meta_sync_drops_the_item_list_when_the_query_changes() {
-    let _url = RestoreUrl;
-    let window = web_sys::window().unwrap();
-    window
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/articles?search=a"))
-        .unwrap();
+    set_url("/articles?search=a");
     let head = document().head().unwrap();
     let tags: Vec<web_sys::Element> = [
         ("link", None),
@@ -2747,14 +2744,9 @@ async fn meta_sync_drops_the_item_list_when_the_query_changes() {
 }
 
 /// 글·블로그 상세를 셸과 같이 FlashMessages 옆에 두고, 삭제 뒤 이동처(블로그 목록)는 비운 화면으로 받는다.
-fn render_post_show(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
-        .unwrap();
-    let container = render(|| {
+fn render_post_show(path: &str) -> web_sys::HtmlElement {
+    set_url(path);
+    render(|| {
         view! {
             <leptos_router::components::Router>
                 <FlashMessages />
@@ -2765,8 +2757,7 @@ fn render_post_show(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
                 </leptos_router::components::Routes>
             </leptos_router::components::Router>
         }
-    });
-    (container, RestoreUrl)
+    })
 }
 
 const SHORT_ROOT_ID: u64 = 1019006646;
@@ -2815,7 +2806,7 @@ fn click(container: &web_sys::HtmlElement, selector: &str) {
 #[wasm_bindgen_test]
 async fn post_show_renders_the_short_thread_like_rails() {
     let _fetch = mock_fetch(&[("/api/v1/posts/abc", short_thread_json())]);
-    let (container, _url) = render_post_show("/posts/abc");
+    let container = render_post_show("/posts/abc");
     wait_until(|| {
         container
             .query_selector("#post_1019006648")
@@ -2880,7 +2871,7 @@ async fn post_show_like_calls_the_post_reaction_api() {
             r#"{"liked":true,"likes_count":1}"#.into(),
         ),
     ]);
-    let (container, _url) = render_post_show("/posts/abc");
+    let container = render_post_show("/posts/abc");
     wait_until(|| {
         container
             .query_selector("#post_1019006646")
@@ -2924,7 +2915,7 @@ async fn article_reaction_still_calls_the_article_api() {
 #[wasm_bindgen_test]
 async fn post_show_renders_not_found_for_missing_posts() {
     let _fetch = mock_fetch(&[]);
-    let (container, _url) = render_post_show("/posts/missing");
+    let container = render_post_show("/posts/missing");
     wait_until(|| container.query_selector("[role=alert]").unwrap().is_some()).await;
 
     assert_eq!(
@@ -2940,7 +2931,7 @@ async fn blog_show_renders_the_article_without_owner_controls() {
         "/api/v1/users/john/blog/lf-published",
         blog_thread_json(false),
     )]);
-    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    let container = render_post_show("/@john/blog/lf-published");
     wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
 
     assert!(container.query_selector(".max-w-4xl").unwrap().is_some());
@@ -2979,17 +2970,7 @@ async fn blog_show_marks_korean_only_content_lang_on_ja_locale() {
         "/api/v1/users/john/blog/lf-published",
         blog_thread_json(false),
     )]);
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(
-            &wasm_bindgen::JsValue::NULL,
-            "",
-            Some("/@john/blog/lf-published"),
-        )
-        .unwrap();
-    let _restore = RestoreUrl;
+    set_url("/@john/blog/lf-published");
     let container = render(|| {
         provide_context(Arc::new(news_spa::i18n::I18n::new(
             news_spa::i18n::Locale::Ja,
@@ -3039,7 +3020,7 @@ async fn blog_show_shows_edit_and_delete_to_the_owner() {
         "/api/v1/users/john/blog/lf-published",
         blog_thread_json(true),
     )]);
-    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    let container = render_post_show("/@john/blog/lf-published");
     wait_until(|| container.query_selector("article h1").unwrap().is_some()).await;
 
     assert_eq!(
@@ -3075,7 +3056,7 @@ async fn blog_delete_confirms_then_moves_to_the_blog() {
             format!(r#"{{"id":{BLOG_ID}}}"#),
         ),
     ]);
-    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    let container = render_post_show("/@john/blog/lf-published");
     wait_until(|| container.query_selector("#blog-delete").unwrap().is_some()).await;
 
     click(&container, "#blog-delete");
@@ -3167,7 +3148,7 @@ async fn blog_delete_failure_shows_error_without_success_flash() {
             r#"{"error":"internal_error"}"#.into(),
         ),
     ]);
-    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    let container = render_post_show("/@john/blog/lf-published");
     wait_until(|| container.query_selector("#blog-delete").unwrap().is_some()).await;
 
     click(&container, "#blog-delete");
@@ -3207,7 +3188,7 @@ async fn blog_show_replaces_the_url_with_the_canonical_slug() {
         ),
     ]);
     let history = web_sys::window().unwrap().history().unwrap();
-    let (container, _url) = render_post_show("/@john/blog/LF-Published");
+    let container = render_post_show("/@john/blog/LF-Published");
     let before = history.length().unwrap();
     let location = web_sys::window().unwrap().location();
     wait_until(|| location.pathname().unwrap() == "/@john/blog/lf-published").await;
@@ -3219,7 +3200,7 @@ async fn blog_show_replaces_the_url_with_the_canonical_slug() {
 #[wasm_bindgen_test]
 async fn blog_route_requires_an_at_handle() {
     let fetch = mock_fetch(&[]);
-    let (container, _url) = render_post_show("/john/blog/lf-published");
+    let container = render_post_show("/john/blog/lf-published");
     wait_until(|| container.query_selector("[role=alert]").unwrap().is_some()).await;
 
     assert_eq!(
@@ -3233,13 +3214,7 @@ async fn blog_route_requires_an_at_handle() {
 #[wasm_bindgen_test]
 async fn meta_sync_sends_the_encoded_blog_path() {
     let fetch = mock_fetch(&[]);
-    let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john/blog/루비"))
-        .unwrap();
+    set_url("/@john/blog/루비");
     render(|| {
         view! {
             <leptos_router::components::Router>
@@ -3274,17 +3249,15 @@ fn short_thread_with(can_reply: bool) -> String {
 }
 
 /// 로그인한 사용자로 짧은 글 스레드를 연다. `post_status`는 `POST /api/v1/posts`의 (상태, 본문)이다.
-async fn open_reply_thread(
-    post_status: (u16, &str),
-) -> (web_sys::HtmlElement, RestoreUrl, FetchMock) {
+async fn open_reply_thread(post_status: (u16, &str)) -> (web_sys::HtmlElement, FetchMock) {
     let fetch = mock_fetch_status(&[
         ("/api/v1/posts/abc", 200, short_thread_with(true)),
         ("/api/v1/account", 200, ACCOUNT_JSON.into()),
         ("/api/v1/posts", post_status.0, post_status.1.into()),
     ]);
-    let (container, url) = render_post_show("/posts/abc");
+    let container = render_post_show("/posts/abc");
     wait_until(|| container.query_selector("#post_body").unwrap().is_some()).await;
-    (container, url, fetch)
+    (container, fetch)
 }
 
 fn area_value(container: &web_sys::HtmlElement, selector: &str) -> String {
@@ -3304,7 +3277,7 @@ fn submit(container: &web_sys::HtmlElement, form: &str) {
 #[wasm_bindgen_test]
 async fn post_reply_composer_follows_login_and_can_reply() {
     {
-        let (container, _url, _fetch) = open_reply_thread((201, "{}")).await;
+        let (container, _fetch) = open_reply_thread((201, "{}")).await;
         let form = container.query_selector("#post_form").unwrap().unwrap();
         // root 카드 다음, 답글 목록 앞.
         assert_eq!(
@@ -3343,7 +3316,7 @@ async fn post_reply_composer_follows_login_and_can_reply() {
             ("/api/v1/posts/abc", 200, short_thread_with(true)),
             ("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into()),
         ]);
-        let (container, _url) = render_post_show("/posts/abc");
+        let container = render_post_show("/posts/abc");
         wait_until(|| {
             container
                 .query_selector("#sign_in_to_reply")
@@ -3373,7 +3346,7 @@ async fn post_reply_composer_follows_login_and_can_reply() {
             ("/api/v1/posts/abc", 200, short_thread_with(false)),
             ("/api/v1/account", 200, ACCOUNT_JSON.into()),
         ]);
-        let (container, _url) = render_post_show("/posts/abc");
+        let container = render_post_show("/posts/abc");
         wait_until(|| {
             container
                 .query_selector(&format!("#post_{REPLY_B}"))
@@ -3403,7 +3376,7 @@ async fn post_reply_composer_follows_login_and_can_reply() {
 /// 답글 카드의 "답글"은 그 카드 바로 아래에 입력란 하나를 연다. 다른 카드로 옮기면 빈 입력란이 된다.
 #[wasm_bindgen_test]
 async fn post_reply_inline_form_moves_between_cards() {
-    let (container, _url, _fetch) = open_reply_thread((201, "{}")).await;
+    let (container, _fetch) = open_reply_thread((201, "{}")).await;
     click(&container, &format!("#post_{REPLY_A} button[data-reply]"));
     leptos::task::tick().await;
     let form = container
@@ -3496,7 +3469,7 @@ fn thread_gets(mock: &FetchMock) -> usize {
 #[wasm_bindgen_test]
 async fn post_reply_submits_with_parent_and_refetches() {
     let created = include_str!("../contract/created_post.json");
-    let (container, _url, fetch) = open_reply_thread((201, created)).await;
+    let (container, fetch) = open_reply_thread((201, created)).await;
     let area = container.query_selector("#post_body").unwrap().unwrap();
     input_text(&area, "원글에 답글");
     submit(&container, "#post_form");
@@ -3541,7 +3514,7 @@ fn alert_text(container: &web_sys::HtmlElement, form: &str) -> String {
 #[wasm_bindgen_test]
 async fn post_reply_failures_keep_the_draft_under_the_form() {
     {
-        let (container, _url, _fetch) =
+        let (container, _fetch) =
             open_reply_thread((429, r#"{"error":"rate_limited","message":"server text"}"#)).await;
         input_text(
             &container.query_selector("#post_body").unwrap().unwrap(),
@@ -3556,7 +3529,7 @@ async fn post_reply_failures_keep_the_draft_under_the_form() {
         assert_eq!(area_value(&container, "#post_body"), "많이 씀");
     }
     {
-        let (container, _url, _fetch) = open_reply_thread((
+        let (container, _fetch) = open_reply_thread((
             422,
             r#"{"error":"validation_failed","messages":["본문을 입력하세요","너무 깁니다"]}"#,
         ))
@@ -3581,7 +3554,7 @@ async fn post_reply_failures_keep_the_draft_under_the_form() {
     }
     {
         // 5xx는 저장 여부를 모르므로 불확실 문구를 띄우고 스레드를 다시 읽는다. 재조회 뒤에도 초안이 남는다.
-        let (container, _url, fetch) = open_reply_thread((503, "{}")).await;
+        let (container, fetch) = open_reply_thread((503, "{}")).await;
         input_text(
             &container.query_selector("#post_body").unwrap().unwrap(),
             "불확실",
@@ -3598,7 +3571,7 @@ async fn post_reply_failures_keep_the_draft_under_the_form() {
 /// 제출 중에는 버튼이 비활성이고 입력란은 읽기 전용이다.
 #[wasm_bindgen_test]
 async fn post_reply_disables_submit_while_pending() {
-    let (container, _url, fetch) = open_reply_thread((0, "")).await;
+    let (container, fetch) = open_reply_thread((0, "")).await;
     input_text(
         &container.query_selector("#post_body").unwrap().unwrap(),
         "보내는 중",
@@ -3666,7 +3639,7 @@ async fn post_content_mark_resets_default_yellow_background() {
     thread["root"]["body_html"] =
         r#"<p><mark style="color: rgb(180, 120, 255)">강조</mark></p>"#.into();
     let _fetch = mock_fetch(&[("/api/v1/users/john/blog/lf-published", thread.to_string())]);
-    let (container, _url) = render_post_show("/@john/blog/lf-published");
+    let container = render_post_show("/@john/blog/lf-published");
     wait_until(|| {
         container
             .query_selector(".post-content mark")
@@ -3694,7 +3667,7 @@ async fn post_content_mark_resets_default_yellow_background() {
 /// 원글 입력란에 이미 초안이 있으면 덮어쓰지 않고 뒤에 이어 붙여 두 초안 모두 지킨다.
 #[wasm_bindgen_test]
 async fn post_reply_preserves_inline_draft_in_root_composer_when_parent_is_deleted() {
-    let (container, _url, fetch) = open_reply_thread((404, r#"{"error":"not_found"}"#)).await;
+    let (container, fetch) = open_reply_thread((404, r#"{"error":"not_found"}"#)).await;
     input_text(
         &container.query_selector("#post_body").unwrap().unwrap(),
         "원글에 쓰던 초안",
@@ -3727,7 +3700,7 @@ async fn post_reply_preserves_inline_draft_in_root_composer_when_parent_is_delet
 /// 답글 POST 404 뒤 스레드 재조회도 404면 삭제된 스레드를 유지하지 않고 NotFound 화면으로 바꾼다.
 #[wasm_bindgen_test]
 async fn post_reply_switches_to_not_found_when_refetch_returns_404() {
-    let (container, _url, _initial_fetch) = open_reply_thread((404, "{}")).await;
+    let (container, _initial_fetch) = open_reply_thread((404, "{}")).await;
     input_text(
         &container.query_selector("#post_body").unwrap().unwrap(),
         "삭제된 스레드에 답글",
@@ -3754,7 +3727,7 @@ async fn post_reply_hides_reply_button_on_depth_one_article_comment_cards() {
         ("/api/v1/posts/abc", 200, short_thread_json()),
         ("/api/v1/account", 200, ACCOUNT_JSON.into()),
     ]);
-    let (container, _url) = render_post_show("/posts/abc");
+    let container = render_post_show("/posts/abc");
     wait_until(|| container.query_selector("#post_body").unwrap().is_some()).await;
 
     assert!(
@@ -3774,7 +3747,7 @@ async fn post_reply_hides_reply_button_on_depth_one_article_comment_cards() {
 /// 답글 POST 503 뒤 스레드 재조회까지 실패해도 기존 스레드와 초안·잠금을 유지하고 재조회 오류 배너를 띄운다.
 #[wasm_bindgen_test]
 async fn post_reply_keeps_thread_and_draft_when_refetch_also_fails() {
-    let (container, _url, _initial_fetch) = open_reply_thread((503, "{}")).await;
+    let (container, _initial_fetch) = open_reply_thread((503, "{}")).await;
     input_text(
         &container.query_selector("#post_body").unwrap().unwrap(),
         "재조회 실패해도 보존",
@@ -3810,22 +3783,16 @@ async fn post_reply_keeps_thread_and_draft_when_refetch_also_fails() {
 // --- 프로필(`/@:username`, `/@:username/:tab`) ---
 
 /// 셸과 같은 경로표(`AppRoutes`)를 `path`에서 그린다. 기사 등록 화면이 쓰는 Flash 문맥도 셸처럼 둔다.
-fn render_app(path: &str) -> (web_sys::HtmlElement, RestoreUrl) {
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
-        .unwrap();
-    let container = render(|| {
+fn render_app(path: &str) -> web_sys::HtmlElement {
+    set_url(path);
+    render(|| {
         view! {
             <leptos_router::components::Router>
                 <FlashMessages />
                 <AppRoutes />
             </leptos_router::components::Router>
         }
-    });
-    (container, RestoreUrl)
+    })
 }
 
 fn profile_json(own: bool) -> String {
@@ -3878,7 +3845,7 @@ async fn rendered_profile(own: bool) -> web_sys::HtmlElement {
         ("/api/v1/users/john", profile_json(own)),
         ("/api/v1/users/john/posts?page=1", posts_page_json(1, 2)),
     ]);
-    let (container, _url) = render_app("/@john");
+    let container = render_app("/@john");
     wait_until(|| exists(&container, "h1") && exists(&container, FIRST_POST)).await;
     container
 }
@@ -3978,13 +3945,7 @@ async fn profile_tab_switch_via_router_navigate_keeps_card() {
             EMPTY_ACTIVITY.to_string(),
         ),
     ]);
-    let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
-        .unwrap();
+    set_url("/@john");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -4034,7 +3995,7 @@ async fn profile_boosts_mixes_articles_and_posts() {
         ("/api/v1/users/john", profile_json(false)),
         ("/api/v1/users/john/boosts?page=1", boosts.to_string()),
     ]);
-    let (container, _url) = render_app("/@john/boosts");
+    let container = render_app("/@john/boosts");
     wait_until(|| exists(&container, "article")).await;
 
     let cards = container
@@ -4085,7 +4046,7 @@ async fn profile_empty_tab_shows_locale_copy() {
             ("/api/v1/users/john", profile_json(false)),
             (list.as_str(), EMPTY_ACTIVITY.to_string()),
         ]);
-        let (container, _url) = render_app(&format!("/@john/{tab}"));
+        let container = render_app(&format!("/@john/{tab}"));
         wait_until(|| container.text_content().unwrap().contains(copy)).await;
         assert!(
             !exists(&container, "nav[aria-label=\"페이지 이동\"]"),
@@ -4097,7 +4058,7 @@ async fn profile_empty_tab_shows_locale_copy() {
 #[wasm_bindgen_test]
 async fn profile_unknown_user_shows_not_found() {
     let _fetch = mock_fetch(&[]);
-    let (container, _url) = render_app("/@ghost");
+    let container = render_app("/@ghost");
     wait_until(|| {
         exists(&container, "[role=alert]")
             && text(&container, "[role=alert]") == "찾을 수 없는 페이지입니다."
@@ -4118,7 +4079,7 @@ async fn profile_unknown_user_shows_not_found() {
 async fn profile_non_at_handle_is_not_found_without_request() {
     for path in ["/ruby", "/ruby/posts", "/@john/unknown"] {
         let fetch = mock_fetch(&[]);
-        let (container, _url) = render_app(path);
+        let container = render_app(path);
         wait_until(|| exists(&container, "[role=alert]")).await;
         assert_eq!(
             text(&container, "[role=alert]"),
@@ -4138,7 +4099,7 @@ async fn app_routes_keep_existing_pages_ahead_of_profiles() {
         ("/posts/x", "/api/v1/posts/x"),
     ] {
         let fetch = mock_fetch(&[]);
-        let (_container, _url) = render_app(path);
+        let _container = render_app(path);
         let requested = || {
             logged(&fetch)
                 .iter()
@@ -4153,7 +4114,7 @@ async fn app_routes_keep_existing_pages_ahead_of_profiles() {
         );
     }
     let fetch = mock_fetch(&[]);
-    let (container, _url) = render_app("/articles/new");
+    let container = render_app("/articles/new");
     wait_until(|| exists(&container, "form")).await;
     assert!(
         logged(&fetch)
@@ -4193,13 +4154,7 @@ async fn fediverse_creator_meta_follows_route() {
             include_str!("../contract/meta_home.json").to_string(),
         ),
     ]);
-    let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
-        .unwrap();
+    set_url("/@john");
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -4234,7 +4189,7 @@ async fn profile_list_loads_in_parallel_with_card() {
             posts_page_json(1, 2),
         ),
     ]);
-    let (container, _url) = render_app("/@john");
+    let container = render_app("/@john");
     wait_until(|| exists(&container, FIRST_POST)).await;
     assert!(logged(&fetch).contains(&"/api/v1/users/john".to_string()));
     // 카드가 아직 오지 않아 탭(본인 여부가 필요)은 없다.
@@ -4249,13 +4204,7 @@ async fn profile_route_hands_server_paths_to_the_server() {
         ("/api/v1/users/john", profile_json(true)),
         ("/api/v1/users/john/posts?page=1", posts_page_json(1, 1)),
     ]);
-    let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john"))
-        .unwrap();
+    set_url("/@john");
     let replaced = RwSignal::new(None::<String>);
     let container = render(move || {
         provide_context(ServerNavigate(replaced));
@@ -4289,7 +4238,7 @@ async fn profile_empty_page_keeps_pagination_when_other_pages_exist() {
             r#"{"items":[],"page":1,"pages":2,"count":20}"#.into(),
         ),
     ]);
-    let (container, _url) = render_app("/@john/boosts");
+    let container = render_app("/@john/boosts");
     wait_until(|| exists(&container, r#"a[href="/@john/boosts?page=2"]"#)).await;
 
     assert!(
@@ -4310,7 +4259,7 @@ async fn profile_out_of_range_page_keeps_link_back_to_first_page() {
             r#"{"items":[],"page":2,"pages":1,"count":3}"#.into(),
         ),
     ]);
-    let (container, _url) = render_app("/@john/posts?page=2");
+    let container = render_app("/@john/posts?page=2");
     wait_until(|| exists(&container, r#"a[href="/@john/posts?page=1"]"#)).await;
 
     assert!(
@@ -4331,7 +4280,7 @@ async fn profile_reply_card_shows_parent_author_badge() {
         ("/api/v1/users/john", profile_json(false)),
         ("/api/v1/users/john/comments?page=1", page.to_string()),
     ]);
-    let (container, _url) = render_app("/@john/comments");
+    let container = render_app("/@john/comments");
     wait_until(|| exists(&container, FIRST_POST)).await;
 
     assert!(
@@ -4365,12 +4314,12 @@ async fn render_own_tab(
     path: &str,
     list: (&str, u16, String),
     writes: &[(&str, u16, String)],
-) -> (web_sys::HtmlElement, RestoreUrl, FetchMock) {
+) -> (web_sys::HtmlElement, FetchMock) {
     let mut routes = vec![("/api/v1/users/john", 200, profile_json(true)), list];
     routes.extend(writes.iter().cloned());
     let fetch = mock_fetch_status(&routes);
-    let (container, url) = render_app(path);
-    (container, url, fetch)
+    let container = render_app(path);
+    (container, fetch)
 }
 
 fn button_in(
@@ -4442,7 +4391,7 @@ async fn likes_tab_renders_mixed_items() {
             }
         })
         .collect();
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/likes",
         ("/api/v1/users/john/likes?page=1", 200, likes.to_string()),
         &[],
@@ -4468,7 +4417,7 @@ async fn likes_tab_renders_mixed_items() {
         "좋아요"
     );
 
-    let (empty, _url, _fetch) = render_own_tab(
+    let (empty, _fetch) = render_own_tab(
         "/@john/likes",
         (
             "/api/v1/users/john/likes?page=1",
@@ -4494,7 +4443,7 @@ async fn follow_tabs_show_empty_copy() {
         ("following", "아직 팔로잉하는 계정이 없습니다."),
     ] {
         let list = format!("/api/v1/users/john/{tab}");
-        let (container, _url, _fetch) = render_own_tab(
+        let (container, _fetch) = render_own_tab(
             &format!("/@john/{tab}"),
             (list.as_str(), 200, r#"{"items":[]}"#.to_string()),
             &[],
@@ -4507,7 +4456,7 @@ async fn follow_tabs_show_empty_copy() {
 #[wasm_bindgen_test]
 async fn followers_tab_accept_updates_row() {
     let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, followers_json()),
         &[(accept.as_str(), 200, accepted_json())],
@@ -4530,7 +4479,7 @@ async fn followers_tab_accept_updates_row() {
 #[wasm_bindgen_test]
 async fn followers_tab_reject_removes_row() {
     let delete = format!("/api/v1/followings/{PENDING_ID}");
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, followers_json()),
         &[(delete.as_str(), 204, String::new())],
@@ -4547,7 +4496,7 @@ async fn followers_tab_reject_removes_row() {
 #[wasm_bindgen_test]
 async fn following_tab_unfollow_removes_row() {
     let delete = format!("/api/v1/followings/{ACCEPTED_ID}");
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/following",
         ("/api/v1/users/john/following", 200, followers_json()),
         &[(delete.as_str(), 204, String::new())],
@@ -4572,7 +4521,7 @@ async fn following_tab_unfollow_removes_row() {
 #[wasm_bindgen_test]
 async fn follow_action_pending_blocks_second_click() {
     let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, followers_json()),
         &[(accept.as_str(), 0, String::new())],
@@ -4597,7 +4546,7 @@ async fn follow_action_pending_blocks_second_click() {
 #[wasm_bindgen_test]
 async fn follow_action_404_removes_row_with_notice() {
     let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, followers_json()),
         &[(accept.as_str(), 404, r#"{"error":"not_found"}"#.into())],
@@ -4632,7 +4581,7 @@ async fn follow_action_failure_keeps_row_with_alert() {
         ),
     ] {
         let accept = format!("/api/v1/followings/{PENDING_ID}/accept");
-        let (container, _url, _fetch) = render_own_tab(
+        let (container, _fetch) = render_own_tab(
             "/@john/followers",
             ("/api/v1/users/john/followers", 200, followers_json()),
             &[(accept.as_str(), status, body.to_string())],
@@ -4649,7 +4598,7 @@ async fn follow_action_failure_keeps_row_with_alert() {
     }
     // 거절 실패는 일반 문구다.
     let delete = format!("/api/v1/followings/{PENDING_ID}");
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, followers_json()),
         &[(delete.as_str(), 422, r#"{"error":"x"}"#.into())],
@@ -4682,7 +4631,7 @@ async fn own_tab_403_moves_to_profile_with_notice() {
             posts_page_json(1, 1),
         ));
         let _fetch = mock_fetch_status(&routes);
-        let (container, _url) = render_app(&format!("/@john/{tab}"));
+        let container = render_app(&format!("/@john/{tab}"));
         let location = web_sys::window().unwrap().location();
         wait_until(|| location.pathname().unwrap() == "/@john").await;
         wait_until(|| {
@@ -4711,13 +4660,7 @@ async fn own_tab_401_redirects_to_login() {
             r#"{"error":"unauthorized"}"#.into(),
         ),
     ]);
-    let _url = RestoreUrl;
-    web_sys::window()
-        .unwrap()
-        .history()
-        .unwrap()
-        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/@john/followers"))
-        .unwrap();
+    set_url("/@john/followers");
     let replaced = RwSignal::new(None::<String>);
     let container = render(move || {
         provide_context(ServerNavigate(replaced));
@@ -4739,7 +4682,7 @@ async fn own_tab_401_redirects_to_login() {
 
 #[wasm_bindgen_test]
 async fn remote_actor_row_has_no_link() {
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, followers_json()),
         &[],
@@ -4753,7 +4696,7 @@ async fn remote_actor_row_has_no_link() {
 
 #[wasm_bindgen_test]
 async fn local_actor_row_links_profile() {
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, followers_json()),
         &[],
@@ -4779,7 +4722,7 @@ async fn follow_action_on_one_row_keeps_other_rows_state() {
     let delete_b = format!("/api/v1/followings/{ACCEPTED_ID}");
 
     // B 실패 문구가 떠 있는 상태에서 A를 수락한다.
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, page.to_string()),
         &[
@@ -4800,7 +4743,7 @@ async fn follow_action_on_one_row_keeps_other_rows_state() {
     );
 
     // B 요청이 보류된 상태에서 A를 거절한다.
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/followers",
         ("/api/v1/users/john/followers", 200, page.to_string()),
         &[
@@ -4845,7 +4788,7 @@ async fn public_tab_403_shows_error_instead_of_loading() {
             r#"{"error":"forbidden"}"#.into(),
         ),
     ]);
-    let (container, _url) = render_app("/@john/posts");
+    let container = render_app("/@john/posts");
     wait_until(|| exists(&container, "[role=alert]")).await;
 
     assert!(container.text_content().unwrap().contains("다시 시도"));
@@ -4854,7 +4797,7 @@ async fn public_tab_403_shows_error_instead_of_loading() {
 /// 좋아요 탭의 한 페이지가 필터링으로 전부 비어도 다음 페이지 이동 링크를 보여 준다.
 #[wasm_bindgen_test]
 async fn likes_tab_empty_page_with_more_pages_keeps_pagination() {
-    let (container, _url, _fetch) = render_own_tab(
+    let (container, _fetch) = render_own_tab(
         "/@john/likes",
         (
             "/api/v1/users/john/likes?page=1",
@@ -5674,7 +5617,7 @@ fn texts(container: &web_sys::HtmlElement, selector: &str) -> Vec<String> {
 /// 프로필 경로(`/:handle/:tab?`)보다 정적 경로가 먼저 잡히고, 문구·링크 속성은 Rails 화면과 같다.
 #[wasm_bindgen_test]
 async fn about_page_renders_from_app_routes() {
-    let (container, _url) = render_app("/about");
+    let container = render_app("/about");
     leptos::task::tick().await;
     assert_eq!(texts(&container, "h1"), vec!["Ruby-News 소개"]);
     let headings = texts(&container, "section h2");
@@ -5710,7 +5653,7 @@ async fn about_page_renders_from_app_routes() {
 
 #[wasm_bindgen_test]
 async fn privacy_policy_page_renders_from_app_routes() {
-    let (container, _url) = render_app("/privacy-policy");
+    let container = render_app("/privacy-policy");
     leptos::task::tick().await;
     assert_eq!(texts(&container, "h1"), vec!["개인정보처리방침"]);
     assert_eq!(
@@ -5735,7 +5678,7 @@ async fn privacy_policy_page_renders_from_app_routes() {
 
 #[wasm_bindgen_test]
 async fn terms_page_renders_from_app_routes() {
-    let (container, _url) = render_app("/terms");
+    let container = render_app("/terms");
     leptos::task::tick().await;
     assert_eq!(texts(&container, "h1"), vec!["서비스 이용약관"]);
     let headings = texts(&container, "section h2");
@@ -5784,7 +5727,7 @@ async fn article_list_headings_do_not_skip_levels() {
             include_str!("../contract/sidebar.json").to_string(),
         ),
     ]);
-    let (container, _url) = render_app("/articles");
+    let container = render_app("/articles");
     wait_until(|| {
         exists(&container, "h1") && exists(&container, "aside h2") && exists(&container, "li h2")
     })
@@ -5793,8 +5736,8 @@ async fn article_list_headings_do_not_skip_levels() {
     assert_heading_order(&container);
 }
 
-/// 반환한 FetchMock·RestoreUrl을 호출부가 쥐고 있어야 이후 요청도 mock으로 간다.
-async fn rendered_article_show(posts: &str) -> (web_sys::HtmlElement, FetchMock, RestoreUrl) {
+/// 반환한 FetchMock을 호출부가 쥐고 있어야 이후 요청도 mock으로 간다.
+async fn rendered_article_show(posts: &str) -> (web_sys::HtmlElement, FetchMock) {
     let fetch = mock_fetch(&[
         (
             "/api/v1/articles/ruby-3-4-features",
@@ -5809,15 +5752,15 @@ async fn rendered_article_show(posts: &str) -> (web_sys::HtmlElement, FetchMock,
             posts.to_string(),
         ),
     ]);
-    let (container, url) = render_app("/articles/ruby-3-4-features");
+    let container = render_app("/articles/ruby-3-4-features");
     wait_until(|| exists(&container, "#similar-heading") && exists(&container, "#comments h3"))
         .await;
-    (container, fetch, url)
+    (container, fetch)
 }
 
 #[wasm_bindgen_test]
 async fn article_show_with_comments_headings_do_not_skip_levels() {
-    let (container, _fetch, _url) =
+    let (container, _fetch) =
         rendered_article_show(include_str!("../contract/article_posts.json")).await;
     wait_until(|| exists(&container, "li[data-depth] article")).await;
 
@@ -5826,8 +5769,7 @@ async fn article_show_with_comments_headings_do_not_skip_levels() {
 
 #[wasm_bindgen_test]
 async fn article_show_without_comments_headings_do_not_skip_levels() {
-    let (container, _fetch, _url) =
-        rendered_article_show(r#"{"can_comment":false,"posts":[]}"#).await;
+    let (container, _fetch) = rendered_article_show(r#"{"can_comment":false,"posts":[]}"#).await;
 
     assert_heading_order(&container);
 }
@@ -5875,16 +5817,16 @@ const INLINE_CONFIG: &str =
     r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#;
 
 /// `App`을 통째로 마운트한다. config.json은 mock이 응답한다.
-fn mount_app() -> (web_sys::HtmlElement, FetchMock, RestoreUrl) {
+fn mount_app() -> (web_sys::HtmlElement, FetchMock) {
+    set_url("/");
     let fetch = mock_fetch(&[("/spa-assets/config.json", INLINE_CONFIG.to_string())]);
     let container: web_sys::HtmlElement = document()
         .create_element("section")
         .unwrap()
         .unchecked_into();
     document().body().unwrap().append_child(&container).unwrap();
-    let url = RestoreUrl;
     leptos::mount::mount_to(container.clone(), App).forget();
-    (container, fetch, url)
+    (container, fetch)
 }
 
 fn requested_config_json(fetch: &FetchMock) -> bool {
@@ -5897,7 +5839,7 @@ fn requested_config_json(fetch: &FetchMock) -> bool {
 #[wasm_bindgen_test]
 async fn app_renders_shell_at_once_from_inline_config() {
     let _meta = InlineConfig::install(INLINE_CONFIG);
-    let (container, fetch, _url) = mount_app();
+    let (container, fetch) = mount_app();
 
     assert!(
         exists(&container, "main#main"),
@@ -5910,7 +5852,7 @@ async fn app_renders_shell_at_once_from_inline_config() {
 // meta가 없거나(trunk serve, 옛 셸) 깨졌으면 기존처럼 config.json을 받아 셸을 그린다.
 #[wasm_bindgen_test]
 async fn app_falls_back_to_config_json_without_inline_config() {
-    let (container, fetch, _url) = mount_app();
+    let (container, fetch) = mount_app();
 
     assert!(
         !exists(&container, "main#main"),
@@ -5923,7 +5865,7 @@ async fn app_falls_back_to_config_json_without_inline_config() {
 #[wasm_bindgen_test]
 async fn app_falls_back_to_config_json_when_inline_config_is_broken() {
     let _meta = InlineConfig::install(r#"{"service_name":"x"}"#);
-    let (container, fetch, _url) = mount_app();
+    let (container, fetch) = mount_app();
 
     assert!(
         !exists(&container, "main#main"),
@@ -5976,7 +5918,7 @@ async fn home_waits_with_loading_status_instead_of_text() {
         ("/api/v1/home", 0, String::new()),
         ("/api/v1/sidebar", 0, String::new()),
     ]);
-    let (container, _url) = render_app("/");
+    let container = render_app("/");
 
     wait_until(|| exists(&container, "[role=status]")).await;
     assert!(exists(&container, "[role=status].appear-delayed .sr-only"));
@@ -5985,7 +5927,7 @@ async fn home_waits_with_loading_status_instead_of_text() {
 #[wasm_bindgen_test]
 async fn article_show_waits_with_loading_status_instead_of_text() {
     let _fetch = mock_fetch_status(&[("/api/v1/articles/ruby-3-4-features", 0, String::new())]);
-    let (container, _url) = render_app("/articles/ruby-3-4-features");
+    let container = render_app("/articles/ruby-3-4-features");
 
     wait_until(|| exists(&container, "[role=status]")).await;
     assert!(exists(&container, "[role=status].appear-delayed .sr-only"));
@@ -6009,7 +5951,7 @@ async fn profile_waits_with_loading_status_instead_of_text() {
         ("/api/v1/users/john", 0, String::new()),
         ("/api/v1/users/john/posts?page=1", 0, String::new()),
     ]);
-    let (container, _url) = render_app("/@john");
+    let container = render_app("/@john");
 
     wait_until(|| exists(&container, "[role=status].appear-delayed .sr-only")).await;
     assert!(
