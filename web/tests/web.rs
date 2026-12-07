@@ -1000,7 +1000,7 @@ fn account_menu_shows_server_links_for_logged_in_user() {
         .unwrap()
         .expect("/feed link");
     assert_eq!(feed.get_attribute("rel"), None);
-    for href in ["/@john", "/account/edit", "/logout"] {
+    for href in ["/@john", "/account/edit"] {
         let link = container
             .query_selector(&format!(r#"a[href="{href}"]"#))
             .unwrap()
@@ -1008,6 +1008,9 @@ fn account_menu_shows_server_links_for_logged_in_user() {
         assert_eq!(link.get_attribute("rel").as_deref(), Some("external"));
     }
     assert!(!has(&container, r#"a[href^="/login"]"#));
+    // 로그아웃은 DELETE만 받아 링크가 아니라 버튼이다.
+    assert!(!has(&container, r#"a[href="/logout"]"#));
+    assert!(has(&container, "details button[type=button]"));
     // 사용자 메뉴는 키보드로 열리는 details/summary이고, Rails처럼 아바타를 보인다.
     // 사진이 없으면 머리글자를 보이고 이름은 스크린 리더용 글자로 읽힌다.
     assert_eq!(text(&container, "summary [aria-hidden=true]"), "J");
