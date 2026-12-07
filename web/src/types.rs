@@ -349,6 +349,25 @@ pub struct PostThread {
     pub canonical_slug: Option<String>,
 }
 
+/// `GET /blog_posts` 본인 블로그 관리 목록.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BlogPostList {
+    pub drafts: Vec<BlogPostItem>,
+    pub published: Vec<BlogPostItem>,
+    pub trash: Vec<BlogPostItem>,
+}
+
+/// 블로그 관리 목록의 한 행. `id`는 slug이고, `permalink`는 발행 글에만 있다.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct BlogPostItem {
+    pub id: String,
+    pub title: String,
+    pub status: String,
+    pub published_at: Option<String>,
+    pub updated_at: String,
+    pub permalink: Option<String>,
+}
+
 /// `GET /users/:username` 프로필 카드.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Profile {
@@ -542,6 +561,20 @@ pub struct FollowingResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blog_posts_contract_deserializes() {
+        let list: BlogPostList =
+            serde_json::from_str(include_str!("../contract/blog_posts.json")).unwrap();
+        assert_eq!(list.drafts[0].id, "lf-draft");
+        assert_eq!(list.drafts[0].title, "");
+        assert_eq!(list.drafts[0].permalink, None);
+        assert_eq!(
+            list.published[0].permalink.as_deref(),
+            Some("/@john/blog/lf-published")
+        );
+        assert_eq!(list.trash[0].title, "지운 글");
+    }
 
     #[test]
     fn tab_segments_round_trip() {

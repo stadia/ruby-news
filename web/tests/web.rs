@@ -5830,3 +5830,201 @@ async fn article_show_without_comments_headings_do_not_skip_levels() {
 
     assert_heading_order(&container);
 }
+
+// --- 블로그 관리(`/account/blog`) ---
+
+const BLOG_POSTS_API: &str = "/api/v1/blog_posts";
+
+fn blog_posts_json() -> String {
+    include_str!("../contract/blog_posts.json").to_string()
+}
+
+fn blog_get_count(mock: &FetchMock) -> usize {
+    logged(mock)
+        .iter()
+        .filter(|path| *path == BLOG_POSTS_API)
+        .count()
+}
+
+/// 글자가 `label`인 첫 버튼을 찾는다.
+fn button_with_text(container: &web_sys::HtmlElement, label: &str) -> web_sys::HtmlElement {
+    let buttons = container.query_selector_all("button").unwrap();
+    (0..buttons.length())
+        .filter_map(|i| buttons.item(i))
+        .map(|node| node.unchecked_into::<web_sys::HtmlElement>())
+        .find(|button| button.text_content().as_deref() == Some(label))
+        .unwrap_or_else(|| panic!("button {label} not found"))
+}
+
+fn page_text(container: &web_sys::HtmlElement) -> String {
+    container.text_content().unwrap_or_default()
+}
+
+#[wasm_bindgen_test]
+async fn blog_manage_renders_sections_from_api() {
+    let _fetch = mock_fetch(&[(BLOG_POSTS_API, blog_posts_json())]);
+    let (container, _url) = render_app("/account/blog");
+    wait_until(|| exists(&container, "h2")).await;
+
+    assert_eq!(text(&container, "h1"), "블로그 글 관리");
+    let headings = container.query_selector_all("h2").unwrap();
+    let headings: Vec<_> = (0..headings.length())
+        .map(|i| headings.item(i).unwrap().text_content().unwrap_or_default())
+        .collect();
+    assert_eq!(headings, ["작성 중 초안", "발행됨", "휴지통"]);
+    assert_eq!(
+        text(&container, r#"a[href="/blog_posts/lf-draft/edit"]"#),
+        "제목 없는 초안"
+    );
+    assert_eq!(
+        text(&container, r#"a[href="/@john/blog/lf-published"]"#),
+        "발행된 긴 글"
+    );
+    assert_eq!(
+        text(&container, r#"a[href="/blog_posts/lf-published/edit"]"#),
+        "수정"
+    );
+    assert!(page_text(&container).contains("지운 글"));
+    button_with_text(&container, "복구");
+    button_with_text(&container, "완전 삭제");
+}
+
+#[wasm_bindgen_test]
+async fn blog_manage_shows_empty_states() {
+    let _fetch = mock_fetch(&[(
+        BLOG_POSTS_API,
+        r#"{"drafts":[],"published":[],"trash":[]}"#.into(),
+    )]);
+    let (container, _url) = render_app("/account/blog");
+    wait_until(|| exists(&container, "h2")).await;
+
+    let body = page_text(&container);
+    for message in [
+        "작성 중인 초안이 없습니다.",
+        "발행한 블로그가 없습니다.",
+        "휴지통이 비어 있습니다.",
+    ] {
+        assert!(body.contains(message), "{message}");
+    }
+}
+
+#[wasm_bindgen_test]
+async fn blog_manage_permanent_delete_confirms_then_refetches() {
+    let fetch = mock_fetch_status(&[
+        (BLOG_POSTS_API, 200, blog_posts_json()),
+        (
+            "/api/v1/blog_posts/lf-trashed/permanent",
+            200,
+            r#"{"id":"lf-trashed"}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/account/blog");
+    wait_until(|| exists(&container, "h2")).await;
+
+    button_with_text(&container, "완전 삭제").click();
+    leptos::task::tick().await;
+    assert!(dialog_open(&container));
+    let dialog = container
+        .query_selector("[role=alertdialog]")
+        .unwrap()
+        .unwrap();
+    let title_id = dialog.get_attribute("aria-labelledby").unwrap();
+    assert_eq!(
+        text(&container, &format!("#{title_id}")),
+        "이 글을 완전히 삭제할까요? 되돌릴 수 없습니다."
+    );
+
+    click(&container, "[role=alertdialog] button[data-dialog=confirm]");
+    click(&container, "[role=alertdialog] button[data-dialog=confirm]");
+    wait_until(|| blog_get_count(&fetch) == 2).await;
+    wait_until(|| page_text(&container).contains("글을 완전히 삭제했습니다.")).await;
+    let permanent = logged(&fetch)
+        .iter()
+        .filter(|path| *path == "/api/v1/blog_posts/lf-trashed/permanent")
+        .count();
+    assert_eq!(permanent, 1);
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        ["DELETE /api/v1/blog_posts/lf-trashed/permanent "]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn blog_manage_restore_sends_patch_and_flashes() {
+    let fetch = mock_fetch_status(&[
+        (BLOG_POSTS_API, 200, blog_posts_json()),
+        (
+            "/api/v1/blog_posts/lf-trashed/undiscard",
+            200,
+            r#"{"id":"lf-trashed"}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/account/blog");
+    wait_until(|| exists(&container, "h2")).await;
+
+    button_with_text(&container, "복구").click();
+    leptos::task::tick().await;
+    assert!(!dialog_open(&container), "복구는 확인을 묻지 않는다");
+    wait_until(|| blog_get_count(&fetch) == 2).await;
+    wait_until(|| page_text(&container).contains("글을 복구했습니다.")).await;
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(writes(), ["PATCH /api/v1/blog_posts/lf-trashed/undiscard "]);
+}
+
+#[wasm_bindgen_test]
+async fn blog_manage_failed_action_keeps_list() {
+    let fetch = mock_fetch_status(&[
+        (BLOG_POSTS_API, 200, blog_posts_json()),
+        (
+            "/api/v1/blog_posts/lf-draft",
+            404,
+            r#"{"error":"not_found"}"#.into(),
+        ),
+    ]);
+    let (container, _url) = render_app("/account/blog");
+    wait_until(|| exists(&container, "h2")).await;
+
+    // 첫 "삭제"는 초안 행이다.
+    button_with_text(&container, "삭제").click();
+    leptos::task::tick().await;
+    assert_eq!(
+        text(&container, "[role=alertdialog] h2"),
+        "이 글을 삭제할까요?"
+    );
+    click(&container, "[role=alertdialog] button[data-dialog=confirm]");
+    wait_until(|| page_text(&container).contains("글을 삭제하지 못했습니다.")).await;
+
+    assert!(!dialog_open(&container));
+    assert!(exists(&container, r#"a[href="/blog_posts/lf-draft/edit"]"#));
+    assert_eq!(blog_get_count(&fetch), 1);
+    assert!(!page_text(&container).contains("글을 삭제했습니다."));
+}
+
+#[wasm_bindgen_test]
+async fn blog_manage_unauthorized_redirects_to_login() {
+    let _fetch = mock_fetch_status(&[(BLOG_POSTS_API, 401, r#"{"error":"unauthorized"}"#.into())]);
+    let _url = RestoreUrl;
+    web_sys::window()
+        .unwrap()
+        .history()
+        .unwrap()
+        .replace_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some("/account/blog"))
+        .unwrap();
+    let replaced = RwSignal::new(None::<String>);
+    let container = render(move || {
+        provide_context(ServerNavigate(replaced));
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| replaced.get_untracked().is_some()).await;
+    assert_eq!(
+        replaced.get_untracked().as_deref(),
+        Some("/login?return_to=%2Faccount%2Fblog")
+    );
+    assert!(!exists(&container, "h2"));
+}
