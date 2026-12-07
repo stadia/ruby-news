@@ -3,18 +3,6 @@
 require "test_helper"
 
 class RegistrationsControllerTest < ActionDispatch::IntegrationTest
-  test "GET new shows signup fields with optional name" do
-    get new_user_registration_path
-
-    assert_response :success
-    assert_select 'input[name="user[username]"][required]'
-    assert_select 'input[name="user[email]"][required]'
-    assert_select 'input[name="user[name]"]'
-    assert_select 'input[name="user[password]"]'
-    assert_select 'input[name="user[password_confirmation]"]'
-    assert_select "label", text: "이름 (선택)"
-  end
-
   test "GET edit shows only editable account fields" do
     user = users(:john)
     sign_in_as(user)

@@ -16,29 +16,6 @@ class Users::RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "GET new renders sign up page" do
-    get new_user_registration_path
-
-    assert_response :success
-    assert_select "h2", text: "회원 가입"
-    assert_select "input[name='user[username]']"
-    assert_select "input[name='user[email]']"
-  end
-
-  test "POST create with invalid params rerenders sign up page" do
-    post user_registration_path, params: {
-      user: {
-        email: "",
-        username: "",
-        password: "",
-        password_confirmation: ""
-      }
-    }
-
-    assert_response :unprocessable_entity
-    assert_select "#error_explanation"
-  end
-
   test "PATCH update로 프로필 이미지를 업로드할 수 있다" do
     sign_in_as(@user)
 

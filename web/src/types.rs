@@ -154,6 +154,18 @@ pub struct ErrorBody {
     /// 인증 실패(401)의 사유(`invalid`, `unconfirmed` 등).
     #[serde(default)]
     pub reason: Option<String>,
+    /// 422 `validation_failed`의 속성별 오류(`messages`와 같은 문구를 속성 이름 아래 나눈 것).
+    #[serde(default)]
+    pub fields: FieldErrors,
+}
+
+/// 속성 이름 → 그 속성의 오류 문구.
+pub type FieldErrors = std::collections::BTreeMap<String, Vec<String>>;
+
+/// 가입·재설정·확인 메일 API가 성공하면 내리는 이동처(`200`/`201 { redirect_to }`).
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+pub struct FormRedirect {
+    pub redirect_to: String,
 }
 
 /// `POST /api/v1/auth/login`(`session_only`) 응답. 사용자 정보는 새 셸이 다시 읽으므로 이동처만 쓴다.

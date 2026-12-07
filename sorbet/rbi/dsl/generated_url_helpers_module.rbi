@@ -25,6 +25,9 @@ module GeneratedUrlHelpersModule
   def account_password_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def account_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def actor_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -49,13 +52,22 @@ module GeneratedUrlHelpersModule
   def api_v1_articles_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_confirmation_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_login_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_logout_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_password_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_refresh_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_signup_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_blog_draft_url(*args); end
@@ -107,9 +119,6 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def articles_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def cancel_user_registration_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def destroy_user_session_url(*args); end
@@ -496,9 +505,6 @@ module GeneratedUrlHelpersModule
   def user_oauth_registration_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def user_password_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def user_profile_base_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -530,7 +536,4 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def user_registration_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def user_session_url(*args); end
 end

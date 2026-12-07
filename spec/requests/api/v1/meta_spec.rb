@@ -133,6 +133,20 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response.parsed_body['title']).to eq(I18n.t('sessions.new.title'))
     end
 
+    it '가입·비밀번호·확인 메일 재전송 경로는 제목만 준다' do
+      {
+        '/account/signup' => 'users.new.title',
+        '/passwords/new' => 'passwords.new.heading',
+        '/passwords/edit' => 'passwords.edit.heading',
+        '/confirmation/new' => 'devise.confirmations.new.title'
+      }.each do |path, key|
+        get '/api/v1/meta', params: { path: }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['title']).to eq(I18n.t(key))
+      end
+    end
+
     it '/account/blog 는 비로그인이어도 제목만 준다' do
       get '/api/v1/meta', params: { path: '/account/blog' }
 

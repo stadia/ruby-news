@@ -19,8 +19,8 @@ class Components::Users::Form::Header < Components::Base
       end
 
       div(class: "text-center sm:text-left pb-1 flex-1") do
-        h2(class: "text-3xl font-bold text-content tracking-tight") { @user.persisted? ? t("users.form.edit_heading") : t("users.form.sign_up_heading") }
-        p(class: "text-content-muted font-medium text-lg mt-1") { @user.email || t("users.form.new_beginning") }
+        h2(class: "text-3xl font-bold text-content tracking-tight") { t("users.form.edit_heading") }
+        p(class: "text-content-muted font-medium text-lg mt-1") { @user.email }
       end
     end
   end

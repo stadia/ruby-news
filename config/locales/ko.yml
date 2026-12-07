@@ -66,6 +66,8 @@ ko:
     tagged:
       description: "#%{tag} 태그가 붙은 글을 최신순으로 모았습니다."
       title: "#%{tag} 태그 글 | Ruby-News"
+  auth:
+    rate_limited: 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.
   errors:
     format: "%{attribute} %{message}"
     messages:
@@ -210,10 +212,8 @@ ko:
   passwords:
     edit:
       heading: 새 비밀번호 설정
-      submit: 저장
     new:
       heading: 비밀번호를 잊으셨나요?
-      submit: 재설정 메일 보내기
   posts:
     rate_limit_exceeded: 너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요.
     blog:
@@ -279,15 +279,9 @@ ko:
         en: 영어
         ja: 일본어
         ko: 한국어
-      new_beginning: 새로운 시작
-      optional_name_label: 이름 (선택)
       remove_avatar: 현재 프로필 사진 제거
       save_changes: 변경사항 저장
-      sign_up_heading: 회원 가입
-      sign_up_submit: 가입하기
     new:
-      heading: 회원 가입
-      subtitle: 새 계정을 만듭니다.
       title: 회원 가입
     oauth_signup:
       duplicate_account: 이미 연결된 OAuth 계정입니다.

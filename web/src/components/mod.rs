@@ -9,6 +9,7 @@ pub mod featured_articles;
 pub mod feed_composer;
 pub mod flash_messages;
 pub mod follow_row;
+pub mod form_errors;
 pub mod google_search;
 pub mod icon;
 pub mod lexxy_editor;

@@ -21,10 +21,8 @@ en:
               too_short: must be at least 2 characters
   devise:
     confirmations:
-      already_confirmed: Already confirmed
+      already_confirmed: Email was already confirmed, please try signing in.
       new:
-        email_placeholder: Enter your email address
-        submit: Resend confirmation email
         title: Email Confirmation
     failure:
       unconfirmed: Unconfirmed
@@ -43,11 +41,11 @@ en:
         greeting: Greeting
         message: Message
       reset_password_instructions:
-        action: Action
-        greeting: Greeting
-        instruction: Instruction
-        instruction_2: Instruction 2
-        instruction_3: Instruction 3
+        action: Change my password
+        greeting: Hello %{recipient}!
+        instruction: Someone has requested a link to change your password. You can do this through the link below.
+        instruction_2: If you didn't request this, please ignore this email.
+        instruction_3: Your password won't change until you access the link above and create a new one.
       unlock_instructions:
         action: Action
         greeting: Greeting
@@ -57,5 +55,5 @@ en:
       failure: Failure
       success: Success
     registrations:
-      signed_up_but_unconfirmed: Signed up but unconfirmed
+      signed_up_but_unconfirmed: You have signed up successfully. Please follow the link sent to your email to activate your account.
       updated: Updated

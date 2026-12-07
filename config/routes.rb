@@ -9,23 +9,26 @@ Rails.application.routes.draw do
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html
   draw :madmin
 
-  # 로그인 화면은 SPA(`get "login"`, as: :new_user_session)이고 로그인·로그아웃 처리는 /api/v1/auth가 맡는다.
-  # 로그아웃(DELETE /logout)만 Devise 세션 컨트롤러를 쓴다.
-  devise_for :users, path: "", skip: [ :sessions ], path_names: {
+  # 로그인·가입·비밀번호 재설정·확인 메일 재전송 화면은 SPA 셸이고(아래 SPA 블록) 처리는 /api/v1/auth가 맡는다.
+  # Devise는 로그아웃(DELETE /logout)과 OmniAuth 콜백, 메일의 확인 링크, 계정 편집·삭제만 라우팅한다.
+  devise_for :users, path: "", skip: [ :sessions, :registrations, :passwords, :confirmations ], path_names: {
     sign_in: "login", sign_out: "logout", sign_up: "signup",
     password: "passwords", registration: "account"
   }, controllers: {
-    registrations: "users/registrations",
-    passwords: "users/passwords",
-    confirmations: "users/confirmations",
     omniauth_callbacks: "users/omniauth_callbacks"
   }
 
   devise_scope :user do
     delete "logout", to: "devise/sessions#destroy", as: :destroy_user_session
+    # 가입 화면과 처리는 SPA(account/signup)와 API가 맡는다. 헬퍼 이름은 Devise·폼이 쓰므로 그대로 둔다.
+    get "account/edit", to: "users/registrations#edit", as: :edit_user_registration
+    match "account", to: "users/registrations#update", via: %i[patch put], as: :user_registration
+    delete "account", to: "users/registrations#destroy"
     get "account/password", to: "users/registrations#password", as: :account_password
     get "account/oauth-signup", to: "users/oauth_registrations#new", as: :new_user_oauth_registration
     post "account/oauth-signup", to: "users/oauth_registrations#create", as: :user_oauth_registration
+    # 확인 메일의 링크. 재전송 화면(confirmation/new)과 요청은 SPA와 API다.
+    get "confirmation", to: "users/confirmations#show", as: :user_confirmation
   end
 
   namespace :api do
@@ -37,6 +40,10 @@ Rails.application.routes.draw do
         devise_scope :user do
           post   :login,  to: "sessions#create"
           delete :logout, to: "sessions#destroy"
+          post   :signup, to: "registrations#create"
+          post   :password, to: "passwords#create"
+          put    :password, to: "passwords#update"
+          post   :confirmation, to: "confirmations#create"
         end
       end
 
@@ -114,6 +121,12 @@ Rails.application.routes.draw do
   get "blog_posts/:id/edit", to: "spa#show", format: false, defaults: { spa_page: "blog_edit" }, as: :edit_blog_post
   # 로그인 셸: return_to 저장과 CSRF·OAuth meta는 SpaController가 맡는다. 헬퍼 이름은 Devise 실패 앱·OmniAuth 컨트롤러가 쓴다.
   get "login", to: "spa#show", format: false, defaults: { spa_page: "login" }, as: :new_user_session
+  # 가입·비밀번호 재설정·확인 메일 재전송도 셸이다. 헬퍼 이름은 Devise 메일러(`edit_user_password_url(reset_password_token:)`)와 실패 앱이 쓴다.
+  # 로그인 상태·토큰 없음 처리는 SpaController가 맡는다.
+  get "account/signup", to: "spa#show", format: false, defaults: { spa_page: "signup" }, as: :new_user_registration
+  get "passwords/new", to: "spa#show", format: false, defaults: { spa_page: "password_new" }, as: :new_user_password
+  get "passwords/edit", to: "spa#show", format: false, defaults: { spa_page: "password_edit" }, as: :edit_user_password
+  get "confirmation/new", to: "spa#show", format: false, defaults: { spa_page: "confirmation_new" }, as: :new_user_confirmation
   # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
   get "about", to: "spa#show", format: false, defaults: { spa_page: "about" }, as: :about
   get "privacy-policy", to: "spa#show", format: false, defaults: { spa_page: "privacy_policy" }, as: :privacy_policy

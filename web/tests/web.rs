@@ -7165,3 +7165,442 @@ async fn login_submit_disables_button_while_pending() {
             .has_attribute("disabled")
     );
 }
+
+// --- 비밀번호 재설정·확인 메일(`/passwords/new`, `/passwords/edit`, `/confirmation/new`) ---
+
+const PASSWORD_ROUTE: &str = "/api/v1/auth/password";
+const CONFIRMATION_ROUTE: &str = "/api/v1/auth/confirmation";
+const REDIRECT_LOGIN: &str = r#"{"redirect_to":"/login"}"#;
+const REDIRECT_HOME: &str = r#"{"redirect_to":"/"}"#;
+
+/// Rails `Views::Passwords::New`: 제목 → 이메일(쿼리로 미리 채움) → 제출.
+#[wasm_bindgen_test]
+async fn recovery_password_new_renders_and_prefills_email() {
+    let (container, _navigated) = render_login("/passwords/new?email=a%40b.c");
+    wait_until(|| exists(&container, "#password_new_form")).await;
+
+    assert_eq!(text(&container, "h1"), "비밀번호를 잊으셨나요?");
+    assert_eq!(input_value(&container, "#user_email"), "a@b.c");
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert_eq!(email.get_attribute("type").as_deref(), Some("email"));
+    assert_eq!(
+        email.get_attribute("autocomplete").as_deref(),
+        Some("username")
+    );
+    assert!(email.has_attribute("required"));
+    assert_eq!(text(&container, r#"label[for="user_email"]"#), "이메일");
+    assert_eq!(
+        text(&container, "#password_new_form button[type=submit]").trim(),
+        "재설정 메일 보내기"
+    );
+    assert!(!exists(&container, "#error_explanation"));
+}
+
+#[wasm_bindgen_test]
+async fn recovery_password_new_submits_and_navigates() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {PASSWORD_ROUTE}"),
+        200,
+        REDIRECT_LOGIN.to_string(),
+    )]);
+    let (container, navigated) = render_login("/passwords/new?email=a%40b.c");
+    wait_until(|| exists(&container, "#password_new_form")).await;
+
+    submit(&container, "#password_new_form");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/login"));
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"POST {PASSWORD_ROUTE} {{"user":{{"email":"a@b.c"}}}}"#
+        )]
+    );
+}
+
+/// Rails `Views::Passwords::Edit`: 토큰은 쿼리에서 읽어 본문에 싣는다. 성공하면 서버가 정한 곳(`/`)으로 간다.
+#[wasm_bindgen_test]
+async fn recovery_password_edit_sends_token_from_query() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("PUT {PASSWORD_ROUTE}"),
+        200,
+        REDIRECT_HOME.to_string(),
+    )]);
+    let (container, navigated) = render_login("/passwords/edit?reset_password_token=tok");
+    wait_until(|| exists(&container, "#password_edit_form")).await;
+
+    assert_eq!(text(&container, "h1"), "새 비밀번호 설정");
+    for id in ["#user_password", "#user_password_confirmation"] {
+        let input = container.query_selector(id).unwrap().unwrap();
+        assert_eq!(input.get_attribute("type").as_deref(), Some("password"));
+        assert_eq!(
+            input.get_attribute("autocomplete").as_deref(),
+            Some("new-password")
+        );
+        assert_eq!(input.get_attribute("maxlength").as_deref(), Some("72"));
+        assert!(input.has_attribute("required"), "{id}");
+    }
+    fill_input(&container, "#user_password", "new-secret");
+    fill_input(&container, "#user_password_confirmation", "new-secret");
+    submit(&container, "#password_edit_form");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"PUT {PASSWORD_ROUTE} {{"user":{{"password":"new-secret","password_confirmation":"new-secret","reset_password_token":"tok"}}}}"#
+        )]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn recovery_password_edit_shows_invalid_token_summary() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("PUT {PASSWORD_ROUTE}"),
+        422,
+        r#"{"error":"validation_failed","messages":["토큰이 잘못됨"],"fields":{"reset_password_token":["잘못됨"]}}"#
+            .to_string(),
+    )]);
+    let (container, navigated) = render_login("/passwords/edit?reset_password_token=bad");
+    wait_until(|| exists(&container, "#password_edit_form")).await;
+
+    fill_input(&container, "#user_password", "new-secret");
+    fill_input(&container, "#user_password_confirmation", "new-secret");
+    submit(&container, "#password_edit_form");
+    wait_until(|| exists(&container, "#error_explanation")).await;
+
+    assert_eq!(
+        text(&container, "#error_explanation h2"),
+        "1건의 오류가 있습니다"
+    );
+    assert_eq!(
+        texts(&container, "#error_explanation li"),
+        ["토큰이 잘못됨"]
+    );
+    assert_eq!(input_value(&container, "#user_password"), "new-secret");
+    assert!(navigated.get_untracked().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn recovery_confirmation_new_submits() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {CONFIRMATION_ROUTE}"),
+        200,
+        REDIRECT_HOME.to_string(),
+    )]);
+    let (container, navigated) = render_login("/confirmation/new");
+    wait_until(|| exists(&container, "#confirmation_new_form")).await;
+
+    assert_eq!(text(&container, "h1"), "이메일 확인");
+    assert_eq!(
+        text(&container, "#confirmation_new_form button[type=submit]").trim(),
+        "확인 메일 재발송"
+    );
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert!(!email.has_attribute("aria-invalid"));
+    assert!(!email.class_name().contains("border-danger-text"));
+    fill_input(&container, "#user_email", "a@b.c");
+    submit(&container, "#confirmation_new_form");
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"POST {CONFIRMATION_ROUTE} {{"user":{{"email":"a@b.c"}}}}"#
+        )]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn recovery_confirmation_new_shows_rate_limit_and_field_errors() {
+    {
+        let _fetch = mock_fetch_status(&[(
+            &format!("POST {CONFIRMATION_ROUTE}"),
+            429,
+            r#"{"error":"rate_limited","message":"잠시 후"}"#.to_string(),
+        )]);
+        let (container, navigated) = render_login("/confirmation/new");
+        wait_until(|| exists(&container, "#confirmation_new_form")).await;
+        fill_input(&container, "#user_email", "a@b.c");
+        submit(&container, "#confirmation_new_form");
+        wait_until(|| exists(&container, "[role=alert]")).await;
+        assert_eq!(text(&container, "[role=alert]"), "잠시 후");
+        assert!(navigated.get_untracked().is_none());
+        assert_eq!(input_value(&container, "#user_email"), "a@b.c");
+    }
+    // 서버 오류는 `forms.failed` 알림.
+    {
+        let _fetch =
+            mock_fetch_status(&[(&format!("POST {CONFIRMATION_ROUTE}"), 500, "{}".to_string())]);
+        let (container, _navigated) = render_login("/confirmation/new");
+        wait_until(|| exists(&container, "#confirmation_new_form")).await;
+        fill_input(&container, "#user_email", "a@b.c");
+        submit(&container, "#confirmation_new_form");
+        wait_until(|| exists(&container, "[role=alert]")).await;
+        assert_eq!(
+            text(&container, "[role=alert]"),
+            "요청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요."
+        );
+    }
+    // 이메일 필드 오류는 요약과 입력 아래에 함께 보인다.
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {CONFIRMATION_ROUTE}"),
+        422,
+        r#"{"error":"validation_failed","messages":["이메일 은(는) 올바르지 않습니다"],"fields":{"email":["은(는) 올바르지 않습니다"]}}"#
+            .to_string(),
+    )]);
+    let (container, _navigated) = render_login("/confirmation/new");
+    wait_until(|| exists(&container, "#confirmation_new_form")).await;
+    fill_input(&container, "#user_email", "a@b.c");
+    submit(&container, "#confirmation_new_form");
+    wait_until(|| exists(&container, "#error_explanation")).await;
+    assert_eq!(
+        texts(&container, "#confirmation_new_form p.text-danger-text"),
+        ["은(는) 올바르지 않습니다"]
+    );
+    // 오류가 있는 입력은 오류 테두리와 aria-invalid를 갖는다(Rails `input_classes`가 오류 때 클래스를 바꿨다).
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert!(email.class_name().contains("border-danger-text"));
+    assert_eq!(email.get_attribute("aria-invalid").as_deref(), Some("true"));
+}
+
+#[wasm_bindgen_test]
+async fn recovery_submit_disables_button_while_pending() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {PASSWORD_ROUTE}"),
+        200,
+        REDIRECT_LOGIN.to_string(),
+    )]);
+    hold_fetch(&format!("POST {PASSWORD_ROUTE}"));
+    let (container, navigated) = render_login("/passwords/new?email=a%40b.c");
+    wait_until(|| exists(&container, "#password_new_form")).await;
+    let button = "#password_new_form button[type=submit]";
+
+    submit(&container, "#password_new_form");
+    wait_until(|| {
+        container
+            .query_selector(button)
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    })
+    .await;
+    // 비활성 버튼을 건너뛴 제출(Enter 키 등)도 두 번째 요청을 보내지 않는다.
+    let form = container
+        .query_selector("#password_new_form")
+        .unwrap()
+        .unwrap();
+    js_sys::Function::new_with_args(
+        "form",
+        r#"form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &form)
+    .unwrap();
+    wait_until(|| !writes().is_empty()).await;
+    leptos::task::tick().await;
+    assert_eq!(writes().len(), 1);
+
+    release_fetch();
+    wait_until(|| navigated.get_untracked().is_some()).await;
+}
+
+// --- 가입(`/account/signup`) ---
+
+const SIGNUP_ROUTE: &str = "/api/v1/auth/signup";
+const SIGNUP_FORM: &str = "#signup_form";
+
+fn fill_signup(container: &web_sys::HtmlElement) {
+    fill_input(container, "#user_username", "ruby_fan");
+    fill_input(container, "#user_email", "a@b.c");
+    fill_input(container, "#user_name", "Ruby Fan");
+    fill_input(container, "#user_password", "secret-pass");
+    fill_input(container, "#user_password_confirmation", "secret-pass");
+}
+
+/// Rails `Views::Users::New` + `Components::Users::Form`: 제목·부제 → 카드(장식 머리, 아바타·제목, 필드, 제출).
+#[wasm_bindgen_test]
+async fn signup_page_renders_form() {
+    let (container, _navigated) = render_login("/account/signup");
+    wait_until(|| exists(&container, SIGNUP_FORM)).await;
+
+    assert_eq!(text(&container, "h1"), "회원 가입");
+    assert_eq!(text(&container, "h1 + p"), "새 계정을 만듭니다.");
+    assert_eq!(text(&container, &format!("{SIGNUP_FORM} h2")), "회원 가입");
+    assert_eq!(
+        text(&container, &format!("{SIGNUP_FORM} h2 + p")),
+        "새로운 시작"
+    );
+    assert_eq!(
+        text(&container, &format!("{SIGNUP_FORM} .rounded-full")),
+        "U"
+    );
+    assert!(!exists(&container, "#error_explanation"));
+
+    let expectations = [
+        ("#user_username", "text", "username"),
+        ("#user_email", "email", "email"),
+        ("#user_name", "text", "name"),
+        ("#user_password", "password", "new-password"),
+        ("#user_password_confirmation", "password", "new-password"),
+    ];
+    for (id, kind, autocomplete) in expectations {
+        let input = container.query_selector(id).unwrap().unwrap();
+        assert_eq!(input.get_attribute("type").as_deref(), Some(kind), "{id}");
+        assert_eq!(
+            input.get_attribute("autocomplete").as_deref(),
+            Some(autocomplete),
+            "{id}"
+        );
+        assert_eq!(input.has_attribute("required"), id != "#user_name", "{id}");
+        assert!(!input.has_attribute("aria-invalid"), "{id}");
+    }
+    assert_eq!(
+        container
+            .query_selector("#user_username")
+            .unwrap()
+            .unwrap()
+            .get_attribute("placeholder")
+            .as_deref(),
+        Some("영문, 숫자, 밑줄, 점")
+    );
+    assert_eq!(text(&container, r#"label[for="user_username"]"#), "아이디");
+    assert_eq!(text(&container, r#"label[for="user_email"]"#), "이메일");
+    assert_eq!(text(&container, r#"label[for="user_name"]"#), "이름 (선택)");
+    assert_eq!(
+        text(&container, r#"label[for="user_password"]"#),
+        "비밀번호"
+    );
+    assert_eq!(
+        text(&container, r#"label[for="user_password_confirmation"]"#),
+        "비밀번호 확인"
+    );
+    let button = format!("{SIGNUP_FORM} button[type=submit]");
+    assert_eq!(text(&container, &button).trim(), "가입하기");
+    assert!(exists(&container, &format!("{button} svg")));
+}
+
+#[wasm_bindgen_test]
+async fn signup_success_navigates_home() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {SIGNUP_ROUTE}"),
+        201,
+        REDIRECT_HOME.to_string(),
+    )]);
+    let (container, navigated) = render_login("/account/signup");
+    wait_until(|| exists(&container, SIGNUP_FORM)).await;
+
+    fill_signup(&container);
+    submit(&container, SIGNUP_FORM);
+    wait_until(|| navigated.get_untracked().is_some()).await;
+    assert_eq!(navigated.get_untracked().as_deref(), Some("/"));
+    wait_until(|| !writes().is_empty()).await;
+    assert_eq!(
+        writes(),
+        [format!(
+            r#"POST {SIGNUP_ROUTE} {{"user":{{"email":"a@b.c","name":"Ruby Fan","password":"secret-pass","password_confirmation":"secret-pass","username":"ruby_fan"}}}}"#
+        )]
+    );
+}
+
+#[wasm_bindgen_test]
+async fn signup_shows_field_errors() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {SIGNUP_ROUTE}"),
+        422,
+        r#"{"error":"validation_failed","messages":["사용자명 이미 사용 중"],"fields":{"username":["이미 사용 중"]}}"#
+            .to_string(),
+    )]);
+    let (container, navigated) = render_login("/account/signup");
+    wait_until(|| exists(&container, SIGNUP_FORM)).await;
+
+    fill_signup(&container);
+    submit(&container, SIGNUP_FORM);
+    wait_until(|| exists(&container, "#error_explanation")).await;
+
+    assert_eq!(
+        text(&container, "#error_explanation h2"),
+        "1건의 오류가 있습니다"
+    );
+    assert_eq!(
+        texts(&container, "#error_explanation li"),
+        ["사용자명 이미 사용 중"]
+    );
+    assert_eq!(
+        texts(&container, &format!("{SIGNUP_FORM} p.text-danger-text")),
+        ["이미 사용 중"]
+    );
+    let username = container.query_selector("#user_username").unwrap().unwrap();
+    assert!(username.class_name().contains("border-danger-text"));
+    assert_eq!(
+        username.get_attribute("aria-invalid").as_deref(),
+        Some("true")
+    );
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert!(!email.class_name().contains("border-danger-text"));
+    assert!(!email.has_attribute("aria-invalid"));
+    // 입력값은 남기고 비밀번호 두 칸은 비운다(Rails `clean_up_passwords`).
+    assert_eq!(input_value(&container, "#user_username"), "ruby_fan");
+    assert_eq!(input_value(&container, "#user_email"), "a@b.c");
+    assert_eq!(input_value(&container, "#user_name"), "Ruby Fan");
+    assert_eq!(input_value(&container, "#user_password"), "");
+    assert_eq!(input_value(&container, "#user_password_confirmation"), "");
+    assert!(navigated.get_untracked().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn signup_rate_limited_shows_message() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {SIGNUP_ROUTE}"),
+        429,
+        r#"{"error":"rate_limited","message":"잠시 후"}"#.to_string(),
+    )]);
+    let (container, navigated) = render_login("/account/signup");
+    wait_until(|| exists(&container, SIGNUP_FORM)).await;
+
+    fill_signup(&container);
+    submit(&container, SIGNUP_FORM);
+    wait_until(|| exists(&container, "[role=alert]")).await;
+    assert_eq!(text(&container, "[role=alert]"), "잠시 후");
+    assert!(navigated.get_untracked().is_none());
+    assert_eq!(input_value(&container, "#user_username"), "ruby_fan");
+}
+
+#[wasm_bindgen_test]
+async fn signup_submit_disables_button_while_pending() {
+    let _fetch = mock_fetch_status(&[(
+        &format!("POST {SIGNUP_ROUTE}"),
+        201,
+        REDIRECT_HOME.to_string(),
+    )]);
+    hold_fetch(&format!("POST {SIGNUP_ROUTE}"));
+    let (container, navigated) = render_login("/account/signup");
+    wait_until(|| exists(&container, SIGNUP_FORM)).await;
+    let button = format!("{SIGNUP_FORM} button[type=submit]");
+
+    fill_signup(&container);
+    submit(&container, SIGNUP_FORM);
+    wait_until(|| {
+        container
+            .query_selector(&button)
+            .unwrap()
+            .unwrap()
+            .has_attribute("disabled")
+    })
+    .await;
+    // 비활성 버튼을 건너뛴 제출(Enter 키 등)도 두 번째 요청을 보내지 않는다.
+    let form = container.query_selector(SIGNUP_FORM).unwrap().unwrap();
+    js_sys::Function::new_with_args(
+        "form",
+        r#"form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))"#,
+    )
+    .call1(&wasm_bindgen::JsValue::NULL, &form)
+    .unwrap();
+    wait_until(|| !writes().is_empty()).await;
+    leptos::task::tick().await;
+    assert_eq!(writes().len(), 1);
+
+    release_fetch();
+    wait_until(|| navigated.get_untracked().is_some()).await;
+}

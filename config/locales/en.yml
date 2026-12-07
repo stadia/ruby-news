@@ -66,6 +66,8 @@ en:
     tagged:
       description: "Articles tagged #%{tag}, newest first."
       title: "#%{tag} Tagged Articles | Ruby-News"
+  auth:
+    rate_limited: Too many requests. Please try again later.
   errors:
     format: "%{attribute} %{message}"
     messages:
@@ -196,10 +198,8 @@ en:
   passwords:
     edit:
       heading: Set new password
-      submit: Save
     new:
       heading: Forgot your password?
-      submit: Send reset email
   posts:
     rate_limit_exceeded: Too many posts. Please try again later.
     blog:
@@ -265,15 +265,9 @@ en:
         en: English
         ja: Japanese
         ko: Korean
-      new_beginning: New beginning
-      optional_name_label: Name (optional)
       remove_avatar: Remove current profile picture
       save_changes: Save changes
-      sign_up_heading: Sign Up
-      sign_up_submit: Sign up
     new:
-      heading: Sign Up
-      subtitle: Create a new account.
       title: Sign Up
     oauth_signup:
       duplicate_account: This OAuth account is already linked.
