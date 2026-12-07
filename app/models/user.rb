@@ -91,10 +91,17 @@ class User < ApplicationRecord
   end
 
   def remove_avatar!
+    return unless (blob = detach_avatar)
+
+    blob.purge
+    sync_fedipub_actor_extensions
+  end
+
+  # 트랜잭션 안에서 쓴다: 첨부만 떼고 blob을 돌려준다. 파일은 커밋 뒤 호출자가 purge한다(롤백돼도 파일이 남게).
+  def detach_avatar
     return unless avatar_attached?
 
-    avatar.purge
-    sync_fedipub_actor_extensions
+    avatar.blob.tap { avatar.detach }
   end
 
   def sync_fedipub_actor_extensions

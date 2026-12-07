@@ -42,13 +42,19 @@ class Api::V1::AccountController < Api::V1::BaseController
     remove_avatar = ActiveModel::Type::Boolean.new.cast(permitted[:remove_avatar])
     current_user.assign_attributes(permitted.except(:avatar, :remove_avatar))
 
-    User.transaction do
-      current_user.remove_avatar! if remove_avatar
+    detached = User.transaction do
+      blob = current_user.detach_avatar if remove_avatar
       current_user.avatar.attach(permitted[:avatar]) if permitted[:avatar].present?
       raise ActiveRecord::Rollback unless current_user.save
-    end
 
-    current_user.errors.empty?
+      blob
+    end
+    return false unless current_user.errors.empty?
+
+    # 파일 삭제는 커밋 뒤에만 한다. 저장이 실패하면 DB는 롤백되는데 파일만 사라지면 아바타가 깨진다.
+    detached&.purge_later
+    current_user.sync_fedipub_actor_extensions if detached
+    true
   end
 
   # SPA 헤더용 링크. 백엔드 고유 경로라 계약 필드로 넘긴다.

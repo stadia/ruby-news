@@ -184,6 +184,18 @@ RSpec.describe 'Current User', type: :request do
 
           run_test! { |response| expect(response.parsed_body['fields']).to have_key('locale') }
         end
+
+        context '아바타 삭제와 함께 저장이 실패하면 아바타 파일이 남는다' do
+          before { users(:john).avatar.attach(io: StringIO.new(png), filename: 'a.png', content_type: 'image/png') }
+          let(:account_fields) { { remove_avatar: '1', locale: 'xx' } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('locale')
+            blob = users(:john).reload.avatar.blob
+            expect(users(:john).avatar).to be_attached
+            expect(blob.service.exist?(blob.key)).to be true
+          end
+        end
       end
 
       response '401', '인증 실패' do
@@ -277,6 +289,13 @@ RSpec.describe 'Current User', type: :request do
       token = css_select('meta[name=csrf-token]').first['content']
       sign_in users(:john)
       patch '/api/v1/account', params: avatar_params, headers: { 'Accept' => 'application/json', 'X-CSRF-Token' => token }
+
+      expect(response).to have_http_status(:ok)
+      expect(users(:john).reload.name).to eq('쿠키이름')
+    end
+
+    it 'Bearer multipart PATCH는 토큰 없이 200이다' do
+      patch '/api/v1/account', params: avatar_params, headers: { 'Accept' => 'application/json', 'Authorization' => auth_token(users(:john)) }
 
       expect(response).to have_http_status(:ok)
       expect(users(:john).reload.name).to eq('쿠키이름')
