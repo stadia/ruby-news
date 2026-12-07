@@ -6445,6 +6445,8 @@ async fn blog_editor_publish_waits_for_inflight_create() {
     wait_until(|| exists(&container, "lexxy-editor")).await;
     input_text(&title_input(&container), "발행할 글");
     wait_until(|| logged(&fetch).iter().any(|p| p == "/api/v1/blog_posts")).await;
+    // 생성 응답을 기다리는 동안 유효한 본문을 입력해 발행 PATCH가 최신 본문을 보내는지 함께 확인한다.
+    edit_body(&container, "<p>발행할 본문</p>");
 
     let publish = button_with_text(&container, "발행");
     publish.click();
@@ -6463,7 +6465,7 @@ async fn blog_editor_publish_waits_for_inflight_create() {
     wait_until(|| page_text(&container).contains("글을 발행했습니다.")).await;
     // 쓰기 로그는 요청 본문을 비동기로 읽어 남기므로, 이동·flash보다 늦게 들어올 수 있다.
     let published =
-        r#"PATCH /api/v1/blog_posts/n1/publish {"post":{"title":"발행할 글","body":""}}"#
+        r#"PATCH /api/v1/blog_posts/n1/publish {"post":{"title":"발행할 글","body":"<p>발행할 본문</p>"}}"#
             .to_string();
     assert!(
         wait_for(|| writes().contains(&published)).await,
@@ -6582,6 +6584,7 @@ async fn blog_editor_draft_key_saves_immediately() {
     wait_until(|| exists(&container, "lexxy-editor")).await;
 
     wait_until(|| editor_status(&container) == "저장됨 10:00").await;
+    assert_eq!(current_url(&window()), "/blog_posts/n1/edit");
     wait_until(|| !writes().is_empty()).await;
     assert_eq!(
         writes(),
@@ -6719,10 +6722,11 @@ async fn blog_editor_rejects_file_uploads() {
     assert_eq!(prevented.as_bool(), Some(true));
 }
 
-/// 저장 실패(503·401)는 "저장 실패"를 보이고 다음 주기에 다시 저장한다. 401에도 로그인으로 보내지 않는다.
+/// 일시 실패(503)는 "저장 실패"를 보이고 다음 주기에 재시도한다.
+/// 영구 실패(401)는 로그인으로 보내지 않고 "저장 실패"를 보이며 다음 편집 전까지 자동 재시도를 멈춘다.
 #[wasm_bindgen_test]
 async fn blog_editor_autosave_failure_shows_failed_and_retries() {
-    for status in [503, 401] {
+    for (status, retries) in [(503, true), (401, false)] {
         let _fetch = mock_fetch_status(&[
             ("GET /api/v1/blog_posts/d1", 200, editor_json()),
             (
@@ -6739,7 +6743,12 @@ async fn blog_editor_autosave_failure_shows_failed_and_retries() {
 
         edit_body(&container, "<p>실패할 본문</p>");
         wait_until(|| editor_status(&container) == "저장 실패").await;
-        wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1 ") >= 2).await;
+        if retries {
+            wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1 ") >= 2).await;
+        } else {
+            pause().await;
+            assert_eq!(requests_with_prefix("PATCH /api/v1/blog_posts/d1 "), 1);
+        }
 
         assert_eq!(navigated.get_untracked(), None, "{status}");
         assert_eq!(current_url(&window()), EDITOR_D1, "{status}");

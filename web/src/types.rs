@@ -565,7 +565,7 @@ pub struct BlogPostSaved {
     pub permalink: Option<String>,
 }
 
-/// `POST /blog_posts/:slug/publish` 응답. 첫 발행에서 slug가 바뀔 수 있어 주소를 돌려준다.
+/// `PATCH /blog_posts/:slug/publish` 응답. 첫 발행에서 slug가 바뀔 수 있어 주소를 돌려준다.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct BlogPostPublished {
     pub id: String,

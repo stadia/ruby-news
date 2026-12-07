@@ -101,6 +101,7 @@ RSpec.describe 'BlogPosts', type: :request do
       post: { type: :object, properties: { title: { type: :string }, body: { type: :string } } }
     }
   }
+  create_post_payload_schema = post_payload_schema.merge(required: %w[post])
 
   path '/api/v1/blog_posts' do
     post '블로그 초안 생성' do
@@ -112,7 +113,7 @@ RSpec.describe 'BlogPosts', type: :request do
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
-      parameter name: :payload, in: :body, required: true, schema: post_payload_schema
+      parameter name: :payload, in: :body, required: true, schema: create_post_payload_schema
 
       let(:payload) { { post: { title: '', body: '<p>새 본문</p>' } } }
 
@@ -207,7 +208,7 @@ RSpec.describe 'BlogPosts', type: :request do
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
       parameter name: :slug, in: :path, type: :string, required: true, description: '글 slug'
-      parameter name: :payload, in: :body, required: true, schema: post_payload_schema
+      parameter name: :payload, in: :body, required: true, schema: create_post_payload_schema
 
       let!(:blog) { create_blog(user: john, slug: 'bp-upd', title: '이전 제목') }
       let(:slug) { blog.slug }

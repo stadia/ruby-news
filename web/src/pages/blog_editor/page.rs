@@ -176,6 +176,11 @@ impl Editor {
             }
         };
         // 401도 실패로만 남긴다(작성 중 본문을 잃지 않게 로그인으로 보내지 않는다).
+        // Create의 네트워크·타임아웃·Decode 오류는 서버 커밋 여부가 불확실하므로 중복 생성을 막는다.
+        let created_id = match (&request, &result) {
+            (SaveRequest::Create, Ok(saved)) => Some(saved.id.clone()),
+            _ => None,
+        };
         let outcome = match (&request, &result) {
             (SaveRequest::Create, Ok(saved)) => SaveOutcome::Created {
                 id: saved.id.clone(),
@@ -184,10 +189,25 @@ impl Editor {
             (SaveRequest::Update { .. }, Ok(saved)) => SaveOutcome::Updated {
                 saved_at: saved.saved_at.clone(),
             },
+            (SaveRequest::Create, Err(ApiError::Network(_) | ApiError::Decode(_))) => {
+                SaveOutcome::UncertainCreate
+            }
+            (
+                _,
+                Err(
+                    ApiError::Unauthorized
+                    | ApiError::NotFound
+                    | ApiError::Invalid { .. }
+                    | ApiError::Status(400..=499, _),
+                ),
+            ) => SaveOutcome::Rejected,
             (_, Err(_)) => SaveOutcome::Failed,
         };
         self.autosave
             .try_update(|autosave| autosave.finish(outcome))?;
+        if let Some(id) = created_id {
+            replace_with_edit_url(&id);
+        }
         Some((request, result))
     }
 
@@ -259,7 +279,7 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
         Ok(handle) => on_cleanup(move || handle.clear()),
         Err(error) => leptos::logging::error!("자동저장 타이머를 만들지 못했습니다: {error:?}"),
     }
-    // 피드에서 넘긴 본문은 보관본을 꺼내며 지웠으므로 주기를 기다리지 않고 바로 초안으로 만든다.
+    // 피드에서 넘긴 본문은 주기를 기다리지 않고 바로 초안으로 만든다(성공 시 주소도 편집 경로로 바꾼다).
     if draft.dirty {
         tick();
     }
@@ -285,6 +305,10 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
             };
             match done {
                 Some(Done::Navigate { permalink, notice }) => {
+                    // 편집기를 떠난 뒤 늦게 도착한 응답은 현재 화면을 이동시키지 않는다.
+                    if busy.try_get_untracked().is_none() {
+                        return;
+                    }
                     if let Some(flash) = flash {
                         flash.push("notice", i18n.t(notice));
                     }
@@ -366,19 +390,25 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
                 type="text"
                 aria-label=title_placeholder.clone()
                 placeholder=title_placeholder
-                class="w-full bg-transparent border-0 border-b border-input text-3xl font-bold text-content placeholder:text-content-muted focus:ring-0 focus:border-brand"
+                readonly=move || busy.get()
+                class="w-full bg-transparent border-0 border-b border-input text-3xl font-bold text-content placeholder:text-content-muted focus:ring-0 focus:border-brand read-only:opacity-75"
                 prop:value=move || editor.title.get()
                 on:input=move |event| {
                     editor.title.set(event_target_value(&event));
                     mark_dirty.run(());
                 }
             />
-            <LexxyEditor
-                initial_value=draft.body
-                placeholder=i18n.t("posts.blog.body_placeholder")
-                node_ref=editor.body
-                on_change=mark_dirty
-            />
+            <div
+                class:pointer-events-none=move || busy.get()
+                class:opacity-75=move || busy.get()
+            >
+                <LexxyEditor
+                    initial_value=draft.body
+                    placeholder=i18n.t("posts.blog.body_placeholder")
+                    node_ref=editor.body
+                    on_change=mark_dirty
+                />
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border-subtle pt-4 text-sm text-content-muted">
                 <span>{tags}</span>
                 <span>{state}</span>

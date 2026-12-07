@@ -122,7 +122,7 @@ lexxy-editor.post-composer-editor {
 }
 
 lexxy-editor.post-composer-editor:focus-within {
-    @apply border-border-strong ring-0;
+    @apply border-brand ring-2 ring-brand/40;
 }
 
 lexxy-editor.post-composer-editor .lexxy-editor__content {
@@ -131,7 +131,6 @@ lexxy-editor.post-composer-editor .lexxy-editor__content {
 
 lexxy-editor.post-composer-editor.lexxy-editor--empty .lexxy-editor__content::before {
     @apply text-content-muted;
-    opacity: 0.82;
 }
 
 /* 이미지 업로드는 지원하지 않는다. 툴바의 업로드 버튼 두 개(이미지·파일)를 숨긴다.

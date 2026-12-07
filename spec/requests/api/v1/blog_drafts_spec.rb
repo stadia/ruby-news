@@ -15,7 +15,7 @@ RSpec.describe 'BlogDrafts', type: :request do
       tags 'BlogDrafts'
       description <<~DESC
         작성창 본문을 캐시에 1주일 보관하고 키를 돌려줍니다. 클라이언트는 이 키로 `/blog_posts/new?draft_key=`를 열어 편집기에 본문을 이어 받습니다.
-        본문은 한 번 꺼내면 지워지고 보관한 사용자만 꺼낼 수 있습니다. body가 없으면 빈 본문을 보관합니다.
+        보관한 사용자만 읽을 수 있으며 TTL(1주일) 동안 유지됩니다. body가 없으면 빈 본문을 보관합니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -78,7 +78,7 @@ RSpec.describe 'BlogDrafts', type: :request do
   path '/api/v1/blog_drafts/{key}' do
     get '보관한 작성창 본문 꺼내기' do
       tags 'BlogDrafts'
-      description '`POST /api/v1/blog_drafts`로 보관한 본문을 꺼냅니다. 한 번 꺼내면 지워지고, 없거나 만료됐거나 남의 키면 404입니다.'
+      description '`POST /api/v1/blog_drafts`로 보관한 본문을 읽습니다. TTL 동안 재조회할 수 있고, 없거나 만료됐거나 남의 키면 404입니다.'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
       parameter name: :key, in: :path, type: :string, required: true, description: '보관 키'
@@ -103,10 +103,11 @@ RSpec.describe 'BlogDrafts', type: :request do
         end
       end
 
-      it '같은 키를 두 번째로 꺼내면 404다' do
+      it '같은 키를 두 번째로 조회해도 보관한 본문을 그대로 돌려준다' do
         2.times { get "/api/v1/blog_drafts/#{key}", headers: { 'Authorization' => send(:Authorization) } }
 
-        expect(response).to have_http_status(:not_found)
+        expect(response).to have_http_status(:ok)
+        expect(JSON.parse(response.body)).to eq('body' => '<p>보관한 본문</p>')
       end
 
       response '404', '없거나 남의 키' do

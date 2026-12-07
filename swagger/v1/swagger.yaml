@@ -1701,7 +1701,7 @@ paths:
       - BlogDrafts
       description: |
         작성창 본문을 캐시에 1주일 보관하고 키를 돌려줍니다. 클라이언트는 이 키로 `/blog_posts/new?draft_key=`를 열어 편집기에 본문을 이어 받습니다.
-        본문은 한 번 꺼내면 지워지고 보관한 사용자만 꺼낼 수 있습니다. body가 없으면 빈 본문을 보관합니다.
+        보관한 사용자만 읽을 수 있으며 TTL(1주일) 동안 유지됩니다. body가 없으면 빈 본문을 보관합니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -1749,8 +1749,8 @@ paths:
       summary: 보관한 작성창 본문 꺼내기
       tags:
       - BlogDrafts
-      description: "`POST /api/v1/blog_drafts`로 보관한 본문을 꺼냅니다. 한 번 꺼내면 지워지고, 없거나 만료됐거나
-        남의 키면 404입니다."
+      description: "`POST /api/v1/blog_drafts`로 보관한 본문을 읽습니다. TTL 동안 재조회할 수 있고, 없거나
+        만료됐거나 남의 키면 404입니다."
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -1965,6 +1965,8 @@ paths:
                       type: string
                     body:
                       type: string
+              required:
+              - post
         required: true
   "/api/v1/blog_posts/{slug}":
     get:
@@ -2124,6 +2126,8 @@ paths:
                       type: string
                     body:
                       type: string
+              required:
+              - post
         required: true
     delete:
       summary: 블로그 글 삭제(휴지통으로)
