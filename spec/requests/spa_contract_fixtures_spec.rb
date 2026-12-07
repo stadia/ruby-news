@@ -117,6 +117,10 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
                                              headers: { 'Authorization' => login_token(users(:john)) }
     capture 'blog_draft', '/api/v1/blog_drafts', method: :post, status: 201, params: { body: '<p>넘길 본문</p>' },
                           headers: { 'Authorization' => login_token(users(:john)) }
+    # 초안·발행·휴지통에 각각 1건 이상 있어야 세 묶음의 모양이 고정된다(발행 글 lf-published는 위에서 만들었다).
+    Post.create!(title: '', body: '<p>초안</p>', user: users(:john), post_type: :blog, status: :draft, slug: 'lf-draft')
+    Post.create!(title: '지운 글', body: '<p>본문</p>', user: users(:john), post_type: :blog, status: :draft, slug: 'lf-trashed').discard!
+    capture 'blog_posts', '/api/v1/blog_posts', headers: { 'Authorization' => login_token(users(:john)) }
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
   end
 end

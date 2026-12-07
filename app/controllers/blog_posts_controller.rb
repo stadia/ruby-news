@@ -9,16 +9,8 @@ class BlogPostsController < ApplicationController
   AUTOSAVE_JSON_ACTIONS = %w[create update].freeze
 
   before_action :authenticate_user!
-  before_action :set_post, only: [ :edit, :update, :publish, :destroy, :undiscard, :destroy_permanently ]
-  before_action :authorize_owner!, only: [ :edit, :update, :publish, :destroy, :undiscard, :destroy_permanently ]
-
-  def index
-    render Views::BlogPosts::Index.new(
-      drafts: current_user.posts.blog.draft.kept.order(updated_at: :desc),
-      published: current_user.posts.blog.published.kept.order(published_at: :desc),
-      trash: current_user.posts.blog.discarded.order(updated_at: :desc)
-    )
-  end
+  before_action :set_post, only: [ :edit, :update, :publish ]
+  before_action :authorize_owner!, only: [ :edit, :update, :publish ]
 
   # Opens the editor for an unsaved draft (no row until the first autosave via
   # #create). `draft_key` carries over a body the SPA composer stashed through
@@ -82,31 +74,6 @@ class BlogPostsController < ApplicationController
     render Views::BlogPosts::Edit.new(post: @post), status: :unprocessable_entity
   end
 
-  def destroy
-    # Soft-delete via Discard::Model keeps the record so federation/tombstone
-    # lookups still resolve. The model's `after_discard` callback emits an
-    # ActivityPub Delete for published posts; drafts never federated.
-    @post.discard
-    redirect_to feed_path, notice: t("posts.blog.deleted")
-  end
-
-  def undiscard
-    # Restoring a published post re-federates via the model's after_undiscard
-    # (Undo); drafts were never federated, so nothing is emitted for them.
-    @post.undiscard
-    redirect_to account_blog_path, notice: t("posts.blog.restored")
-  end
-
-  def destroy_permanently
-    # Hard-destroy removes the row for good. Fedipub' after_destroy emits a
-    # Delete for a published post; since trash items were already soft-discarded
-    # (which emitted a Delete too), remotes may receive a duplicate Delete. That
-    # is benign — the tombstone already exists remotely, so the second Delete is
-    # idempotent.
-    @post.destroy
-    redirect_to account_blog_path, notice: t("posts.blog.destroyed_permanently")
-  end
-
   private
 
   # Reads and consumes the body stashed by the composer. No nonce opens a
@@ -140,13 +107,10 @@ class BlogPostsController < ApplicationController
     }
   end
 
-  # Discard adds no default scope, so undiscard/destroy_permanently must reach
-  # soft-deleted rows. Every other action operates on live content only, so
-  # restrict those to kept rows to avoid editing/publishing a trashed post.
+  # Discard adds no default scope, so restrict to kept rows to avoid
+  # editing/publishing a trashed post.
   def set_post
-    scope = Post.blog
-    scope = scope.kept unless %w[undiscard destroy_permanently].include?(action_name)
-    @post = scope.find_by!(slug: BlogSlug.lookup_key(params[:id]))
+    @post = Post.blog.kept.find_by!(slug: BlogSlug.lookup_key(params[:id]))
   end
 
   # 가드를 끄는 대신 지원 포맷만 넓힌다. `skip_before_action`으로 껐다면

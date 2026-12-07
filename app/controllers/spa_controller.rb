@@ -2,13 +2,13 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
+# SPA로 대체된 경로(홈·기사 목록·검색·등록·상세·태그·others·피드, 글·블로그 상세, 블로그 관리(/account/blog), 프로필과 탭, 소개·약관·개인정보처리방침)에 Leptos 셸을 응답한다.
 # 셸은 trunk 빌드 산출물(public/spa-assets/index.html)이고, <head>만 서버가 채운다.
 class SpaController < ApplicationController
   include SpaMeta
   include WebOnlyFormats
 
-  # 기사 등록·피드 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
+  # 기사 등록·피드·블로그 관리 셸과 본인 전용 탭(likes·followers·following)만 로그인 전용이다.
   # 비로그인은 Devise가 로그인 화면으로 보내고 돌아올 경로를 저장한다.
   skip_before_action :authenticate_user!, unless: :login_required_page?
   before_action :redirect_to_profile_unless_owner, if: :own_only_tab?
@@ -135,7 +135,7 @@ class SpaController < ApplicationController
 
   #: () -> bool
   def login_required_page?
-    %w[new feed].include?(params[:spa_page]) || own_only_tab?
+    %w[new feed blog_manage].include?(params[:spa_page]) || own_only_tab?
   end
 
   #: () -> bool
