@@ -156,7 +156,7 @@ class SpaController < ApplicationController
     params[:spa_page] == "blog_edit"
   end
 
-  # 편집기는 본인 글만 연다. 없는 글·휴지통 글은 404, 남의 글은 피드로 돌려보낸다(옛 BlogPostsController#authorize_owner!).
+  # 편집기는 본인 글만 연다. 없는 글·휴지통 글은 404, 남의 글은 피드로 돌려보낸다(옛 Rails 편집기 컨트롤러의 owner 검사와 같다).
   #: () -> void
   def authorize_blog_edit
     post = Post.blog.kept.find_by!(slug: BlogSlug.lookup_key(params[:id]))

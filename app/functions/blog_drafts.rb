@@ -4,7 +4,7 @@
 
 # 블로그 편집기로 넘길 작성창 본문을 캐시에 잠깐 보관하는 규칙.
 # 본문을 URL에 싣지 않으려 사용자별 키 아래에 두고, 꺼내면 지운다.
-# 보관 API(Api::V1::BlogDraftsController)와 편집기(BlogPostsController)가 쓴다.
+# 보관 API(Api::V1::BlogDraftsController)가 쓴다.
 module BlogDrafts
   class << self
     # 쓰기에 실패하면(SolidCache는 raise 대신 false를 돌려준다) nil이다.

@@ -58,7 +58,16 @@ module GeneratedPathHelpersModule
   def api_v1_auth_refresh_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_draft_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_blog_drafts_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_post_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_blog_posts_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_feed_path(*args); end
@@ -100,16 +109,7 @@ module GeneratedPathHelpersModule
   def articles_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def blog_post_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def blog_posts_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
   def cancel_user_registration_path(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
-  def destroy_permanently_blog_post_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def destroy_user_session_path(*args); end
@@ -295,13 +295,16 @@ module GeneratedPathHelpersModule
   def others_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def permanent_api_v1_blog_post_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def post_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def privacy_policy_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def publish_blog_post_path(*args); end
+  def publish_api_v1_blog_post_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def push_subscription_path(*args); end
@@ -463,7 +466,7 @@ module GeneratedPathHelpersModule
   def turbo_resume_historical_location_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def undiscard_blog_post_path(*args); end
+  def undiscard_api_v1_blog_post_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def update_rails_disk_service_path(*args); end

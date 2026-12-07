@@ -203,40 +203,13 @@ ja:
   posts:
     rate_limit_exceeded: 投稿が多すぎます。しばらくしてから再試行してください。
     blog:
-      autosave_failed: 保存に失敗しました
-      autosave_idle: 自動保存の準備完了
-      autosave_pending: 保存待機中
-      autosave_saved: 保存しました
-      autosave_saving: 保存中
-      body_placeholder: ブログを入力してください
-      delete: 削除
-      delete_confirm: この投稿を削除しますか？
-      deleted: 投稿を削除しました。
-      destroy_permanently: 完全に削除
-      destroy_permanently_confirm: この投稿を完全に削除しますか？元に戻せません。
-      destroyed_permanently: 投稿を完全に削除しました。
-      draft_expired: 引き継ぐ下書きが見つからなかったため、空のエディタで開きました。
       draft_stash_failed: 下書きをエディタに引き継げませんでした。もう一度お試しください。
-      edit: 編集
-      edit_heading: ブログを書く
       edit_title: ブログを書く | Ruby-News
       errors:
         blank_draft: 下書きを保存するにはタイトルまたは本文を入力してください。
       forbidden: この投稿を編集する権限がありません。
-      manage_heading: ブログ記事の管理
       manage_title: ブログ記事の管理 | Ruby-News
-      no_tags: タグなし
-      preview: プレビュー
-      publish: 公開
-      published: 投稿を公開しました。
-      read_more: 本文を読む
-      restore: 復元
-      restored: 投稿を復元しました。
-      status_draft: 下書き
-      status_published: 公開済み
-      title_placeholder: タイトルを入力してください
       untitled_draft: 無題の下書き
-      updated: 投稿を更新しました。
     post_card:
       unknown_author: 不明
     remote_attachment_only_body: 添付メディア
@@ -252,13 +225,6 @@ ja:
       following: フォロー中
       likes: いいね
       posts: 投稿
-    blog_list:
-      drafts_empty: 作成中の下書きはありません。
-      drafts_heading: 作成中の下書き
-      published_empty: 公開したブログはありません。
-      published_heading: 公開済み
-      trash_empty: ゴミ箱は空です。
-      trash_heading: ゴミ箱
     own_only: 本人のみ閲覧できます
     show:
       followers_suffix: " フォロワー"

@@ -203,40 +203,13 @@ en:
   posts:
     rate_limit_exceeded: Too many posts. Please try again later.
     blog:
-      autosave_failed: Save failed
-      autosave_idle: Autosave ready
-      autosave_pending: Saving pending
-      autosave_saved: Saved
-      autosave_saving: Saving
-      body_placeholder: Write your blog post
-      delete: Delete
-      delete_confirm: Delete this post?
-      deleted: Post deleted.
-      destroy_permanently: Delete permanently
-      destroy_permanently_confirm: Permanently delete this post? This cannot be undone.
-      destroyed_permanently: Post permanently deleted.
-      draft_expired: Your carried-over draft was no longer available, so the editor opened blank.
       draft_stash_failed: We couldn't hand your draft to the editor. Please try again.
-      edit: Edit
-      edit_heading: Write blog
       edit_title: Write blog | Ruby-News
       errors:
         blank_draft: Enter a title or body before saving this draft.
       forbidden: You do not have permission to edit this post.
-      manage_heading: Manage blog posts
       manage_title: Manage blog posts | Ruby-News
-      no_tags: No tags
-      preview: Preview
-      publish: Publish
-      published: Post published.
-      read_more: Read full post
-      restore: Restore
-      restored: Post restored.
-      status_draft: Draft
-      status_published: Published
-      title_placeholder: Enter a title
       untitled_draft: Untitled draft
-      updated: Post updated.
     post_card:
       unknown_author: Unknown
     remote_attachment_only_body: Attached media
@@ -252,13 +225,6 @@ en:
       following: Following
       likes: Likes
       posts: Posts
-    blog_list:
-      drafts_empty: No drafts in progress.
-      drafts_heading: Drafts in progress
-      published_empty: No published blog posts.
-      published_heading: Published
-      trash_empty: Trash is empty.
-      trash_heading: Trash
     own_only: Only the owner can view this
     show:
       followers_suffix: " followers"

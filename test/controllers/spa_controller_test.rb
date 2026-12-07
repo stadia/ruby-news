@@ -374,6 +374,14 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "Rails 블로그 편집기의 쓰기 라우트는 더 이상 없다(저장·발행은 /api/v1/blog_posts)" do
+    [ [ :post, "/blog_posts" ], [ :patch, "/blog_posts/x" ], [ :patch, "/blog_posts/x/publish" ] ].each do |verb, path|
+      assert_raises(ActionController::RoutingError, "#{verb} #{path}") do
+        Rails.application.routes.recognize_path(path, method: verb)
+      end
+    end
+  end
+
   test "기사 마크다운 응답은 기존 경로를 유지한다" do
     get "/articles/#{articles(:ruby_article).slug}.md"
 

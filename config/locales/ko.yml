@@ -217,40 +217,13 @@ ko:
   posts:
     rate_limit_exceeded: 너무 자주 작성했습니다. 잠시 후 다시 시도해 주세요.
     blog:
-      autosave_failed: 저장 실패
-      autosave_idle: 자동 저장 준비됨
-      autosave_pending: 저장 대기 중
-      autosave_saved: 저장됨
-      autosave_saving: 저장 중
-      body_placeholder: 블로그 글을 작성하세요
-      delete: 삭제
-      delete_confirm: 이 글을 삭제할까요?
-      deleted: 글을 삭제했습니다.
-      destroy_permanently: 완전 삭제
-      destroy_permanently_confirm: 이 글을 완전히 삭제할까요? 되돌릴 수 없습니다.
-      destroyed_permanently: 글을 완전히 삭제했습니다.
-      draft_expired: 이어받을 초안이 남아 있지 않아 빈 편집기로 열었습니다.
       draft_stash_failed: 편집기로 초안을 넘기지 못했습니다. 다시 시도해 주세요.
-      edit: 수정
-      edit_heading: 블로그 쓰기
       edit_title: 블로그 쓰기 | Ruby-News
       errors:
         blank_draft: 제목이나 본문 중 하나는 입력해야 합니다.
       forbidden: 이 글을 수정할 권한이 없습니다.
-      manage_heading: 블로그 글 관리
       manage_title: 블로그 글 관리 | Ruby-News
-      no_tags: 태그 없음
-      preview: 미리보기
-      publish: 발행
-      published: 글을 발행했습니다.
-      read_more: 원문 읽기
-      restore: 복구
-      restored: 글을 복구했습니다.
-      status_draft: 초안
-      status_published: 발행됨
-      title_placeholder: 제목을 입력하세요
       untitled_draft: 제목 없는 초안
-      updated: 글을 수정했습니다.
     post_card:
       unknown_author: 알 수 없음
     remote_attachment_only_body: 첨부된 미디어
@@ -266,13 +239,6 @@ ko:
       following: 팔로잉
       likes: 좋아요
       posts: 글
-    blog_list:
-      drafts_empty: 작성 중인 초안이 없습니다.
-      drafts_heading: 작성 중 초안
-      published_empty: 발행한 블로그가 없습니다.
-      published_heading: 발행됨
-      trash_empty: 휴지통이 비어 있습니다.
-      trash_heading: 휴지통
     own_only: 본인만 볼 수 있습니다
     show:
       followers_suffix: " 팔로워"

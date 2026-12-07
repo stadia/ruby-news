@@ -85,11 +85,6 @@ Rails.application.routes.draw do
   end
 
   resource :push_subscription, only: %i[ create destroy ]
-  resources :blog_posts, only: [ :create, :update ] do
-    member do
-      patch :publish
-    end
-  end
   # 홈(/)과 피드, 기사 목록·검색·등록·상세·태그·others, 글·블로그 상세, 프로필과 공개·본인 전용 탭 화면은 SPA 셸(web/)이 그린다. 대체된 Phlex 화면은 지웠으므로 롤백은 PR revert로 한다.
   # - 홈과 기사 목록은 검색어가 있어도 셸이다. 검색 결과 화면은 SPA가 그린다.
   # - 이 블록은 아래 `resources :articles`보다 앞에 있어야 우선 매칭된다.
