@@ -17,7 +17,7 @@
 - 편집기 화면 마크업·클래스는 `app/views/blog_posts/edit.rb`·`app/components/posts/blog_editor.rb`와 같다(컨테이너 `max-w-4xl mx-auto py-8 px-4 sm:px-6 space-y-6`, 피드로 돌아가기 링크, `h1.sr-only`, 상태 문구, 미리보기(secondary)·발행 버튼, 제목 입력, `<lexxy-editor>` 클래스 `post-composer-editor lexxy-content w-full min-h-[520px] text-content` + `toolbar placeholder autocomplete="off"`, 하단 태그·상태, 오류 요약 박스). `name`/form/hidden `_method`는 없다.
 - `<lexxy-editor>`에는 `data-direct-upload-url`·`data-blob-url-template`를 넣지 않는다. 초기 본문은 요소를 만들 때 `value` 속성으로 넣는다(lexxy가 연결 시 읽는다). 값 읽기는 요소의 `value` 프로퍼티, 변경 감지는 `lexxy:change`·`input`.
 - 자동저장: 30초 주기, dirty일 때만. 요청을 보내는 순간 dirty를 끄고, 요청 중 생긴 변경은 다음 주기에 저장. 실패(네트워크·4xx·5xx, 401 포함)는 dirty를 되살리고 상태 "저장 실패". 상태 문구 키: `posts.blog.autosave_idle/pending/saving/saved/failed`(saved는 `"{저장됨} {saved_at}"`).
-- 첫 저장(생성 POST)은 취소하지 않는다. 미리보기·발행이 눌렸을 때 생성이 진행 중이면 끝나기를 기다려 받은 id로 이어 간다. 갱신 PATCH 자동저장은 새 저장·미리보기·발행이 시작되면 취소(AbortController)한다.
+- 첫 저장(생성 POST)은 취소하지 않는다. 미리보기·발행이 눌렸을 때 생성이 진행 중이면 끝나기를 기다려 받은 id로 이어 간다. 갱신 PATCH도 취소하지 않는다(구현 중 결정: 클라이언트 취소는 서버 커밋 순서를 보장하지 못한다). 미리보기·발행은 진행 중인 저장이 끝나기를 기다린 뒤 보내고, 그동안 버튼은 비활성이다.
 - 미리보기: 저장된 글 → PATCH 후 블로그 상세로 SPA 이동 + flash notice `posts.blog.updated`. 새 글 → 생성(진행 중이면 대기, 그 뒤 바뀐 내용은 PATCH) 후 편집기에 머물고 주소만 `history.replaceState`로 `/blog_posts/:id/edit`.
 - 발행: (새 글이면 생성 후) `PATCH /api/v1/blog_posts/:id/publish`에 현재 제목·본문을 실어 보낸다. 성공 → 응답 `permalink`로 SPA 이동 + flash notice `posts.blog.published`. 422 → 편집기에 머물고 `errors`를 오류 요약 박스로, 입력은 그대로, 자동저장 재개.
 - `?draft_key=` → `GET /api/v1/blog_drafts/:key`로 본문을 받아(서버는 꺼내며 지움) 초기 본문으로 쓰고 dirty로 시작. 404 → 빈 편집기 + flash notice `posts.blog.draft_expired`, dirty 아님.
