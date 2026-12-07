@@ -83,4 +83,54 @@ RSpec.describe 'BlogDrafts', type: :request do
       end
     end
   end
+
+  path '/api/v1/blog_drafts/{key}' do
+    get '보관한 작성창 본문 꺼내기' do
+      tags 'BlogDrafts'
+      description '`POST /api/v1/blog_drafts`로 보관한 본문을 꺼냅니다. 한 번 꺼내면 지워지고, 없거나 만료됐거나 남의 키면 404입니다.'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :key, in: :path, type: :string, required: true, description: '보관 키'
+
+      let(:Authorization) { auth_token(users(:john)) }
+      let(:owner) { users(:john) }
+      let(:key) { BlogDrafts.stash(user: owner, body: '<p>보관한 본문</p>') }
+
+      around do |example|
+        original = Rails.cache
+        Rails.cache = ActiveSupport::Cache::MemoryStore.new
+        example.run
+      ensure
+        Rails.cache = original
+      end
+
+      response '200', '꺼내기 성공' do
+        schema type: :object, properties: { body: { type: :string } }, required: %w[body]
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('body' => '<p>보관한 본문</p>')
+        end
+      end
+
+      it '같은 키를 두 번째로 꺼내면 404다' do
+        2.times { get "/api/v1/blog_drafts/#{key}", headers: { 'Authorization' => send(:Authorization) } }
+
+        expect(response).to have_http_status(:not_found)
+      end
+
+      response '404', '없거나 남의 키' do
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        let(:owner) { users(:jane) }
+
+        run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'not_found') }
+      end
+
+      response '401', '인증 실패' do
+        let(:Authorization) { nil }
+        let(:key) { 'abcdef0123456789' }
+
+        run_test!
+      end
+    end
+  end
 end

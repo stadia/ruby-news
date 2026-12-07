@@ -60,9 +60,10 @@ Rails.application.routes.draw do
         resource :boost, only: %i[create destroy], controller: :boosts, defaults: { boostable_type: "Article" }
       end
 
-      resources :blog_drafts, only: :create
-      resources :blog_posts, only: %i[index destroy] do
+      resources :blog_drafts, only: %i[create show], param: :key
+      resources :blog_posts, only: %i[index show create update destroy] do
         member do
+          patch :publish
           patch :undiscard
           delete :permanent
         end

@@ -82,6 +82,230 @@ RSpec.describe 'BlogPosts', type: :request do
     end
   end
 
+  editor_schema = {
+    type: :object,
+    properties: {
+      id: { type: :string, description: 'slug' },
+      title: { type: :string, description: '저장값 그대로(없으면 빈 문자열)' },
+      body: { type: :string, description: '편집기에 넣을 HTML(이미지 figure는 lexxy 첨부로 바뀐다)' },
+      tag_list: { type: :array, items: { type: :string } },
+      status: { type: :string, enum: %w[draft published] },
+      permalink: { type: :string, description: '초안도 /@username/blog/slug' }
+    },
+    required: %w[id title body tag_list status permalink]
+  }
+  errors_schema = { type: :object, properties: { errors: { type: :array, items: { type: :string } } }, required: %w[errors] }
+  post_payload_schema = {
+    type: :object,
+    properties: {
+      post: { type: :object, properties: { title: { type: :string }, body: { type: :string } } }
+    }
+  }
+
+  path '/api/v1/blog_posts' do
+    post '블로그 초안 생성' do
+      tags 'BlogPosts'
+      description <<~DESC
+        편집기에서 처음 저장할 때 초안(blog 타입)을 만듭니다. 제목이 비면 "제목 없는 초안" 문구가 들어갑니다.
+        허용 파라미터는 `title`, `body`입니다.
+      DESC
+      consumes 'application/json'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :payload, in: :body, required: true, schema: post_payload_schema
+
+      let(:payload) { { post: { title: '', body: '<p>새 본문</p>' } } }
+
+      response '201', '생성 성공' do
+        schema type: :object,
+               properties: { id: { type: :string }, saved_at: { type: :string } },
+               required: %w[id saved_at]
+
+        run_test! do |response|
+          json = JSON.parse(response.body)
+          created = Post.blog.find_by!(slug: json['id'])
+          expect(created).to have_attributes(user_id: john.id, status: 'draft', title: I18n.t('posts.blog.untitled_draft'))
+          expect(json['saved_at']).to be_a(String)
+        end
+      end
+
+      response '400', 'post 파라미터 없음' do
+        let(:payload) { {} }
+
+        run_test!
+      end
+
+      response '401', '인증 실패' do
+        let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/blog_posts/{slug}' do
+    get '블로그 편집기용 글 조회' do
+      tags 'BlogPosts'
+      description '내 블로그 글(초안·발행, 휴지통 제외)을 편집기에 넣을 값으로 돌려줍니다. 남의 글은 403, 휴지통·없는 글은 404입니다.'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :slug, in: :path, type: :string, required: true, description: '글 slug'
+
+      let!(:blog) do
+        create_blog(user: john, slug: 'bp-edit', title: '편집 글')
+          .tap { |p| p.update_columns(body: '<figure><img src="/a.png" alt="설명"><figcaption>설명</figcaption></figure>') }
+      end
+      let(:slug) { blog.slug }
+
+      response '200', '조회 성공' do
+        schema editor_schema
+
+        run_test! do |response|
+          json = JSON.parse(response.body)
+          expect(json).to include('id' => 'bp-edit', 'title' => '편집 글', 'tag_list' => [], 'status' => 'draft',
+                                  'permalink' => '/@john/blog/bp-edit')
+          expect(json['body']).to eq(BlogBody.editor_value(blog.body))
+          expect(json['body']).to include('<action-text-attachment')
+        end
+      end
+
+      response '403', '남의 글' do
+        schema error_schema
+        let(:Authorization) { auth_token(jane) }
+
+        run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'forbidden') }
+      end
+
+      response '404', '휴지통 글 또는 없는 글' do
+        schema error_schema
+        before { blog.discard! }
+
+        run_test!
+      end
+
+      response '401', '인증 실패' do
+        let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
+
+    patch '블로그 글 저장(자동저장)' do
+      tags 'BlogPosts'
+      description '제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, 남의 글은 403, 휴지통 글은 404입니다.'
+      consumes 'application/json'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :slug, in: :path, type: :string, required: true, description: '글 slug'
+      parameter name: :payload, in: :body, required: true, schema: post_payload_schema
+
+      let!(:blog) { create_blog(user: john, slug: 'bp-upd', title: '이전 제목') }
+      let(:slug) { blog.slug }
+      let(:payload) { { post: { title: '새 제목', body: '<p>새 본문</p>' } } }
+
+      response '200', '저장 성공' do
+        schema type: :object,
+               properties: { id: { type: :string }, saved_at: { type: :string }, permalink: { type: :string } },
+               required: %w[id saved_at permalink]
+
+        run_test! do |response|
+          json = JSON.parse(response.body)
+          expect(json).to include('id' => 'bp-upd', 'permalink' => '/@john/blog/bp-upd')
+          expect(json['saved_at']).to be_a(String)
+          expect(blog.reload).to have_attributes(title: '새 제목', body: '<p>새 본문</p>')
+        end
+      end
+
+      response '422', '검증 실패(제목·본문이 모두 빈 초안)' do
+        schema errors_schema
+        let(:payload) { { post: { title: '', body: '' } } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['errors']).to eq([ I18n.t('posts.blog.errors.blank_draft') ])
+          expect(blog.reload.title).to eq('이전 제목')
+        end
+      end
+
+      response '403', '남의 글' do
+        schema error_schema
+        let(:Authorization) { auth_token(jane) }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
+          expect(blog.reload.title).to eq('이전 제목')
+        end
+      end
+
+      response '404', '휴지통 글' do
+        schema error_schema
+        before { blog.discard! }
+
+        run_test! { expect(blog.reload.title).to eq('이전 제목') }
+      end
+    end
+  end
+
+  path '/api/v1/blog_posts/{slug}/publish' do
+    patch '블로그 글 발행' do
+      tags 'BlogPosts'
+      description <<~DESC
+        초안을 발행합니다. `post`가 있으면 제목·본문을 먼저 반영하고 없으면 저장값으로 발행합니다.
+        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, 남의 글은 403, 휴지통 글은 404입니다.
+      DESC
+      consumes 'application/json'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :slug, in: :path, type: :string, required: true, description: '글 slug'
+      parameter name: :payload, in: :body, required: false, schema: post_payload_schema
+
+      let!(:blog) { create_blog(user: john, slug: 'bp-pub', title: '이전 제목') }
+      let(:slug) { blog.slug }
+      let(:payload) { { post: { title: '발행할 제목', body: '<p>발행 본문</p>' } } }
+
+      response '200', '발행 성공' do
+        schema type: :object,
+               properties: { id: { type: :string }, permalink: { type: :string } },
+               required: %w[id permalink]
+
+        run_test! do |response|
+          json = JSON.parse(response.body)
+          blog.reload
+          expect(blog).to be_published
+          expect(blog.title).to eq('발행할 제목')
+          expect(json['permalink']).to eq("/@john/blog/#{ERB::Util.url_encode(blog.to_param)}")
+          expect(json['id']).to eq(blog.to_param)
+        end
+      end
+
+      response '422', '검증 실패(빈 제목)' do
+        schema errors_schema
+        let(:payload) { { post: { title: '', body: '<p>본문</p>' } } }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)['errors']).to be_present
+          expect(blog.reload).to be_draft
+        end
+      end
+
+      response '403', '남의 글' do
+        schema error_schema
+        let(:Authorization) { auth_token(jane) }
+
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
+          expect(blog.reload).to be_draft
+        end
+      end
+
+      response '404', '휴지통 글' do
+        schema error_schema
+        before { blog.discard! }
+
+        run_test!
+      end
+    end
+  end
+
   path '/api/v1/blog_posts/{slug}' do
     delete '블로그 글 삭제(휴지통으로)' do
       tags 'BlogPosts'
@@ -213,6 +437,32 @@ RSpec.describe 'BlogPosts', type: :request do
           expect(Post.exists?(blog.id)).to be(true)
         end
       end
+    end
+  end
+
+  describe '편집기 API 변형 경로' do
+    let(:headers) { { 'Authorization' => auth_token(john) } }
+
+    it '제목·본문이 모두 비어도 제목 없는 초안으로 생성한다' do
+      post '/api/v1/blog_posts', params: { post: { title: '', body: '' } }, headers:, as: :json
+
+      expect(response).to have_http_status(:created)
+      expect(Post.blog.find_by!(slug: response.parsed_body['id']).title).to eq(I18n.t('posts.blog.untitled_draft'))
+    end
+
+    it 'tag_list는 받지 않는다' do
+      post '/api/v1/blog_posts', params: { post: { title: '제목', body: '<p>b</p>', tag_list: 'ruby' } }, headers:, as: :json
+
+      expect(Post.blog.find_by!(slug: response.parsed_body['id']).tag_list).to be_empty
+    end
+
+    it 'post 없이 발행하면 저장값으로 발행한다' do
+      draft = create_blog(user: john, slug: 'bp-pub-bare', title: '저장된 제목')
+
+      patch "/api/v1/blog_posts/#{draft.slug}/publish", headers:, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(draft.reload).to be_published
     end
   end
 

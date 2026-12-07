@@ -1744,6 +1744,48 @@ paths:
                   type: string
                   description: HTML 본문
         required: true
+  "/api/v1/blog_drafts/{key}":
+    get:
+      summary: 보관한 작성창 본문 꺼내기
+      tags:
+      - BlogDrafts
+      description: "`POST /api/v1/blog_drafts`로 보관한 본문을 꺼냅니다. 한 번 꺼내면 지워지고, 없거나 만료됐거나
+        남의 키면 404입니다."
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: key
+        in: path
+        required: true
+        description: 보관 키
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 꺼내기 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  body:
+                    type: string
+                required:
+                - body
+        '404':
+          description: 없거나 남의 키
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '401':
+          description: 인증 실패
   "/api/v1/blog_posts":
     get:
       summary: 내 블로그 글 관리 목록
@@ -1880,7 +1922,209 @@ paths:
                     type: string
                 required:
                 - error
+    post:
+      summary: 블로그 초안 생성
+      tags:
+      - BlogPosts
+      description: |
+        편집기에서 처음 저장할 때 초안(blog 타입)을 만듭니다. 제목이 비면 "제목 없는 초안" 문구가 들어갑니다.
+        허용 파라미터는 `title`, `body`입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '201':
+          description: 생성 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  saved_at:
+                    type: string
+                required:
+                - id
+                - saved_at
+        '400':
+          description: post 파라미터 없음
+        '401':
+          description: 인증 실패
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                post:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    body:
+                      type: string
+        required: true
   "/api/v1/blog_posts/{slug}":
+    get:
+      summary: 블로그 편집기용 글 조회
+      tags:
+      - BlogPosts
+      description: 내 블로그 글(초안·발행, 휴지통 제외)을 편집기에 넣을 값으로 돌려줍니다. 남의 글은 403, 휴지통·없는 글은
+        404입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    description: slug
+                  title:
+                    type: string
+                    description: 저장값 그대로(없으면 빈 문자열)
+                  body:
+                    type: string
+                    description: 편집기에 넣을 HTML(이미지 figure는 lexxy 첨부로 바뀐다)
+                  tag_list:
+                    type: array
+                    items:
+                      type: string
+                  status:
+                    type: string
+                    enum:
+                    - draft
+                    - published
+                  permalink:
+                    type: string
+                    description: 초안도 /@username/blog/slug
+                required:
+                - id
+                - title
+                - body
+                - tag_list
+                - status
+                - permalink
+        '403':
+          description: 남의 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 휴지통 글 또는 없는 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '401':
+          description: 인증 실패
+    patch:
+      summary: 블로그 글 저장(자동저장)
+      tags:
+      - BlogPosts
+      description: 제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, 남의 글은 403, 휴지통 글은 404입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 저장 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  saved_at:
+                    type: string
+                  permalink:
+                    type: string
+                required:
+                - id
+                - saved_at
+                - permalink
+        '422':
+          description: 검증 실패(제목·본문이 모두 빈 초안)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: string
+                required:
+                - errors
+        '403':
+          description: 남의 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 휴지통 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                post:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    body:
+                      type: string
+        required: true
     delete:
       summary: 블로그 글 삭제(휴지통으로)
       tags:
@@ -1933,6 +2177,87 @@ paths:
                 - error
         '401':
           description: 인증 실패
+  "/api/v1/blog_posts/{slug}/publish":
+    patch:
+      summary: 블로그 글 발행
+      tags:
+      - BlogPosts
+      description: |
+        초안을 발행합니다. `post`가 있으면 제목·본문을 먼저 반영하고 없으면 저장값으로 발행합니다.
+        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, 남의 글은 403, 휴지통 글은 404입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 발행 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  permalink:
+                    type: string
+                required:
+                - id
+                - permalink
+        '422':
+          description: 검증 실패(빈 제목)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: string
+                required:
+                - errors
+        '403':
+          description: 남의 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 휴지통 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                post:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    body:
+                      type: string
   "/api/v1/blog_posts/{slug}/undiscard":
     patch:
       summary: 휴지통 글 복원
