@@ -180,25 +180,20 @@ paths:
             schema:
               type: object
               properties:
-                user:
-                  type: object
-                  properties:
-                    name:
-                      type: string
-                    email:
-                      type: string
-                      format: email
-                    locale:
-                      type: string
-                      description: ko, ja, en 또는 빈 값(자동)
-                    avatar:
-                      type: string
-                      format: binary
-                    remove_avatar:
-                      type: string
-                      description: 참(1)이면 아바타를 지운다
-              required:
-              - user
+                user[name]:
+                  type: string
+                user[email]:
+                  type: string
+                  format: email
+                user[locale]:
+                  type: string
+                  description: ko, ja, en 또는 빈 값(자동)
+                user[avatar]:
+                  type: string
+                  format: binary
+                user[remove_avatar]:
+                  type: string
+                  description: 참(1)이면 아바타를 지운다
         required: true
   "/api/v1/account/password":
     put:

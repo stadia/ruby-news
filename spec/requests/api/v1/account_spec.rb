@@ -104,22 +104,17 @@ RSpec.describe 'Current User', type: :request do
       consumes 'multipart/form-data'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
-      # 파라미터 이름 user가 곧 `user[...]` 필드 묶음이다(rswag가 formData 값을 {user: 값}으로 보낸다).
+      # rswag 테스트는 formData를 {user: 값}으로 보내고, OpenAPI 3 명세는 실제 multipart 파트 이름(user[...])으로 선언한다.
       parameter name: :user, in: :formData, required: true,
                 schema: {
                   type: :object,
                   properties: {
-                    user: {
-                      type: :object,
-                      properties: {
-                        name: { type: :string }, email: { type: :string, format: 'email' },
-                        locale: { type: :string, description: 'ko, ja, en 또는 빈 값(자동)' },
-                        avatar: { type: :string, format: :binary },
-                        remove_avatar: { type: :string, description: '참(1)이면 아바타를 지운다' }
-                      }
-                    }
-                  },
-                  required: %w[user]
+                    'user[name]': { type: :string },
+                    'user[email]': { type: :string, format: 'email' },
+                    'user[locale]': { type: :string, description: 'ko, ja, en 또는 빈 값(자동)' },
+                    'user[avatar]': { type: :string, format: :binary },
+                    'user[remove_avatar]': { type: :string, description: '참(1)이면 아바타를 지운다' }
+                  }
                 }
 
       let(:Authorization) { auth_token(users(:john)) }
