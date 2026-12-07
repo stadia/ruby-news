@@ -21,7 +21,7 @@ const SUBMIT: &str = "shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg
 const SIGN_UP: &str = "shadow w-full sm:w-auto text-center rounded-md bg-surface-muted hover:bg-surface-hover text-content font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
 const SECONDARY: &str = "border w-full sm:w-auto text-center rounded-md border-border-muted bg-transparent shadow-none text-content-secondary hover:bg-surface-hover hover:text-content font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
 
-/// 아직 Rails 화면인 계정 경로.
+/// 가입·비밀번호 찾기·확인 메일 경로. 링크는 `rel="external"`로 전체 페이지를 다시 받는다. 서버 셸이 로그인 상태·재설정 토큰을 보고 리다이렉트하기 때문이다.
 const SIGN_UP_PATH: &str = "/account/signup";
 const PASSWORD_PATH: &str = "/passwords/new";
 const CONFIRMATION_PATH: &str = "/confirmation/new";

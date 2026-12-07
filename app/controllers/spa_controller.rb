@@ -87,7 +87,11 @@ class SpaController < ApplicationController
     end
 
     flash_messages, flash_pending = extract_flash
-    cacheable_page! if cacheable_spa_page?(search:, flash_pending:)
+    if cacheable_spa_page?(search:, flash_pending:)
+      cacheable_page!
+      # 인증 API가 flash를 쓰면 세션 쿠키 값이 바뀐다. Cookie로 캐시 키를 갈라야 5분 캐시된 셸이 알림을 삼키지 않는다.
+      response.headers["Vary"] = [ response.headers["Vary"], "Cookie" ].compact.join(", ")
+    end
     assign_spa_meta(page)
     render_spa_shell(page, flash_messages:)
   end

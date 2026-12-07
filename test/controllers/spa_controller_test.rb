@@ -236,6 +236,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
       assert_includes response.body, "news-spa-test.js"
       assert_includes response.headers["Cache-Control"], "public"
       assert_includes response.headers["Cache-Control"], "max-age=300"
+      assert_includes response.headers["Vary"].to_s, "Cookie"
       assert_nil response.headers["Set-Cookie"]
 
       get "/articles", params: { search: "ruby", source: "google" }
@@ -601,6 +602,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_includes response.headers["Cache-Control"], "public"
     assert_includes response.headers["Cache-Control"], "max-age=300"
+    assert_includes response.headers["Vary"].to_s, "Cookie"
     assert_nil response.headers["Set-Cookie"]
   end
 
