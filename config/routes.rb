@@ -63,6 +63,12 @@ Rails.application.routes.draw do
       end
 
       resources :blog_drafts, only: :create
+      resources :blog_posts, only: %i[index destroy] do
+        member do
+          patch :undiscard
+          delete :permanent
+        end
+      end
 
       resources :posts, only: %i[show create destroy] do
         resource :like, only: %i[create destroy], controller: :likes, defaults: { likeable_type: "Post" }

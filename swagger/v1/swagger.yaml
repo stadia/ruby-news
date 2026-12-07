@@ -1744,6 +1744,295 @@ paths:
                   type: string
                   description: HTML 본문
         required: true
+  "/api/v1/blog_posts":
+    get:
+      summary: 내 블로그 글 관리 목록
+      tags:
+      - BlogPosts
+      description: |
+        내 블로그 글을 초안(수정 최신순)·발행(발행 최신순)·휴지통(수정 최신순)으로 나눠 돌려줍니다.
+        휴지통에는 삭제한 초안과 발행 글이 모두 들어갑니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      responses:
+        '200':
+          description: 목록 반환 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  drafts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: slug
+                        title:
+                          type: string
+                          description: 초안은 빈 문자열일 수 있음
+                        status:
+                          type: string
+                          enum:
+                          - draft
+                          - published
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        updated_at:
+                          type: string
+                          format: date-time
+                        permalink:
+                          type: string
+                          nullable: true
+                          description: 발행되고 삭제되지 않은 글의 공개 주소
+                      required:
+                      - id
+                      - title
+                      - status
+                      - published_at
+                      - updated_at
+                      - permalink
+                  published:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: slug
+                        title:
+                          type: string
+                          description: 초안은 빈 문자열일 수 있음
+                        status:
+                          type: string
+                          enum:
+                          - draft
+                          - published
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        updated_at:
+                          type: string
+                          format: date-time
+                        permalink:
+                          type: string
+                          nullable: true
+                          description: 발행되고 삭제되지 않은 글의 공개 주소
+                      required:
+                      - id
+                      - title
+                      - status
+                      - published_at
+                      - updated_at
+                      - permalink
+                  trash:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          description: slug
+                        title:
+                          type: string
+                          description: 초안은 빈 문자열일 수 있음
+                        status:
+                          type: string
+                          enum:
+                          - draft
+                          - published
+                        published_at:
+                          type: string
+                          format: date-time
+                          nullable: true
+                        updated_at:
+                          type: string
+                          format: date-time
+                        permalink:
+                          type: string
+                          nullable: true
+                          description: 발행되고 삭제되지 않은 글의 공개 주소
+                      required:
+                      - id
+                      - title
+                      - status
+                      - published_at
+                      - updated_at
+                      - permalink
+                required:
+                - drafts
+                - published
+                - trash
+        '401':
+          description: 인증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/blog_posts/{slug}":
+    delete:
+      summary: 블로그 글 삭제(휴지통으로)
+      tags:
+      - BlogPosts
+      description: 내 블로그 글을 휴지통으로 보냅니다(soft delete). 이미 휴지통에 있거나 없는 글은 404, 남의 글은
+        403입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 삭제 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                required:
+                - id
+        '403':
+          description: 남의 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 없는 글 또는 이미 휴지통에 있는 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '401':
+          description: 인증 실패
+  "/api/v1/blog_posts/{slug}/undiscard":
+    patch:
+      summary: 휴지통 글 복원
+      tags:
+      - BlogPosts
+      description: 휴지통의 내 블로그 글을 되살립니다. 휴지통에 없는 글은 404, 남의 글은 403입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 복원 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                required:
+                - id
+        '403':
+          description: 남의 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 휴지통에 없는 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+  "/api/v1/blog_posts/{slug}/permanent":
+    delete:
+      summary: 휴지통 글 영구 삭제
+      tags:
+      - BlogPosts
+      description: 휴지통의 내 블로그 글을 완전히 지웁니다. 휴지통에 없는 글은 404(글은 그대로), 남의 글은 403입니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters:
+      - name: slug
+        in: path
+        required: true
+        description: 글 slug
+        schema:
+          type: string
+      responses:
+        '200':
+          description: 영구 삭제 성공
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                required:
+                - id
+        '403':
+          description: 남의 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+        '404':
+          description: 휴지통에 없는 글
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
   "/api/v1/articles/{article_id}/boost":
     post:
       summary: 기사 부스트
