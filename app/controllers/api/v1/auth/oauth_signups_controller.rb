@@ -6,8 +6,13 @@
 class Api::V1::Auth::OauthSignupsController < Api::V1::BaseController
   include AuthJsonResponses
 
+  PROVIDER_NAMES = {
+    "google_oauth2" => "Google",
+    "apple" => "Apple",
+    "github" => "GitHub"
+  }.freeze
+
   skip_before_action :authenticate_user!
-  skip_before_action :verify_authenticity_token, if: :skip_csrf_for_json_write?
   before_action :require_oauth_signup
 
   def show
@@ -46,7 +51,8 @@ class Api::V1::Auth::OauthSignupsController < Api::V1::BaseController
 
   #: (User) -> void
   def finish_signup(user)
-    kind = oauth_signup["provider"].to_s.humanize
+    provider = oauth_signup["provider"].to_s
+    kind = PROVIDER_NAMES.fetch(provider, provider.humanize)
     session.delete(:oauth_signup)
     if user.active_for_authentication?
       sign_in(:user, user)

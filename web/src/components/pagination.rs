@@ -1,4 +1,4 @@
-//! 검색 결과·프로필 탭 페이지 이동. Rails `Components::Pagination`(RubyUI Pagination)의 구조와 순서를 따른다.
+//! 검색 결과·프로필 탭 페이지 이동. 예전 Rails `Components::Pagination`(삭제됨, RubyUI Pagination)의 구조와 순서를 따른다.
 //! 문구는 로케일로 옮겼고, 좁은 화면 이름(`sr-only`)·비활성(`aria-disabled`)·터치 영역은 Rails와 다르다.
 
 use std::sync::Arc;
@@ -21,7 +21,7 @@ const GHOST: &str = "hover:bg-surface-hover hover:text-content";
 const OUTLINE: &str =
     "border border-input bg-app shadow-sm hover:bg-surface-hover hover:text-content";
 
-/// Rails `Components::Pagination#page_window`: 현재−1부터 3칸, 끝에 닿으면 앞으로 민다.
+/// 예전 Rails `Components::Pagination#page_window`(삭제됨): 현재−1부터 3칸, 끝에 닿으면 앞으로 민다.
 pub fn page_window(current: u32, last: u32) -> (u32, u32) {
     let start = current.saturating_sub(1).max(1);
     let end = start.saturating_add(2).min(last);

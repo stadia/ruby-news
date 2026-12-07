@@ -61,6 +61,31 @@ class CsrfProtectionTest < ActionDispatch::IntegrationTest
     assert_nil User.find_by(email: "csrf2@example.com")
   end
 
+  test "CSRF 토큰 없는 JSON OAuth 가입 POST는 허용되고 HTML POST는 거부된다" do
+    OmniAuth.config.test_mode = true
+    OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
+      provider: "google_oauth2", uid: "google-csrf-1",
+      info: { email: "oauth-csrf@example.com", name: "Oauth Csrf", email_verified: true }
+    )
+
+    Configs::GoogleOauth.stub(:configured?, true) do
+      get user_google_oauth2_omniauth_callback_path
+    end
+
+    assert_no_difference "User.count" do
+      post api_v1_auth_oauth_signup_path, params: { user: { username: "oauthcsrf" } }
+    end
+    assert_response :unprocessable_entity
+
+    assert_difference "User.count", 1 do
+      post api_v1_auth_oauth_signup_path, params: { user: { username: "oauthcsrf" } }, as: :json
+    end
+    assert_response :created
+  ensure
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:google_oauth2] = nil
+  end
+
   test "JSON format suffix does not bypass CSRF for form encoded API login" do
     user = users(:john)
 

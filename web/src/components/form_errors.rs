@@ -34,7 +34,7 @@ pub struct FormSubmit {
     action: Action<Body, Result<FormRedirect, FormError>>,
     /// 검증 실패(422) 응답이 올 때마다 참이 된다(다음 제출 시작에 거짓으로 돌아간다). 비밀번호 칸 비우기처럼 `messages`가 비어도 반응해야 할 때 쓴다.
     pub invalid: RwSignal<bool>,
-    /// 404 응답이 오면 참이 된다. 서버 상태(세션)가 사라진 폼이 셸을 다시 받아 서버 판단을 따르게 할 때 쓴다.
+    /// 404 응답이 오면 참이 된다(다음 제출 시작에 거짓으로 돌아간다). 서버 상태(세션)가 사라진 폼이 셸을 다시 받아 서버 판단을 따르게 할 때 쓴다.
     pub not_found: RwSignal<bool>,
     pub messages: RwSignal<Vec<String>>,
     pub fields: RwSignal<FieldErrors>,
@@ -109,6 +109,7 @@ impl FormSubmit {
             && !matches!(self.action.value().get_untracked(), Some(Ok(_)))
         {
             self.invalid.set(false);
+            self.not_found.set(false);
             self.messages.set(Vec::new());
             self.fields.set(FieldErrors::new());
             self.action.dispatch(body);

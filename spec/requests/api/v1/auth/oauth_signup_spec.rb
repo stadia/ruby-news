@@ -72,38 +72,38 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
 
       let(:body) { { user: { username: 'oauthspa' } } }
 
-      response '201', '가입 성공(이메일 확인됨)' do
+      response '201', '가입 성공(활성 계정은 로그인, 미확인 계정은 로그인 안내)' do
         schema type: :object, properties: { redirect_to: { type: :string } }, required: %w[redirect_to]
 
-        before { start_oauth_signup }
+        context '이메일 확인됨' do
+          before { start_oauth_signup }
 
-        run_test! do |created|
-          expect(created.parsed_body).to eq('redirect_to' => '/')
-          expect(flash[:notice]).to eq(I18n.t('devise.omniauth_callbacks.success', kind: 'Google oauth2'))
-          expect(session[:oauth_signup]).to be_nil
-          expect(User.find_by!(username: 'oauthspa').oauth_accounts.pluck(:uid)).to eq([ 'google-new-spa-1' ])
-          get api_v1_account_path, as: :json
-          expect(response).to have_http_status(:ok)
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/')
+            expect(flash[:notice]).to eq('Google 계정으로 로그인되었습니다.')
+            expect(session[:oauth_signup]).to be_nil
+            expect(User.find_by!(username: 'oauthspa').oauth_accounts.pluck(:uid)).to eq([ 'google-new-spa-1' ])
+            get api_v1_account_path, as: :json
+            expect(response).to have_http_status(:ok)
+          end
+        end
+
+        context '이메일 확인 필요' do
+          let(:email_verified) { false }
+
+          before { start_oauth_signup }
+
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/login')
+            expect(flash[:notice]).to eq(I18n.t('devise.registrations.signed_up_but_unconfirmed'))
+            expect(session[:oauth_signup]).to be_nil
+            get api_v1_account_path, as: :json
+            expect(response).to have_http_status(:unauthorized)
+          end
         end
       end
 
-      response '201', '가입 성공(이메일 확인 필요)' do
-        let(:email_verified) { false }
-
-        schema type: :object, properties: { redirect_to: { type: :string } }, required: %w[redirect_to]
-
-        before { start_oauth_signup }
-
-        run_test! do |created|
-          expect(created.parsed_body).to eq('redirect_to' => '/login')
-          expect(flash[:notice]).to eq(I18n.t('devise.registrations.signed_up_but_unconfirmed'))
-          expect(session[:oauth_signup]).to be_nil
-          get api_v1_account_path, as: :json
-          expect(response).to have_http_status(:unauthorized)
-        end
-      end
-
-      response '422', 'username 검증 실패' do
+      response '422', '가입 검증 실패' do
         let(:body) { { user: { username: users(:john).username } } }
 
         schema type: :object,

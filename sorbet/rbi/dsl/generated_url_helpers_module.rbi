@@ -25,10 +25,10 @@ module GeneratedUrlHelpersModule
   def account_password_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def account_url(*args); end
+  def actor_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
-  def actor_url(*args); end
+  def api_v1_account_password_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_account_url(*args); end
@@ -59,6 +59,9 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_logout_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def api_v1_auth_oauth_signup_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def api_v1_auth_password_url(*args); end
@@ -500,8 +503,6 @@ module GeneratedUrlHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def user_google_oauth2_omniauth_callback_url(*args); end
-
-  sig { params(args: T.untyped).returns(String) }
 
   sig { params(args: T.untyped).returns(String) }
   def user_profile_base_url(*args); end

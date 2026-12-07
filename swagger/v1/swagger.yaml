@@ -1785,7 +1785,7 @@ paths:
       parameters: []
       responses:
         '201':
-          description: 가입 성공(이메일 확인 필요)
+          description: 가입 성공(활성 계정은 로그인, 미확인 계정은 로그인 안내)
           content:
             application/json:
               schema:
@@ -1796,7 +1796,7 @@ paths:
                 required:
                 - redirect_to
         '422':
-          description: username 검증 실패
+          description: 가입 검증 실패
           content:
             application/json:
               schema:
