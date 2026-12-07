@@ -75,6 +75,9 @@ paths:
                       avatar_url:
                         type: string
                         nullable: true
+                      locale:
+                        type: string
+                        nullable: true
                     required:
                     - id
                     - email
@@ -113,6 +116,168 @@ paths:
                     type: string
                 required:
                 - error
+    patch:
+      summary: 계정 정보 수정
+      tags:
+      - Account
+      description: |
+        이름·이메일·언어·아바타를 고칩니다. 아바타 파일을 실어야 해서 multipart/form-data입니다.
+        JSON이 아니므로 쿠키 세션으로 부르면 `X-CSRF-Token`이 필요합니다(Bearer 요청은 면제).
+        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '200':
+          description: 수정됨
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  redirect_to:
+                    type: string
+                required:
+                - redirect_to
+        '422':
+          description: 검증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  messages:
+                    type: array
+                    items:
+                      type: string
+                  fields:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+                required:
+                - error
+                - messages
+                - fields
+        '401':
+          description: 인증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                    email:
+                      type: string
+                      format: email
+                    locale:
+                      type: string
+                      description: ko, ja, en 또는 빈 값(자동)
+                    avatar:
+                      type: string
+                      format: binary
+                    remove_avatar:
+                      type: string
+                      description: 참(1)이면 아바타를 지운다
+              required:
+              - user
+        required: true
+  "/api/v1/account/password":
+    put:
+      summary: 비밀번호 변경
+      tags:
+      - Account
+      description: 현재 비밀번호를 확인한 뒤 바꿉니다. 성공해도 로그인 세션은 유지됩니다.
+      security:
+      - cookie_auth: []
+      - bearer_auth: []
+      parameters: []
+      responses:
+        '200':
+          description: 변경됨
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  redirect_to:
+                    type: string
+                required:
+                - redirect_to
+        '422':
+          description: 검증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  messages:
+                    type: array
+                    items:
+                      type: string
+                  fields:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+                required:
+                - error
+                - messages
+                - fields
+        '401':
+          description: 인증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user:
+                  type: object
+                  properties:
+                    current_password:
+                      type: string
+                    password:
+                      type: string
+                    password_confirmation:
+                      type: string
+                  required:
+                  - current_password
+                  - password
+                  - password_confirmation
+              required:
+              - user
+        required: true
   "/api/v1/articles/{slug}/posts":
     post:
       summary: 기사 댓글 작성

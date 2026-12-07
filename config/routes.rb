@@ -47,7 +47,8 @@ Rails.application.routes.draw do
         end
       end
 
-      resource :account, only: %i[show], controller: :account
+      resource :account, only: %i[show update], controller: :account
+      put "account/password", to: "account#update_password", as: :account_password
 
       get "feed", to: "feed#show", as: :feed
       get "home", to: "home#show", as: :home

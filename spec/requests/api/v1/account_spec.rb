@@ -34,7 +34,8 @@ RSpec.describe 'Current User', type: :request do
                      likees_count: { type: :integer },
                      created_at: { type: :string, format: 'date-time' },
                      updated_at: { type: :string, format: 'date-time' },
-                     avatar_url: { type: :string, nullable: true }
+                     avatar_url: { type: :string, nullable: true },
+                     locale: { type: :string, nullable: true }
                    },
                    required: %w[id email username likees_count created_at updated_at]
                  },
@@ -58,6 +59,7 @@ RSpec.describe 'Current User', type: :request do
           expect(links).not_to have_key("logout")
           expect(links["profile"]).to eq("/@#{users(:john).username}")
           expect(links.values_at("feed", "new_article", "settings")).to eq([ "/feed", "/articles/new", "/account/edit" ])
+          expect(response.parsed_body["user"]).to have_key("locale")
         end
       end
 
@@ -72,6 +74,222 @@ RSpec.describe 'Current User', type: :request do
 
         run_test!
       end
+    end
+  end
+
+  validation_schema = {
+    type: :object,
+    properties: {
+      error: { type: :string },
+      messages: { type: :array, items: { type: :string } },
+      fields: { type: :object, additionalProperties: { type: :array, items: { type: :string } } }
+    },
+    required: %w[error messages fields]
+  }
+  redirect_schema = { type: :object, properties: { redirect_to: { type: :string } }, required: %w[redirect_to] }
+  unauthorized_schema = { type: :object, properties: { error: { type: :string } }, required: %w[error] }
+
+  png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+  upload = ->(io, name, type) { Rack::Test::UploadedFile.new(io, type, original_filename: name) }
+  png_upload = -> { upload.call(StringIO.new(png), 'avatar.png', 'image/png') }
+
+  path '/api/v1/account' do
+    patch '계정 정보 수정' do
+      tags 'Account'
+      description <<~DESC
+        이름·이메일·언어·아바타를 고칩니다. 아바타 파일을 실어야 해서 multipart/form-data입니다.
+        JSON이 아니므로 쿠키 세션으로 부르면 `X-CSRF-Token`이 필요합니다(Bearer 요청은 면제).
+        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+      DESC
+      consumes 'multipart/form-data'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      # 파라미터 이름 user가 곧 `user[...]` 필드 묶음이다(rswag가 formData 값을 {user: 값}으로 보낸다).
+      parameter name: :user, in: :formData, required: true,
+                schema: {
+                  type: :object,
+                  properties: {
+                    user: {
+                      type: :object,
+                      properties: {
+                        name: { type: :string }, email: { type: :string, format: 'email' },
+                        locale: { type: :string, description: 'ko, ja, en 또는 빈 값(자동)' },
+                        avatar: { type: :string, format: :binary },
+                        remove_avatar: { type: :string, description: '참(1)이면 아바타를 지운다' }
+                      }
+                    }
+                  },
+                  required: %w[user]
+                }
+
+      let(:Authorization) { auth_token(users(:john)) }
+      let(:account_fields) { {} }
+      # 폼은 항상 이메일을 함께 보낸다.
+      let(:user) { { email: users(:john).email }.merge(account_fields) }
+
+      response '200', '수정됨' do
+        schema redirect_schema
+
+        context '이름·locale' do
+          let(:account_fields) { { name: '새이름', locale: 'ja' } }
+
+          run_test! do |response|
+            expect(response.parsed_body).to eq('redirect_to' => '/account/edit')
+            expect(response.headers['Cache-Control']).to eq('no-store')
+            expect(flash[:notice]).to eq(I18n.t('devise.registrations.updated'))
+            expect(users(:john).reload).to have_attributes(name: '새이름', locale: 'ja')
+          end
+        end
+
+        context '이메일 변경은 확인 대기' do
+          let(:account_fields) { { email: 'changed@example.com' } }
+
+          run_test! do
+            user = users(:john).reload
+            expect(user.unconfirmed_email).to eq('changed@example.com')
+            expect(user.email).not_to eq('changed@example.com')
+            expect(flash[:notice]).to eq(I18n.t('devise.registrations.update_needs_confirmation'))
+          end
+        end
+
+        context '아바타 업로드' do
+          let(:account_fields) { { avatar: png_upload.call } }
+
+          run_test! { expect(users(:john).reload.avatar).to be_attached }
+        end
+
+        context '아바타 삭제' do
+          before { users(:john).avatar.attach(io: StringIO.new(png), filename: 'a.png', content_type: 'image/png') }
+          let(:account_fields) { { remove_avatar: '1' } }
+
+          run_test! { expect(users(:john).reload.avatar).not_to be_attached }
+        end
+      end
+
+      response '422', '검증 실패' do
+        schema validation_schema
+
+        context '이미지가 아닌 파일' do
+          let(:account_fields) { { name: '바뀌면안됨', avatar: upload.call(StringIO.new('plain text'), 'a.txt', 'text/plain') } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('avatar')
+            expect(users(:john).reload.name).not_to eq('바뀌면안됨')
+            expect(users(:john).avatar).not_to be_attached
+          end
+        end
+
+        context '지원하지 않는 locale' do
+          let(:account_fields) { { locale: 'xx' } }
+
+          run_test! { |response| expect(response.parsed_body['fields']).to have_key('locale') }
+        end
+      end
+
+      response '401', '인증 실패' do
+        schema unauthorized_schema
+        let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
+  end
+
+  path '/api/v1/account/password' do
+    put '비밀번호 변경' do
+      tags 'Account'
+      description '현재 비밀번호를 확인한 뒤 바꿉니다. 성공해도 로그인 세션은 유지됩니다.'
+      consumes 'application/json'
+      produces 'application/json'
+      security [ { cookie_auth: [] }, { bearer_auth: [] } ]
+      parameter name: :body, in: :body, required: true,
+                schema: {
+                  type: :object,
+                  properties: {
+                    user: {
+                      type: :object,
+                      properties: {
+                        current_password: { type: :string }, password: { type: :string }, password_confirmation: { type: :string }
+                      },
+                      required: %w[current_password password password_confirmation]
+                    }
+                  },
+                  required: %w[user]
+                }
+
+      let(:Authorization) { auth_token(users(:john)) }
+      let(:body) { { user: { current_password: 'password', password: 'newpassword1', password_confirmation: 'newpassword1' } } }
+
+      response '200', '변경됨' do
+        schema redirect_schema
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('redirect_to' => '/account/edit')
+          expect(response.headers['Cache-Control']).to eq('no-store')
+          expect(flash[:notice]).to eq(I18n.t('devise.registrations.updated'))
+          expect(users(:john).reload.valid_password?('newpassword1')).to be true
+        end
+      end
+
+      response '422', '검증 실패' do
+        schema validation_schema
+        let(:body) { { user: { current_password: 'wrong', password: 'newpassword1', password_confirmation: 'newpassword1' } } }
+
+        run_test! do |response|
+          expect(response.parsed_body['fields']).to have_key('current_password')
+          expect(users(:john).reload.valid_password?('password')).to be true
+        end
+      end
+
+      response '401', '인증 실패' do
+        schema unauthorized_schema
+        let(:Authorization) { nil }
+
+        run_test!
+      end
+    end
+  end
+
+  # 쿠키 세션은 CSRF 보호가 꺼진 테스트 환경에서 요청 단위로 켜서 확인한다.
+  describe '쿠키 세션 CSRF' do
+    include Devise::Test::IntegrationHelpers
+
+    around do |example|
+      original = ActionController::Base.allow_forgery_protection
+      ActionController::Base.allow_forgery_protection = true
+      example.run
+    ensure
+      ActionController::Base.allow_forgery_protection = original
+    end
+
+    let(:avatar_params) { { user: { name: '쿠키이름', avatar: png_upload.call } } }
+
+    it '토큰 없는 multipart PATCH는 거부된다' do
+      sign_in users(:john)
+      patch '/api/v1/account', params: avatar_params, headers: { 'Accept' => 'application/json' }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(users(:john).reload.name).not_to eq('쿠키이름')
+    end
+
+    it '세션의 토큰을 X-CSRF-Token으로 실으면 multipart PATCH가 200이다' do
+      get new_user_session_path # 로그인 셸 head가 세션의 csrf-token을 싣는다.
+      token = css_select('meta[name=csrf-token]').first['content']
+      sign_in users(:john)
+      patch '/api/v1/account', params: avatar_params, headers: { 'Accept' => 'application/json', 'X-CSRF-Token' => token }
+
+      expect(response).to have_http_status(:ok)
+      expect(users(:john).reload.name).to eq('쿠키이름')
+    end
+
+    it '토큰 없는 JSON 비밀번호 PUT은 200이다' do
+      sign_in users(:john)
+      put '/api/v1/account/password', as: :json,
+          params: { user: { current_password: 'password', password: 'newpassword1', password_confirmation: 'newpassword1' } }
+
+      expect(response).to have_http_status(:ok)
+      get '/api/v1/account', headers: { 'Accept' => 'application/json' }
+      expect(response).to have_http_status(:ok)
     end
   end
 end

@@ -2,15 +2,54 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 현재 로그인 사용자 프로필 조회. 웹의 계정 수정 화면(Users::RegistrationsController#edit)이
-# 겸하던 JSON 응답을 여기로 옮겼다.
+# 현재 로그인 사용자 프로필 조회·수정과 비밀번호 변경. 웹의 계정 수정 화면
+# (Users::RegistrationsController)이 겸하던 동작을 옮겼다.
 class Api::V1::AccountController < Api::V1::BaseController
+  include AuthJsonResponses
+
+  ACCOUNT_EDIT_PATH = "/account/edit"
+
   def show
     response.headers["Cache-Control"] = "no-store"
     render json: { user: UserSerializer.new(current_user).serializable_hash, links: account_links }
   end
 
+  # multipart(아바타)라 JSON이 아니어서 쿠키 세션은 CSRF 토큰이 필요하다(Bearer는 면제).
+  def update
+    return render_auth_validation_failed(current_user.errors) unless update_account_with_avatar
+
+    notice = if current_user.pending_reconfirmation?
+      I18n.t("devise.registrations.update_needs_confirmation")
+    else
+      I18n.t("devise.registrations.updated")
+    end
+    render_auth_redirect(ACCOUNT_EDIT_PATH, notice)
+  end
+
+  def update_password
+    password_params = params.expect(user: [ :current_password, :password, :password_confirmation ])
+    return render_auth_validation_failed(current_user.errors) unless current_user.update_with_password(password_params)
+
+    bypass_sign_in current_user # 비밀번호가 바뀌어 무효가 된 세션을 새 값으로 유지한다.
+    render_auth_redirect(ACCOUNT_EDIT_PATH, I18n.t("devise.registrations.updated"))
+  end
+
   private
+
+  #: () -> bool
+  def update_account_with_avatar
+    permitted = params.expect(user: [ :email, :name, :avatar, :remove_avatar, :locale ])
+    remove_avatar = ActiveModel::Type::Boolean.new.cast(permitted[:remove_avatar])
+    current_user.assign_attributes(permitted.except(:avatar, :remove_avatar))
+
+    User.transaction do
+      current_user.remove_avatar! if remove_avatar
+      current_user.avatar.attach(permitted[:avatar]) if permitted[:avatar].present?
+      raise ActiveRecord::Rollback unless current_user.save
+    end
+
+    current_user.errors.empty?
+  end
 
   # SPA 헤더용 링크. 백엔드 고유 경로라 계약 필드로 넘긴다.
   #: () -> Hash[Symbol, String]
