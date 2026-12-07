@@ -10,12 +10,11 @@ use leptos_router::hooks::use_query_map;
 use crate::api::{self, LoginError};
 use crate::app::ServerNavigate;
 use crate::components::flash_messages::Flash;
+use crate::components::form_errors::{INPUT, LABEL};
 use crate::components::oauth_buttons::OauthButtons;
 use crate::config::Config;
 use crate::i18n::I18n;
 
-const INPUT: &str = "block shadow-sm rounded-md border border-input px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent transition-colors duration-200";
-const LABEL: &str = "empty:hidden text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 peer-aria-disabled:cursor-not-allowed peer-aria-disabled:opacity-70 peer-aria-disabled:pointer-events-none";
 // RubyUI::Button/Link(size: :lg)에 Rails 화면의 class를 합친 결과. focus-visible 링은 SPA 토큰(ring-brand)으로 옮겼다.
 const BUTTON_BASE: &str = "whitespace-nowrap inline-flex items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 min-h-11 text-base";
 const SUBMIT: &str = "shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";

@@ -7297,6 +7297,9 @@ async fn recovery_confirmation_new_submits() {
         text(&container, "#confirmation_new_form button[type=submit]").trim(),
         "확인 메일 재발송"
     );
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert!(!email.has_attribute("aria-invalid"));
+    assert!(!email.class_name().contains("border-danger-text"));
     fill_input(&container, "#user_email", "a@b.c");
     submit(&container, "#confirmation_new_form");
     wait_until(|| navigated.get_untracked().is_some()).await;
@@ -7357,6 +7360,10 @@ async fn recovery_confirmation_new_shows_rate_limit_and_field_errors() {
         texts(&container, "#confirmation_new_form p.text-danger-text"),
         ["은(는) 올바르지 않습니다"]
     );
+    // 오류가 있는 입력은 오류 테두리와 aria-invalid를 갖는다(Rails `input_classes`가 오류 때 클래스를 바꿨다).
+    let email = container.query_selector("#user_email").unwrap().unwrap();
+    assert!(email.class_name().contains("border-danger-text"));
+    assert_eq!(email.get_attribute("aria-invalid").as_deref(), Some("true"));
 }
 
 #[wasm_bindgen_test]

@@ -6,7 +6,10 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::api::Method;
-use crate::components::form_errors::{ErrorSummary, FieldError, FormSubmit, INPUT, LABEL, SUBMIT};
+use crate::components::form_errors::{
+    ErrorSummary, FieldError, FormSubmit, INPUT, INPUT_INVALID, LABEL, SUBMIT, aria_invalid,
+    has_error,
+};
 use crate::i18n::I18n;
 
 #[component]
@@ -35,7 +38,8 @@ pub fn ConfirmationNewPage() -> impl IntoView {
                         autocomplete="email"
                         placeholder=i18n.t("devise.confirmations.new.email_placeholder")
                         bind:value=email
-                        class=INPUT
+                        class=move || if has_error(form.fields, "email") { INPUT_INVALID } else { INPUT }
+                        aria-invalid=move || aria_invalid(form.fields, "email")
                     />
                     <FieldError fields=form.fields name="email" />
                 </div>

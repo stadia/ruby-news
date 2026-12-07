@@ -350,9 +350,14 @@ pub async fn submit_form(
         .map_err(|e| failed(ApiError::Decode(e.to_string())))
 }
 
-/// 서버가 준 이동처 중 같은 출처 경로만 쓰고, 그 밖(외부 주소·`//`·역슬래시)은 `/`로 돌린다.
+/// 서버가 준 이동처 중 같은 출처 경로만 쓰고, 그 밖(외부 주소·`//`·역슬래시·제어 문자)은 `/`로 돌린다.
+/// 브라우저가 탭·개행을 지우므로 `/\t/evil.example`이 `//evil.example`이 되는 경우까지 막는다.
 pub fn local_redirect_target(target: &str) -> &str {
-    if target.starts_with('/') && !target.starts_with("//") && !target.contains('\\') {
+    if target.starts_with('/')
+        && !target.starts_with("//")
+        && !target.contains('\\')
+        && !target.contains(char::is_control)
+    {
         target
     } else {
         "/"
@@ -541,7 +546,14 @@ mod tests {
     #[test]
     fn keeps_redirect_targets_on_this_origin() {
         assert_eq!(local_redirect_target("/login"), "/login");
-        for target in ["https://evil.example", "//evil.example", "/\\evil", ""] {
+        for target in [
+            "https://evil.example",
+            "//evil.example",
+            "/\\evil",
+            "/\t/evil.example",
+            "/\n/evil.example",
+            "",
+        ] {
             assert_eq!(local_redirect_target(target), "/", "{target}");
         }
     }
