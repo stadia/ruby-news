@@ -264,23 +264,7 @@ ko:
       success: OAuth 인증 성공! Access token이 저장되었습니다.
   users:
     edit:
-      blog_link: 블로그 글 관리
-      heading: 사용자 정보 수정
-      subtitle: 계정 정보를 업데이트합니다.
       title: 사용자 정보 수정
-    form:
-      avatar_alt_default: 프로필 이미지
-      avatar_hint: 정사각형 대표 썸네일로 400x400 크롭되어 외부에 공개됩니다.
-      back: 돌아가기
-      change_password: 비밀번호 변경
-      edit_heading: 정보 수정
-      locale_auto: 자동 (브라우저 설정)
-      locale_options:
-        en: 영어
-        ja: 일본어
-        ko: 한국어
-      remove_avatar: 현재 프로필 사진 제거
-      save_changes: 변경사항 저장
     new:
       title: 회원 가입
     oauth_signup:
@@ -292,9 +276,4 @@ ko:
     omniauth_callbacks:
       not_configured: "%{provider} 로그인이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요."
     password:
-      heading: 비밀번호 수정
-      subtitle: 비밀번호를 변경합니다.
       title: 비밀번호 수정
-    password_form:
-      back: 돌아가기
-      save: 비밀번호 저장

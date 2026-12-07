@@ -20,11 +20,9 @@ Rails.application.routes.draw do
 
   devise_scope :user do
     delete "logout", to: "devise/sessions#destroy", as: :destroy_user_session
-    # 가입 화면과 처리는 SPA(account/signup)와 API가 맡는다. 헬퍼 이름은 Devise·폼이 쓰므로 그대로 둔다.
-    get "account/edit", to: "users/registrations#edit", as: :edit_user_registration
-    match "account", to: "users/registrations#update", via: %i[patch put], as: :user_registration
-    delete "account", to: "users/registrations#destroy"
-    get "account/password", to: "users/registrations#password", as: :account_password
+    # 계정 편집·비밀번호 화면(account/edit, account/password)과 수정 처리는 SPA 셸과 /api/v1/account가 맡는다(아래 SPA 블록).
+    # 계정 삭제(UI 없음)만 Rails에 남는다. 헬퍼 이름 user_registration은 SPA 쪽 링크와 테스트가 쓰므로 그대로 둔다.
+    delete "account", to: "users/registrations#destroy", as: :user_registration
     get "account/oauth-signup", to: "users/oauth_registrations#new", as: :new_user_oauth_registration
     post "account/oauth-signup", to: "users/oauth_registrations#create", as: :user_oauth_registration
     # 확인 메일의 링크. 재전송 화면(confirmation/new)과 요청은 SPA와 API다.
@@ -128,6 +126,9 @@ Rails.application.routes.draw do
   get "passwords/new", to: "spa#show", format: false, defaults: { spa_page: "password_new" }, as: :new_user_password
   get "passwords/edit", to: "spa#show", format: false, defaults: { spa_page: "password_edit" }, as: :edit_user_password
   get "confirmation/new", to: "spa#show", format: false, defaults: { spa_page: "confirmation_new" }, as: :new_user_confirmation
+  # 계정 편집·비밀번호 변경도 로그인 전용 셸이다. 헬퍼 이름은 Rails 헤더 메뉴와 계정 API의 links.settings가 쓴다.
+  get "account/edit", to: "spa#show", format: false, defaults: { spa_page: "account_edit" }, as: :edit_user_registration
+  get "account/password", to: "spa#show", format: false, defaults: { spa_page: "account_password" }, as: :account_password
   # 소개·개인정보처리방침·이용약관도 셸이다. `about_path`·`privacy_policy_path`·`terms_path`는 이 라우트가 정의한다.
   get "about", to: "spa#show", format: false, defaults: { spa_page: "about" }, as: :about
   get "privacy-policy", to: "spa#show", format: false, defaults: { spa_page: "privacy_policy" }, as: :privacy_policy

@@ -82,7 +82,7 @@ class PushNotificationsTest < ApplicationSystemTestCase
           "Page.addScriptToEvaluateOnNewDocument",
           source: push_test_bootstrap_script(storage_mode)
         )
-        visit edit_user_registration_path
+        visit oauth_result_path(provider: "slack", success: "true")
         yield
       end
     end

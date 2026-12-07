@@ -3,16 +3,6 @@
 require "application_system_test_case"
 
 class DesignThemeTest < ApplicationSystemTestCase
-  # 가입 화면이 SPA 셸이 되어 Rails 폼 카드는 계정 편집 화면(로그인 필요)에 있다. 8단계 D에서 계정 편집도 옮겨지면 다시 옮긴다.
-  test "회원 카드의 모서리는 24px를 유지한다" do
-    login_as users(:john), scope: :user
-    visit edit_user_registration_path
-
-    card = find("form .rounded-2xl", match: :first)
-
-    assert_equal "24px", card.evaluate_script("getComputedStyle(this).borderTopLeftRadius")
-  end
-
   # OAuth 결과 화면도 이후 PR(8단계 PR 4)에서 SPA로 옮겨지므로, 그때 이 테마 테스트들의 Rails 화면도 다시 바꿔야 한다.
   test "테마 선택은 주소창 색을 바꾸고 선택을 지우면 OS media로 복원한다" do
     visit oauth_result_path(provider: "slack", success: "true")

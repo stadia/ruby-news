@@ -250,23 +250,7 @@ ja:
       success: OAuth認証に成功しました！アクセストークンが保存されました。
   users:
     edit:
-      blog_link: ブログ記事の管理
-      heading: ユーザー情報を編集
-      subtitle: アカウント情報を更新します。
       title: ユーザー情報を編集
-    form:
-      avatar_alt_default: プロフィール画像
-      avatar_hint: 正方形の代表サムネイルとして400x400にクロップされ、外部に公開されます。
-      back: 戻る
-      change_password: パスワード変更
-      edit_heading: 情報を編集
-      locale_auto: 自動 (ブラウザ設定)
-      locale_options:
-        en: 英語
-        ja: 日本語
-        ko: 韓国語
-      remove_avatar: 現在のプロフィール画像を削除
-      save_changes: 変更を保存
     new:
       title: 新規登録
     oauth_signup:
@@ -278,9 +262,4 @@ ja:
     omniauth_callbacks:
       not_configured: "%{provider}ログインはまだ設定されていません。管理者にお問い合わせください。"
     password:
-      heading: パスワード変更
-      subtitle: パスワードを変更します。
       title: パスワード変更
-    password_form:
-      back: 戻る
-      save: パスワードを保存

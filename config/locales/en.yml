@@ -250,23 +250,7 @@ en:
       success: OAuth authentication successful! Access token has been saved.
   users:
     edit:
-      blog_link: Manage blog posts
-      heading: Edit Profile
-      subtitle: Update your account information.
       title: Edit Profile
-    form:
-      avatar_alt_default: Profile picture
-      avatar_hint: Will be cropped to 400×400 as a square thumbnail and displayed publicly.
-      back: Back
-      change_password: Change password
-      edit_heading: Edit Profile
-      locale_auto: Auto (browser setting)
-      locale_options:
-        en: English
-        ja: Japanese
-        ko: Korean
-      remove_avatar: Remove current profile picture
-      save_changes: Save changes
     new:
       title: Sign Up
     oauth_signup:
@@ -278,9 +262,4 @@ en:
     omniauth_callbacks:
       not_configured: "%{provider} login is not yet configured. Please contact the administrator."
     password:
-      heading: Change Password
-      subtitle: Change your password.
       title: Change Password
-    password_form:
-      back: Back
-      save: Save password

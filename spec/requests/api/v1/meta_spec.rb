@@ -147,6 +147,15 @@ RSpec.describe 'API V1 Meta', type: :request do
       end
     end
 
+    it '계정 편집·비밀번호 경로는 제목만 준다' do
+      { '/account/edit' => 'users.edit.title', '/account/password' => 'users.password.title' }.each do |path, key|
+        get '/api/v1/meta', params: { path: }
+
+        expect(response).to have_http_status(:ok)
+        expect(response.parsed_body['title']).to eq(I18n.t(key))
+      end
+    end
+
     it '/account/blog 는 비로그인이어도 제목만 준다' do
       get '/api/v1/meta', params: { path: '/account/blog' }
 
