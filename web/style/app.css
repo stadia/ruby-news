@@ -134,9 +134,10 @@ lexxy-editor.post-composer-editor.lexxy-editor--empty .lexxy-editor__content::be
     opacity: 0.82;
 }
 
-/* 이미지 업로드는 지원하지 않는다. 툴바의 업로드 버튼(문서의 `toolbar.upload` 이름)과 파일 선택 입력을 품은 버튼을 숨긴다.
+/* 이미지 업로드는 지원하지 않는다. 툴바의 업로드 버튼 두 개(이미지·파일)를 숨긴다.
+   셀렉터는 lexxy.dev 샌드박스의 실제 DOM(lexxy-toolbar 바로 아래 button[name=image|file])으로 확인했다.
    새 파일은 `lexxy:file-accept`에서도 거부한다. */
-lexxy-editor.post-composer-editor :is([name="upload"], [name="image"], [name="file"], :has(> input[type="file"])) {
+lexxy-editor.post-composer-editor lexxy-toolbar :is([name="image"], [name="file"]) {
     display: none;
 }
 
