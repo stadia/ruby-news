@@ -84,7 +84,7 @@ group :development, :test do
 
   # Test profiling [https://github.com/test-prof/test-prof]
   # 계측은 ENV 변수로만 켜진다. 평소 실행에는 아무 영향이 없다.
-  gem "test-prof", "~> 1.6"
+  gem "test-prof", "~> 1.7"
   gem "vernier", require: false # TEST_VERNIER=1 일 때만 로드되는 샘플링 프로파일러
 end
 
