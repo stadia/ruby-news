@@ -22,10 +22,8 @@ pin "@floating-ui/core", to: "@floating-ui--core.js", preload: false # @1.7.5
 pin "@floating-ui/utils", to: "@floating-ui--utils.js", preload: false # @0.2.11
 pin "@floating-ui/utils/dom", to: "@floating-ui--utils--dom.js", preload: false # @0.2.11
 pin "embla-carousel", preload: false # @8.6.0
-pin "lexxy", to: "lexxy.min.js"
 # reactionview 젬이 preload: true로 pin하지만 앱 JS는 import하지 않는다.
 pin "reactionview", to: "reactionview.esm.js", preload: false
-pin "@rails/activestorage", to: "activestorage.esm.js"
 pin "chart.js", preload: false # @4.5.1
 pin "@kurkle/color", to: "@kurkle--color.js", preload: false # @0.3.4
 pin "@stimulus-components/lightbox", to: "@stimulus-components--lightbox.js", preload: false # @4.0.0
