@@ -28,31 +28,3 @@ body select {
     outline: 2px solid var(--semantic-brand);
     outline-offset: 2px;
 }
-
-/* Lexxy stores a blank line as an empty paragraph (<p><br></p>). Tailwind
-   `prose` gives every paragraph symmetric top/bottom margins, so an empty one
-   compounds into a doubled gap (~2 blank lines). Collapse it to a single blank
-   line so rendered posts match what the editor shows. */
-.post-content :where(p):has(> br:only-child) {
-    margin-block: 0;
-    line-height: 1.2;
-}
-
-.post-content :where(p):has(> br:only-child) + * {
-    margin-top: 0;
-}
-
-/* Lexxy colors text with <mark style="color|background-color: var(--highlight-…)">.
-   Without this the browser's default <mark> (yellow background, black text)
-   shows under a color-only highlight. The inline style still wins. Same reset as
-   lexxy-content.css, which only applies inside .lexxy-content. */
-.post-content mark {
-    background-color: transparent;
-    color: inherit;
-}
-
-/* Lexxy puts a paragraph inside every table cell; prose paragraph margins
-   would make each row several lines tall. */
-.post-content :where(th, td) > p {
-    margin-block: 0;
-}
