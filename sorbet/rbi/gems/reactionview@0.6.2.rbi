@@ -19,41 +19,6 @@ module ReActionView
   end
 end
 
-# pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:6
-class ReActionView::AssetManifest
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:7
-  def initialize(assets); end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:27
-  def exist?; end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:47
-  def explanation; end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:43
-  def in_use?; end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:31
-  def missing_assets; end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:19
-  def mtime; end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:11
-  def path; end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:39
-  def stale?; end
-
-  private
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:80
-  def logical_paths; end
-
-  # pkg:gem/reactionview#lib/reactionview/asset_manifest.rb:69
-  def status; end
-end
-
 # pkg:gem/reactionview#lib/reactionview/config.rb:7
 class ReActionView::Config
   # pkg:gem/reactionview#lib/reactionview/config.rb:21
@@ -177,115 +142,16 @@ ReActionView::Config::InstrumentationOptions::KEYS = T.let(T.unsafe(nil), Array)
 # pkg:gem/reactionview#lib/reactionview/config.rb:9
 ReActionView::Config::SLOT_MODES = T.let(T.unsafe(nil), Array)
 
-# What a page did while it rendered, filed against the tags that did it.
-#
-# `Herb::Engine::InstrumentationVisitor` says which tag is rendering at any moment. It does not
-# say what is worth noticing while one is, because that is not the engine's business: an
-# application knows what it cares about, and Rails already announces most of it through
-# `ActiveSupport::Notifications`.
-#
-# These are the three worth having in every application, so they are here rather than in each one:
-# the queries a tag ran, what a render cost, and what a translation rendered. Each is a subscriber
-# that observes, plus a measurement that says how to read what was observed. Either half can be
-# turned off on its own.
-#
-#     ReActionView.configure do |config|
-#       config.instrumentation = true
-#       config.instrumentation.sql_queries = false
-#     end
-#
-# pkg:gem/reactionview#lib/reactionview/instrumentation.rb:21
-module ReActionView::Instrumentation
-  class << self
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:30
-    def available?; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:38
-    def install!(config = T.unsafe(nil)); end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:91
-    def install_render_times; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:75
-    def install_sql_queries; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:110
-    def install_translations; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:54
-    def installed?; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:121
-    def render_description(renders); end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:58
-    def reset!; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:139
-    def session; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:65
-    def subscriptions; end
-
-    # pkg:gem/reactionview#lib/reactionview/instrumentation.rb:69
-    def visitor(config = T.unsafe(nil)); end
-  end
-end
-
-# pkg:gem/reactionview#lib/reactionview/instrumentation.rb:23
-ReActionView::Instrumentation::IGNORED_QUERIES = T.let(T.unsafe(nil), Array)
-
-# pkg:gem/reactionview#lib/reactionview/instrumentation.rb:24
-ReActionView::Instrumentation::RENDER_EVENTS = T.let(T.unsafe(nil), Array)
-
-# pkg:gem/reactionview#lib/reactionview/instrumentation.rb:22
-ReActionView::Instrumentation::TRANSLATION_TAGS = T.let(T.unsafe(nil), Array)
-
-# pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:7
-module ReActionView::Middleware; end
-
-# pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:8
-class ReActionView::Middleware::AssetManifestCheck
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:9
-  def initialize(app, assets: T.unsafe(nil), logger: T.unsafe(nil)); end
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:17
-  def call(env); end
-
-  private
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:33
-  def assets; end
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:62
-  def dev_tools_asset_missing?(error); end
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:85
-  def log(message); end
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:37
-  def logger; end
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:41
-  def manifest; end
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:79
-  def missing_asset_error_class; end
-
-  # pkg:gem/reactionview#lib/reactionview/middleware/asset_manifest_check.rb:45
-  def warn_about_upcoming_failure; end
-end
-
 # pkg:gem/reactionview#lib/reactionview/railtie.rb:4
 class ReActionView::Railtie < ::Rails::Railtie
   class << self
-    # pkg:gem/reactionview#lib/reactionview/railtie.rb:132
+    # pkg:gem/reactionview#lib/reactionview/railtie.rb:134
     def boot_dev_server(view_paths: T.unsafe(nil)); end
 
-    # pkg:gem/reactionview#lib/reactionview/railtie.rb:76
+    # pkg:gem/reactionview#lib/reactionview/railtie.rb:78
     def dev_tools_module_path; end
 
-    # pkg:gem/reactionview#lib/reactionview/railtie.rb:18
+    # pkg:gem/reactionview#lib/reactionview/railtie.rb:20
     def gem_root; end
   end
 end
@@ -299,6 +165,9 @@ end
 #
 # pkg:gem/reactionview#lib/reactionview/railtie.rb:12
 ReActionView::Railtie::PRECOMPILE_ASSETS = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/reactionview#lib/reactionview/railtie.rb:18
+ReActionView::Railtie::SLOT_RELOAD_EXTENSIONS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/reactionview#lib/reactionview/slots.rb:4
 module ReActionView::Slots
@@ -432,14 +301,6 @@ module ReActionView::Slots::StateOverridesHelper
 
   # pkg:gem/reactionview#lib/reactionview/slots/state_overrides.rb:54
   def herb_state(name = T.unsafe(nil), default = T.unsafe(nil)); end
-end
-
-# pkg:gem/reactionview#lib/reactionview/stale_asset_manifest_error.rb:4
-class ReActionView::StaleAssetManifestError < ::StandardError
-  class << self
-    # pkg:gem/reactionview#lib/reactionview/stale_asset_manifest_error.rb:5
-    def for(manifest); end
-  end
 end
 
 # pkg:gem/reactionview#lib/reactionview/template/dependencies.rb:4
