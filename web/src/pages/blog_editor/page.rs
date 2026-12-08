@@ -98,15 +98,43 @@ async fn load_draft(
 pub fn BlogEditorPage() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
-    // shortcut: 같은 Route 안에서 id만 바뀌는 이동은 다시 불러오지 않는다. 편집기끼리 잇는 링크가 생기면 추적한다.
-    let id = use_params_map().with_untracked(|params| params.get("id"));
-    let draft_key = use_query_map().with_untracked(|query| query.get("draft_key"));
+    // 같은 Route 안에서 id나 `?draft_key=`가 바뀌면 다시 불러온다(#1293). 값이 같으면 Memo가 알리지 않는다.
+    // 새 글의 첫 저장은 라우터를 거치지 않고 주소만 바꾸므로(`replace_with_edit_url`) 편집기를 다시 만들지 않는다.
+    // shortcut: 대상이 바뀌면 편집기를 버리므로 마지막 자동저장 뒤의 입력과 진행 중인 발행 결과가 사라진다(다른
+    // Route로 떠날 때와 같다). 편집기끼리 잇는 링크가 없어 뒤로·앞으로 가기에서만 닿는다. 떠날 때 저장을 붙일 때 함께 고친다(#1309).
+    let params = use_params_map();
+    let query = use_query_map();
+    let target = Memo::new(move |_| {
+        (
+            params.with(|params| params.get("id")),
+            query.with(|query| query.get("draft_key")),
+        )
+    });
     let api_base = config.api_base.clone();
-    let initial =
-        LocalResource::new(move || load_draft(api_base.clone(), id.clone(), draft_key.clone()));
+    // 결과(성공·오류 모두)에 요청 번호와 대상을 붙인다. 진행 중에 대상이 바뀌어도 앞 요청의 완료가 게시되므로
+    // (d1 → d2 → d1에서 늦게 온 d2), 지금 대상의 마지막 요청 결과만 쓴다. 대상이 바뀐 뒤 그 결과가 오기 전에는 로딩이다.
+    // `LocalResource`는 앞 요청이 끝나야 다음 요청을 보내므로, 느린 d2 중에 d1로 돌아오면 d2 완료(또는 타임아웃) 뒤에 d1을 부른다.
+    // 같은 대상의 재시도는 요청 번호만 바뀌어 화면에 알리지 않으므로, 응답 전까지 이전 오류가 남는다.
+    let request = StoredValue::new(0_u64);
+    let initial = LocalResource::new(move || {
+        let loading = target.get();
+        let api_base = api_base.clone();
+        let sent = request.get_value() + 1;
+        request.set_value(sent);
+        async move {
+            let (id, draft_key) = loading.clone();
+            (sent, loading, load_draft(api_base, id, draft_key).await)
+        }
+    });
+    let current = move || {
+        initial
+            .get()
+            .filter(|(sent, loaded, _)| *sent == request.get_value() && *loaded == target.get())
+            .map(|(_, _, result)| result)
+    };
     let login_url = config.login_url.clone();
     Effect::new(move |_| {
-        if let Some(Err(ApiError::Unauthorized)) = initial.get() {
+        if let Some(Err(ApiError::Unauthorized)) = current() {
             api::redirect_to_login(&login_url);
         }
     });
@@ -120,7 +148,7 @@ pub fn BlogEditorPage() -> impl IntoView {
                 {i18n.t("posts.show.back_to_feed")}
             </a>
             <h1 class="sr-only">{i18n.t("posts.blog.edit_heading")}</h1>
-            {move || match initial.get() {
+            {move || match current() {
                 None | Some(Err(ApiError::Unauthorized)) => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(_)) => view! {
                     <p role="alert" class="text-sm text-danger-text">{error.clone()}</p>
@@ -230,7 +258,7 @@ async fn sleep(ms: i32) {
     let _ = wasm_bindgen_futures::JsFuture::from(promise).await;
 }
 
-/// 새 글 미리보기 뒤 편집기에 머문 채 주소만 편집 경로로 바꾼다(라우터가 화면을 다시 만들지 않게).
+/// 새 글이 처음 저장되면(자동저장·미리보기 모두) 편집기에 머문 채 주소만 편집 경로로 바꾼다(라우터가 화면을 다시 만들지 않게).
 fn replace_with_edit_url(id: &str) {
     let url = format!("/blog_posts/{}/edit", encode_component(id));
     if let Ok(history) = window().history() {
