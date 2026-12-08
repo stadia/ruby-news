@@ -298,7 +298,7 @@ GEM
       rainbow (>= 2.2.2, < 4.0)
       ruby-progressbar (~> 1.8, >= 1.8.1)
       terminal-table (>= 1.5.1)
-    image_processing (2.2.2)
+    image_processing (2.3.0)
     importmap-rails (2.2.3)
       actionpack (>= 6.0.0)
       activesupport (>= 6.0.0)
@@ -1024,7 +1024,7 @@ DEPENDENCIES
   hairtrigger
   honeybadger
   i18n-tasks (~> 1.2.1)
-  image_processing (~> 2.2)
+  image_processing (~> 2.3)
   importmap-rails
   inkmark
   jbuilder
