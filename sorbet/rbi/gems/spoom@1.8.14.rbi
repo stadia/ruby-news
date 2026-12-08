@@ -5433,7 +5433,6 @@ Spoom::Sorbet::Sigils::VALID_STRICTNESS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/spoom#lib/spoom/sorbet/translate/translator.rb:6
 module Spoom::Sorbet::Translate
-  extend ::SkipBrokenRbsRewrite
 
   class << self
     # Converts all the RBS comments in the given Ruby code to `sig` nodes.

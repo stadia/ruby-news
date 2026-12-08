@@ -29,6 +29,31 @@ module RailsI18n
   end
 end
 
+# pkg:gem/rails-i18n#lib/rails_i18n/common_pluralizations/one_other.rb:4
+module RailsI18n::Pluralization; end
+
+# pkg:gem/rails-i18n#lib/rails_i18n/common_pluralizations/one_other.rb:5
+module RailsI18n::Pluralization::OneOther
+  class << self
+    # pkg:gem/rails-i18n#lib/rails_i18n/common_pluralizations/one_other.rb:6
+    def rule; end
+
+    # pkg:gem/rails-i18n#lib/rails_i18n/common_pluralizations/one_other.rb:10
+    def with_locale(locale); end
+  end
+end
+
+# pkg:gem/rails-i18n#lib/rails_i18n/common_pluralizations/other.rb:3
+module RailsI18n::Pluralization::Other
+  class << self
+    # pkg:gem/rails-i18n#lib/rails_i18n/common_pluralizations/other.rb:4
+    def rule; end
+
+    # pkg:gem/rails-i18n#lib/rails_i18n/common_pluralizations/other.rb:8
+    def with_locale(locale); end
+  end
+end
+
 # pkg:gem/rails-i18n#lib/rails_i18n/railtie.rb:4
 class RailsI18n::Railtie < ::Rails::Railtie
   class << self
