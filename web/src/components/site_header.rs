@@ -74,7 +74,8 @@ fn SearchForm() -> impl IntoView {
 
 /// `/account` 조회 결과. 401 외 오류에서는 계정 항목을 그리지 않는다(`Hidden`).
 /// 로딩 중에는 셸의 로그인 여부 힌트(`spa-session` meta)에 맞춰 로그인 링크(`Loading`)나
-/// 피드·글 등록·아바타(`LoadingUser`) 자리를 보이지 않게 잡아, 응답 뒤에 헤더가 움직이지 않게 한다.
+/// 피드·글 등록·아바타(`LoadingUser`) 자리를 보이지 않게 잡아, 정상 응답 뒤에 헤더가 움직이지 않게 한다
+/// (401 외 오류나 낡은 셸 복원에서는 잡아 둔 자리가 접히거나 바뀔 수 있다).
 // 페이지당 한 번 만드는 값이라 `Account`를 Box로 감싸 호출부·테스트를 바꿀 이득이 없다.
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
@@ -269,7 +270,7 @@ pub fn SiteHeader() -> impl IntoView {
         }
     });
     let login_url = config.login_url.clone();
-    // 셸이 로그인 셸이면(spa-session) 로딩 자리를 로그인 사용자 기준으로 잡는다.
+    // 로그인한 요청의 셸이면(spa-session) 로딩 자리를 로그인 사용자 기준으로 잡는다.
     let signed_in_hint = api::meta_content("spa-session").as_deref() == Some("user");
     let state = move || match AccountState::from_result(account.get()) {
         AccountState::Loading if signed_in_hint => AccountState::LoadingUser,

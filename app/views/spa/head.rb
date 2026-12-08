@@ -34,7 +34,7 @@ class Views::Spa::Head < Views::Base
     # 로그인·계정 셸 전용: SPA가 읽는 CSRF 토큰. 로그인 셸은 OAuth 버튼 목록도 싣는다(POST 폼은 서버가 아니라 SPA가 그린다).
     csrf_meta_tags if @csrf
     meta(name: "spa-oauth", content: JSON.generate(@oauth_providers)) if @oauth_providers
-    # 헤더가 /account 응답 전에 계정 항목 자리를 맞게 잡도록 로그인 여부만 알린다. 로그인 셸은 공개 캐시되지 않는다(cacheable_page!).
+    # 헤더가 /account 응답 전에 계정 항목 자리를 맞게 잡도록 로그인 여부만 알린다. 로그인한 요청의 셸은 공개 캐시되지 않는다(cacheable_page!).
     meta(name: "spa-session", content: "user") if @signed_in
     meta(name: "fediverse:creator", content: @fediverse_creator) if @fediverse_creator
     render Components::Layout::MetaTags.new(viewport: false)

@@ -424,8 +424,8 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "<루비>"
   end
 
-  # 헤더가 /account 응답 전에 계정 항목 자리를 맞게 잡도록 로그인 여부만 알린다(공개 캐시는 비로그인 셸뿐이다).
-  test "로그인 셸에만 spa-session meta를 싣고 공개 캐시하지 않는다" do
+  # 헤더가 /account 응답 전에 계정 항목 자리를 맞게 잡도록 로그인 여부만 알린다(공개 캐시는 비로그인 요청의 셸뿐이다).
+  test "로그인한 요청의 셸에만 spa-session meta를 싣고 공개 캐시하지 않는다" do
     get "/"
 
     assert_select %(meta[name="spa-session"]), count: 0
