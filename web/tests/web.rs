@@ -1246,6 +1246,18 @@ fn account_menu_shows_only_login_link_for_anonymous() {
     assert!(!has(&container, r#"a[href="/feed"]"#) && !has(&container, "summary"));
 }
 
+/// 불러오는 동안 로그인 링크 자리를 보이지 않게 잡아 둬, 응답 뒤에 검색창이 밀리지 않게 한다.
+#[wasm_bindgen_test]
+fn account_menu_reserves_login_space_while_loading() {
+    let container = account_container(AccountState::Loading);
+    let placeholder = container
+        .query_selector(r#"li[aria-hidden="true"].invisible"#)
+        .unwrap()
+        .expect("placeholder");
+    assert_eq!(placeholder.text_content().as_deref(), Some("로그인"));
+    assert!(!has(&container, "a") && !has(&container, "summary"));
+}
+
 #[wasm_bindgen_test]
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);

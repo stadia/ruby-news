@@ -68,11 +68,13 @@ fn SearchForm() -> impl IntoView {
     }
 }
 
-/// `/account` 조회 결과. 로딩 중이나 401 외 오류에서는 계정 항목을 그리지 않는다(`Hidden`).
+/// `/account` 조회 결과. 401 외 오류에서는 계정 항목을 그리지 않는다(`Hidden`).
+/// 로딩 중(`Loading`)에는 로그인 링크 자리만 보이지 않게 잡아 둔다.
 // 페이지당 한 번 만드는 값이라 `Account`를 Box로 감싸 호출부·테스트를 바꿀 이득이 없다.
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum AccountState {
+    Loading,
     Hidden,
     Anonymous,
     User(Account),
@@ -83,7 +85,8 @@ impl AccountState {
         match result {
             Some(Ok(account)) => Self::User(account),
             Some(Err(ApiError::Unauthorized)) => Self::Anonymous,
-            _ => Self::Hidden,
+            None => Self::Loading,
+            Some(Err(_)) => Self::Hidden,
         }
     }
 }
@@ -108,6 +111,11 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     match state {
         AccountState::Hidden => ().into_any(),
+        // 공개 페이지 방문자는 대부분 비로그인이라 로그인 링크 폭을 기준으로 잡는다. 로그인 사용자는 응답 뒤 한 번 바뀐다.
+        AccountState::Loading => view! {
+            <li aria-hidden="true" class="invisible"><span class=NAV_LINK>{i18n.t("nav.login")}</span></li>
+        }
+        .into_any(),
         AccountState::Anonymous => {
             view! { <li><a href=login_href rel="external" class=NAV_LINK>{i18n.t("nav.login")}</a></li> }
                 .into_any()
@@ -315,7 +323,7 @@ mod tests {
                 AccountState::Hidden
             );
         }
-        assert_eq!(AccountState::from_result(None), AccountState::Hidden);
+        assert_eq!(AccountState::from_result(None), AccountState::Loading);
     }
 
     #[test]
