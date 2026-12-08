@@ -123,7 +123,8 @@ paths:
       description: |
         이름·이메일·언어·아바타를 고칩니다. 아바타 파일을 실어야 해서 multipart/form-data입니다.
         JSON이 아니므로 쿠키 세션으로 부르면 `X-CSRF-Token`이 필요합니다(Bearer 요청은 면제).
-        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. 이메일을 바꿀 때는 `current_password`가 맞아야 합니다
+        (탈취된 토큰만으로 이메일을 바꿔 계정을 넘겨받지 못하게 한다). `remove_avatar`가 참이면 아바타를 지웁니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -185,6 +186,9 @@ paths:
                 user[email]:
                   type: string
                   format: email
+                user[current_password]:
+                  type: string
+                  description: 이메일을 바꿀 때만 필요
                 user[locale]:
                   type: string
                   description: ko, ja, en 또는 빈 값(자동)

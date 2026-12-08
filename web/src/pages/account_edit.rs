@@ -1,6 +1,7 @@
 //! 계정 편집 화면(`/account/edit`, 로그인 전용). 예전 Rails `Views::Users::Edit`와
 //! `Components::Users::Form`(+`Form::*`, 삭제됨)의 구성·문구를 옮겼다.
 //! Rails와 다른 점: 제출은 `PATCH /api/v1/account`(multipart + `X-CSRF-Token`)가 받고, 오류가 있는 입력은 `aria-invalid`를 갖는다.
+//! 이메일을 바꿀 때는 현재 비밀번호 칸도 채워야 한다(서버가 검사한다, #1298).
 //! 입력은 비제어(uncontrolled)다. 계정을 불러온 뒤 한 번만 그리고 `FormData::new_with_form`으로 읽으므로, 검증에 실패해도 입력값과 고른 파일이 남는다.
 
 use std::sync::Arc;
@@ -70,9 +71,10 @@ fn EditForm(account: Account) -> impl IntoView {
     .flatten()
     .find(|v| !v.is_empty())
     .map_or_else(|| i18n.t("users.form.avatar_alt_default"), str::to_string);
-    let (avatar_hint, remove_label) = (
+    let (avatar_hint, remove_label, current_password_hint) = (
         i18n.t("users.form.avatar_hint"),
         i18n.t("users.form.remove_avatar"),
+        i18n.t("users.form.current_password_hint"),
     );
     let initial = initial(Some(&user));
     let locale = user.locale.clone().unwrap_or_default();
@@ -146,6 +148,18 @@ fn EditForm(account: Account) -> impl IntoView {
                                 value=user.email.clone().unwrap_or_default()
                                 class=class("email")
                                 aria-invalid=move || aria_invalid(form.fields, "email")
+                            />
+                        </Field>
+                        <Field form name="current_password" label=i18n.t("activerecord.attributes.user.current_password")>
+                            <p id="user_current_password_hint" class="mb-1 text-sm text-content-muted">{current_password_hint}</p>
+                            <input
+                                type="password"
+                                id="user_current_password"
+                                name="user[current_password]"
+                                autocomplete="current-password"
+                                aria-describedby="user_current_password_hint"
+                                class=class("current_password")
+                                aria-invalid=move || aria_invalid(form.fields, "current_password")
                             />
                         </Field>
                         <Field form name="locale" label=i18n.t("activerecord.attributes.user.locale")>

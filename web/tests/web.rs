@@ -8071,6 +8071,32 @@ async fn account_edit_renders_form_without_avatar() {
     assert!(!exists(&container, "#error_explanation"));
     // 아바타가 없으면 삭제 체크박스도 없다.
     assert!(!exists(&container, "#user_remove_avatar"));
+    // 이메일을 바꿀 때 쓰는 현재 비밀번호 칸.
+    let current = container
+        .query_selector("#user_current_password")
+        .unwrap()
+        .unwrap();
+    assert_eq!(current.get_attribute("type").as_deref(), Some("password"));
+    assert_eq!(
+        current.get_attribute("name").as_deref(),
+        Some("user[current_password]")
+    );
+    assert_eq!(
+        current.get_attribute("autocomplete").as_deref(),
+        Some("current-password")
+    );
+    assert_eq!(
+        text(&container, "label[for=user_current_password]"),
+        "현재 비밀번호"
+    );
+    assert_eq!(
+        text(&container, "#user_current_password_hint"),
+        "이메일을 바꿀 때만 입력합니다."
+    );
+    assert_eq!(
+        current.get_attribute("aria-describedby").as_deref(),
+        Some("user_current_password_hint")
+    );
     assert_eq!(
         text(
             &container,
@@ -8207,6 +8233,7 @@ async fn account_edit_submit_sends_multipart_with_csrf_and_navigates() {
 
     fill_input(&container, "#user_name", "새 이름");
     fill_input(&container, "#user_email", "new@example.com");
+    fill_input(&container, "#user_current_password", "old-secret");
     click(&container, "#user_remove_avatar");
     let avatar = container.query_selector("#user_avatar").unwrap().unwrap();
     js_sys::Function::new_with_args(
@@ -8238,6 +8265,7 @@ async fn account_edit_submit_sends_multipart_with_csrf_and_navigates() {
     for (field, value) in [
         ("user[name]", "새 이름"),
         ("user[email]", "new@example.com"),
+        ("user[current_password]", "old-secret"),
         ("user[locale]", "ja"),
         ("user[remove_avatar]", "1"),
     ] {

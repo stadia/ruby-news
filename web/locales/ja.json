@@ -312,6 +312,7 @@
   "users.form.edit_heading": "情報を編集",
   "users.form.avatar_alt_default": "プロフィール画像",
   "users.form.avatar_hint": "正方形の代表サムネイルとして400x400にクロップされ、外部に公開されます。",
+  "users.form.current_password_hint": "メールアドレスを変更するときだけ入力してください。",
   "users.form.remove_avatar": "現在のプロフィール画像を削除",
   "users.form.locale_auto": "自動 (ブラウザ設定)",
   "users.form.locale_options.ko": "韓国語",

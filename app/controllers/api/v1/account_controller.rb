@@ -42,7 +42,7 @@ class Api::V1::AccountController < Api::V1::BaseController
 
   #: () -> bool
   def update_account_with_avatar
-    permitted = params.expect(user: [ :email, :name, :avatar, :remove_avatar, :locale ])
+    permitted = params.expect(user: [ :email, :name, :avatar, :remove_avatar, :locale, :current_password ])
     avatar = permitted[:avatar]
     if invalid_avatar_upload?(avatar)
       current_user.errors.add(:avatar, "이미지 파일만 업로드할 수 있습니다")
@@ -50,7 +50,8 @@ class Api::V1::AccountController < Api::V1::BaseController
     end
 
     remove_avatar = ActiveModel::Type::Boolean.new.cast(permitted[:remove_avatar])
-    current_user.assign_attributes(permitted.except(:avatar, :remove_avatar))
+    current_user.assign_attributes(permitted.except(:avatar, :remove_avatar, :current_password))
+    return false unless email_change_authorized?(permitted[:current_password])
 
     detached = User.transaction do
       blob = current_user.detach_avatar if remove_avatar
@@ -65,6 +66,16 @@ class Api::V1::AccountController < Api::V1::BaseController
     detached&.purge_later
     current_user.sync_fedipub_actor_extensions if detached
     true
+  end
+
+  # 이메일을 바꾸면 비밀번호 재설정 메일도 새 주소로 가므로, 토큰만으로는 바꾸지 못하게 현재 비밀번호를 묻는다.
+  #: (String? current_password) -> bool
+  def email_change_authorized?(current_password)
+    return true unless current_user.email_changed?
+    return true if current_user.valid_password?(current_password)
+
+    current_user.errors.add(:current_password, current_password.blank? ? :blank : :invalid)
+    false
   end
 
   #: (untyped avatar) -> bool

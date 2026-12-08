@@ -99,7 +99,8 @@ RSpec.describe 'Current User', type: :request do
       description <<~DESC
         이름·이메일·언어·아바타를 고칩니다. 아바타 파일을 실어야 해서 multipart/form-data입니다.
         JSON이 아니므로 쿠키 세션으로 부르면 `X-CSRF-Token`이 필요합니다(Bearer 요청은 면제).
-        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. 이메일을 바꿀 때는 `current_password`가 맞아야 합니다
+        (탈취된 토큰만으로 이메일을 바꿔 계정을 넘겨받지 못하게 한다). `remove_avatar`가 참이면 아바타를 지웁니다.
       DESC
       consumes 'multipart/form-data'
       produces 'application/json'
@@ -111,6 +112,7 @@ RSpec.describe 'Current User', type: :request do
                   properties: {
                     'user[name]': { type: :string },
                     'user[email]': { type: :string, format: 'email' },
+                    'user[current_password]': { type: :string, description: '이메일을 바꿀 때만 필요' },
                     'user[locale]': { type: :string, description: 'ko, ja, en 또는 빈 값(자동)' },
                     'user[avatar]': { type: :string, format: :binary },
                     'user[remove_avatar]': { type: :string, description: '참(1)이면 아바타를 지운다' }
@@ -145,7 +147,7 @@ RSpec.describe 'Current User', type: :request do
         end
 
         context '이메일 변경은 확인 대기' do
-          let(:account_fields) { { email: 'changed@example.com' } }
+          let(:account_fields) { { email: 'changed@example.com', current_password: 'password' } }
 
           run_test! do
             user = users(:john).reload
@@ -207,6 +209,25 @@ RSpec.describe 'Current User', type: :request do
             expect(response.parsed_body['fields']).to have_key('avatar')
             expect(users(:john).reload.name).not_to eq('바뀌면안됨')
             expect(users(:john).avatar).not_to be_attached
+          end
+        end
+
+        context '현재 비밀번호 없이 이메일 변경' do
+          let(:account_fields) { { email: 'changed@example.com', name: '바뀌면안됨' } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('current_password')
+            expect(users(:john).reload.unconfirmed_email).to be_nil
+            expect(users(:john).name).not_to eq('바뀌면안됨')
+          end
+        end
+
+        context '틀린 현재 비밀번호로 이메일 변경' do
+          let(:account_fields) { { email: 'changed@example.com', current_password: 'wrong' } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']).to have_key('current_password')
+            expect(users(:john).reload.unconfirmed_email).to be_nil
           end
         end
 
