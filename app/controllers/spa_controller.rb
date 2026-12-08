@@ -119,8 +119,8 @@ class SpaController < ApplicationController
     [ flash_messages, flash_pending ]
   end
 
-  # 공개 캐시 대상(홈·검색·정적 문서)의 head는 사용자와 무관하다. 로그인 셸은 csrf-token이 실려 캐시하지 않는다.
-  # 검색이 실패해 ItemList를 뺀 셸은 캐시하지 않는다.
+  # 공개 캐시 대상(홈·검색·정적 문서)의 head는 비로그인 요청끼리 같다(로그인한 요청은 cacheable_page!가 공개 캐시를 건너뛴다).
+  # /login·계정 셸은 csrf-token이 실려 캐시하지 않고, 검색이 실패해 ItemList를 뺀 셸도 캐시하지 않는다.
   #: (search: String?, flash_pending: bool) -> bool
   def cacheable_spa_page?(search:, flash_pending:)
     return false if flash_pending || @spa_meta_degraded
@@ -135,7 +135,7 @@ class SpaController < ApplicationController
     response.headers["Cache-Control"] = "no-store" if login_page? || account_page? || oauth_signup_page?
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:,
-                                config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?), csrf: login_page? || account_page?)
+                                config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?), csrf: login_page? || account_page?, signed_in: user_signed_in?)
     head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.

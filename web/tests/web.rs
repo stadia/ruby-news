@@ -1246,9 +1246,82 @@ fn account_menu_shows_only_login_link_for_anonymous() {
     assert!(!has(&container, r#"a[href="/feed"]"#) && !has(&container, "summary"));
 }
 
+/// 불러오는 동안 로그인 링크 자리를 보이지 않게 잡아 둬, 응답 뒤에 검색창이 밀리지 않게 한다.
+#[wasm_bindgen_test]
+fn account_menu_reserves_login_space_while_loading() {
+    let container = account_container(AccountState::Loading);
+    let placeholder = container
+        .query_selector(r#"li[aria-hidden="true"].invisible"#)
+        .unwrap()
+        .expect("placeholder");
+    assert_eq!(placeholder.text_content().as_deref(), Some("로그인"));
+    assert!(!has(&container, "a") && !has(&container, "summary"));
+}
+
+/// 로그인한 요청의 셸이면(`spa-session`) 피드·글 등록 링크와 아바타 자리를 잡는다.
+#[wasm_bindgen_test]
+fn account_menu_reserves_user_space_while_loading() {
+    let container = account_container(AccountState::LoadingUser);
+    let placeholders = container
+        .query_selector_all(r#"li[aria-hidden="true"].invisible"#)
+        .unwrap();
+    assert_eq!(placeholders.length(), 3);
+    assert_eq!(
+        texts(&container, r#"li[aria-hidden="true"]"#),
+        ["피드", "글 등록", ""]
+    );
+    assert!(has(&container, r#"li[aria-hidden="true"] span.size-8"#));
+    assert!(!has(&container, "a") && !has(&container, "summary"));
+}
+
+/// `SiteHeader`가 셸 head의 `spa-session` meta를 읽어 `/account` 응답 전 3칸 자리를 잡고, 401 응답 시 로그인 링크로 전환한다.
+#[wasm_bindgen_test]
+async fn site_header_uses_spa_session_meta_while_loading_account() {
+    set_url("/");
+    let _meta = HeadMeta::install(&[("spa-session", "user")]);
+    let _fetch =
+        mock_fetch_status(&[("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into())]);
+    hold_fetch("GET /api/v1/account");
+
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+
+    assert_eq!(
+        container
+            .query_selector_all(r#"li[aria-hidden="true"].invisible"#)
+            .unwrap()
+            .length(),
+        3
+    );
+    assert_eq!(
+        texts(&container, r#"li[aria-hidden="true"].invisible"#),
+        ["피드", "글 등록", ""]
+    );
+    assert!(has(
+        &container,
+        r#"li[aria-hidden="true"].invisible span.size-8"#
+    ));
+
+    release_fetch();
+    wait_until(|| has(&container, r#"a[href*="/login"]"#)).await;
+    assert_eq!(
+        container
+            .query_selector_all(r#"li[aria-hidden="true"].invisible"#)
+            .unwrap()
+            .length(),
+        0
+    );
+}
+
 #[wasm_bindgen_test]
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);
+    assert!(!has(&container, "li"));
     assert!(!has(&container, "a") && !has(&container, "summary"));
 }
 
