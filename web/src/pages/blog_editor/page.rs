@@ -101,7 +101,7 @@ pub fn BlogEditorPage() -> impl IntoView {
     // 같은 Route 안에서 id나 `?draft_key=`가 바뀌면 다시 불러온다(#1293). 값이 같으면 Memo가 알리지 않는다.
     // 새 글의 첫 저장은 라우터를 거치지 않고 주소만 바꾸므로(`replace_with_edit_url`) 편집기를 다시 만들지 않는다.
     // shortcut: 대상이 바뀌면 편집기를 버리므로 마지막 자동저장 뒤의 입력과 진행 중인 발행 결과가 사라진다(다른
-    // Route로 떠날 때와 같다). 편집기끼리 잇는 링크가 없어 뒤로·앞으로 가기에서만 닿는다. 떠날 때 저장을 붙일 때 함께 고친다.
+    // Route로 떠날 때와 같다). 편집기끼리 잇는 링크가 없어 뒤로·앞으로 가기에서만 닿는다. 떠날 때 저장을 붙일 때 함께 고친다(#1309).
     let params = use_params_map();
     let query = use_query_map();
     let target = Memo::new(move |_| {
