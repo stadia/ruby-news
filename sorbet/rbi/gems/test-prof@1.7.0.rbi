@@ -5,6 +5,10 @@
 # Please instead update this file by running `bin/tapioca gem test-prof`.
 
 
+module ActiveSupport::Callbacks::CallTemplate
+  extend ::TestProf::Ext::ActiveSupportCallTemplate::BuildOverride
+end
+
 # pkg:gem/test-prof#lib/minitest/base_reporter.rb:6
 module Minitest; end
 
@@ -92,33 +96,36 @@ end
 
 # Add fd_ignore methods
 #
-# pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:9
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:8
 module Minitest::TestProf::FactoryDoctorIgnore
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:10
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:9
   def fd_ignore; end
 end
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:17
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:16
 class Minitest::TestProf::FactoryDoctorReporter < ::Minitest::TestProf::BaseReporter
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:22
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:19
   def initialize(io = T.unsafe(nil), options = T.unsafe(nil)); end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:30
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:27
   def prerecord(_group, _example); end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:34
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:31
   def record(example); end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:60
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:57
   def report; end
 
   private
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:89
-  def pluralize_records(count); end
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:79
+  def printer; end
+
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:65
+  def results; end
 end
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:20
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/minitest.rb:17
 Minitest::TestProf::FactoryDoctorReporter::SUCCESS_MESSAGE = T.let(T.unsafe(nil), String)
 
 # pkg:gem/test-prof#lib/test_prof/memory_prof/minitest.rb:7
@@ -674,8 +681,11 @@ module TestProf
 
     # Return a path to store artifact
     #
-    # pkg:gem/test-prof#lib/test_prof/core.rb:120
-    def artifact_path(filename); end
+    # Pass `timestamps: false` to opt out of timestamped file names
+    # (e.g. for machine-readable reports that must have deterministic paths)
+    #
+    # pkg:gem/test-prof#lib/test_prof/core.rb:123
+    def artifact_path(filename, timestamps: T.unsafe(nil)); end
 
     # Return absolute path to asset
     #
@@ -688,11 +698,17 @@ module TestProf
     # pkg:gem/test-prof#lib/test_prof/core.rb:57
     def configure; end
 
-    # pkg:gem/test-prof#lib/test_prof/core.rb:133
+    # pkg:gem/test-prof#lib/test_prof/core.rb:142
     def create_artifact_dir; end
 
     # pkg:gem/test-prof#lib/test_prof/core.rb:78
     def dry_run?; end
+
+    # Returns true if the global JSON output format is activated
+    # via the TEST_PROF_FORMAT environment variable
+    #
+    # pkg:gem/test-prof#lib/test_prof/core.rb:138
+    def json_format?; end
 
     # Returns true if we're inside Minitest
     #
@@ -722,69 +738,69 @@ module TestProf
 
     private
 
-    # pkg:gem/test-prof#lib/test_prof/core.rb:139
+    # pkg:gem/test-prof#lib/test_prof/core.rb:148
     def activate!(env_var, val); end
 
-    # pkg:gem/test-prof#lib/test_prof/core.rb:161
+    # pkg:gem/test-prof#lib/test_prof/core.rb:170
     def notify_spring_activate(env_var); end
 
-    # pkg:gem/test-prof#lib/test_prof/core.rb:155
+    # pkg:gem/test-prof#lib/test_prof/core.rb:164
     def notify_spring_detected; end
 
-    # pkg:gem/test-prof#lib/test_prof/core.rb:149
+    # pkg:gem/test-prof#lib/test_prof/core.rb:158
     def with_report_suffix(path); end
 
-    # pkg:gem/test-prof#lib/test_prof/core.rb:143
+    # pkg:gem/test-prof#lib/test_prof/core.rb:152
     def with_timestamps(path); end
   end
 end
 
 # TestProf configuration
 #
-# pkg:gem/test-prof#lib/test_prof/core.rb:167
+# pkg:gem/test-prof#lib/test_prof/core.rb:176
 class TestProf::Configuration
   # Custom suffix for reports/artifacts
   #
-  # pkg:gem/test-prof#lib/test_prof/core.rb:174
+  # pkg:gem/test-prof#lib/test_prof/core.rb:183
   def initialize; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def color; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def color=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:182
+  # pkg:gem/test-prof#lib/test_prof/core.rb:191
   def color?; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:190
+  # pkg:gem/test-prof#lib/test_prof/core.rb:199
   def logger; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def output; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def output=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def output_dir; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def output_dir=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def report_suffix; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def report_suffix=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def timestamps; end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:168
+  # pkg:gem/test-prof#lib/test_prof/core.rb:177
   def timestamps=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/core.rb:186
+  # pkg:gem/test-prof#lib/test_prof/core.rb:195
   def timestamps?; end
 end
 
@@ -927,7 +943,7 @@ module TestProf::EventProf::Instrumentations; end
 module TestProf::EventProf::Instrumentations::ActiveSupport
   class << self
     # pkg:gem/test-prof#lib/test_prof/event_prof/instrumentations/active_support.rb:34
-    def instrument(event); end
+    def instrument(event, payload = T.unsafe(nil)); end
 
     # pkg:gem/test-prof#lib/test_prof/event_prof/instrumentations/active_support.rb:28
     def subscribe(event, &block); end
@@ -943,10 +959,10 @@ class TestProf::EventProf::Instrumentations::ActiveSupport::Subscriber
   def block; end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/instrumentations/active_support.rb:22
-  def finish(*); end
+  def finish(_name, _id, payload = T.unsafe(nil)); end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/instrumentations/active_support.rb:18
-  def publish(_name, started_at, finished_at, *); end
+  def publish(_name, started_at, finished_at, _id = T.unsafe(nil), payload = T.unsafe(nil)); end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/instrumentations/active_support.rb:14
   def start(*); end
@@ -961,7 +977,7 @@ end
 module TestProf::EventProf::Monitor
   class << self
     # pkg:gem/test-prof#lib/test_prof/event_prof/monitor.rb:46
-    def call(mod, event, *mids, guard: T.unsafe(nil), top_level: T.unsafe(nil)); end
+    def call(mod, event, *mids, guard: T.unsafe(nil), top_level: T.unsafe(nil), payload: T.unsafe(nil)); end
   end
 end
 
@@ -974,7 +990,7 @@ class TestProf::EventProf::Monitor::BaseTracker
   def event; end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/monitor.rb:14
-  def track; end
+  def track(payload = T.unsafe(nil)); end
 end
 
 # pkg:gem/test-prof#lib/test_prof/event_prof/monitor.rb:19
@@ -985,8 +1001,8 @@ class TestProf::EventProf::Monitor::TopLevelTracker < ::TestProf::EventProf::Mon
   # pkg:gem/test-prof#lib/test_prof/event_prof/monitor.rb:20
   def id; end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/monitor.rb:28
-  def track; end
+  # pkg:gem/test-prof#lib/test_prof/event_prof/monitor.rb:27
+  def track(payload = T.unsafe(nil)); end
 end
 
 # pkg:gem/test-prof#lib/test_prof/event_prof/printers/base.rb:5
@@ -1015,20 +1031,24 @@ end
 module TestProf::EventProf::Printers::Json
   extend ::TestProf::Logging
   extend ::TestProf::EventProf::Printers::Base
+  extend ::TestProf::Printers::Json
 
   class << self
-    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:15
+    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:14
     def dump(profilers); end
 
     private
 
-    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:58
+    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:69
+    def convert_breakdown(breakdown); end
+
+    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:56
     def convert_example(example); end
 
-    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:46
+    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:42
     def convert_group(group); end
 
-    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:27
+    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/json.rb:23
     def convert_results(profiler); end
   end
 end
@@ -1046,6 +1066,9 @@ module TestProf::EventProf::Printers::Simple
 
     # pkg:gem/test-prof#lib/test_prof/event_prof/printers/simple.rb:23
     def dump_profiler(profiler); end
+
+    # pkg:gem/test-prof#lib/test_prof/event_prof/printers/simple.rb:77
+    def format_breakdown(breakdown, indent: T.unsafe(nil)); end
   end
 end
 
@@ -1066,19 +1089,19 @@ class TestProf::EventProf::Profiler
   # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:6
   def example_count; end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:74
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:80
   def example_finished(id); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:68
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:74
   def example_started(id); end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:6
   def example_time; end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:51
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:56
   def group_finished(id); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:46
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:51
   def group_started(id); end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:6
@@ -1090,10 +1113,10 @@ class TestProf::EventProf::Profiler
   # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:6
   def rank_by; end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:90
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:98
   def results; end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:100
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:108
   def take_time(start_ts); end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:6
@@ -1109,43 +1132,49 @@ class TestProf::EventProf::Profiler
   def total_time; end
 
   # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:32
-  def track(time); end
+  def track(time, payload = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:113
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:122
   def reset_example!; end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:106
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:114
   def reset_group!; end
+
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:135
+  def snapshot_breakdown(store); end
+
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:129
+  def track_breakdown(store, time, label); end
 end
 
 # Multiple profilers wrapper
 #
-# pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:121
+# pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:145
 class TestProf::EventProf::ProfilersGroup
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:124
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:148
   def initialize(event:, **options); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:131
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:155
   def each(&block); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:139
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:163
   def events; end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:144
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:168
   def example_finished(id); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:144
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:168
   def example_started(id); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:144
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:168
   def group_finished(id); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:144
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:168
   def group_started(id); end
 
-  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:122
+  # pkg:gem/test-prof#lib/test_prof/event_prof/profiler.rb:146
   def profilers; end
 end
 
@@ -1177,6 +1206,18 @@ end
 
 # pkg:gem/test-prof#lib/test_prof/event_prof/rspec.rb:8
 TestProf::EventProf::RSpecListener::NOTIFICATIONS = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:4
+module TestProf::Ext; end
+
+# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:5
+module TestProf::Ext::ActiveSupportCallTemplate; end
+
+# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:6
+module TestProf::Ext::ActiveSupportCallTemplate::BuildOverride
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:7
+  def build(filter, callback); end
+end
 
 # FactoryAllStub inject into FactoryBot to make
 # all strategies be `build_stubbed` strategy.
@@ -1226,83 +1267,83 @@ module TestProf::FactoryDoctor
   extend ::TestProf::Logging
 
   class << self
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:58
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:60
     def config; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:62
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:64
     def configure; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:56
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:58
     def count; end
 
     # Do not analyze code within the block
     #
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:107
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:109
     def ignore; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:114
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:116
     def ignore!; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:118
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:120
     def ignore?; end
 
     # Patch factory lib, init counters
     #
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:67
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:69
     def init; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:56
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:58
     def queries_count; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:102
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:104
     def result; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:89
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:91
     def stamp?; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:93
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:95
     def start; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:98
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:100
     def stop; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:56
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:58
     def time; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:122
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:124
     def within_factory(strategy); end
 
     private
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:139
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:141
     def reset!; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:159
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:161
     def running?; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:147
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:149
     def subscribe!; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:155
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:157
     def within_factory?; end
   end
 end
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:42
+# pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:44
 class TestProf::FactoryDoctor::Configuration
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:45
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:47
   def initialize; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:43
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:45
   def event; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:43
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:45
   def event=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:43
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:45
   def threshold; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:43
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:45
   def threshold=(_arg0); end
 end
 
@@ -1322,55 +1363,90 @@ module TestProf::FactoryDoctor::FactoryBotPatch
   def run(strategy = T.unsafe(nil)); end
 end
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:25
+# pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:27
 TestProf::FactoryDoctor::IGNORED_QUERIES_PATTERN = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:7
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/printers/simple.rb:7
+module TestProf::FactoryDoctor::Printers; end
+
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/printers/json.rb:8
+module TestProf::FactoryDoctor::Printers::Json
+  extend ::TestProf::Logging
+  extend ::TestProf::Printers::Json
+
+  class << self
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor/printers/json.rb:12
+    def dump(results); end
+  end
+end
+
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/printers/simple.rb:8
+module TestProf::FactoryDoctor::Printers::Simple
+  extend ::TestProf::Logging
+
+  class << self
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor/printers/simple.rb:14
+    def dump(results); end
+
+    private
+
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor/printers/simple.rb:42
+    def group_header(group); end
+
+    # pkg:gem/test-prof#lib/test_prof/factory_doctor/printers/simple.rb:52
+    def pluralize_records(count); end
+  end
+end
+
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:5
 class TestProf::FactoryDoctor::RSpecListener
   include ::TestProf::Logging
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:19
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:15
   def initialize; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:29
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:25
   def example_finished(notification); end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:25
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:21
   def example_started(_notification); end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:47
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:43
   def print; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:82
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:51
   def stamp!; end
 
   private
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:116
-  def pluralize_records(count); end
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:108
+  def printer; end
+
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:85
+  def results; end
 end
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:14
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:10
 TestProf::FactoryDoctor::RSpecListener::NOTIFICATIONS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:12
+# pkg:gem/test-prof#lib/test_prof/factory_doctor/rspec.rb:8
 TestProf::FactoryDoctor::RSpecListener::SUCCESS_MESSAGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:11
+# pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:13
 class TestProf::FactoryDoctor::Result
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:14
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:16
   def initialize(count, time, queries_count); end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:20
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:22
   def bad?; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:12
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:14
   def count; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:12
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:14
   def queries_count; end
 
-  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:12
+  # pkg:gem/test-prof#lib/test_prof/factory_doctor.rb:14
   def time; end
 end
 
@@ -1419,25 +1495,28 @@ module TestProf::FactoryProf
 
     private
 
-    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:201
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:213
     def flush_stack; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:180
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:192
     def hash_template(name); end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:169
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:180
     def reset!; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:207
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:220
     def running?; end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:190
-    def track_count(factory); end
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:168
+    def sync(&block); end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:195
-    def track_time(factory, t1, t2); end
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:202
+    def track_count(factory, depth); end
 
-    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:161
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:207
+    def track_time(factory, t1, t2, depth); end
+
+    # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:172
     def variation_name(variation); end
   end
 end
@@ -1573,9 +1652,10 @@ TestProf::FactoryProf::Printers::Flamegraph::TEMPLATE = T.let(T.unsafe(nil), Str
 # pkg:gem/test-prof#lib/test_prof/factory_prof/printers/json.rb:7
 module TestProf::FactoryProf::Printers::Json
   extend ::TestProf::Logging
+  extend ::TestProf::Printers::Json
 
   class << self
-    # pkg:gem/test-prof#lib/test_prof/factory_prof/printers/json.rb:21
+    # pkg:gem/test-prof#lib/test_prof/factory_prof/printers/json.rb:18
     def convert_stats(result, start_time); end
 
     # pkg:gem/test-prof#lib/test_prof/factory_prof/printers/json.rb:12
@@ -1639,6 +1719,49 @@ class TestProf::FactoryProf::Result
   def total_time; end
 end
 
+# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:24
+module TestProf::Filters; end
+
+# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:25
+class TestProf::Filters::CallbackInvocation
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:28
+  def initialize(original, kind, name, filter); end
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:35
+  def call(target, value, &block); end
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
+  def filter; end
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:53
+  def filter_label; end
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
+  def kind; end
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
+  def name; end
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
+  def original; end
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:39
+  def to_proc; end
+
+  private
+
+  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:59
+  def build_filter_label; end
+
+  class << self
+    # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:45
+    def short_path(path); end
+  end
+end
+
+# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:43
+TestProf::Filters::CallbackInvocation::GEM_PATH = T.let(T.unsafe(nil), Regexp)
+
 # Extend Float with #duration method
 #
 # pkg:gem/test-prof#lib/test_prof/ext/float_duration.rb:5
@@ -1688,16 +1811,16 @@ end
 # pkg:gem/test-prof#lib/test_prof/memory_prof/tracker/linked_list.rb:4
 module TestProf::MemoryProf
   class << self
-    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:61
+    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:62
     def config; end
 
-    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:65
+    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:66
     def configure; end
 
-    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:74
+    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:75
     def printer(tracker); end
 
-    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:69
+    # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:70
     def tracker; end
   end
 end
@@ -1727,25 +1850,25 @@ end
 
 # MemoryProf configuration
 #
-# pkg:gem/test-prof#lib/test_prof/memory_prof.rb:28
+# pkg:gem/test-prof#lib/test_prof/memory_prof.rb:29
 class TestProf::MemoryProf::Configuration
-  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:33
+  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:34
   def initialize; end
 
-  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:31
+  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:32
   def mode; end
 
-  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:38
+  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:39
   def mode=(value); end
 
-  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:31
+  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:32
   def top_count; end
 
-  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:42
+  # pkg:gem/test-prof#lib/test_prof/memory_prof.rb:43
   def top_count=(value); end
 end
 
-# pkg:gem/test-prof#lib/test_prof/memory_prof.rb:29
+# pkg:gem/test-prof#lib/test_prof/memory_prof.rb:30
 TestProf::MemoryProf::Configuration::MODES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/test-prof#lib/test_prof/memory_prof/printer.rb:97
@@ -1772,6 +1895,29 @@ class TestProf::MemoryProf::GCTracker < ::TestProf::MemoryProf::Tracker
 
   # pkg:gem/test-prof#lib/test_prof/memory_prof/tracker.rb:89
   def track; end
+end
+
+# pkg:gem/test-prof#lib/test_prof/memory_prof/printer/json.rb:7
+class TestProf::MemoryProf::JsonPrinter
+  include ::TestProf::Logging
+  include ::TestProf::Printers::Json
+
+  # pkg:gem/test-prof#lib/test_prof/memory_prof/printer/json.rb:13
+  def initialize(tracker); end
+
+  # pkg:gem/test-prof#lib/test_prof/memory_prof/printer/json.rb:17
+  def print; end
+
+  # pkg:gem/test-prof#lib/test_prof/memory_prof/printer/json.rb:11
+  def tracker; end
+
+  private
+
+  # pkg:gem/test-prof#lib/test_prof/memory_prof/printer/json.rb:33
+  def convert(item); end
+
+  # pkg:gem/test-prof#lib/test_prof/memory_prof/printer/json.rb:23
+  def data; end
 end
 
 # pkg:gem/test-prof#lib/test_prof/memory_prof/printer/number_to_human.rb:5
@@ -2085,6 +2231,33 @@ end
 # pkg:gem/test-prof#lib/test_prof/memory_prof/tracker/rss_tool.rb:59
 TestProf::MemoryProf::Tracker::RssTool::TOOLS = T.let(T.unsafe(nil), Hash)
 
+# pkg:gem/test-prof#lib/test_prof/printers/json.rb:9
+module TestProf::Printers; end
+
+# Base module for JSON printers.
+#
+# Wraps a profiler-specific payload into a uniform envelope:
+#
+#   {
+#     "profiler": "<profiler name>",
+#     "schema_version": 1,
+#     "test_prof_version": "<gem version>",
+#     "data": { ... }
+#   }
+#
+# pkg:gem/test-prof#lib/test_prof/printers/json.rb:20
+module TestProf::Printers::Json
+  include ::TestProf::Logging
+
+  private
+
+  # pkg:gem/test-prof#lib/test_prof/printers/json.rb:27
+  def dump_json(profiler, data, filename:); end
+end
+
+# pkg:gem/test-prof#lib/test_prof/printers/json.rb:21
+TestProf::Printers::Json::SCHEMA_VERSION = T.let(T.unsafe(nil), Integer)
+
 # RSpecDissect tracks how much time do you spend in `before` hooks
 # and memoization helpers (i.e. `let`) in your tests.
 #
@@ -2122,39 +2295,22 @@ module TestProf::RSpecDissect
   end
 end
 
-# pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:12
+# pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:7
 class TestProf::RSpecDissect::Collector
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:15
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:10
   def initialize(top_count:); end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:22
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:17
   def <<(data); end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:13
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:8
   def name; end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:34
-  def print_group_result(group); end
-
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:26
-  def print_result_header; end
-
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:42
-  def print_results; end
-
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:13
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:8
   def results; end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:13
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:8
   def top_count; end
-
-  private
-
-  # Follow the logger's color setting, so that a report written to a file
-  # or a pipe has no escape sequences in it
-  #
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/collector.rb:61
-  def bold(str); end
 end
 
 # RSpecDisect configuration
@@ -2199,37 +2355,84 @@ end
 class TestProf::RSpecDissect::Listener
   include ::TestProf::Logging
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:19
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:17
   def initialize; end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:28
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:26
   def example_finished(notification); end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:33
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:31
   def example_group_finished(notification); end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:54
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:52
   def print; end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:74
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:58
   def stamp!; end
 
   private
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:109
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:93
   def collector; end
 
-  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:111
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:104
+  def group_result(group); end
+
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:118
+  def printer; end
+
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:95
+  def results; end
+
+  # pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:122
   def top_count; end
 end
 
-# pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:14
+# pkg:gem/test-prof#lib/test_prof/rspec_dissect/rspec.rb:12
 TestProf::RSpecDissect::Listener::NOTIFICATIONS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/test-prof#lib/test_prof/rspec_dissect.rb:19
 module TestProf::RSpecDissect::MemoizedInstrumentation
   # pkg:gem/test-prof#lib/test_prof/rspec_dissect.rb:20
   def fetch_or_store(id, *); end
+end
+
+# pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/simple.rb:8
+module TestProf::RSpecDissect::Printers; end
+
+# pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/json.rb:8
+module TestProf::RSpecDissect::Printers::Json
+  extend ::TestProf::Logging
+  extend ::TestProf::Printers::Json
+
+  class << self
+    # pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/json.rb:12
+    def dump(results); end
+  end
+end
+
+# pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/simple.rb:9
+module TestProf::RSpecDissect::Printers::Simple
+  extend ::TestProf::Logging
+
+  class << self
+    # pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/simple.rb:16
+    def dump(results); end
+
+    private
+
+    # Follow the logger's color setting, so that a report written to a file
+    # or a pipe has no escape sequences in it
+    #
+    # pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/simple.rb:67
+    def bold(str); end
+
+    # pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/simple.rb:57
+    def print_group_result(group); end
+
+    # pkg:gem/test-prof#lib/test_prof/rspec_dissect/printers/simple.rb:36
+    def print_groups(results); end
+  end
 end
 
 # pkg:gem/test-prof#lib/test_prof/rspec_dissect.rb:10
@@ -2789,122 +2992,122 @@ module TestProf::StringTruncate; end
 # pkg:gem/test-prof#lib/test_prof/tps_prof/profiler.rb:7
 module TestProf::TPSProf
   class << self
-    # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:89
+    # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:92
     def config; end
 
-    # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:93
+    # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:96
     def configure; end
 
-    # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:97
+    # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:100
     def handle_group_strictly(group_info); end
   end
 end
 
-# pkg:gem/test-prof#lib/test_prof/tps_prof.rb:22
+# pkg:gem/test-prof#lib/test_prof/tps_prof.rb:23
 class TestProf::TPSProf::Configuration
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:37
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:38
   def initialize; end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:35
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:36
   def custom_strict_handler; end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def max_examples_count; end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def max_examples_count=(_arg0); end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def max_group_time; end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def max_group_time=(_arg0); end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_examples_count; end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_examples_count=(_arg0); end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_group_time; end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_group_time=(_arg0); end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_target_tps; end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_target_tps=(_arg0); end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_tps; end
 
   # Thresholds
   #
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:26
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:27
   def min_tps=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:23
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:24
   def mode; end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:23
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:24
   def mode=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:23
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:24
   def reporter; end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:23
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:24
   def reporter=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:52
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:53
   def strict_handler; end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:56
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:57
   def strict_handler=(val); end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:23
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:24
   def top_count; end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:23
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:24
   def top_count=(_arg0); end
 
   private
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:68
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:71
   def default_strict_handler(group_info); end
 
-  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:63
+  # pkg:gem/test-prof#lib/test_prof/tps_prof.rb:64
   def resolve_reporter(format); end
 end
 
-# pkg:gem/test-prof#lib/test_prof/tps_prof.rb:17
+# pkg:gem/test-prof#lib/test_prof/tps_prof.rb:18
 class TestProf::TPSProf::Error < ::StandardError; end
 
-# pkg:gem/test-prof#lib/test_prof/tps_prof.rb:19
+# pkg:gem/test-prof#lib/test_prof/tps_prof.rb:20
 class TestProf::TPSProf::GroupInfo < ::Struct; end
 
 # pkg:gem/test-prof#lib/test_prof/tps_prof/profiler.rb:8
@@ -2998,6 +3201,23 @@ TestProf::TPSProf::RSpecListener::NOTIFICATIONS = T.let(T.unsafe(nil), Array)
 # pkg:gem/test-prof#lib/test_prof/tps_prof/reporter/text.rb:8
 module TestProf::TPSProf::Reporter; end
 
+# pkg:gem/test-prof#lib/test_prof/tps_prof/reporter/json.rb:8
+class TestProf::TPSProf::Reporter::Json
+  include ::TestProf::Logging
+  include ::TestProf::Printers::Json
+
+  # pkg:gem/test-prof#lib/test_prof/tps_prof/reporter/json.rb:11
+  def print(profiler); end
+
+  private
+
+  # pkg:gem/test-prof#lib/test_prof/tps_prof/reporter/json.rb:32
+  def convert(group); end
+
+  # pkg:gem/test-prof#lib/test_prof/tps_prof/reporter/json.rb:26
+  def total_tps(profiler); end
+end
+
 # pkg:gem/test-prof#lib/test_prof/tps_prof/reporter/text.rb:9
 class TestProf::TPSProf::Reporter::Text
   include ::TestProf::Logging
@@ -3007,7 +3227,12 @@ class TestProf::TPSProf::Reporter::Text
 end
 
 # pkg:gem/test-prof#lib/test_prof/tag_prof/result.rb:4
-module TestProf::TagProf; end
+module TestProf::TagProf
+  class << self
+    # pkg:gem/test-prof#lib/test_prof/tag_prof.rb:11
+    def printer; end
+  end
+end
 
 # pkg:gem/test-prof#lib/test_prof/tag_prof/printers/simple.rb:6
 module TestProf::TagProf::Printers; end
@@ -3027,6 +3252,17 @@ TestProf::TagProf::Printers::HTML::OUTPUT_NAME = T.let(T.unsafe(nil), String)
 
 # pkg:gem/test-prof#lib/test_prof/tag_prof/printers/html.rb:6
 TestProf::TagProf::Printers::HTML::TEMPLATE = T.let(T.unsafe(nil), String)
+
+# pkg:gem/test-prof#lib/test_prof/tag_prof/printers/json.rb:7
+module TestProf::TagProf::Printers::Json
+  extend ::TestProf::Logging
+  extend ::TestProf::Printers::Json
+
+  class << self
+    # pkg:gem/test-prof#lib/test_prof/tag_prof/printers/json.rb:11
+    def dump(result); end
+  end
+end
 
 # pkg:gem/test-prof#lib/test_prof/tag_prof/printers/simple.rb:7
 module TestProf::TagProf::Printers::Simple
@@ -3177,83 +3413,92 @@ TestProf::VERSION = T.let(T.unsafe(nil), String)
 #     ...
 #   end
 #
-# pkg:gem/test-prof#lib/test_prof/vernier.rb:19
+# pkg:gem/test-prof#lib/test_prof/vernier.rb:21
 module TestProf::Vernier
   extend ::TestProf::Logging
 
   class << self
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:45
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:48
     def config; end
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:49
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:52
     def configure; end
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:53
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:56
     def default_collector; end
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:100
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:104
     def dump(collector, name); end
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:70
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:73
     def profile(name = T.unsafe(nil)); end
 
     # Run Vernier and automatically dump
     # a report when the process exits or when the application is booted.
     #
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:57
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:60
     def run; end
 
     private
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:112
-    def build_path(name); end
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:122
+    def build_path(name, gzip: T.unsafe(nil)); end
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:135
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:155
     def check_vernier_version; end
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:122
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:130
+    def gzip?; end
+
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:142
     def init_vernier; end
 
-    # pkg:gem/test-prof#lib/test_prof/vernier.rb:118
+    # pkg:gem/test-prof#lib/test_prof/vernier.rb:138
     def locked?; end
   end
 end
 
 # Vernier configuration
 #
-# pkg:gem/test-prof#lib/test_prof/vernier.rb:21
+# pkg:gem/test-prof#lib/test_prof/vernier.rb:23
 class TestProf::Vernier::Configuration
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:26
   def initialize; end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:33
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:36
   def boot?; end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
+  def gzip; end
+
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
+  def gzip=(_arg0); end
+
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def hooks; end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def hooks=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def interval; end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def interval=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def mode; end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def mode=(_arg0); end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:37
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:40
   def suite?; end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def target; end
 
-  # pkg:gem/test-prof#lib/test_prof/vernier.rb:22
+  # pkg:gem/test-prof#lib/test_prof/vernier.rb:24
   def target=(_arg0); end
 end
 
