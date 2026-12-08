@@ -109,20 +109,28 @@ pub fn BlogEditorPage() -> impl IntoView {
         )
     });
     let api_base = config.api_base.clone();
-    // 결과에 불러온 대상을 함께 둔다. 대상이 바뀐 동안은 이전 글을 보이지 않고, 새 글이 오면 편집기를 새로 만든다.
+    // 결과(성공·오류 모두)에 요청 번호와 대상을 붙인다. 진행 중에 대상이 바뀌어도 앞 요청의 완료가 게시되므로
+    // (d1 → d2 → d1에서 늦게 온 d2), 지금 대상의 마지막 요청 결과만 쓴다. 그 전에는 대기 상태다.
+    let request = StoredValue::new(0_u64);
     let initial = LocalResource::new(move || {
         let loading = target.get();
         let api_base = api_base.clone();
+        let sent = request.get_value() + 1;
+        request.set_value(sent);
         async move {
             let (id, draft_key) = loading.clone();
-            load_draft(api_base, id, draft_key)
-                .await
-                .map(|draft| (loading, draft))
+            (sent, loading, load_draft(api_base, id, draft_key).await)
         }
     });
+    let current = move || {
+        initial
+            .get()
+            .filter(|(sent, loaded, _)| *sent == request.get_value() && *loaded == target.get())
+            .map(|(_, _, result)| result)
+    };
     let login_url = config.login_url.clone();
     Effect::new(move |_| {
-        if let Some(Err(ApiError::Unauthorized)) = initial.get() {
+        if let Some(Err(ApiError::Unauthorized)) = current() {
             api::redirect_to_login(&login_url);
         }
     });
@@ -136,14 +144,13 @@ pub fn BlogEditorPage() -> impl IntoView {
                 {i18n.t("posts.show.back_to_feed")}
             </a>
             <h1 class="sr-only">{i18n.t("posts.blog.edit_heading")}</h1>
-            {move || match initial.get() {
+            {move || match current() {
                 None | Some(Err(ApiError::Unauthorized)) => view! { <LoadingStatus /> }.into_any(),
-                Some(Ok((loaded, _))) if loaded != target.get() => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(_)) => view! {
                     <p role="alert" class="text-sm text-danger-text">{error.clone()}</p>
                     <button type="button" class="min-h-11 text-link" on:click=move |_| initial.refetch()>{retry.clone()}</button>
                 }.into_any(),
-                Some(Ok((_, draft))) => view! { <BlogEditor draft /> }.into_any(),
+                Some(Ok(draft)) => view! { <BlogEditor draft /> }.into_any(),
             }}
         </div>
     }

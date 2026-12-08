@@ -8601,19 +8601,82 @@ async fn blog_editor_reloads_when_route_id_changes() {
     wait_until(|| exists(&container, "lexxy-editor")).await;
     assert_eq!(area_value(&container, "input[type=text]"), "제목");
 
-    // 뒤로·앞으로 가기처럼 라우터가 popstate로 주소 변화를 받는다.
+    pop_to("/blog_posts/d2/edit");
+
+    wait_until(|| area_value(&container, "input[type=text]") == "다른 글").await;
+}
+
+/// 뒤로·앞으로 가기처럼 라우터가 popstate로 주소 변화를 받는다.
+fn pop_to(path: &str) {
     window()
         .history()
         .unwrap()
-        .push_state_with_url(
-            &wasm_bindgen::JsValue::NULL,
-            "",
-            Some("/blog_posts/d2/edit"),
-        )
+        .push_state_with_url(&wasm_bindgen::JsValue::NULL, "", Some(path))
         .unwrap();
     window()
         .dispatch_event(&web_sys::PopStateEvent::new("popstate").unwrap())
         .unwrap();
+}
 
-    wait_until(|| area_value(&container, "input[type=text]") == "다른 글").await;
+fn other_editor_json() -> String {
+    let mut other: serde_json::Value = serde_json::from_str(&editor_json()).unwrap();
+    other["id"] = "d2".into();
+    other["title"] = "다른 글".into();
+    other.to_string()
+}
+
+/// 앞 글의 오류는 다음 글을 불러오는 동안 남지 않는다(#1308 리뷰).
+#[wasm_bindgen_test]
+async fn blog_editor_hides_previous_error_while_loading_next_post() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/blog_posts/d1", 500, r#"{"error":"boom"}"#.into()),
+        ("/api/v1/blog_posts/d2", 200, other_editor_json()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "[role=alert]")).await;
+
+    hold_fetch("GET /api/v1/blog_posts/d2");
+    pop_to("/blog_posts/d2/edit");
+    wait_until(|| exists(&container, "[role=status].appear-delayed")).await;
+    assert!(!exists(&container, "[role=alert]"));
+
+    release_fetch();
+    wait_until(|| {
+        exists(&container, "input[type=text]")
+            && area_value(&container, "input[type=text]") == "다른 글"
+    })
+    .await;
+}
+
+/// d1 → d2 → d1로 오가는 동안 늦게 온 d2 응답이 다시 연 d1 편집기를 지우지 않는다(#1308 리뷰).
+#[wasm_bindgen_test]
+async fn blog_editor_ignores_late_response_of_previous_visit() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/blog_posts/d1", editor_json()),
+        ("/api/v1/blog_posts/d2", other_editor_json()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    hold_fetch("GET /api/v1/blog_posts/d2");
+    pop_to("/blog_posts/d2/edit");
+    leptos::task::tick().await;
+    pop_to(EDITOR_D1);
+    leptos::task::tick().await;
+    // 지금 방문의 d1 응답 전에는 첫 방문의 d1 결과로 편집기를 열지 않는다(늦게 온 d2가 그 편집기를 지운다).
+    assert!(!exists(&container, "lexxy-editor"));
+    assert!(exists(&container, "[role=status].appear-delayed"));
+
+    release_fetch();
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    let editor = container.query_selector("lexxy-editor").unwrap().unwrap();
+    let replaced = wait_for(|| {
+        container
+            .query_selector("lexxy-editor")
+            .unwrap()
+            .is_none_or(|current| !current.is_same_node(Some(&editor)))
+    })
+    .await;
+    assert!(!replaced, "d1 편집기가 다시 만들어지거나 사라졌다");
+    assert_eq!(area_value(&container, "input[type=text]"), "제목");
 }
