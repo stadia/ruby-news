@@ -312,7 +312,7 @@
   "users.form.edit_heading": "정보 수정",
   "users.form.avatar_alt_default": "프로필 이미지",
   "users.form.avatar_hint": "정사각형 대표 썸네일로 400x400 크롭되어 외부에 공개됩니다.",
-  "users.form.current_password_hint": "이메일을 바꿀 때만 입력합니다.",
+  "users.form.current_password_hint": "이메일을 바꿀 때만 입력합니다. 소셜 로그인으로 가입해 비밀번호를 모르면 로그아웃한 뒤 비밀번호 재설정으로 먼저 설정해 주세요.",
   "users.form.remove_avatar": "현재 프로필 사진 제거",
   "users.form.locale_auto": "자동 (브라우저 설정)",
   "users.form.locale_options.ko": "한국어",

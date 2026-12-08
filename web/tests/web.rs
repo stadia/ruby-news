@@ -8091,7 +8091,7 @@ async fn account_edit_renders_form_without_avatar() {
     );
     assert_eq!(
         text(&container, "#user_current_password_hint"),
-        "이메일을 바꿀 때만 입력합니다."
+        "이메일을 바꿀 때만 입력합니다. 소셜 로그인으로 가입해 비밀번호를 모르면 로그아웃한 뒤 비밀번호 재설정으로 먼저 설정해 주세요."
     );
     assert_eq!(
         current.get_attribute("aria-describedby").as_deref(),
@@ -8336,6 +8336,42 @@ async fn account_edit_shows_field_errors_and_keeps_input() {
     // 입력값은 남는다.
     assert_eq!(input_value(&container, "#user_name"), "새 이름");
     assert_eq!(input_value(&container, "#user_email"), "taken@example.com");
+    assert!(navigated.get_untracked().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn account_edit_shows_current_password_error_and_clears_password() {
+    let _fetch = edit_fetch(
+        ACCOUNT_JSON.into(),
+        422,
+        r#"{"error":"validation_failed","messages":["현재 비밀번호 올바르지 않음"],"fields":{"current_password":["올바르지 않음"]}}"#,
+    );
+    let (container, navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+
+    fill_input(&container, "#user_name", "새 이름");
+    fill_input(&container, "#user_email", "new@example.com");
+    fill_input(&container, "#user_current_password", "wrong-secret");
+    submit(&container, EDIT_FORM);
+    wait_until(|| exists(&container, "#error_explanation")).await;
+
+    assert_eq!(
+        texts(&container, &format!("{EDIT_FORM} p.text-danger-text")),
+        ["올바르지 않음"]
+    );
+    let current = container
+        .query_selector("#user_current_password")
+        .unwrap()
+        .unwrap();
+    assert!(current.class_name().contains("border-danger-text"));
+    assert_eq!(
+        current.get_attribute("aria-invalid").as_deref(),
+        Some("true")
+    );
+    // 422 뒤에 다른 입력은 남고 현재 비밀번호 칸만 비워진다.
+    assert_eq!(input_value(&container, "#user_name"), "새 이름");
+    assert_eq!(input_value(&container, "#user_email"), "new@example.com");
+    assert_eq!(input_value(&container, "#user_current_password"), "");
     assert!(navigated.get_untracked().is_none());
 }
 

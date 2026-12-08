@@ -44,6 +44,14 @@ fn Field(
 fn EditForm(account: Account) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let form = FormSubmit::new(Method::Patch, "/account");
+    let current_password_input = NodeRef::<leptos::html::Input>::new();
+    Effect::new(move |_| {
+        if form.invalid.get()
+            && let Some(input) = current_password_input.get()
+        {
+            input.set_value("");
+        }
+    });
     let Account { user, links } = account;
     let class = move |name: &'static str| {
         move || {
@@ -156,6 +164,7 @@ fn EditForm(account: Account) -> impl IntoView {
                                 type="password"
                                 id="user_current_password"
                                 name="user[current_password]"
+                                node_ref=current_password_input
                                 autocomplete="current-password"
                                 aria-describedby="user_current_password_hint"
                                 class=class("current_password")
