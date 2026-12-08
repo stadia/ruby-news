@@ -88,6 +88,11 @@ RSpec.describe 'Current User', type: :request do
   }
   redirect_schema = { type: :object, properties: { redirect_to: { type: :string } }, required: %w[redirect_to] }
   unauthorized_schema = { type: :object, properties: { error: { type: :string } }, required: %w[error] }
+  rate_limited_schema = {
+    type: :object,
+    properties: { error: { type: :string }, message: { type: :string } },
+    required: %w[error message]
+  }
 
   png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
   upload = ->(io, name, type) { Rack::Test::UploadedFile.new(io, type, original_filename: name) }
@@ -99,7 +104,11 @@ RSpec.describe 'Current User', type: :request do
       description <<~DESC
         이름·이메일·언어·아바타를 고칩니다. 아바타 파일을 실어야 해서 multipart/form-data입니다.
         JSON이 아니므로 쿠키 세션으로 부르면 `X-CSRF-Token`이 필요합니다(Bearer 요청은 면제).
-        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. 이메일을 바꿀 때는 쿠키·Bearer 요청 모두 `current_password`가 맞아야 합니다
+        (탈취된 토큰만으로 이메일을 바꿔 계정을 넘겨받지 못하게 한다. 기존 Bearer 클라이언트는 이메일 변경 시 `current_password`를 함께 보내야 합니다).
+        `current_password`가 없거나 틀리면 422(`fields.current_password`)로 거부되며 이름·아바타 등도 저장되지 않습니다.
+        대소문자·앞뒤 공백만 다른 이메일은 변경으로 보지 않습니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+        사용자 기준 15분 20회로 제한합니다.
       DESC
       consumes 'multipart/form-data'
       produces 'application/json'
@@ -111,6 +120,7 @@ RSpec.describe 'Current User', type: :request do
                   properties: {
                     'user[name]': { type: :string },
                     'user[email]': { type: :string, format: 'email' },
+                    'user[current_password]': { type: :string, description: '이메일을 바꿀 때만 필요' },
                     'user[locale]': { type: :string, description: 'ko, ja, en 또는 빈 값(자동)' },
                     'user[avatar]': { type: :string, format: :binary },
                     'user[remove_avatar]': { type: :string, description: '참(1)이면 아바타를 지운다' }
@@ -145,13 +155,23 @@ RSpec.describe 'Current User', type: :request do
         end
 
         context '이메일 변경은 확인 대기' do
-          let(:account_fields) { { email: 'changed@example.com' } }
+          let(:account_fields) { { email: 'changed@example.com', current_password: 'password' } }
 
           run_test! do
             user = users(:john).reload
             expect(user.unconfirmed_email).to eq('changed@example.com')
             expect(user.email).not_to eq('changed@example.com')
             expect(flash[:notice]).to eq(I18n.t('devise.registrations.update_needs_confirmation'))
+          end
+        end
+
+        context '대소문자·앞뒤 공백만 다른 이메일은 현재 비밀번호 없이 저장' do
+          let(:account_fields) { { email: "  #{users(:john).email.upcase}  ", name: '정규화유지' } }
+
+          run_test! do
+            user = users(:john).reload
+            expect(user.name).to eq('정규화유지')
+            expect(user.unconfirmed_email).to be_nil
           end
         end
 
@@ -210,6 +230,37 @@ RSpec.describe 'Current User', type: :request do
           end
         end
 
+        context '현재 비밀번호 없이 이메일 변경' do
+          before { users(:john).avatar.attach(io: StringIO.new(png), filename: 'a.png', content_type: 'image/png') }
+          let(:account_fields) { { email: 'changed@example.com', name: '바뀌면안됨', remove_avatar: '1' } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']['current_password']).to eq([ I18n.t('errors.messages.blank') ])
+            expect(users(:john).reload.unconfirmed_email).to be_nil
+            expect(users(:john).name).not_to eq('바뀌면안됨')
+            expect(users(:john).avatar).to be_attached
+            expect(ActiveStorage::PurgeJob).not_to have_been_enqueued
+          end
+        end
+
+        context '빈 문자열 현재 비밀번호로 이메일 변경' do
+          let(:account_fields) { { email: 'changed@example.com', current_password: '' } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']['current_password']).to eq([ I18n.t('errors.messages.blank') ])
+            expect(users(:john).reload.unconfirmed_email).to be_nil
+          end
+        end
+
+        context '틀린 현재 비밀번호로 이메일 변경' do
+          let(:account_fields) { { email: 'changed@example.com', current_password: 'wrong' } }
+
+          run_test! do |response|
+            expect(response.parsed_body['fields']['current_password']).to eq([ I18n.t('errors.messages.invalid') ])
+            expect(users(:john).reload.unconfirmed_email).to be_nil
+          end
+        end
+
         context '지원하지 않는 locale' do
           let(:account_fields) { { locale: 'xx' } }
 
@@ -245,13 +296,26 @@ RSpec.describe 'Current User', type: :request do
 
         run_test!
       end
+
+      response '429', '요청 횟수 초과' do
+        schema rate_limited_schema
+        before do
+          # 토큰을 받는 로그인도 rate limit을 거치므로 이 API의 키만 한도를 넘긴다.
+          allow(Rails.cache).to receive(:increment).and_call_original
+          allow(Rails.cache).to receive(:increment).with(/account-update-user:#{users(:john).id}\z/, any_args).and_return(100)
+        end
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('auth.rate_limited'))
+        end
+      end
     end
   end
 
   path '/api/v1/account/password' do
     put '비밀번호 변경' do
       tags 'Account'
-      description '현재 비밀번호를 확인한 뒤 바꿉니다. 쿠키 세션 요청은 성공해도 로그인 세션이 유지됩니다.'
+      description '현재 비밀번호를 확인한 뒤 바꿉니다. 쿠키 세션 요청은 성공해도 로그인 세션이 유지됩니다. 사용자 기준 15분 10회로 제한합니다.'
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
@@ -320,6 +384,19 @@ RSpec.describe 'Current User', type: :request do
         let(:Authorization) { nil }
 
         run_test!
+      end
+
+      response '429', '요청 횟수 초과' do
+        schema rate_limited_schema
+        before do
+          # 토큰을 받는 로그인도 rate limit을 거치므로 이 API의 키만 한도를 넘긴다.
+          allow(Rails.cache).to receive(:increment).and_call_original
+          allow(Rails.cache).to receive(:increment).with(/account-password-user:#{users(:john).id}\z/, any_args).and_return(100)
+        end
+
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('auth.rate_limited'))
+        end
       end
     end
   end

@@ -123,7 +123,11 @@ paths:
       description: |
         이름·이메일·언어·아바타를 고칩니다. 아바타 파일을 실어야 해서 multipart/form-data입니다.
         JSON이 아니므로 쿠키 세션으로 부르면 `X-CSRF-Token`이 필요합니다(Bearer 요청은 면제).
-        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+        이메일이 바뀌면 확인 메일이 가고 `unconfirmed_email`만 바뀝니다. 이메일을 바꿀 때는 쿠키·Bearer 요청 모두 `current_password`가 맞아야 합니다
+        (탈취된 토큰만으로 이메일을 바꿔 계정을 넘겨받지 못하게 한다. 기존 Bearer 클라이언트는 이메일 변경 시 `current_password`를 함께 보내야 합니다).
+        `current_password`가 없거나 틀리면 422(`fields.current_password`)로 거부되며 이름·아바타 등도 저장되지 않습니다.
+        대소문자·앞뒤 공백만 다른 이메일은 변경으로 보지 않습니다. `remove_avatar`가 참이면 아바타를 지웁니다.
+        사용자 기준 15분 20회로 제한합니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -174,6 +178,20 @@ paths:
                     type: string
                 required:
                 - error
+        '429':
+          description: 요청 횟수 초과
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
       requestBody:
         content:
           multipart/form-data:
@@ -185,6 +203,9 @@ paths:
                 user[email]:
                   type: string
                   format: email
+                user[current_password]:
+                  type: string
+                  description: 이메일을 바꿀 때만 필요
                 user[locale]:
                   type: string
                   description: ko, ja, en 또는 빈 값(자동)
@@ -200,7 +221,8 @@ paths:
       summary: 비밀번호 변경
       tags:
       - Account
-      description: 현재 비밀번호를 확인한 뒤 바꿉니다. 쿠키 세션 요청은 성공해도 로그인 세션이 유지됩니다.
+      description: 현재 비밀번호를 확인한 뒤 바꿉니다. 쿠키 세션 요청은 성공해도 로그인 세션이 유지됩니다. 사용자 기준 15분 10회로
+        제한합니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -251,6 +273,20 @@ paths:
                     type: string
                 required:
                 - error
+        '429':
+          description: 요청 횟수 초과
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+                required:
+                - error
+                - message
       requestBody:
         content:
           application/json:

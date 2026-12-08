@@ -8144,6 +8144,32 @@ async fn account_edit_renders_form_without_avatar() {
     assert!(!exists(&container, "#error_explanation"));
     // 아바타가 없으면 삭제 체크박스도 없다.
     assert!(!exists(&container, "#user_remove_avatar"));
+    // 이메일을 바꿀 때 쓰는 현재 비밀번호 칸.
+    let current = container
+        .query_selector("#user_current_password")
+        .unwrap()
+        .unwrap();
+    assert_eq!(current.get_attribute("type").as_deref(), Some("password"));
+    assert_eq!(
+        current.get_attribute("name").as_deref(),
+        Some("user[current_password]")
+    );
+    assert_eq!(
+        current.get_attribute("autocomplete").as_deref(),
+        Some("current-password")
+    );
+    assert_eq!(
+        text(&container, "label[for=user_current_password]"),
+        "현재 비밀번호"
+    );
+    assert_eq!(
+        text(&container, "#user_current_password_hint"),
+        "이메일을 바꿀 때만 입력합니다. 소셜 로그인으로 가입해 비밀번호를 모르면 로그아웃한 뒤 비밀번호 재설정으로 먼저 설정해 주세요."
+    );
+    assert_eq!(
+        current.get_attribute("aria-describedby").as_deref(),
+        Some("user_current_password_hint")
+    );
     assert_eq!(
         text(
             &container,
@@ -8280,6 +8306,7 @@ async fn account_edit_submit_sends_multipart_with_csrf_and_navigates() {
 
     fill_input(&container, "#user_name", "새 이름");
     fill_input(&container, "#user_email", "new@example.com");
+    fill_input(&container, "#user_current_password", "old-secret");
     click(&container, "#user_remove_avatar");
     let avatar = container.query_selector("#user_avatar").unwrap().unwrap();
     js_sys::Function::new_with_args(
@@ -8311,6 +8338,7 @@ async fn account_edit_submit_sends_multipart_with_csrf_and_navigates() {
     for (field, value) in [
         ("user[name]", "새 이름"),
         ("user[email]", "new@example.com"),
+        ("user[current_password]", "old-secret"),
         ("user[locale]", "ja"),
         ("user[remove_avatar]", "1"),
     ] {
@@ -8381,6 +8409,42 @@ async fn account_edit_shows_field_errors_and_keeps_input() {
     // 입력값은 남는다.
     assert_eq!(input_value(&container, "#user_name"), "새 이름");
     assert_eq!(input_value(&container, "#user_email"), "taken@example.com");
+    assert!(navigated.get_untracked().is_none());
+}
+
+#[wasm_bindgen_test]
+async fn account_edit_shows_current_password_error_and_clears_password() {
+    let _fetch = edit_fetch(
+        ACCOUNT_JSON.into(),
+        422,
+        r#"{"error":"validation_failed","messages":["현재 비밀번호 올바르지 않음"],"fields":{"current_password":["올바르지 않음"]}}"#,
+    );
+    let (container, navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+
+    fill_input(&container, "#user_name", "새 이름");
+    fill_input(&container, "#user_email", "new@example.com");
+    fill_input(&container, "#user_current_password", "wrong-secret");
+    submit(&container, EDIT_FORM);
+    wait_until(|| exists(&container, "#error_explanation")).await;
+
+    assert_eq!(
+        texts(&container, &format!("{EDIT_FORM} p.text-danger-text")),
+        ["올바르지 않음"]
+    );
+    let current = container
+        .query_selector("#user_current_password")
+        .unwrap()
+        .unwrap();
+    assert!(current.class_name().contains("border-danger-text"));
+    assert_eq!(
+        current.get_attribute("aria-invalid").as_deref(),
+        Some("true")
+    );
+    // 422 뒤에 다른 입력은 남고 현재 비밀번호 칸만 비워진다.
+    assert_eq!(input_value(&container, "#user_name"), "새 이름");
+    assert_eq!(input_value(&container, "#user_email"), "new@example.com");
+    assert_eq!(input_value(&container, "#user_current_password"), "");
     assert!(navigated.get_untracked().is_none());
 }
 
