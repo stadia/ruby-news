@@ -130,6 +130,19 @@ RSpec.describe 'BlogPosts', type: :request do
         end
       end
 
+      # 제목을 채워 넣어 지금 검증으로는 닿지 않는다. 저장이 실패하면 오류 목록을 422로 준다.
+      response '422', '검증 실패' do
+        schema errors_schema
+        before do
+          allow_any_instance_of(Post).to receive(:save) do |post|
+            post.errors.add(:base, '저장 실패')
+            false
+          end
+        end
+
+        run_test! { |response| expect(JSON.parse(response.body)['errors']).to eq([ '저장 실패' ]) }
+      end
+
       response '400', 'post 파라미터 없음' do
         let(:payload) { {} }
 
@@ -203,7 +216,7 @@ RSpec.describe 'BlogPosts', type: :request do
 
     patch '블로그 글 저장(자동저장)' do
       tags 'BlogPosts'
-      description '제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, 남의 글은 403, 휴지통 글은 404입니다.'
+      description '제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, `post`가 없으면 400, 남의 글은 403, 휴지통 글은 404입니다.'
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
@@ -253,6 +266,12 @@ RSpec.describe 'BlogPosts', type: :request do
 
         run_test! { expect(blog.reload.title).to eq('이전 제목') }
       end
+
+      response '400', 'post 파라미터 없음' do
+        let(:payload) { {} }
+
+        run_test! { expect(blog.reload.title).to eq('이전 제목') }
+      end
     end
   end
 
@@ -261,7 +280,7 @@ RSpec.describe 'BlogPosts', type: :request do
       tags 'BlogPosts'
       description <<~DESC
         초안을 발행합니다. `post`가 있으면 제목·본문을 먼저 반영하고 없으면 저장값으로 발행합니다.
-        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, 남의 글은 403, 휴지통 글은 404입니다.
+        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, `post`가 객체가 아니면 400, 남의 글은 403, 휴지통 글은 404입니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -313,6 +332,12 @@ RSpec.describe 'BlogPosts', type: :request do
         before { blog.discard! }
 
         run_test!
+      end
+
+      response '400', 'post가 객체가 아님' do
+        let(:payload) { { post: '발행' } }
+
+        run_test! { expect(blog.reload).to be_draft }
       end
     end
   end

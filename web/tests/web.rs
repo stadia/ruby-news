@@ -8586,3 +8586,34 @@ async fn api_csrf_submit_multipart_omits_header_for_other_origin() {
         .unwrap();
     assert_eq!(seen, "[null,null]");
 }
+
+/// 같은 편집기 Route 안에서 다른 글로 옮겨 가면 그 글을 다시 불러온다(#1293).
+#[wasm_bindgen_test]
+async fn blog_editor_reloads_when_route_id_changes() {
+    let mut other: serde_json::Value = serde_json::from_str(&editor_json()).unwrap();
+    other["id"] = "d2".into();
+    other["title"] = "다른 글".into();
+    let _fetch = mock_fetch(&[
+        ("/api/v1/blog_posts/d1", editor_json()),
+        ("/api/v1/blog_posts/d2", other.to_string()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    assert_eq!(area_value(&container, "input[type=text]"), "제목");
+
+    // 뒤로·앞으로 가기처럼 라우터가 popstate로 주소 변화를 받는다.
+    window()
+        .history()
+        .unwrap()
+        .push_state_with_url(
+            &wasm_bindgen::JsValue::NULL,
+            "",
+            Some("/blog_posts/d2/edit"),
+        )
+        .unwrap();
+    window()
+        .dispatch_event(&web_sys::PopStateEvent::new("popstate").unwrap())
+        .unwrap();
+
+    wait_until(|| area_value(&container, "input[type=text]") == "다른 글").await;
+}

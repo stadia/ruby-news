@@ -98,12 +98,28 @@ async fn load_draft(
 pub fn BlogEditorPage() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
-    // shortcut: 같은 Route 안에서 id만 바뀌는 이동은 다시 불러오지 않는다. 편집기끼리 잇는 링크가 생기면 추적한다.
-    let id = use_params_map().with_untracked(|params| params.get("id"));
-    let draft_key = use_query_map().with_untracked(|query| query.get("draft_key"));
+    // 같은 Route 안에서 id나 `?draft_key=`가 바뀌면 다시 불러온다(#1293). 값이 같으면 Memo가 알리지 않는다.
+    // 새 글의 첫 저장은 라우터를 거치지 않고 주소만 바꾸므로(`replace_with_edit_url`) 편집기를 다시 만들지 않는다.
+    let params = use_params_map();
+    let query = use_query_map();
+    let target = Memo::new(move |_| {
+        (
+            params.with(|params| params.get("id")),
+            query.with(|query| query.get("draft_key")),
+        )
+    });
     let api_base = config.api_base.clone();
-    let initial =
-        LocalResource::new(move || load_draft(api_base.clone(), id.clone(), draft_key.clone()));
+    // 결과에 불러온 대상을 함께 둔다. 대상이 바뀐 동안은 이전 글을 보이지 않고, 새 글이 오면 편집기를 새로 만든다.
+    let initial = LocalResource::new(move || {
+        let loading = target.get();
+        let api_base = api_base.clone();
+        async move {
+            let (id, draft_key) = loading.clone();
+            load_draft(api_base, id, draft_key)
+                .await
+                .map(|draft| (loading, draft))
+        }
+    });
     let login_url = config.login_url.clone();
     Effect::new(move |_| {
         if let Some(Err(ApiError::Unauthorized)) = initial.get() {
@@ -122,11 +138,12 @@ pub fn BlogEditorPage() -> impl IntoView {
             <h1 class="sr-only">{i18n.t("posts.blog.edit_heading")}</h1>
             {move || match initial.get() {
                 None | Some(Err(ApiError::Unauthorized)) => view! { <LoadingStatus /> }.into_any(),
+                Some(Ok((loaded, _))) if loaded != target.get() => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(_)) => view! {
                     <p role="alert" class="text-sm text-danger-text">{error.clone()}</p>
                     <button type="button" class="min-h-11 text-link" on:click=move |_| initial.refetch()>{retry.clone()}</button>
                 }.into_any(),
-                Some(Ok(draft)) => view! { <BlogEditor draft /> }.into_any(),
+                Some(Ok((_, draft))) => view! { <BlogEditor draft /> }.into_any(),
             }}
         </div>
     }

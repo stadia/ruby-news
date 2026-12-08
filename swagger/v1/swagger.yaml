@@ -2612,6 +2612,19 @@ paths:
                 required:
                 - id
                 - saved_at
+        '422':
+          description: 검증 실패
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: string
+                required:
+                - errors
         '400':
           description: post 파라미터 없음
         '401':
@@ -2713,7 +2726,8 @@ paths:
       summary: 블로그 글 저장(자동저장)
       tags:
       - BlogPosts
-      description: 제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, 남의 글은 403, 휴지통 글은 404입니다.
+      description: 제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, `post`가 없으면 400, 남의 글은
+        403, 휴지통 글은 404입니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -2777,6 +2791,8 @@ paths:
                     type: string
                 required:
                 - error
+        '400':
+          description: post 파라미터 없음
       requestBody:
         content:
           application/json:
@@ -2852,7 +2868,7 @@ paths:
       - BlogPosts
       description: |
         초안을 발행합니다. `post`가 있으면 제목·본문을 먼저 반영하고 없으면 저장값으로 발행합니다.
-        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, 남의 글은 403, 휴지통 글은 404입니다.
+        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, `post`가 객체가 아니면 400, 남의 글은 403, 휴지통 글은 404입니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -2913,6 +2929,8 @@ paths:
                     type: string
                 required:
                 - error
+        '400':
+          description: post가 객체가 아님
       requestBody:
         content:
           application/json:
