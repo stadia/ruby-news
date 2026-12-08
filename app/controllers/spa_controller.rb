@@ -135,7 +135,7 @@ class SpaController < ApplicationController
     response.headers["Cache-Control"] = "no-store" if login_page? || account_page? || oauth_signup_page?
     head = Views::Spa::Head.new(title: page.title, extra_json_ld: page.extra_json_ld, preload_image: page.preload_image,
                                 blog_posting: page.blog_posting, fediverse_creator: page.fediverse_creator, flash_messages:,
-                                config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?), csrf: login_page? || account_page?)
+                                config_json: self.class.config_json, oauth_providers: (login_oauth_providers if login_page?), csrf: login_page? || account_page?, signed_in: user_signed_in?)
     head_html = render_to_string(head, layout: false)
     html = self.class.shell
       # 블록 형태: 치환 문자열의 \0·\' 같은 백슬래시 시퀀스를 해석하지 않는다.

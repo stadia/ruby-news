@@ -1258,6 +1258,22 @@ fn account_menu_reserves_login_space_while_loading() {
     assert!(!has(&container, "a") && !has(&container, "summary"));
 }
 
+/// 셸이 로그인 셸이라고 알리면(`spa-session`) 피드·글 등록 링크와 아바타 자리를 잡는다.
+#[wasm_bindgen_test]
+fn account_menu_reserves_user_space_while_loading() {
+    let container = account_container(AccountState::LoadingUser);
+    let placeholders = container
+        .query_selector_all(r#"li[aria-hidden="true"].invisible"#)
+        .unwrap();
+    assert_eq!(placeholders.length(), 3);
+    assert_eq!(
+        texts(&container, r#"li[aria-hidden="true"]"#),
+        ["피드", "글 등록", ""]
+    );
+    assert!(has(&container, r#"li[aria-hidden="true"] span.size-8"#));
+    assert!(!has(&container, "a") && !has(&container, "summary"));
+}
+
 #[wasm_bindgen_test]
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);

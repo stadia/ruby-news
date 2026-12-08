@@ -25,6 +25,10 @@ use crate::types::Account;
 const NAV_LINK: &str = "block min-h-11 whitespace-nowrap rounded-sm px-4 py-2 text-base font-medium text-content-secondary transition-colors duration-150 hover:text-content aria-[current=page]:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand";
 const ICON_BUTTON: &str = "inline-flex size-11 items-center justify-center rounded-lg text-content hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface";
 
+// 사용자 메뉴 트리거(아바타). 로딩 자리도 같은 클래스로 같은 폭을 잡는다.
+const AVATAR_TRIGGER: &str = "-mx-1.5 -mt-1.5 -mb-px flex min-h-11 min-w-11 w-fit cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden";
+const USER_MENU_ITEM: &str = "relative flex items-center px-4 md:px-0";
+
 /// 메뉴 목록 클래스. 모바일은 열렸을 때만 보이는 패널, `md` 이상은 항상 가로 목록이다.
 pub fn menu_class(open: bool, locale: Locale) -> String {
     // 일본어는 메뉴 텍스트 폭이 넓어 데스크톱 간격을 좁힌다(Rails NavBar와 같음).
@@ -69,12 +73,14 @@ fn SearchForm() -> impl IntoView {
 }
 
 /// `/account` 조회 결과. 401 외 오류에서는 계정 항목을 그리지 않는다(`Hidden`).
-/// 로딩 중(`Loading`)에는 로그인 링크 자리만 보이지 않게 잡아 둔다.
+/// 로딩 중에는 셸의 로그인 여부 힌트(`spa-session` meta)에 맞춰 로그인 링크(`Loading`)나
+/// 피드·글 등록·아바타(`LoadingUser`) 자리를 보이지 않게 잡아, 응답 뒤에 헤더가 움직이지 않게 한다.
 // 페이지당 한 번 만드는 값이라 `Account`를 Box로 감싸 호출부·테스트를 바꿀 이득이 없다.
 #[allow(clippy::large_enum_variant)]
 #[derive(Clone, Debug, PartialEq)]
 pub enum AccountState {
     Loading,
+    LoadingUser,
     Hidden,
     Anonymous,
     User(Account),
@@ -96,6 +102,11 @@ impl AccountState {
 pub fn AccountPrimaryLinks(state: AccountState) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     match state {
+        AccountState::LoadingUser => view! {
+            <li aria-hidden="true" class="invisible"><span class=NAV_LINK>{i18n.t("nav.feed")}</span></li>
+            <li aria-hidden="true" class="invisible"><span class=NAV_LINK>{i18n.t("nav.new_article")}</span></li>
+        }
+        .into_any(),
         AccountState::User(account) => view! {
             <li><a href=account.links.feed class=NAV_LINK>{i18n.t("nav.feed")}</a></li>
             <li><a href=account.links.new_article class=NAV_LINK>{i18n.t("nav.new_article")}</a></li>
@@ -111,7 +122,12 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     match state {
         AccountState::Hidden => ().into_any(),
-        // 공개 페이지 방문자는 대부분 비로그인이라 로그인 링크 폭을 기준으로 잡는다. 로그인 사용자는 응답 뒤 한 번 바뀐다.
+        AccountState::LoadingUser => view! {
+            <li aria-hidden="true" class=format!("{USER_MENU_ITEM} invisible")>
+                <div><span class=AVATAR_TRIGGER><span class="size-8 shrink-0"></span></span></div>
+            </li>
+        }
+        .into_any(),
         AccountState::Loading => view! {
             <li aria-hidden="true" class="invisible"><span class=NAV_LINK>{i18n.t("nav.login")}</span></li>
         }
@@ -159,11 +175,11 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
             let logout_failed = RwSignal::new(false);
             let logout_error_text = i18n.t("nav.logout_failed");
             view! {
-                <li class="relative flex items-center px-4 md:px-0">
+                <li class=USER_MENU_ITEM>
                     <details node_ref=details class="group">
                         // Rails `Components::UserAvatar`와 같은 원형 아바타. 이름은 이미지 alt나 숨긴 글자로 읽힌다.
                         // 누르는 영역은 44px, 음수 margin으로 Rails 트리거(32px, li 37px의 맨 위)와 같은 자리를 차지한다.
-                        <summary class="-mx-1.5 -mt-1.5 -mb-px flex min-h-11 min-w-11 w-fit cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden">
+                        <summary class=AVATAR_TRIGGER>
                             <UserAvatar name=label.clone() src=account.user.avatar_url.clone() />
                         </summary>
                         // RubyUI DropdownMenuContent(popover → surface-elevated)와 같은 모양.
@@ -253,7 +269,12 @@ pub fn SiteHeader() -> impl IntoView {
         }
     });
     let login_url = config.login_url.clone();
-    let state = move || AccountState::from_result(account.get());
+    // 셸이 로그인 셸이면(spa-session) 로딩 자리를 로그인 사용자 기준으로 잡는다.
+    let signed_in_hint = api::meta_content("spa-session").as_deref() == Some("user");
+    let state = move || match AccountState::from_result(account.get()) {
+        AccountState::Loading if signed_in_hint => AccountState::LoadingUser,
+        state => state,
+    };
     let login_href = move || {
         let return_to = format!("{}{}", location.pathname.get(), location.search.get());
         api::login_redirect_url(&login_url, &return_to)
