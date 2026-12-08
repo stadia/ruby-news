@@ -2592,7 +2592,7 @@ paths:
       - BlogPosts
       description: |
         편집기에서 처음 저장할 때 초안(blog 타입)을 만듭니다. 제목이 비면 "제목 없는 초안" 문구가 들어갑니다.
-        허용 파라미터는 `title`, `body`입니다.
+        허용 파라미터는 `title`, `body`입니다. `post`가 `title`·`body` 중 하나 이상을 담은 객체가 아니면 400입니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -2627,6 +2627,20 @@ paths:
                 - errors
         '400':
           description: post 파라미터 없음
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                    - parameter_missing
+                  parameter:
+                    type: string
+                required:
+                - error
+                - parameter
         '401':
           description: 인증 실패
       requestBody:
@@ -2726,8 +2740,8 @@ paths:
       summary: 블로그 글 저장(자동저장)
       tags:
       - BlogPosts
-      description: 제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, `post`가 없으면 400, 남의 글은
-        403, 휴지통 글은 404입니다.
+      description: 제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, `post`가 `title`·`body`
+        중 하나 이상을 담은 객체가 아니면 400, 남의 글은 403, 휴지통 글은 404입니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -2793,6 +2807,20 @@ paths:
                 - error
         '400':
           description: post 파라미터 없음
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                    - parameter_missing
+                  parameter:
+                    type: string
+                required:
+                - error
+                - parameter
       requestBody:
         content:
           application/json:
@@ -2867,8 +2895,8 @@ paths:
       tags:
       - BlogPosts
       description: |
-        초안을 발행합니다. `post`가 있으면 제목·본문을 먼저 반영하고, 없거나 빈 값(`""`·`null`·`[]`·`{}`)이면 저장값으로 발행합니다.
-        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, `post`가 비어 있지 않은데 객체가 아니면 400, 남의 글은 403, 휴지통 글은 404입니다.
+        초안을 발행합니다. `post`가 없거나 빈 값(`""`·`null`·`[]`·`{}`)이면 저장값으로 발행하고, 그 밖에는 `title`·`body` 중 하나 이상을 담은 객체여야 하며(아니면 400) 그 값을 먼저 반영합니다.
+        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이나 본문이 비면 422, 남의 글은 403, 휴지통 글은 404입니다.
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -2930,7 +2958,21 @@ paths:
                 required:
                 - error
         '400':
-          description: post가 객체가 아님
+          description: post가 title·body를 담은 객체가 아님
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    enum:
+                    - parameter_missing
+                  parameter:
+                    type: string
+                required:
+                - error
+                - parameter
       requestBody:
         content:
           application/json:

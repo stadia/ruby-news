@@ -95,6 +95,11 @@ RSpec.describe 'BlogPosts', type: :request do
     required: %w[id title body tag_list status permalink]
   }
   errors_schema = { type: :object, properties: { errors: { type: :array, items: { type: :string } } }, required: %w[errors] }
+  parameter_missing_schema = {
+    type: :object,
+    properties: { error: { type: :string, enum: %w[parameter_missing] }, parameter: { type: :string } },
+    required: %w[error parameter]
+  }
   post_payload_schema = {
     type: :object,
     properties: {
@@ -108,7 +113,7 @@ RSpec.describe 'BlogPosts', type: :request do
       tags 'BlogPosts'
       description <<~DESC
         편집기에서 처음 저장할 때 초안(blog 타입)을 만듭니다. 제목이 비면 "제목 없는 초안" 문구가 들어갑니다.
-        허용 파라미터는 `title`, `body`입니다.
+        허용 파라미터는 `title`, `body`입니다. `post`가 `title`·`body` 중 하나 이상을 담은 객체가 아니면 400입니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -144,9 +149,10 @@ RSpec.describe 'BlogPosts', type: :request do
       end
 
       response '400', 'post 파라미터 없음' do
+        schema parameter_missing_schema
         let(:payload) { {} }
 
-        run_test!
+        run_test! { |response| expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'post') }
       end
 
       response '401', '인증 실패' do
@@ -216,7 +222,7 @@ RSpec.describe 'BlogPosts', type: :request do
 
     patch '블로그 글 저장(자동저장)' do
       tags 'BlogPosts'
-      description '제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, `post`가 없으면 400, 남의 글은 403, 휴지통 글은 404입니다.'
+      description '제목·본문을 저장합니다(발행 여부는 바꾸지 않음). 검증 실패는 422, `post`가 `title`·`body` 중 하나 이상을 담은 객체가 아니면 400, 남의 글은 403, 휴지통 글은 404입니다.'
       consumes 'application/json'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] } ]
@@ -268,6 +274,7 @@ RSpec.describe 'BlogPosts', type: :request do
       end
 
       response '400', 'post 파라미터 없음' do
+        schema parameter_missing_schema
         let(:payload) { {} }
 
         run_test! { expect(blog.reload.title).to eq('이전 제목') }
@@ -279,8 +286,8 @@ RSpec.describe 'BlogPosts', type: :request do
     patch '블로그 글 발행' do
       tags 'BlogPosts'
       description <<~DESC
-        초안을 발행합니다. `post`가 있으면 제목·본문을 먼저 반영하고, 없거나 빈 값(`""`·`null`·`[]`·`{}`)이면 저장값으로 발행합니다.
-        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이 비면 422, `post`가 비어 있지 않은데 객체가 아니면 400, 남의 글은 403, 휴지통 글은 404입니다.
+        초안을 발행합니다. `post`가 없거나 빈 값(`""`·`null`·`[]`·`{}`)이면 저장값으로 발행하고, 그 밖에는 `title`·`body` 중 하나 이상을 담은 객체여야 하며(아니면 400) 그 값을 먼저 반영합니다.
+        slug는 첫 발행에서 바뀔 수 있어 `permalink`는 발행 뒤 기준입니다. 제목이나 본문이 비면 422, 남의 글은 403, 휴지통 글은 404입니다.
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -334,7 +341,8 @@ RSpec.describe 'BlogPosts', type: :request do
         run_test!
       end
 
-      response '400', 'post가 객체가 아님' do
+      response '400', 'post가 title·body를 담은 객체가 아님' do
+        schema parameter_missing_schema
         let(:payload) { { post: '발행' } }
 
         run_test! { expect(blog.reload).to be_draft }
@@ -499,6 +507,33 @@ RSpec.describe 'BlogPosts', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(draft.reload).to be_published
+    end
+
+    it 'post가 빈 객체면 저장값으로 발행한다' do
+      draft = create_blog(user: john, slug: 'bp-pub-empty', title: '저장된 제목')
+
+      patch "/api/v1/blog_posts/#{draft.slug}/publish", params: { post: {} }, headers:, as: :json
+
+      expect(response).to have_http_status(:ok)
+      expect(draft.reload).to have_attributes(status: 'published', title: '저장된 제목')
+    end
+
+    it 'post가 title·body 없는 객체면 발행하지 않고 400을 준다' do
+      draft = create_blog(user: john, slug: 'bp-pub-foreign', title: '저장된 제목')
+
+      patch "/api/v1/blog_posts/#{draft.slug}/publish", params: { post: { tag_list: [ 'ruby' ] } }, headers:, as: :json
+
+      expect(response).to have_http_status(:bad_request)
+      expect(draft.reload).to be_draft
+    end
+
+    it '본문이 빈 글은 발행하지 않고 422를 준다' do
+      draft = create_blog(user: john, slug: 'bp-pub-blank-body', title: '제목')
+
+      patch "/api/v1/blog_posts/#{draft.slug}/publish", params: { post: { title: '제목', body: '' } }, headers:, as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(draft.reload).to be_draft
     end
   end
 
