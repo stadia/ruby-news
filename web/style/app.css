@@ -75,7 +75,7 @@ body select {
     @apply rounded-md transition-all duration-200;
 }
 
-/* Rails site.css와 같다. Lexxy 빈 줄, <mark> 하이라이트 기본색 초기화, 표 셀 문단 여백. */
+/* Lexxy 본문 표시용 규칙: 빈 줄, <mark> 하이라이트 기본색 초기화, 표 셀 문단 여백. */
 .post-content :where(p):has(> br:only-child) {
     margin-block: 0;
     line-height: 1.2;
@@ -94,7 +94,7 @@ body select {
     margin-block: 0;
 }
 
-/* Rails site.css의 블로그 편집기(lexxy) 토큰 오버라이드 사본. 런타임에 Rails 파일을 참조하지 않는다. */
+/* SPA 블로그 편집기(lexxy) 토큰 오버라이드. */
 lexxy-editor.post-composer-editor {
     --lexxy-color-canvas: var(--color-bg-secondary);
     --lexxy-color-ink: var(--color-text-primary);

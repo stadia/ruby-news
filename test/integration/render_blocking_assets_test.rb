@@ -4,11 +4,11 @@ require "test_helper"
 
 # 왕복 한 번이 비싼 경로(#1108)에서 첫 화면 전에 받는 자산의 직렬 왕복을 늘리지 않도록 고정한다.
 class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
-  # 렌더 차단 스타일시트의 전부와 순서. tokens.css는 lexxy-variables가 tailwind 뒤에 온다고 전제한다.
-  STYLESHEETS = %w[tailwind lexxy-variables lexxy-content lexxy-editor].freeze
+  # 렌더 차단 스타일시트의 전부. lexxy 편집기를 쓰는 Rails 화면이 없어 lexxy CSS는 싣지 않는다(#1291).
+  STYLESHEETS = %w[tailwind].freeze
   # importmap-rails 자체 preload(application.js 그래프) + layout의 컨트롤러 진입 모듈.
   MODULE_PRELOADS = %w[
-    application turbo.min stimulus.min stimulus-loading lexxy.min activestorage.esm
+    application turbo.min stimulus.min stimulus-loading
     controllers/index controllers/application controllers/page_loader_controller
   ].freeze
   # production.rb와 같은 형태: ruby-news.jp만 same-origin, 나머지는 asset host.
@@ -45,8 +45,12 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
     Rails.application.importmap.send(:clear_cache)
   end
 
-  test "렌더 차단 스타일시트는 tailwind와 lexxy 3종뿐이고 이 순서다" do
+  test "렌더 차단 스타일시트는 tailwind뿐이다" do
     assert_equal STYLESHEETS, stylesheets(visit_layout_page).map { asset_name(it) }
+  end
+
+  test "fedipub 레이아웃도 lexxy CSS를 싣지 않는다" do
+    assert_empty Rails.root.join("app/views/layouts/fedipub/application.html.erb").readlines.grep(/lexxy/)
   end
 
   test "앱 스타일시트는 모두 Turbo 리로드 대상으로 추적된다" do
