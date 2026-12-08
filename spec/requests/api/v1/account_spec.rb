@@ -299,7 +299,11 @@ RSpec.describe 'Current User', type: :request do
 
       response '429', '요청 횟수 초과' do
         schema rate_limited_schema
-        before { allow(Rails.cache).to receive(:increment).and_return(100) }
+        before do
+          # 토큰을 받는 로그인도 rate limit을 거치므로 이 API의 키만 한도를 넘긴다.
+          allow(Rails.cache).to receive(:increment).and_call_original
+          allow(Rails.cache).to receive(:increment).with(/account-update-user:#{users(:john).id}\z/, any_args).and_return(100)
+        end
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('auth.rate_limited'))
@@ -384,7 +388,11 @@ RSpec.describe 'Current User', type: :request do
 
       response '429', '요청 횟수 초과' do
         schema rate_limited_schema
-        before { allow(Rails.cache).to receive(:increment).and_return(100) }
+        before do
+          # 토큰을 받는 로그인도 rate limit을 거치므로 이 API의 키만 한도를 넘긴다.
+          allow(Rails.cache).to receive(:increment).and_call_original
+          allow(Rails.cache).to receive(:increment).with(/account-password-user:#{users(:john).id}\z/, any_args).and_return(100)
+        end
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('auth.rate_limited'))
