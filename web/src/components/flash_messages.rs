@@ -57,7 +57,8 @@ impl Flash {
     /// 그다음 변경에서 사라진다.
     pub fn push(&self, kind: &str, message: String) {
         let flash = Self::message(kind, message);
-        self.0.update(|messages| messages.push((flash, true)));
+        // 편집기를 떠난 뒤 끝난 저장처럼 화면이 내려간 뒤에 알릴 수 있어 사라진 신호에는 조용히 넘어간다.
+        self.0.try_update(|messages| messages.push((flash, true)));
     }
 
     /// 같은 화면에서 다시 실패해도 알림이 쌓이지 않게, 떠 있는 알림을 이것 하나로 바꾼다.

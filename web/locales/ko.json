@@ -147,6 +147,8 @@
   "posts.blog.status_draft": "초안",
   "posts.blog.status_published": "발행됨",
   "posts.blog.draft_expired": "이어받을 초안이 남아 있지 않아 빈 편집기로 열었습니다.",
+  "posts.blog.leave_publish_failed": "글을 발행하지 못했습니다. 글을 다시 열어 확인해 주세요.",
+  "posts.blog.leave_save_failed": "편집기를 떠나기 전 마지막 변경을 저장하지 못했습니다. 글을 다시 열어 확인해 주세요.",
   "posts.blog.editor_load_failed": "편집기를 불러오지 못했습니다. 페이지를 새로고침해 주세요.",
   "posts.post_form.reply_submit": "답글",
   "posts.post_form.cancel": "취소",
