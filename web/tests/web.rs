@@ -8958,6 +8958,35 @@ async fn blog_editor_leaving_uncertain_create_does_not_retry() {
     assert_eq!(requests_with_prefix("POST "), 1);
 }
 
+/// 발행이 지금 내용을 저장했으므로 상세로 이동할 때 떠날 때의 저장을 보내지 않는다(#1317 리뷰).
+/// 첫 발행은 slug를 바꾸므로 예전 slug로 보낸 PATCH는 404가 되어 실패 알림까지 띄웠다.
+#[wasm_bindgen_test]
+async fn blog_editor_publish_success_skips_leave_save() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        (
+            "PATCH /api/v1/blog_posts/d1/publish",
+            200,
+            r#"{"id":"new-slug","permalink":"/@john/blog/new-slug"}"#.into(),
+        ),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>발행할 본문</p>");
+
+    button_with_text(&container, "발행").click();
+    wait_until(|| current_url(&window()) == "/@john/blog/new-slug").await;
+    pause().await;
+
+    assert_eq!(
+        requests_with_prefix("PATCH /api/v1/blog_posts/d1 "),
+        0,
+        "{:?}",
+        writes()
+    );
+    assert!(!page_text(&container).contains(LEAVE_SAVE_FAILED));
+}
+
 /// 발행 응답이 오기 전에 떠나면 화면을 되돌리지 않고 결과만 알린다.
 #[wasm_bindgen_test]
 async fn blog_editor_publish_finishing_after_leave_notifies() {

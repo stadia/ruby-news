@@ -605,6 +605,8 @@ async fn publish(editor: Editor) -> Option<Done> {
     let payload = editor.fields()?;
     let api_base = editor.api_base.get_value();
     let path = blog_post_path(&id, "/publish");
+    // 발행이 지금 내용을 보내므로, 이동하거나 떠날 때 예전 slug로 다시 저장하지 않게 한다(#1317 리뷰).
+    editor.autosave.try_update(Autosave::sent_elsewhere)?;
     Some(
         match api::send_json_as::<BlogPostPublished, _>(Method::Patch, &api_base, &path, &payload)
             .await
@@ -613,7 +615,10 @@ async fn publish(editor: Editor) -> Option<Done> {
                 permalink: published.permalink,
                 notice: "posts.blog.published",
             },
-            Err(error) => failed(error),
+            Err(error) => {
+                editor.autosave.try_update(Autosave::mark_dirty);
+                failed(error)
+            }
         },
     )
 }

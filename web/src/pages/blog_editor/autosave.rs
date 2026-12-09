@@ -122,6 +122,13 @@ impl Autosave {
         }
     }
 
+    /// 발행처럼 자동저장 밖 요청이 지금 내용을 보낸다. 실패하면 호출부가 `mark_dirty`로 되돌린다.
+    /// 성공한 발행 뒤 이동할 때 떠날 때의 저장이 (첫 발행으로 바뀐) 예전 slug로 다시 보내지 않게 한다.
+    pub fn sent_elsewhere(&mut self) {
+        self.dirty = false;
+        self.status = SaveStatus::Saving;
+    }
+
     /// 주기마다 호출한다. 보낼 게 있으면 dirty를 끄고 요청을 돌려준다.
     pub fn tick(&mut self) -> Option<SaveRequest> {
         if !self.dirty || self.in_flight || self.create_uncertain() {
@@ -284,6 +291,20 @@ mod tests {
         a.mark_dirty();
         assert_eq!(a.status(), &SaveStatus::Uncertain);
         assert_eq!(a.tick(), None);
+    }
+
+    #[test]
+    fn sent_elsewhere_clears_unsaved_until_marked_dirty_again() {
+        let mut a = Autosave::new(Some("d1".into()), true);
+        assert_eq!(a.tick(), update("d1"));
+        a.finish(SaveOutcome::Failed);
+        a.sent_elsewhere();
+        assert!(!a.dirty());
+        assert_eq!(a.status(), &SaveStatus::Saving);
+        assert_eq!(a.tick(), None);
+
+        a.mark_dirty();
+        assert_eq!(a.tick(), update("d1"));
     }
 
     #[test]
