@@ -358,7 +358,14 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
                     busy.try_set(false);
                 }
                 Some(Done::Failed) => {
-                    errors.try_set(vec![i18n.t("posts.post_form.submit_failed")]);
+                    // 발행·미리보기가 직접 보낸 생성이 불확실하게 끝났으면 일반 실패 대신 확인 방법을 안내한다.
+                    let key =
+                        if autosave.try_with_untracked(Autosave::create_uncertain) == Some(true) {
+                            "posts.blog.create_uncertain"
+                        } else {
+                            "posts.post_form.submit_failed"
+                        };
+                    errors.try_set(vec![i18n.t(key)]);
                     busy.try_set(false);
                 }
                 None => {
