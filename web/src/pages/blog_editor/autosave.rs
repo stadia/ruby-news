@@ -3,7 +3,8 @@
 //! 요청을 보내는 순간 dirty를 끄고, 요청 중 생긴 변경은 다음 `tick`에서 저장한다.
 //! 저장 요청은 한 번에 하나만 내보낸다(생성이면 id가 없고, 갱신이면 순서가 뒤집히면 안 된다).
 //! 클라이언트가 의도적으로 취소하지는 않으므로 미리보기·발행은 `saving()`이 꺼질 때까지 기다린 뒤 진행한다.
-//! shortcut: 15초 타임아웃 뒤 서버에서 늦게 커밋되는 PATCH의 순서 보장은 revision/409 도입 전까지 미보장이다.
+//! 편집기 요청은 클라이언트 타임아웃 없이 서버 응답을 기다린다(`api::send_json_as`, #1292).
+//! shortcut: 연결이 끊겨 응답을 잃은 PATCH가 서버에서 늦게 커밋되는 경우의 순서는 revision/409 도입 전까지 보장하지 않는다.
 
 /// 편집기 상태 줄에 보일 저장 상태.
 #[derive(Clone, Debug, PartialEq)]
@@ -52,7 +53,7 @@ pub enum SaveOutcome {
     Failed,
     /// 영구 실패(401·403·404·422 등). 사용자가 다시 편집할 때까지 자동 재시도를 멈춘다.
     Rejected,
-    /// 첫 생성 POST의 타임아웃·네트워크·디코드 오류. 서버 커밋 여부가 불확실하므로 자동 재시도(중복 생성)를 멈춘다.
+    /// 첫 생성 POST의 네트워크·디코드 오류. 서버 커밋 여부가 불확실하므로 자동 재시도(중복 생성)를 멈춘다.
     UncertainCreate,
 }
 
@@ -155,7 +156,7 @@ impl Autosave {
             SaveOutcome::Rejected => {
                 self.status = SaveStatus::Failed;
             }
-            // 생성 응답 유실·타임아웃은 서버 커밋 여부가 불확실하므로 중복 POST를 막는다.
+            // 생성 응답 유실은 서버 커밋 여부가 불확실하므로 중복 POST를 막는다.
             SaveOutcome::UncertainCreate => {
                 self.uncertain_create = true;
                 self.status = SaveStatus::Failed;

@@ -6612,6 +6612,65 @@ async fn blog_editor_publish_waits_for_inflight_create() {
     );
 }
 
+/// 편집기의 생성·발행 요청에는 클라이언트 타임아웃을 걸지 않는다(#1292).
+/// 타임아웃으로 끊긴 요청이 서버에서 늦게 커밋되면, 그 뒤 보낸 발행 내용을 덮거나 초안을 하나 더 만든다.
+#[wasm_bindgen_test]
+async fn blog_editor_writes_wait_for_server_without_timeout() {
+    let fetch = mock_fetch_status(&[
+        ("POST /api/v1/blog_posts", 201, CREATED_N1.into()),
+        (
+            "PATCH /api/v1/blog_posts/n1/publish",
+            200,
+            r#"{"id":"n1","permalink":"/@john/blog/n1"}"#.into(),
+        ),
+    ]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    let _spy = SpyAbortTimeout::install();
+    // 발행 응답을 붙잡아 이동 뒤 상세 화면 GET(타임아웃 있음)이 기록에 섞이지 않게 한다.
+    hold_fetch("PATCH /api/v1/blog_posts/n1/publish");
+    input_text(&title_input(&container), "발행할 글");
+
+    button_with_text(&container, "발행").click();
+    wait_until(|| logged(&fetch).len() == 2).await;
+
+    assert_eq!(
+        logged(&fetch),
+        ["/api/v1/blog_posts", "/api/v1/blog_posts/n1/publish"]
+    );
+    assert_eq!(SpyAbortTimeout::calls(), Vec::<f64>::new());
+    release_fetch();
+    wait_until(|| current_url(&window()) == "/@john/blog/n1").await;
+}
+
+/// `AbortSignal.timeout` 호출(ms)을 기록한다. 사라질 때 원래 함수로 되돌린다.
+struct SpyAbortTimeout;
+
+impl SpyAbortTimeout {
+    fn install() -> Self {
+        js_sys::eval(
+            "globalThis.__abortTimeouts = []; AbortSignal.__realTimeout ??= AbortSignal.timeout; \
+             AbortSignal.timeout = (ms) => { globalThis.__abortTimeouts.push(ms); return AbortSignal.__realTimeout.call(AbortSignal, ms); };",
+        )
+        .unwrap();
+        Self
+    }
+
+    fn calls() -> Vec<f64> {
+        js_sys::Array::from(&js_sys::eval("globalThis.__abortTimeouts").unwrap())
+            .iter()
+            .filter_map(|v| v.as_f64())
+            .collect()
+    }
+}
+
+impl Drop for SpyAbortTimeout {
+    fn drop(&mut self) {
+        js_sys::eval("AbortSignal.timeout = AbortSignal.__realTimeout ?? AbortSignal.timeout;")
+            .unwrap();
+    }
+}
+
 #[wasm_bindgen_test]
 async fn blog_editor_preview_new_post_stays_and_replaces_url() {
     let fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", 201, CREATED_N1.into())]);
