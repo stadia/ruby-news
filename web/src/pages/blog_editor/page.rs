@@ -204,7 +204,7 @@ impl Editor {
             }
         };
         // 401도 실패로만 남긴다(작성 중 본문을 잃지 않게 로그인으로 보내지 않는다).
-        // Create의 네트워크·Decode 오류는 서버 커밋 여부가 불확실하므로 중복 생성을 막는다.
+        // Create의 네트워크·Decode 오류와 프록시 타임아웃(502·504·524)은 서버 커밋 여부가 불확실하므로 중복 생성을 막는다.
         let created_id = match (&request, &result) {
             (SaveRequest::Create, Ok(saved)) => Some(saved.id.clone()),
             _ => None,
@@ -217,9 +217,14 @@ impl Editor {
             (SaveRequest::Update { .. }, Ok(saved)) => SaveOutcome::Updated {
                 saved_at: saved.saved_at.clone(),
             },
-            (SaveRequest::Create, Err(ApiError::Network(_) | ApiError::Decode(_))) => {
-                SaveOutcome::UncertainCreate
-            }
+            (
+                SaveRequest::Create,
+                Err(
+                    ApiError::Network(_)
+                    | ApiError::Decode(_)
+                    | ApiError::Status(502 | 504 | 524, _),
+                ),
+            ) => SaveOutcome::UncertainCreate,
             (
                 _,
                 Err(

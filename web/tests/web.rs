@@ -6612,10 +6612,10 @@ async fn blog_editor_publish_waits_for_inflight_create() {
     );
 }
 
-/// 편집기의 생성·발행 요청에는 클라이언트 타임아웃을 걸지 않는다(#1292).
-/// 타임아웃으로 끊긴 요청이 서버에서 늦게 커밋되면, 그 뒤 보낸 발행 내용을 덮거나 초안을 하나 더 만든다.
+/// 편집기의 생성·발행 요청은 기본 15초 대신 프록시 상한보다 긴 안전망(180초)으로 기다린다(#1292).
+/// 15초로 끊긴 요청이 서버에서 늦게 커밋되면, 그 뒤 보낸 발행 내용을 덮거나 초안을 하나 더 만든다.
 #[wasm_bindgen_test]
-async fn blog_editor_writes_wait_for_server_without_timeout() {
+async fn blog_editor_writes_wait_past_proxy_limit() {
     let fetch = mock_fetch_status(&[
         ("POST /api/v1/blog_posts", 201, CREATED_N1.into()),
         (
@@ -6627,7 +6627,7 @@ async fn blog_editor_writes_wait_for_server_without_timeout() {
     let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
     wait_until(|| exists(&container, "lexxy-editor")).await;
     let _spy = SpyAbortTimeout::install();
-    // 발행 응답을 붙잡아 이동 뒤 상세 화면 GET(타임아웃 있음)이 기록에 섞이지 않게 한다.
+    // 발행 응답을 붙잡아 이동 뒤 상세 화면 GET(15초)이 기록에 섞이지 않게 한다.
     hold_fetch("PATCH /api/v1/blog_posts/n1/publish");
     input_text(&title_input(&container), "발행할 글");
 
@@ -6638,9 +6638,42 @@ async fn blog_editor_writes_wait_for_server_without_timeout() {
         logged(&fetch),
         ["/api/v1/blog_posts", "/api/v1/blog_posts/n1/publish"]
     );
-    assert_eq!(SpyAbortTimeout::calls(), Vec::<f64>::new());
+    assert_eq!(SpyAbortTimeout::calls(), [180_000.0, 180_000.0]);
     release_fetch();
     wait_until(|| current_url(&window()) == "/@john/blog/n1").await;
+}
+
+/// 자동저장 PATCH도 같은 안전망을 쓴다(#1312 리뷰).
+#[wasm_bindgen_test]
+async fn blog_editor_autosave_waits_past_proxy_limit() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    let _spy = SpyAbortTimeout::install();
+
+    edit_body(&container, "<p>바뀐 본문</p>");
+    wait_until(|| requests_with_prefix("PATCH ") == 1).await;
+
+    assert_eq!(SpyAbortTimeout::calls(), [180_000.0]);
+}
+
+/// 생성 POST가 프록시 타임아웃(502·504·524)으로 끝나면 서버가 커밋했을 수 있어 다시 보내지 않는다(#1312 리뷰).
+#[wasm_bindgen_test]
+async fn blog_editor_create_gateway_timeout_does_not_retry() {
+    for status in [502, 504, 524] {
+        let _fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", status, String::new())]);
+        let (container, _mounted) = render_editor("/blog_posts/new", 20);
+        wait_until(|| exists(&container, "lexxy-editor")).await;
+
+        input_text(&title_input(&container), "새 글");
+        wait_until(|| editor_status(&container) == "저장 실패").await;
+        pause().await;
+
+        assert_eq!(requests_with_prefix("POST "), 1, "status {status}");
+    }
 }
 
 /// `AbortSignal.timeout` 호출(ms)을 기록한다. 사라질 때 원래 함수로 되돌린다.
