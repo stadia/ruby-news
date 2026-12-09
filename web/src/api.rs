@@ -430,7 +430,10 @@ fn method_builder(method: Method, url: &str) -> RequestBuilder {
     }
 }
 
-/// 메서드를 지정해 JSON 본문을 보낸다(편집기의 `PATCH` 저장 등).
+/// 메서드를 지정해 JSON 본문을 보낸다(블로그 편집기의 생성·저장·발행).
+/// 기본 15초 대신 앞단 프록시 상한보다 긴 `EDITOR_WRITE_TIMEOUT_MS`로 기다린다. 클라이언트가 먼저 끊은
+/// 요청이 서버에서 늦게 커밋되면 그 뒤 보낸 발행 내용을 덮거나 초안을 하나 더 만들기 때문이다(#1292).
+/// 상한을 아예 없애지 않는 것은, 응답 없는 연결에서 편집기가 저장 중에 멈추지 않게 하려는 것이다.
 pub async fn send_json_as<T: DeserializeOwned, B: Serialize>(
     method: Method,
     api_base: &str,
@@ -440,7 +443,7 @@ pub async fn send_json_as<T: DeserializeOwned, B: Serialize>(
     let body = serde_json::to_string(body).map_err(|e| ApiError::Decode(e.to_string()))?;
     let builder =
         method_builder(method, &api_url(api_base, path)).header("Content-Type", "application/json");
-    send_request(builder, path, Some(body), DEFAULT_TIMEOUT_MS).await
+    send_request(builder, path, Some(body), EDITOR_WRITE_TIMEOUT_MS).await
 }
 
 /// JSON 본문을 실어 보낸다(댓글 작성 등).
@@ -466,6 +469,9 @@ pub async fn send_json_with_timeout<T: DeserializeOwned, B: Serialize>(
 }
 
 const DEFAULT_TIMEOUT_MS: u32 = 15_000;
+/// Cloudflare가 오리진 응답을 기다리는 상한(약 100초, 넘으면 524)보다 길게 둔다.
+/// 이 안에서는 클라이언트보다 프록시가 먼저 끊으므로, 클라이언트 타임아웃은 응답 없는 연결에서만 걸린다.
+const EDITOR_WRITE_TIMEOUT_MS: u32 = 180_000;
 const UPLOAD_TIMEOUT_MS: u32 = 60_000;
 
 pub fn with_timeout(builder: RequestBuilder) -> RequestBuilder {
