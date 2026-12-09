@@ -1,6 +1,7 @@
 //! 블로그 편집기 화면(Rails `Views::BlogPosts::Edit` + `Components::Posts::BlogEditor`).
 //! 마크업·클래스는 Rails와 같고, form·`name`·`_method` 대신 JSON API로 저장한다.
 
+use std::cell::RefCell;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -59,6 +60,25 @@ struct Draft {
     expired: bool,
 }
 
+thread_local! {
+    /// 떠날 때의 저장이 아직 끝나지 않은 글 id(같은 글을 연달아 떠나면 여러 번 들어간다).
+    static LEAVING: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+}
+
+/// 테스트 격리용: 끝나지 않은 떠날 때의 저장(붙잡힌 요청)을 잊는다.
+#[doc(hidden)]
+pub fn reset_leave_saves_for_tests() {
+    LEAVING.set(Vec::new());
+}
+
+/// 떠날 때의 저장이 끝나기 전에 같은 글을 다시 열면, 저장 전 내용을 받아 서로 덮어쓰지 않도록 끝나길 기다린다.
+/// 편집기는 불러온 뒤에야 생기므로 그 뒤의 저장도 이 순서를 따른다.
+async fn wait_for_leave_save(id: &str) {
+    while LEAVING.with_borrow(|ids| ids.iter().any(|leaving| leaving == id)) {
+        sleep(50).await;
+    }
+}
+
 async fn load_draft(
     api_base: String,
     id: Option<String>,
@@ -66,6 +86,7 @@ async fn load_draft(
 ) -> Result<Draft, ApiError> {
     match (id, draft_key) {
         (Some(id), _) => {
+            wait_for_leave_save(&id).await;
             let post: BlogPostEditor = api::get(&api_base, &blog_post_path(&id, "")).await?;
             Ok(Draft {
                 id: Some(post.id),
@@ -371,12 +392,27 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
         let Some((api_base, request, payload, in_flight)) = editor.leave_save() else {
             return;
         };
+        let leaving = match &request {
+            SaveRequest::Update { id } => Some(id.clone()),
+            SaveRequest::Create => None,
+        };
+        if let Some(id) = &leaving {
+            LEAVING.with_borrow_mut(|ids| ids.push(id.clone()));
+        }
         leptos::task::spawn_local(async move {
             // 앞 요청보다 먼저 커밋돼 옛 내용에 덮이지 않게 기다린다.
             while in_flight.load(Ordering::Relaxed) {
                 sleep(50).await;
             }
-            if send_save(&api_base, &request, &payload).await.is_err()
+            let result = send_save(&api_base, &request, &payload).await;
+            if let Some(id) = leaving {
+                LEAVING.with_borrow_mut(|ids| {
+                    if let Some(index) = ids.iter().position(|leaving| *leaving == id) {
+                        ids.remove(index);
+                    }
+                });
+            }
+            if result.is_err()
                 && let Some(flash) = flash
             {
                 flash.push("alert", leave_failed);

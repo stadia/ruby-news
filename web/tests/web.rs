@@ -33,6 +33,7 @@ use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
 use news_spa::pages::blog_editor::AutosaveInterval;
+use news_spa::pages::blog_editor::page::reset_leave_saves_for_tests;
 use news_spa::pages::feed::{FeedPage, FeedState};
 use news_spa::pages::home::HomeBody;
 use news_spa::pages::post_show::{BlogPostShow, PostShow};
@@ -6385,6 +6386,7 @@ fn mount_routes(
     setup: impl FnOnce() + 'static,
 ) -> (web_sys::HtmlElement, Box<dyn std::any::Any>) {
     define_fake_lexxy();
+    reset_leave_saves_for_tests();
     set_url(path);
     let container: web_sys::HtmlElement = document()
         .create_element("section")
@@ -8956,6 +8958,45 @@ async fn blog_editor_leaving_uncertain_create_does_not_retry() {
     pause().await;
 
     assert_eq!(requests_with_prefix("POST "), 1);
+}
+
+/// 떠날 때의 저장이 끝나기 전에 같은 글을 다시 열면, 그 저장이 끝난 뒤에 불러온다(#1317 리뷰).
+/// 먼저 불러오면 저장 전 내용을 받아, 늦게 커밋된 떠날 때의 저장과 서로 덮어쓴다.
+#[wasm_bindgen_test]
+async fn blog_editor_reopen_waits_for_leave_save() {
+    let fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>떠나기 전 본문</p>");
+    hold_fetch("PATCH /api/v1/blog_posts/d1");
+    let d1 = |fetch: &FetchMock| {
+        logged(fetch)
+            .iter()
+            .filter(|p| *p == "/api/v1/blog_posts/d1")
+            .count()
+    };
+
+    pop_to("/feed");
+    assert!(
+        wait_for(|| d1(&fetch) == 2).await,
+        "leave {:?}",
+        logged(&fetch)
+    );
+    pop_to(EDITOR_D1);
+    pause().await;
+    assert_eq!(d1(&fetch), 2, "{:?}", logged(&fetch));
+
+    release_fetch();
+    // 다른 테스트가 남긴 Router도 popstate를 받아 같은 글을 불러오므로 하한만 본다.
+    assert!(
+        wait_for(|| d1(&fetch) >= 3).await,
+        "reopen {:?}",
+        logged(&fetch)
+    );
+    wait_until(|| exists(&container, "lexxy-editor")).await;
 }
 
 /// 발행이 지금 내용을 저장했으므로 상세로 이동할 때 떠날 때의 저장을 보내지 않는다(#1317 리뷰).
