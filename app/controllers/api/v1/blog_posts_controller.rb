@@ -39,7 +39,7 @@ class Api::V1::BlogPostsController < Api::V1::BaseController
     if post.save
       render json: { id: post.to_param, saved_at: saved_at }, status: :created
     else
-      render_errors(post)
+      render_validation_failed(post.errors)
     end
   end
 
@@ -47,7 +47,7 @@ class Api::V1::BlogPostsController < Api::V1::BaseController
     if @post.update(blog_post_params)
       render json: { id: @post.to_param, saved_at:, permalink: BlogPostEditorSerializer.permalink(@post) }
     else
-      render_errors(@post)
+      render_validation_failed(@post.errors)
     end
   end
 
@@ -57,7 +57,7 @@ class Api::V1::BlogPostsController < Api::V1::BaseController
     @post.publish!
     render json: { id: @post.to_param, permalink: BlogPostEditorSerializer.permalink(@post) }
   rescue ActiveRecord::RecordInvalid
-    render_errors(@post)
+    render_validation_failed(@post.errors)
   end
 
   def destroy
@@ -96,11 +96,6 @@ class Api::V1::BlogPostsController < Api::V1::BaseController
   #: () -> String
   def saved_at
     l(Time.current, format: :short)
-  end
-
-  #: (Post) -> void
-  def render_errors(post)
-    render json: { errors: post.errors.full_messages }, status: :unprocessable_content
   end
 
   def authorize_owner!

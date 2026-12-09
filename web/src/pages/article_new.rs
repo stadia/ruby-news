@@ -59,10 +59,14 @@ fn outcome(result: Result<SubmittedArticle, ApiError>, t: impl Fn(&str) -> Strin
     let (messages, url_messages) = match error {
         ApiError::Invalid {
             messages,
-            url_messages,
-        } if !messages.is_empty() => (messages, url_messages),
-        ApiError::Invalid { url_messages, .. } => {
-            (vec![t("articles.form.submit_failed")], url_messages)
+            mut fields,
+        } => {
+            let url_messages = fields.remove("url").unwrap_or_default();
+            if messages.is_empty() {
+                (vec![t("articles.form.submit_failed")], url_messages)
+            } else {
+                (messages, url_messages)
+            }
         }
         ApiError::RateLimited(message) => (vec![message], Vec::new()),
         // 서버가 등록을 마쳤을 수 있다. 같은 URL을 다시 내면 등록된 글로 이동한다는 문구를 띄운다.
@@ -251,7 +255,7 @@ mod tests {
     fn splits_server_messages_and_falls_back_to_submit_failed() {
         let invalid = |messages: Vec<String>| ApiError::Invalid {
             messages,
-            url_messages: vec!["b".into()],
+            fields: [("url".into(), vec!["b".into()])].into(),
         };
         assert_eq!(
             outcome(Err(invalid(vec!["a".into()])), t),

@@ -272,8 +272,8 @@ RSpec.describe 'Posts', type: :request do
       end
 
       response '422', '검증 실패 또는 답글 대상 오류' do
-        schema type: :object, properties: { error: { type: :string }, messages: { type: :array, items: { type: :string } } },
-               required: %w[error]
+        schema type: :object, properties: { error: { type: :string } }, required: %w[error],
+               description: '`validation_failed`는 components의 validation_failed 봉투, `invalid_parent`는 코드만 준다.'
 
         context '빈 본문' do
           let(:payload) { { post: { body: '', parent_id: root.id } } }

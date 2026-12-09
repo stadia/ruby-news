@@ -25,6 +25,31 @@ RSpec.configure do |config|
         DESC
       },
       components: {
+        # 모든 오류 응답의 봉투(#1311). `error`는 항상 있는 기계 판독 코드이고, 문장은 서버 로케일로 만든다.
+        # 클라이언트는 문장이 있으면 그대로 보이고, 없으면 `error` 코드로 자기 문구를 고른다.
+        schemas: {
+          error: {
+            type: :object,
+            properties: {
+              error: { type: :string, description: '기계 판독 코드(snake_case)' },
+              message: { type: :string, description: '서버 로케일 안내 문장(있을 때만)' }
+            },
+            required: %w[error]
+          },
+          validation_failed: {
+            type: :object,
+            properties: {
+              error: { type: :string, enum: %w[validation_failed] },
+              messages: { type: :array, items: { type: :string }, description: '모든 검증 문장(서버 로케일)' },
+              fields: {
+                type: :object,
+                additionalProperties: { type: :array, items: { type: :string } },
+                description: '속성별 검증 문장(속성 이름 없이)'
+              }
+            },
+            required: %w[error messages fields]
+          }
+        },
         securitySchemes: {
           bearer_auth: {
             type: :http,

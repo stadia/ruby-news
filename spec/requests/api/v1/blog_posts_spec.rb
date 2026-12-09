@@ -94,7 +94,7 @@ RSpec.describe 'BlogPosts', type: :request do
     },
     required: %w[id title body tag_list status permalink]
   }
-  errors_schema = { type: :object, properties: { errors: { type: :array, items: { type: :string } } }, required: %w[errors] }
+  validation_failed_schema = { '$ref' => '#/components/schemas/validation_failed' }
   parameter_missing_schema = {
     type: :object,
     properties: { error: { type: :string, enum: %w[parameter_missing] }, parameter: { type: :string } },
@@ -137,7 +137,7 @@ RSpec.describe 'BlogPosts', type: :request do
 
       # 제목을 채워 넣어 지금 검증으로는 닿지 않는다. 저장이 실패하면 오류 목록을 422로 준다.
       response '422', '검증 실패' do
-        schema errors_schema
+        schema validation_failed_schema
         before do
           allow_any_instance_of(Post).to receive(:save) do |post|
             post.errors.add(:base, '저장 실패')
@@ -145,7 +145,7 @@ RSpec.describe 'BlogPosts', type: :request do
           end
         end
 
-        run_test! { |response| expect(JSON.parse(response.body)['errors']).to eq([ '저장 실패' ]) }
+        run_test! { |response| expect(response.parsed_body).to include('error' => 'validation_failed', 'messages' => [ '저장 실패' ]) }
       end
 
       response '400', 'post 파라미터 없음' do
@@ -247,11 +247,11 @@ RSpec.describe 'BlogPosts', type: :request do
       end
 
       response '422', '검증 실패(제목·본문이 모두 빈 초안)' do
-        schema errors_schema
+        schema validation_failed_schema
         let(:payload) { { post: { title: '', body: '' } } }
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['errors']).to eq([ I18n.t('posts.blog.errors.blank_draft') ])
+          expect(response.parsed_body['messages']).to eq([ I18n.t('posts.blog.errors.blank_draft') ])
           expect(blog.reload.title).to eq('이전 제목')
         end
       end
@@ -315,11 +315,11 @@ RSpec.describe 'BlogPosts', type: :request do
       end
 
       response '422', '검증 실패(빈 제목)' do
-        schema errors_schema
+        schema validation_failed_schema
         let(:payload) { { post: { title: '', body: '<p>본문</p>' } } }
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['errors']).to be_present
+          expect(response.parsed_body['messages']).to be_present
           expect(blog.reload).to be_draft
         end
       end
@@ -507,6 +507,16 @@ RSpec.describe 'BlogPosts', type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(draft.reload).to be_published
+    end
+
+    it '검증 문장은 요청 로케일로 준다' do
+      draft = create_blog(user: john, slug: 'bp-ja')
+
+      patch "/api/v1/blog_posts/#{draft.slug}", params: { post: { title: '', body: '' } },
+                                                headers: headers.merge('Accept-Language' => 'ja'), as: :json
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body['messages']).to eq([ I18n.t('posts.blog.errors.blank_draft', locale: :ja) ])
     end
 
     it 'post가 빈 객체면 저장값으로 발행한다' do

@@ -7,7 +7,7 @@ use serde::de::DeserializeOwned;
 
 use crate::app::ServerNavigate;
 use crate::types::{
-    ErrorBody, FieldErrors, FollowDirection, FormRedirect, LoginResponse, PostErrors, ProfileTab,
+    ErrorBody, FieldErrors, FollowDirection, FormRedirect, LoginResponse, ProfileTab,
 };
 
 #[derive(Clone, Debug, PartialEq)]
@@ -15,10 +15,10 @@ pub enum ApiError {
     Unauthorized,
     NotFound,
     Status(u16, Option<String>),
-    /// 422 `validation_failed`. 문구는 서버 로케일로 만들어진다.
+    /// 422 `validation_failed`. 문구는 서버 로케일로 만들어진다. `fields`는 속성별 문구(없으면 빈 map).
     Invalid {
         messages: Vec<String>,
-        url_messages: Vec<String>,
+        fields: FieldErrors,
     },
     /// 429 중 본문에 안내 문구(`message`)가 있는 응답.
     RateLimited(String),
@@ -27,21 +27,16 @@ pub enum ApiError {
 }
 
 impl ApiError {
-    /// 실패 응답을 해석한다. 계약의 `{ "error": "<code>" }`에 더해 422 `validation_failed`의
-    /// `messages`·`url_messages`와 429의 `message`를 읽는다.
+    /// 실패 응답을 해석한다. 오류 봉투(#1311)의 `error` 코드에 더해 422 `validation_failed`의
+    /// `messages`·`fields`와 429의 `message`를 읽는다.
     pub fn from_response(status: u16, body: &str) -> Self {
         match status {
             401 => Self::Unauthorized,
             404 => Self::NotFound,
-            // 블로그 편집 API의 검증 실패는 `{ "errors": [...] }`다.
-            422 if let Ok(PostErrors { errors }) = serde_json::from_str(body) => Self::Invalid {
-                messages: errors,
-                url_messages: vec![],
-            },
             _ => match serde_json::from_str::<ErrorBody>(body).ok() {
                 Some(b) if status == 422 && b.error == "validation_failed" => Self::Invalid {
                     messages: b.messages,
-                    url_messages: b.url_messages,
+                    fields: b.fields,
                 },
                 Some(ErrorBody {
                     message: Some(message),
@@ -298,20 +293,12 @@ pub enum FormError {
 }
 
 impl FormError {
+    /// 같은 오류 봉투를 `ApiError`와 같이 읽고, 폼이 따로 다루는 검증 실패·429만 꺼낸다.
     pub fn from_response(status: u16, body: &str) -> Self {
-        match (status, serde_json::from_str::<ErrorBody>(body).ok()) {
-            (422, Some(b)) if b.error == "validation_failed" => Self::Invalid {
-                messages: b.messages,
-                fields: b.fields,
-            },
-            (
-                429,
-                Some(ErrorBody {
-                    message: Some(message),
-                    ..
-                }),
-            ) => Self::RateLimited(message),
-            _ => Self::Failed(ApiError::from_response(status, body)),
+        match ApiError::from_response(status, body) {
+            ApiError::Invalid { messages, fields } => Self::Invalid { messages, fields },
+            ApiError::RateLimited(message) => Self::RateLimited(message),
+            error => Self::Failed(error),
         }
     }
 }
@@ -677,22 +664,6 @@ mod tests {
     }
 
     #[test]
-    fn reads_editor_errors_body_as_invalid() {
-        assert_eq!(
-            ApiError::from_response(422, r#"{"errors":["제목을 입력해 주세요"]}"#),
-            ApiError::Invalid {
-                messages: vec!["제목을 입력해 주세요".into()],
-                url_messages: vec![]
-            }
-        );
-        // 422가 아니거나 모양이 다르면 기존 분류를 따른다.
-        assert_eq!(
-            ApiError::from_response(500, r#"{"errors":["x"]}"#),
-            ApiError::Status(500, None)
-        );
-    }
-
-    #[test]
     fn builds_feed_path() {
         assert_eq!(feed_path(2), "/feed?page=2");
     }
@@ -736,18 +707,18 @@ mod tests {
         assert_eq!(
             ApiError::from_response(
                 422,
-                r#"{"error":"validation_failed","messages":["a"],"url_messages":["b"]}"#
+                r#"{"error":"validation_failed","messages":["a"],"fields":{"url":["b"]}}"#
             ),
             ApiError::Invalid {
                 messages: vec!["a".into()],
-                url_messages: vec!["b".into()]
+                fields: FieldErrors::from([("url".into(), vec!["b".into()])])
             }
         );
         assert_eq!(
             ApiError::from_response(422, r#"{"error":"validation_failed","messages":["a"]}"#),
             ApiError::Invalid {
                 messages: vec!["a".into()],
-                url_messages: vec![]
+                fields: FieldErrors::new()
             }
         );
         assert_eq!(

@@ -14,6 +14,41 @@ info:
     - **bearer_auth**: 그 밖의 클라이언트는 OAuth·이메일 로그인 후 받은 JWT를
       `Authorization: Bearer <access_token>` 헤더로 보낸다.
 components:
+  schemas:
+    error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: 기계 판독 코드(snake_case)
+        message:
+          type: string
+          description: 서버 로케일 안내 문장(있을 때만)
+      required:
+      - error
+    validation_failed:
+      type: object
+      properties:
+        error:
+          type: string
+          enum:
+          - validation_failed
+        messages:
+          type: array
+          items:
+            type: string
+          description: 모든 검증 문장(서버 로케일)
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: 속성별 검증 문장(속성 이름 없이)
+      required:
+      - error
+      - messages
+      - fields
   securitySchemes:
     bearer_auth:
       type: http
@@ -505,16 +540,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  messages:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - error
+                "$ref": "#/components/schemas/validation_failed"
         '400':
           description: 잘못된 요청 파라미터
         '429':
@@ -522,12 +548,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                required:
-                - error
+                "$ref": "#/components/schemas/error"
         '401':
           description: 인증 실패
         '404':
@@ -938,7 +959,7 @@ paths:
       description: |
         URL로 기사를 등록합니다. 새로 등록하면 201과 slug를 주고, 등록자가 좋아요하며 요약 작업을 큐에 넣습니다.
         이미 살아 있는 기사와 겹치면 200과 그 기사의 slug를 줍니다. 422의 messages는 모든 오류 문구,
-        url_messages는 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
+        fields.url은 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -981,26 +1002,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                    enum:
-                    - validation_failed
-                  messages:
-                    type: array
-                    items:
-                      type: string
-                    description: 모든 오류 문구(폼 오류 상자)
-                  url_messages:
-                    type: array
-                    items:
-                      type: string
-                    description: url 필드 오류 문구
-                required:
-                - error
-                - messages
-                - url_messages
+                "$ref": "#/components/schemas/validation_failed"
         '400':
           description: article 매개변수 없음
           content:
@@ -2617,14 +2619,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  errors:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - errors
+                "$ref": "#/components/schemas/validation_failed"
         '400':
           description: post 파라미터 없음
           content:
@@ -2775,14 +2770,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  errors:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - errors
+                "$ref": "#/components/schemas/validation_failed"
         '403':
           description: 남의 글
           content:
@@ -2927,14 +2915,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  errors:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - errors
+                "$ref": "#/components/schemas/validation_failed"
         '403':
           description: 남의 글
           content:
@@ -4781,12 +4762,10 @@ paths:
                 properties:
                   error:
                     type: string
-                  messages:
-                    type: array
-                    items:
-                      type: string
                 required:
                 - error
+                description: "`validation_failed`는 components의 validation_failed 봉투,
+                  `invalid_parent`는 코드만 준다."
         '404':
           description: 발행되지 않은 원글
           content:

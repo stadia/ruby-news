@@ -6,6 +6,7 @@
 # (Devise는 JSON을 flashing format으로 보지 않아 `set_flash_message!`가 아무것도 하지 않는다).
 module AuthJsonResponses
   extend ActiveSupport::Concern
+  include ApiErrorResponses
 
   private
 
@@ -22,7 +23,6 @@ module AuthJsonResponses
   #: (ActiveModel::Errors) -> void
   def render_auth_validation_failed(errors)
     response.headers["Cache-Control"] = "no-store"
-    render json: { error: "validation_failed", messages: errors.full_messages, fields: errors.to_hash },
-           status: :unprocessable_content
+    render_validation_failed(errors)
   end
 end

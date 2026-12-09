@@ -2716,7 +2716,7 @@ async fn article_new_shows_validation_errors() {
     let _fetch = mock_fetch_status(&[(
         "/api/v1/articles",
         422,
-        r#"{"error":"validation_failed","messages":["URL 형식이 올바르지 않습니다","이미 폐기된 글입니다"],"url_messages":["형식이 올바르지 않습니다"]}"#.into(),
+        r#"{"error":"validation_failed","messages":["URL 형식이 올바르지 않습니다","이미 폐기된 글입니다"],"fields":{"url":["형식이 올바르지 않습니다"]}}"#.into(),
     )]);
     let container = render_article_new();
     wait_until(|| container.query_selector("form").unwrap().is_some()).await;
@@ -6662,7 +6662,7 @@ async fn blog_editor_publish_validation_errors_stay() {
         (
             "PATCH /api/v1/blog_posts/d1/publish",
             422,
-            r#"{"errors":["제목을 입력하세요"]}"#.into(),
+            r#"{"error":"validation_failed","messages":["제목을 입력하세요"],"fields":{}}"#.into(),
         ),
     ]);
     let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);

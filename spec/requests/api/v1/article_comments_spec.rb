@@ -79,12 +79,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
-        schema type: :object,
-               properties: {
-                 error: { type: :string },
-                 messages: { type: :array, items: { type: :string } }
-               },
-               required: %w[error]
+        schema '$ref' => '#/components/schemas/validation_failed'
 
         let(:Authorization) { auth_token(users(:john)) }
         let(:payload) { { post: { body: '<p> </p>' } } }
@@ -145,7 +140,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '429', '요청 한도 초과 (API 댓글 및 단문 작성 합산 시간당 20건)' do
-        schema type: :object, properties: { error: { type: :string } }, required: %w[error]
+        schema '$ref' => '#/components/schemas/error'
 
         let(:Authorization) { auth_token(users(:john)) }
         let(:payload) { { post: { body: '<p>한도 초과</p>' } } }
@@ -157,7 +152,7 @@ RSpec.describe 'Article comments', type: :request do
         end
 
         run_test! do |response|
-          expect(JSON.parse(response.body)['error']).to eq('Rate limit exceeded')
+          expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
         end
       end
 

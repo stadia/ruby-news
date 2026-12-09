@@ -143,14 +143,12 @@ pub struct OpenGraph {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct ErrorBody {
     pub error: String,
-    /// 429 `rate_limited`의 안내 문구.
+    /// 서버 로케일 안내 문구(429 `rate_limited` 등, 있을 때만).
     #[serde(default)]
     pub message: Option<String>,
-    /// 422 `validation_failed`의 전체 오류 문구와 URL 필드 오류.
+    /// 422 `validation_failed`의 전체 오류 문구.
     #[serde(default)]
     pub messages: Vec<String>,
-    #[serde(default)]
-    pub url_messages: Vec<String>,
     /// 인증 실패(401)의 사유(`invalid`, `unconfirmed` 등).
     #[serde(default)]
     pub reason: Option<String>,
@@ -609,12 +607,6 @@ pub struct BlogPostSaved {
 pub struct BlogPostPublished {
     pub id: String,
     pub permalink: String,
-}
-
-/// 편집 API의 422 본문(`{ "errors": [...] }`).
-#[derive(Clone, Debug, PartialEq, Deserialize)]
-pub struct PostErrors {
-    pub errors: Vec<String>,
 }
 
 /// `GET /feed?page=N` 응답. `next_page`가 없으면 마지막 페이지다.
