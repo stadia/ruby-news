@@ -135,6 +135,8 @@
   "posts.blog.autosave_saving": "저장 중",
   "posts.blog.autosave_saved": "저장됨",
   "posts.blog.autosave_failed": "저장 실패",
+  "posts.blog.autosave_uncertain": "저장 여부 확인 불가",
+  "posts.blog.create_uncertain": "새 글이 저장됐는지 확인하지 못했습니다. 내 블로그 목록에서 확인한 뒤 다시 시도해 주세요.",
   "posts.blog.preview": "미리보기",
   "posts.blog.publish": "발행",
   "posts.blog.published": "글을 발행했습니다.",

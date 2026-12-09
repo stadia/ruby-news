@@ -6669,11 +6669,39 @@ async fn blog_editor_create_gateway_timeout_does_not_retry() {
         wait_until(|| exists(&container, "lexxy-editor")).await;
 
         input_text(&title_input(&container), "새 글");
-        wait_until(|| editor_status(&container) == "저장 실패").await;
+        wait_until(|| editor_status(&container) == "저장 여부 확인 불가").await;
         pause().await;
 
         assert_eq!(requests_with_prefix("POST "), 1, "status {status}");
     }
+}
+
+/// 생성이 불확실하게 끝난 뒤에는 편집해도 "저장 대기 중"으로 바꾸지 않고, 발행·미리보기는
+/// 다시 생성하지 않고 목록에서 확인하라고 안내한다(#1312 리뷰).
+#[wasm_bindgen_test]
+async fn blog_editor_uncertain_create_keeps_status_and_explains_submit() {
+    let _fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", 504, String::new())]);
+    let (container, _mounted) = render_editor("/blog_posts/new", 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "새 글");
+    wait_until(|| editor_status(&container) == "저장 여부 확인 불가").await;
+
+    input_text(&title_input(&container), "새 글 수정");
+    leptos::task::tick().await;
+    assert_eq!(editor_status(&container), "저장 여부 확인 불가");
+
+    for label in ["발행", "미리보기"] {
+        button_with_text(&container, label).click();
+        wait_until(|| exists(&container, "[role=alert] li")).await;
+        assert_eq!(
+            text(&container, "[role=alert] li"),
+            "새 글이 저장됐는지 확인하지 못했습니다. 내 블로그 목록에서 확인한 뒤 다시 시도해 주세요.",
+            "{label}"
+        );
+        wait_until(|| !button_with_text(&container, label).has_attribute("disabled")).await;
+    }
+    assert_eq!(requests_with_prefix("POST "), 1);
+    assert_eq!(current_url(&window()), "/blog_posts/new");
 }
 
 /// `AbortSignal.timeout` 호출(ms)을 기록한다. 사라질 때 원래 함수로 되돌린다.

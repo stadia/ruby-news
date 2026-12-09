@@ -135,6 +135,8 @@
   "posts.blog.autosave_saving": "保存中",
   "posts.blog.autosave_saved": "保存しました",
   "posts.blog.autosave_failed": "保存に失敗しました",
+  "posts.blog.autosave_uncertain": "保存されたか確認できません",
+  "posts.blog.create_uncertain": "新しい投稿が保存されたか確認できませんでした。マイブログの一覧で確認してから、もう一度お試しください。",
   "posts.blog.preview": "プレビュー",
   "posts.blog.publish": "公開",
   "posts.blog.published": "投稿を公開しました。",

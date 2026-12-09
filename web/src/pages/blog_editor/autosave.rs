@@ -16,6 +16,8 @@ pub enum SaveStatus {
     /// 서버가 돌려준 저장 시각 문구.
     Saved(String),
     Failed,
+    /// 첫 생성의 결과를 알 수 없다. 편집해도 다시 보내지 않으므로 대기 중으로 바꾸지 않는다.
+    Uncertain,
 }
 
 impl SaveStatus {
@@ -27,6 +29,7 @@ impl SaveStatus {
             Self::Saving => "posts.blog.autosave_saving",
             Self::Saved(_) => "posts.blog.autosave_saved",
             Self::Failed => "posts.blog.autosave_failed",
+            Self::Uncertain => "posts.blog.autosave_uncertain",
         }
     }
 }
@@ -106,14 +109,21 @@ impl Autosave {
         self.dirty
     }
 
+    /// 첫 생성이 서버에 커밋됐는지 알 수 없어 저장을 막고 있다(중복 생성 방지).
+    pub fn create_uncertain(&self) -> bool {
+        self.id.is_none() && self.uncertain_create
+    }
+
     pub fn mark_dirty(&mut self) {
         self.dirty = true;
-        self.status = SaveStatus::Pending;
+        if !self.create_uncertain() {
+            self.status = SaveStatus::Pending;
+        }
     }
 
     /// 주기마다 호출한다. 보낼 게 있으면 dirty를 끄고 요청을 돌려준다.
     pub fn tick(&mut self) -> Option<SaveRequest> {
-        if !self.dirty || self.in_flight || (self.id.is_none() && self.uncertain_create) {
+        if !self.dirty || self.in_flight || self.create_uncertain() {
             return None;
         }
         self.dirty = false;
@@ -161,7 +171,7 @@ impl Autosave {
             // 생성 응답 유실은 서버 커밋 여부가 불확실하므로 중복 POST를 막는다.
             SaveOutcome::UncertainCreate => {
                 self.uncertain_create = true;
-                self.status = SaveStatus::Failed;
+                self.status = SaveStatus::Uncertain;
             }
         }
     }
@@ -265,10 +275,13 @@ mod tests {
         let mut a = Autosave::new(None, true);
         assert_eq!(a.tick(), Some(SaveRequest::Create));
         a.finish(SaveOutcome::UncertainCreate);
-        assert_eq!(a.status(), &SaveStatus::Failed);
+        assert_eq!(a.status(), &SaveStatus::Uncertain);
+        assert!(a.create_uncertain());
         assert_eq!(a.tick(), None);
 
+        // 편집해도 보내지 않으므로 "저장 대기 중"으로 바꾸지 않는다.
         a.mark_dirty();
+        assert_eq!(a.status(), &SaveStatus::Uncertain);
         assert_eq!(a.tick(), None);
     }
 
@@ -280,6 +293,7 @@ mod tests {
             SaveStatus::Saving,
             SaveStatus::Saved(String::new()),
             SaveStatus::Failed,
+            SaveStatus::Uncertain,
         ]
         .map(|s| s.message_key());
         assert_eq!(
@@ -290,6 +304,7 @@ mod tests {
                 "posts.blog.autosave_saving",
                 "posts.blog.autosave_saved",
                 "posts.blog.autosave_failed",
+                "posts.blog.autosave_uncertain",
             ]
         );
     }

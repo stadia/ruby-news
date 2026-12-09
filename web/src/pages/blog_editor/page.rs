@@ -332,6 +332,12 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
             if !editor.settle().await {
                 return;
             }
+            // 첫 생성이 불확실하면 다시 만들지 않는다. 저장 여부를 목록에서 확인하게 한다.
+            if autosave.try_with_untracked(Autosave::create_uncertain) == Some(true) {
+                errors.try_set(vec![i18n.t("posts.blog.create_uncertain")]);
+                busy.try_set(false);
+                return;
+            }
             let done = match kind {
                 Submit::Preview => preview(editor, was_new).await,
                 Submit::Publish => publish(editor).await,
