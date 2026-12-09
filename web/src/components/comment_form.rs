@@ -708,7 +708,7 @@ mod tests {
     #[test]
     fn classifies_submit_errors_for_user_feedback() {
         assert_eq!(
-            classify_submit_error(&ApiError::Status(429, Some("Rate limit exceeded".into()))),
+            classify_submit_error(&ApiError::Status(429, Some("rate_limited".into()))),
             ("comments.rate_limited", false, false)
         );
         assert_eq!(

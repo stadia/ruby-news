@@ -79,7 +79,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
-        schema '$ref' => '#/components/schemas/validation_failed'
+        schema anyOf: [ { '$ref' => '#/components/schemas/validation_failed' }, { '$ref' => '#/components/schemas/error' } ]
 
         let(:Authorization) { auth_token(users(:john)) }
         let(:payload) { { post: { body: '<p> </p>' } } }
@@ -92,6 +92,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
+        schema anyOf: [ { '$ref' => '#/components/schemas/validation_failed' }, { '$ref' => '#/components/schemas/error' } ]
         let(:Authorization) { auth_token(users(:john)) }
         let!(:root) { comment_on(article, user: users(:john)) }
         let!(:reply) { comment_on(article, user: users(:jane), parent: root) }
@@ -104,6 +105,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
+        schema anyOf: [ { '$ref' => '#/components/schemas/validation_failed' }, { '$ref' => '#/components/schemas/error' } ]
         let(:Authorization) { auth_token(users(:john)) }
         let!(:other) { comment_on(articles(:youtube_ruby_talk), user: users(:john)) }
         let(:payload) { { post: { body: '<p>엉뚱한 답글</p>', parent_id: other.id } } }
@@ -114,6 +116,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
+        schema anyOf: [ { '$ref' => '#/components/schemas/validation_failed' }, { '$ref' => '#/components/schemas/error' } ]
         let(:Authorization) { auth_token(users(:john)) }
         let!(:discarded_root) { comment_on(article, user: users(:john)).tap(&:discard!) }
         let(:payload) { { post: { body: '<p>삭제된 부모 답글</p>', parent_id: discarded_root.id } } }
@@ -124,6 +127,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '422', '유효성 검사 실패 또는 답글 대상 오류 (validation_failed / invalid_parent)' do
+        schema anyOf: [ { '$ref' => '#/components/schemas/validation_failed' }, { '$ref' => '#/components/schemas/error' } ]
         let(:Authorization) { auth_token(users(:john)) }
         let(:payload) { { post: { body: '<p>배열 parent_id</p>', parent_id: [ 1 ] } } }
 
@@ -140,7 +144,7 @@ RSpec.describe 'Article comments', type: :request do
       end
 
       response '429', '요청 한도 초과 (API 댓글 및 단문 작성 합산 시간당 20건)' do
-        schema '$ref' => '#/components/schemas/error'
+        schema '$ref' => '#/components/schemas/rate_limited'
 
         let(:Authorization) { auth_token(users(:john)) }
         let(:payload) { { post: { body: '<p>한도 초과</p>' } } }

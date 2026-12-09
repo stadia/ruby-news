@@ -22,6 +22,14 @@ RSpec.configure do |config|
             그렇지 않으면 CSRF 검사로 거부된다(422).
           - **bearer_auth**: 그 밖의 클라이언트는 OAuth·이메일 로그인 후 받은 JWT를
             `Authorization: Bearer <access_token>` 헤더로 보낸다.
+
+          ## 오류 응답
+          컨트롤러가 내리는 오류는 한 봉투를 쓴다(`components.schemas`의 `error`·`validation_failed`·`rate_limited`).
+          - `error`: 항상 있는 기계 판독 코드(snake_case). 클라이언트는 이 값으로 분기한다.
+          - `message`: 서버 로케일 안내 문장(있을 때만). 429 `rate_limited`는 항상 싣는다.
+          - `messages`·`fields`: 422 `validation_failed`의 전체 검증 문장과 속성별 문장(속성 이름 없이).
+          클라이언트는 문장이 있으면 그대로 보이고, 없으면 `error` 코드로 자기 문구를 고른다.
+          Rails·Rack 단계에서 끝나는 응답(잘못된 JSON 본문, 쿠키 쓰기 요청의 CSRF 거부, 없는 경로)은 이 봉투 밖이다.
         DESC
       },
       components: {
@@ -48,6 +56,14 @@ RSpec.configure do |config|
               }
             },
             required: %w[error messages fields]
+          },
+          rate_limited: {
+            type: :object,
+            properties: {
+              error: { type: :string, enum: %w[rate_limited] },
+              message: { type: :string, description: '서버 로케일 안내 문장' }
+            },
+            required: %w[error message]
           }
         },
         securitySchemes: {

@@ -729,9 +729,10 @@ mod tests {
             ApiError::from_response(429, r#"{"error":"rate_limited","message":"잠시 후"}"#),
             ApiError::RateLimited("잠시 후".into())
         );
+        // 안내 문구가 없는 429는 코드만 남긴다.
         assert_eq!(
-            ApiError::from_response(429, r#"{"error":"Rate limit exceeded"}"#),
-            ApiError::Status(429, Some("Rate limit exceeded".into()))
+            ApiError::from_response(429, r#"{"error":"rate_limited"}"#),
+            ApiError::Status(429, Some("rate_limited".into()))
         );
     }
 

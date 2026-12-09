@@ -88,11 +88,7 @@ RSpec.describe 'Current User', type: :request do
   }
   redirect_schema = { type: :object, properties: { redirect_to: { type: :string } }, required: %w[redirect_to] }
   unauthorized_schema = { type: :object, properties: { error: { type: :string } }, required: %w[error] }
-  rate_limited_schema = {
-    type: :object,
-    properties: { error: { type: :string }, message: { type: :string } },
-    required: %w[error message]
-  }
+  rate_limited_schema = { '$ref' => '#/components/schemas/rate_limited' }
 
   png = Base64.decode64('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
   upload = ->(io, name, type) { Rack::Test::UploadedFile.new(io, type, original_filename: name) }

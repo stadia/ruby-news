@@ -272,8 +272,7 @@ RSpec.describe 'Posts', type: :request do
       end
 
       response '422', '검증 실패 또는 답글 대상 오류' do
-        schema type: :object, properties: { error: { type: :string } }, required: %w[error],
-               description: '`validation_failed`는 components의 validation_failed 봉투, `invalid_parent`는 코드만 준다.'
+        schema anyOf: [ { '$ref' => '#/components/schemas/validation_failed' }, { '$ref' => '#/components/schemas/error' } ]
 
         context '빈 본문' do
           let(:payload) { { post: { body: '', parent_id: root.id } } }
@@ -364,7 +363,7 @@ RSpec.describe 'Posts', type: :request do
       end
 
       response '429', '요청 한도 초과 (기사 댓글 API·단문 작성과 합산 시간당 20건)' do
-        schema type: :object, properties: { error: { type: :string }, message: { type: :string } }, required: %w[error message]
+        schema '$ref' => '#/components/schemas/rate_limited'
 
         before do
           # 로그인(auth_token)도 다른 키로 increment를 부르므로 기본 동작을 먼저 연다.

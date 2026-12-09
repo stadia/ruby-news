@@ -180,9 +180,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       end
 
       response '429', '요청 한도 초과' do
-        schema type: :object,
-               properties: { error: { type: :string, enum: %w[rate_limited] }, message: { type: :string } },
-               required: %w[error message]
+        schema '$ref' => '#/components/schemas/rate_limited'
 
         let(:payload) { { article: { url: 'https://example.com/limited' } } }
 

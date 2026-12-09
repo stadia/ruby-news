@@ -13,6 +13,14 @@ info:
       그렇지 않으면 CSRF 검사로 거부된다(422).
     - **bearer_auth**: 그 밖의 클라이언트는 OAuth·이메일 로그인 후 받은 JWT를
       `Authorization: Bearer <access_token>` 헤더로 보낸다.
+
+    ## 오류 응답
+    컨트롤러가 내리는 오류는 한 봉투를 쓴다(`components.schemas`의 `error`·`validation_failed`·`rate_limited`).
+    - `error`: 항상 있는 기계 판독 코드(snake_case). 클라이언트는 이 값으로 분기한다.
+    - `message`: 서버 로케일 안내 문장(있을 때만). 429 `rate_limited`는 항상 싣는다.
+    - `messages`·`fields`: 422 `validation_failed`의 전체 검증 문장과 속성별 문장(속성 이름 없이).
+    클라이언트는 문장이 있으면 그대로 보이고, 없으면 `error` 코드로 자기 문구를 고른다.
+    Rails·Rack 단계에서 끝나는 응답(잘못된 JSON 본문, 쿠키 쓰기 요청의 CSRF 거부, 없는 경로)은 이 봉투 밖이다.
 components:
   schemas:
     error:
@@ -49,6 +57,19 @@ components:
       - error
       - messages
       - fields
+    rate_limited:
+      type: object
+      properties:
+        error:
+          type: string
+          enum:
+          - rate_limited
+        message:
+          type: string
+          description: 서버 로케일 안내 문장
+      required:
+      - error
+      - message
   securitySchemes:
     bearer_auth:
       type: http
@@ -218,15 +239,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           multipart/form-data:
@@ -313,15 +326,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -540,7 +545,9 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/validation_failed"
+                anyOf:
+                - "$ref": "#/components/schemas/validation_failed"
+                - "$ref": "#/components/schemas/error"
         '400':
           description: 잘못된 요청 파라미터
         '429':
@@ -548,7 +555,7 @@ paths:
           content:
             application/json:
               schema:
-                "$ref": "#/components/schemas/error"
+                "$ref": "#/components/schemas/rate_limited"
         '401':
           description: 인증 실패
         '404':
@@ -1026,17 +1033,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                    enum:
-                    - rate_limited
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -1741,15 +1738,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -1913,15 +1902,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -1988,15 +1969,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -2074,15 +2047,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -2253,15 +2218,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -4758,14 +4715,9 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                required:
-                - error
-                description: "`validation_failed`는 components의 validation_failed 봉투,
-                  `invalid_parent`는 코드만 준다."
+                anyOf:
+                - "$ref": "#/components/schemas/validation_failed"
+                - "$ref": "#/components/schemas/error"
         '404':
           description: 발행되지 않은 원글
           content:
@@ -4782,15 +4734,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
