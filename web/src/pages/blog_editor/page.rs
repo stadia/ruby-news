@@ -61,7 +61,8 @@ struct Draft {
 }
 
 thread_local! {
-    /// 떠날 때의 저장이 아직 끝나지 않은 글 id(같은 글을 연달아 떠나면 여러 번 들어간다).
+    /// 떠난 편집기의 요청(떠날 때의 저장, 진행 중이던 자동저장·발행)이 아직 끝나지 않은 글 id.
+    /// 같은 글을 연달아 떠나면 여러 번 들어간다.
     static LEAVING: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }
 
@@ -73,6 +74,7 @@ pub fn reset_leave_saves_for_tests() {
 
 /// 떠날 때의 저장이 끝나기 전에 같은 글을 다시 열면, 저장 전 내용을 받아 서로 덮어쓰지 않도록 끝나길 기다린다.
 /// 편집기는 불러온 뒤에야 생기므로 그 뒤의 저장도 이 순서를 따른다.
+/// shortcut: 상한이 없다. 앞 요청과 떠날 때의 저장이 각각 180초 안전망까지 걸리면 다시 열기가 그만큼 로딩에 묶인다.
 async fn wait_for_leave_save(id: &str) {
     while LEAVING.with_borrow(|ids| ids.iter().any(|leaving| leaving == id)) {
         sleep(50).await;
@@ -263,28 +265,44 @@ impl Editor {
         Some((request, result))
     }
 
-    /// 편집기를 버릴 때 아직 서버에 없는 변경을 보낼 저장 하나. 지금 값을 동기로 읽어 둔다.
+    /// 편집기를 버릴 때 할 일. 지금 값을 동기로 읽어 둔다. 편집기가 이미 사라졌으면 `None`.
     /// 거절·일시 실패로 남은 변경과 진행 중인 갱신(실패할 수 있다)도 다시 보낸다. 같은 내용을 한 번 더 보내도 해가 없다.
-    /// shortcut: 진행 중인 생성이 있으면 그 응답의 id를 받을 곳이 없어 보내지 않는다(중복 생성 방지). 생성 뒤의 입력은 잃는다.
-    fn leave_save(self) -> Option<(String, SaveRequest, PostPayload, Arc<AtomicBool>)> {
-        let request = self.autosave.try_with_untracked(|a| {
-            let unsaved = a.dirty() || a.saving() || *a.status() == SaveStatus::Failed;
-            if !unsaved || a.creating() || a.create_uncertain() {
-                return None;
+    fn leave_plan(self) -> Option<Leave> {
+        let in_flight = self.in_flight.try_get_value()?;
+        let (id, request, unsavable) = self.autosave.try_with_untracked(|a| {
+            // shortcut: 진행 중인 생성은 응답의 id를 받을 곳이 없고, 불확실한 생성은 다시 보내면 중복될 수 있어 보내지 않는다.
+            // 그 뒤의 입력은 잃으므로 알리기만 한다. 생성 응답을 편집기 밖에 남기면 이어서 저장할 수 있다.
+            if a.create_uncertain() || (a.creating() && a.dirty()) {
+                return (None, None, true);
             }
-            Some(
+            if a.creating() {
+                return (None, None, false);
+            }
+            let unsaved = a.dirty() || a.saving() || *a.status() == SaveStatus::Failed;
+            let request = unsaved.then(|| {
                 a.id()
                     .map_or(SaveRequest::Create, |id| SaveRequest::Update {
                         id: id.to_owned(),
-                    }),
-            )
-        })??;
-        Some((
-            self.api_base.try_get_value()?,
-            request,
-            self.fields()?,
-            self.in_flight.try_get_value()?,
-        ))
+                    })
+            });
+            (a.id().map(str::to_owned), request, false)
+        })?;
+        if unsavable {
+            return Some(Leave::Unsavable);
+        }
+        if request.is_none() && !in_flight.load(Ordering::Relaxed) {
+            return Some(Leave::Nothing);
+        }
+        let save = match request {
+            Some(request) => Some((request, self.fields()?)),
+            None => None,
+        };
+        Some(Leave::Save {
+            id,
+            save,
+            api_base: self.api_base.try_get_value()?,
+            in_flight,
+        })
     }
 
     /// 진행 중인 저장(생성·갱신)이 끝나길 기다린다. 취소하지 않는다. 화면이 사라지면 거짓.
@@ -295,6 +313,45 @@ impl Editor {
                 Some(false) => return true,
                 None => return false,
             }
+        }
+    }
+}
+
+/// 편집기를 버릴 때 할 일(`Editor::leave_plan`).
+enum Leave {
+    Nothing,
+    /// 생성이 진행 중이거나 불확실해 보내지 못한 입력이 있다.
+    Unsavable,
+    /// 진행 중인 요청(자동저장·발행)이 끝나길 기다린 뒤 `save`가 있으면 보낸다.
+    /// 그동안 같은 글(`id`)을 다시 열면 불러오기가 기다린다.
+    Save {
+        id: Option<String>,
+        save: Option<(SaveRequest, PostPayload)>,
+        api_base: String,
+        in_flight: Arc<AtomicBool>,
+    },
+}
+
+/// 떠난 편집기의 요청이 끝날 때까지 같은 글의 불러오기를 막는다. 사라질 때 푼다.
+struct LeavingGuard(Option<String>);
+
+impl LeavingGuard {
+    fn new(id: Option<String>) -> Self {
+        if let Some(id) = &id {
+            LEAVING.with_borrow_mut(|ids| ids.push(id.clone()));
+        }
+        Self(id)
+    }
+}
+
+impl Drop for LeavingGuard {
+    fn drop(&mut self) {
+        if let Some(id) = &self.0 {
+            LEAVING.with_borrow_mut(|ids| {
+                if let Some(index) = ids.iter().position(|leaving| leaving == id) {
+                    ids.remove(index);
+                }
+            });
         }
     }
 }
@@ -373,9 +430,11 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
     }
     // 다른 화면으로 떠나거나 대상이 바뀌어 편집기를 버릴 때 마지막 변경을 한 번 저장하고, 실패하면 알린다(#1309).
     // 정리 함수는 신호를 버리기 전에 돌므로 여기서 제목·본문을 읽을 수 있다.
+    // shortcut: 탭 닫기·새로고침·Rails 화면으로의 전체 이동은 정리 함수가 돌지 않아 저장하지 않는다(`pagehide` + keepalive가 후속).
     let leave_failed = i18n.t("posts.blog.leave_save_failed");
-    // 라우터는 위치 신호를 먼저 바꾸고 주소창은 새 화면을 그린 뒤 바꾸므로 위치 신호로 비교한다.
-    // `replace_with_edit_url`은 라우터를 거치지 않아 이 값을 바꾸지 않는다.
+    let leave_unsavable = i18n.t("posts.blog.leave_unsavable");
+    // 앱 안 이동은 위치 신호를 먼저 바꾸고 주소창은 새 화면을 그린 뒤 바꾼다(popstate는 주소창이 먼저다).
+    // 어느 쪽이든 정리 시점의 위치 신호는 새 위치이므로 이것으로 비교한다. `replace_with_edit_url`은 라우터를 거치지 않아 바꾸지 않는다.
     let location = use_location();
     let route = move || {
         Some((
@@ -385,37 +444,44 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
     };
     let opened_at = route();
     on_cleanup(move || {
-        // 위치가 그대로면 떠난 것이 아니라 앱이 통째로 내려가는 중이다(테스트의 unmount).
+        // shortcut: 위치가 그대로면 떠난 것이 아니라 앱이 통째로 내려가는 중(테스트의 unmount)으로 보고 저장하지 않는다.
+        // 위치를 바꾸지 않고 편집기를 다시 그리는 경로가 생기면 그 입력은 알림 없이 사라지므로 그때 조건을 바꾼다.
         if route() == opened_at {
             return;
         }
-        let Some((api_base, request, payload, in_flight)) = editor.leave_save() else {
+        let Some(plan) = editor.leave_plan() else {
             return;
         };
-        let leaving = match &request {
-            SaveRequest::Update { id } => Some(id.clone()),
-            SaveRequest::Create => None,
+        let (id, save, api_base, in_flight) = match plan {
+            Leave::Nothing => return,
+            Leave::Unsavable => {
+                if let Some(flash) = flash {
+                    flash.push("alert", leave_unsavable);
+                }
+                return;
+            }
+            Leave::Save {
+                id,
+                save,
+                api_base,
+                in_flight,
+            } => (id, save, api_base, in_flight),
         };
-        if let Some(id) = &leaving {
-            LEAVING.with_borrow_mut(|ids| ids.push(id.clone()));
-        }
+        let guard = LeavingGuard::new(id);
         leptos::task::spawn_local(async move {
+            let _guard = guard;
             // 앞 요청보다 먼저 커밋돼 옛 내용에 덮이지 않게 기다린다.
             while in_flight.load(Ordering::Relaxed) {
                 sleep(50).await;
             }
-            let result = send_save(&api_base, &request, &payload).await;
-            if let Some(id) = leaving {
-                LEAVING.with_borrow_mut(|ids| {
-                    if let Some(index) = ids.iter().position(|leaving| *leaving == id) {
-                        ids.remove(index);
-                    }
-                });
-            }
-            if result.is_err()
-                && let Some(flash) = flash
-            {
-                flash.push("alert", leave_failed);
+            let Some((request, payload)) = save else {
+                return;
+            };
+            if let Err(error) = send_save(&api_base, &request, &payload).await {
+                leptos::logging::error!("편집기를 떠날 때 저장하지 못했습니다: {error:?}");
+                if let Some(flash) = flash {
+                    flash.push("alert", leave_failed);
+                }
             }
         });
     });
@@ -451,9 +517,17 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
                 busy.try_set(false);
                 return;
             }
+            let lost = i18n.t("posts.blog.leave_save_failed");
             let done = match kind {
                 Submit::Preview => preview(editor, was_new).await,
-                Submit::Publish => publish(editor).await,
+                Submit::Publish => {
+                    publish(editor, move || {
+                        if let Some(flash) = flash {
+                            flash.push("alert", lost);
+                        }
+                    })
+                    .await
+                }
             };
             // 편집기를 떠난 뒤 발행이 실패했으면 오류 상자 대신 알림으로 알린다.
             if kind == Submit::Publish
@@ -465,11 +539,14 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
             }
             match done {
                 Some(Done::Navigate { permalink, notice }) => {
-                    if let Some(flash) = flash {
+                    // 편집기를 떠난 뒤 늦게 도착한 응답은 현재 화면을 이동시키지 않는다. 발행 결과만 알린다.
+                    let left = busy.try_get_untracked().is_none();
+                    if (!left || kind == Submit::Publish)
+                        && let Some(flash) = flash
+                    {
                         flash.push("notice", i18n.t(notice));
                     }
-                    // 편집기를 떠난 뒤 늦게 도착한 응답은 현재 화면을 이동시키지 않고 알리기만 한다.
-                    if busy.try_get_untracked().is_some() {
+                    if !left {
                         navigate(&permalink, NavigateOptions::default());
                     }
                 }
@@ -564,7 +641,9 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
                     mark_dirty.run(());
                 }
             />
+            // 미리보기·발행 중에는 본문 입력을 막는다(키보드 포함). 보낸 뒤의 입력은 발행 내용에 없다.
             <div
+                inert=move || busy.get()
                 class:pointer-events-none=move || busy.get()
                 class:opacity-75=move || busy.get()
             >
@@ -629,7 +708,8 @@ async fn preview(editor: Editor, was_new: bool) -> Option<Done> {
 }
 
 /// (새 글이면 생성 뒤) 현재 제목·본문으로 발행한다.
-async fn publish(editor: Editor) -> Option<Done> {
+/// 편집기를 떠난 뒤 발행이 실패하면 떠날 때의 저장 대신 그 내용을 한 번 저장하고, 그것도 실패하면 `lost`를 부른다.
+async fn publish(editor: Editor, lost: impl FnOnce()) -> Option<Done> {
     if editor.autosave.try_with_untracked(|a| a.id().is_none())?
         && let Some((_, Err(error))) = editor.save(true).await
     {
@@ -640,10 +720,13 @@ async fn publish(editor: Editor) -> Option<Done> {
         .try_with_untracked(|a| a.id().map(str::to_owned))??;
     let payload = editor.fields()?;
     let api_base = editor.api_base.get_value();
+    let in_flight = editor.in_flight.get_value();
     let path = blog_post_path(&id, "/publish");
-    // 발행이 지금 내용을 보내므로, 이동하거나 떠날 때 예전 slug로 다시 저장하지 않게 한다(#1317 리뷰).
+    // 발행이 지금 내용을 보내므로, 성공해 이동할 때 떠날 때의 저장이 (첫 발행으로 바뀐) 예전 slug로 다시 보내지 않게 한다.
+    // 진행 중 표시는 떠날 때의 저장과 같은 글 다시 열기가 이 요청을 기다리게 한다.
     editor.autosave.try_update(Autosave::sent_elsewhere)?;
-    Some(
+    in_flight.store(true, Ordering::Relaxed);
+    let done =
         match api::send_json_as::<BlogPostPublished, _>(Method::Patch, &api_base, &path, &payload)
             .await
         {
@@ -652,9 +735,18 @@ async fn publish(editor: Editor) -> Option<Done> {
                 notice: "posts.blog.published",
             },
             Err(error) => {
-                editor.autosave.try_update(Autosave::mark_dirty);
+                if editor.autosave.try_update(Autosave::mark_dirty).is_none() {
+                    let request = SaveRequest::Update { id };
+                    if let Err(error) = send_save(&api_base, &request, &payload).await {
+                        leptos::logging::error!(
+                            "발행에 실패한 내용을 저장하지 못했습니다: {error:?}"
+                        );
+                        lost();
+                    }
+                }
                 failed(error)
             }
-        },
-    )
+        };
+    in_flight.store(false, Ordering::Relaxed);
+    Some(done)
 }

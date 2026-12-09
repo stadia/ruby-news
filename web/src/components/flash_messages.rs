@@ -57,7 +57,7 @@ impl Flash {
     /// 그다음 변경에서 사라진다.
     pub fn push(&self, kind: &str, message: String) {
         let flash = Self::message(kind, message);
-        // 편집기를 떠난 뒤 끝난 저장처럼 화면이 내려간 뒤에 알릴 수 있어 사라진 신호에는 조용히 넘어간다.
+        // Flash는 앱 수준 신호라 화면을 떠나도 남는다. 앱이 통째로 내려간 뒤(테스트의 unmount) 늦게 끝난 요청이 알려도 패닉하지 않게 한다.
         self.0.try_update(|messages| messages.push((flash, true)));
     }
 
