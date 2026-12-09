@@ -3,6 +3,8 @@
 # rbs_inline: enabled
 
 class Api::V1::BaseController < ApplicationController
+  include ApiErrorResponses
+
   # CSRF 면제를 무조건 걸면 안 된다. api/v1도 ApplicationController를 상속해
   # Warden 세션 직렬화를 그대로 쓰므로, 로그인 쿠키만 가진 요청이 `authenticate_user!`를
   # 통과한다(쿠키는 SameSite=Lax라 교차 출처 GET은 막히지만 top-level POST는 실려 간다).

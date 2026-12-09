@@ -29,10 +29,6 @@ module RateLimiting
 
   #: () -> void
   def render_rate_limit_error
-    if request.format.symbol == :html
-      redirect_back fallback_location: root_path, alert: I18n.t("posts.rate_limit_exceeded")
-    else
-      render json: { error: "Rate limit exceeded" }, status: :too_many_requests
-    end
+    render json: { error: "rate_limited", message: I18n.t("posts.rate_limit_exceeded") }, status: :too_many_requests
   end
 end

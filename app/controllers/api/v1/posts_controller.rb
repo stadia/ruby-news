@@ -8,7 +8,7 @@ class Api::V1::PostsController < Api::V1::BaseController
 
   skip_before_action :authenticate_user!, only: :show
   # 기사 댓글 API·단문 작성과 scope("posts")를 맞춰 시간당 20건을 합산한다.
-  rate_limit to: 20, within: 1.hour, scope: "posts", by: :rate_limit_key, with: :render_rate_limited, unless: :rate_limit_exempt?, only: :create
+  rate_limit to: 20, within: 1.hour, scope: "posts", by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
 
   # params[:id]는 slug다. 블로그 글은 404(블로그 경로가 따로 있다).
   def show
@@ -30,7 +30,7 @@ class Api::V1::PostsController < Api::V1::BaseController
     if post.persisted?
       render json: { post: PostSerializer.new(post, params: { viewer: current_user }).serializable_hash }, status: :created
     else
-      render json: { error: "validation_failed", messages: post.errors.full_messages }, status: :unprocessable_content
+      render_validation_failed(post.errors)
     end
   rescue PostReplies::InvalidParent
     render json: { error: "invalid_parent" }, status: :unprocessable_content
@@ -46,12 +46,5 @@ class Api::V1::PostsController < Api::V1::BaseController
     render json: { id: post.id }
   rescue Discard::RecordNotDiscarded
     render json: { error: "not_found" }, status: :not_found
-  end
-
-  private
-
-  #: () -> void
-  def render_rate_limited
-    render json: { error: "rate_limited", message: I18n.t("posts.rate_limit_exceeded") }, status: :too_many_requests
   end
 end

@@ -10,8 +10,8 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   # 기사 등록은 요약·임베딩 LLM 비용이 든다. 회원별 한도에 더해, 계정을 여러 개 만들어
   # 우회해도 시간당 비용이 묶이도록 전체 상한을 둔다. 한도 값은 RateLimiting 상수다.
   # scope "articles"는 지운 HTML 등록과 카운터를 공유하던 값이다. 바꾸면 진행 중인 카운터가 초기화된다.
-  rate_limit to: RateLimiting::ARTICLE_CREATE_USER_LIMIT, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_create_rate_limited, unless: :rate_limit_exempt?, only: :create
-  rate_limit to: RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_create_rate_limited, unless: :rate_limit_exempt?, name: "global", only: :create
+  rate_limit to: RateLimiting::ARTICLE_CREATE_USER_LIMIT, within: 1.hour, scope: "articles", by: :rate_limit_key, with: :render_rate_limit_error, unless: :rate_limit_exempt?, only: :create
+  rate_limit to: RateLimiting::ARTICLE_CREATE_GLOBAL_LIMIT, within: 1.hour, scope: "articles", by: -> { "all" }, with: :render_rate_limit_error, unless: :rate_limit_exempt?, name: "global", only: :create
 
   def index
     scope = Articles::Query.index_json
@@ -85,17 +85,17 @@ class Api::V1::ArticlesController < Api::V1::BaseController
       article.errors.delete(:url, :taken)
       article.errors.delete(:origin_url, :taken)
       article.errors.add(:base, existing ? :discarded_url : :submit_conflict)
-      render_article_errors(article)
+      render_validation_failed(article.errors)
     when :discarded
       # 폐기된 행의 다른 오류는 보이지 않고 재등록 불가만 알린다.
-      render_article_errors(Article.new.tap { |a| a.errors.add(:base, :discarded_url) })
+      render_validation_failed(Article.new.tap { |a| a.errors.add(:base, :discarded_url) }.errors)
     when :invalid
       # 폼에 없는 origin_url의 검증 항목명을 노출하지 않는다.
       if article.errors.of_kind?(:origin_url, :taken)
         article.errors.delete(:origin_url, :taken)
         article.errors.add(:base, :partial_duplicate)
       end
-      render_article_errors(article)
+      render_validation_failed(article.errors)
     else
       raise "Unexpected article submission result"
     end
@@ -106,20 +106,6 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     def article_params
       # article이 객체가 아니면 ParameterMissing → BaseController가 400으로 답한다.
       params.expect(article: [ :url ])
-    end
-
-    #: (Article article) -> void
-    def render_article_errors(article)
-      render json: {
-        error: "validation_failed",
-        messages: article.errors.full_messages,
-        url_messages: article.errors[:url]
-      }, status: :unprocessable_content
-    end
-
-    #: () -> void
-    def render_create_rate_limited
-      render json: { error: "rate_limited", message: I18n.t("posts.rate_limit_exceeded") }, status: :too_many_requests
     end
 
     # count는 페이지네이션 전 scope의 전체 개수다. without_toast의 select 목록 대신 COUNT(*)를 쓴다.

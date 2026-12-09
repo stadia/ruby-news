@@ -103,9 +103,7 @@ RSpec.describe 'Sessions', type: :request do
       response '429', '로그인 시도 횟수 초과' do
         let(:body) { { user: { email: 'john@example.com', password: 'wrong' } } }
 
-        schema type: :object,
-               properties: { error: { type: :string }, message: { type: :string } },
-               required: %w[error message]
+        schema '$ref' => '#/components/schemas/rate_limited'
 
         before do
           allow(Rails.cache).to receive(:increment).and_return(11)

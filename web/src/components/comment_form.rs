@@ -671,7 +671,7 @@ mod tests {
         let rate_limited = ApiError::RateLimited("server".into());
         let invalid = ApiError::Invalid {
             messages: vec!["본문".into()],
-            url_messages: vec![],
+            fields: Default::default(),
         };
         assert_eq!(
             thread.classify(&rate_limited),
@@ -708,7 +708,7 @@ mod tests {
     #[test]
     fn classifies_submit_errors_for_user_feedback() {
         assert_eq!(
-            classify_submit_error(&ApiError::Status(429, Some("Rate limit exceeded".into()))),
+            classify_submit_error(&ApiError::Status(429, Some("rate_limited".into()))),
             ("comments.rate_limited", false, false)
         );
         assert_eq!(
@@ -730,7 +730,7 @@ mod tests {
         assert_eq!(
             classify_submit_error(&ApiError::Invalid {
                 messages: vec!["a".into()],
-                url_messages: vec![]
+                fields: Default::default()
             }),
             ("comments.submit_failed", false, false)
         );

@@ -43,7 +43,7 @@ class Api::V1::ArticleCommentsController < Api::V1::BaseController
     elsif ArticleComments.invalid_parent?(post)
       render_invalid_parent
     else
-      render json: { error: "validation_failed", messages: post.errors.full_messages }, status: :unprocessable_content
+      render_validation_failed(post.errors)
     end
   end
 

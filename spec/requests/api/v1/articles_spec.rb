@@ -99,7 +99,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       description <<~DESC
         URL로 기사를 등록합니다. 새로 등록하면 201과 slug를 주고, 등록자가 좋아요하며 요약 작업을 큐에 넣습니다.
         이미 살아 있는 기사와 겹치면 200과 그 기사의 slug를 줍니다. 422의 messages는 모든 오류 문구,
-        url_messages는 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
+        fields.url은 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
       DESC
       consumes 'application/json'
       produces 'application/json'
@@ -148,20 +148,14 @@ RSpec.describe 'API V1 Articles', type: :request do
       end
 
       response '422', '등록할 수 없는 URL' do
-        schema type: :object,
-               properties: {
-                 error: { type: :string, enum: %w[validation_failed] },
-                 messages: { type: :array, items: { type: :string }, description: '모든 오류 문구(폼 오류 상자)' },
-                 url_messages: { type: :array, items: { type: :string }, description: 'url 필드 오류 문구' }
-               },
-               required: %w[error messages url_messages]
+        schema '$ref' => '#/components/schemas/validation_failed'
 
         let(:payload) { { article: { url: '' } } }
 
         run_test! do |response|
           body = response.parsed_body
           expect(body['error']).to eq('validation_failed')
-          expect(body['url_messages']).not_to be_empty
+          expect(body.dig('fields', 'url')).not_to be_empty
           expect(body['messages']).not_to be_empty
         end
       end
@@ -186,9 +180,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       end
 
       response '429', '요청 한도 초과' do
-        schema type: :object,
-               properties: { error: { type: :string, enum: %w[rate_limited] }, message: { type: :string } },
-               required: %w[error message]
+        schema '$ref' => '#/components/schemas/rate_limited'
 
         let(:payload) { { article: { url: 'https://example.com/limited' } } }
 

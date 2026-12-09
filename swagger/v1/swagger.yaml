@@ -13,7 +13,63 @@ info:
       그렇지 않으면 CSRF 검사로 거부된다(422).
     - **bearer_auth**: 그 밖의 클라이언트는 OAuth·이메일 로그인 후 받은 JWT를
       `Authorization: Bearer <access_token>` 헤더로 보낸다.
+
+    ## 오류 응답
+    컨트롤러가 내리는 오류는 한 봉투를 쓴다(`components.schemas`의 `error`·`validation_failed`·`rate_limited`).
+    - `error`: 항상 있는 기계 판독 코드(snake_case). 클라이언트는 이 값으로 분기한다.
+    - `message`: 서버 로케일 안내 문장(있을 때만). 429 `rate_limited`는 항상 싣는다.
+    - `messages`·`fields`: 422 `validation_failed`의 전체 검증 문장과 속성별 문장(속성 이름 없이).
+    클라이언트는 문장이 있으면 그대로 보이고, 없으면 `error` 코드로 자기 문구를 고른다.
+    Rails·Rack 단계에서 끝나는 응답(잘못된 JSON 본문, 쿠키 쓰기 요청의 CSRF 거부, 없는 경로)은 이 봉투 밖이다.
 components:
+  schemas:
+    error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: 기계 판독 코드(snake_case)
+        message:
+          type: string
+          description: 서버 로케일 안내 문장(있을 때만)
+      required:
+      - error
+    validation_failed:
+      type: object
+      properties:
+        error:
+          type: string
+          enum:
+          - validation_failed
+        messages:
+          type: array
+          items:
+            type: string
+          description: 모든 검증 문장(서버 로케일)
+        fields:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: 속성별 검증 문장(속성 이름 없이)
+      required:
+      - error
+      - messages
+      - fields
+    rate_limited:
+      type: object
+      properties:
+        error:
+          type: string
+          enum:
+          - rate_limited
+        message:
+          type: string
+          description: 서버 로케일 안내 문장
+      required:
+      - error
+      - message
   securitySchemes:
     bearer_auth:
       type: http
@@ -183,15 +239,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           multipart/form-data:
@@ -278,15 +326,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -505,16 +545,9 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  messages:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - error
+                anyOf:
+                - "$ref": "#/components/schemas/validation_failed"
+                - "$ref": "#/components/schemas/error"
         '400':
           description: 잘못된 요청 파라미터
         '429':
@@ -522,12 +555,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                required:
-                - error
+                "$ref": "#/components/schemas/rate_limited"
         '401':
           description: 인증 실패
         '404':
@@ -938,7 +966,7 @@ paths:
       description: |
         URL로 기사를 등록합니다. 새로 등록하면 201과 slug를 주고, 등록자가 좋아요하며 요약 작업을 큐에 넣습니다.
         이미 살아 있는 기사와 겹치면 200과 그 기사의 slug를 줍니다. 422의 messages는 모든 오류 문구,
-        url_messages는 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
+        fields.url은 url 필드 문구입니다. 회원별 시간당 5건, 전체 시간당 30건으로 제한합니다(관리자 면제).
       security:
       - cookie_auth: []
       - bearer_auth: []
@@ -981,26 +1009,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                    enum:
-                    - validation_failed
-                  messages:
-                    type: array
-                    items:
-                      type: string
-                    description: 모든 오류 문구(폼 오류 상자)
-                  url_messages:
-                    type: array
-                    items:
-                      type: string
-                    description: url 필드 오류 문구
-                required:
-                - error
-                - messages
-                - url_messages
+                "$ref": "#/components/schemas/validation_failed"
         '400':
           description: article 매개변수 없음
           content:
@@ -1024,17 +1033,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                    enum:
-                    - rate_limited
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -1739,15 +1738,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -1911,15 +1902,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -1986,15 +1969,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -2072,15 +2047,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -2251,15 +2218,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:
@@ -2617,14 +2576,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  errors:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - errors
+                "$ref": "#/components/schemas/validation_failed"
         '400':
           description: post 파라미터 없음
           content:
@@ -2775,14 +2727,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  errors:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - errors
+                "$ref": "#/components/schemas/validation_failed"
         '403':
           description: 남의 글
           content:
@@ -2927,14 +2872,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  errors:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - errors
+                "$ref": "#/components/schemas/validation_failed"
         '403':
           description: 남의 글
           content:
@@ -4777,16 +4715,9 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  messages:
-                    type: array
-                    items:
-                      type: string
-                required:
-                - error
+                anyOf:
+                - "$ref": "#/components/schemas/validation_failed"
+                - "$ref": "#/components/schemas/error"
         '404':
           description: 발행되지 않은 원글
           content:
@@ -4803,15 +4734,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  error:
-                    type: string
-                  message:
-                    type: string
-                required:
-                - error
-                - message
+                "$ref": "#/components/schemas/rate_limited"
       requestBody:
         content:
           application/json:

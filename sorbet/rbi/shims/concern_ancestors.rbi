@@ -192,6 +192,12 @@ module AuthJsonResponses
   requires_ancestor { ApplicationController }
 end
 
+module ApiErrorResponses
+  extend T::Helpers
+
+  requires_ancestor { ApplicationController }
+end
+
 module LocaleSwitcher
   extend T::Helpers
 

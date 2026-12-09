@@ -51,9 +51,7 @@ RSpec.describe 'Confirmations', type: :request do
       response '429', '요청 횟수 초과' do
         let(:body) { { user: { email: 'john@example.com' } } }
 
-        schema type: :object,
-               properties: { error: { type: :string }, message: { type: :string } },
-               required: %w[error message]
+        schema '$ref' => '#/components/schemas/rate_limited'
         before { allow(Rails.cache).to receive(:increment).and_return(100) }
 
         run_test! do |response|

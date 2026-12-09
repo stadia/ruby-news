@@ -18,11 +18,7 @@ RSpec.describe 'Registrations', type: :request do
     },
     required: %w[error messages fields]
   }
-  rate_limited_schema = {
-    type: :object,
-    properties: { error: { type: :string }, message: { type: :string } },
-    required: %w[error message]
-  }
+  rate_limited_schema = { '$ref' => '#/components/schemas/rate_limited' }
 
   path '/api/v1/auth/signup' do
     post '회원가입' do

@@ -29,7 +29,8 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
 
     schema = swagger.fetch('paths').fetch(operation).fetch(method.to_s).fetch('responses')
       .fetch(status.to_s).fetch('content').fetch('application/json').fetch('schema')
-    schema = schema.merge('$schema' => 'http://tempuri.org/rswag/specs/extended_schema')
+    # `$ref: #/components/...`가 풀리도록 components를 스키마 루트에 붙인다.
+    schema = schema.merge('$schema' => 'http://tempuri.org/rswag/specs/extended_schema', 'components' => swagger.fetch('components'))
     body = response.parsed_body
     fixture_path = Rails.root.join('web/contract', "#{name}.json")
 
@@ -137,6 +138,9 @@ RSpec.describe 'SPA 계약 fixture 검증', type: :request do
     get user_google_oauth2_omniauth_callback_path
     capture 'oauth_signup', '/api/v1/auth/oauth_signup'
     capture 'error_not_found', '/api/v1/articles/no-such-article', operation: '/api/v1/articles/{slug}', status: 404
+    # 컨트롤러 검증 실패의 공통 봉투(render_validation_failed). 기사 등록은 fields.url을 URL 칸 아래 보인다.
+    capture 'article_validation_failed', '/api/v1/articles', method: :post, status: 422,
+            params: { article: { url: '' } }, headers: { 'Authorization' => login_token(users(:john)) }
   ensure
     OmniAuth.config.test_mode = false
     OmniAuth.config.mock_auth[:google_oauth2] = nil

@@ -1,0 +1,15 @@
+{
+  "error": "validation_failed",
+  "messages": [
+    "URL 내용을 입력해 주세요",
+    "Origin url 내용을 입력해 주세요"
+  ],
+  "fields": {
+    "url": [
+      "내용을 입력해 주세요"
+    ],
+    "origin_url": [
+      "내용을 입력해 주세요"
+    ]
+  }
+}
