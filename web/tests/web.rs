@@ -6365,11 +6365,14 @@ const SAVED_D1: &str = r#"{"id":"d1","saved_at":"12월 7일 10:00","permalink":"
 const CREATED_N1: &str = r#"{"id":"n1","saved_at":"10:00"}"#;
 
 /// 진짜 lexxy(CDN) 대신 `value` 프로퍼티만 가진 가짜 `<lexxy-editor>`를 한 번 정의한다.
+/// lexxy 1.0.4처럼 분리되면 편집기를 비우고 직전 값을 `valueBeforeDisconnect`에 남긴다.
 fn define_fake_lexxy() {
     js_sys::eval(
         r#"customElements.get("lexxy-editor") ?? customElements.define("lexxy-editor", class extends HTMLElement {
-            get value() { return this._value ?? this.getAttribute("value") ?? ""; }
+            get value() { return this._reset ? "" : (this._value ?? this.getAttribute("value") ?? ""); }
             set value(v) { this._value = v; }
+            connectedCallback() { this._reset = false; }
+            disconnectedCallback() { this.valueBeforeDisconnect = this.value; this._reset = true; }
         })"#,
     )
     .unwrap();
