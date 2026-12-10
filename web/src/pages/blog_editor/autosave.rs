@@ -1,11 +1,13 @@
 //! 편집기 자동저장 상태 기계. 타이머·요청은 호출부가 맡고, 여기서는 "지금 무엇을 보낼지"만 정한다.
 //!
 //! 요청을 보내는 순간 dirty를 끄고, 요청 중 생긴 변경은 다음 `tick`에서 저장한다.
-//! 저장 요청은 한 번에 하나만 내보낸다(생성이면 id가 없고, 갱신이면 순서가 뒤집히면 안 된다).
+//! 저장 요청은 한 번에 하나만 내보낸다(생성이면 id가 없고, 갱신이면 순서가 뒤집히면 안 된다). 이 상태 기계 밖에서 나가는
+//! 발행과 떠날 때의 저장은 `page.rs`가 진행 중인 요청을 기다리게 해 같은 순서를 지킨다.
 //! 클라이언트가 의도적으로 취소하지는 않으므로 미리보기·발행은 `saving()`이 꺼질 때까지 기다린 뒤 진행한다.
 //! 편집기 요청은 프록시 상한보다 긴 180초까지 서버 응답을 기다린다(`api::send_json_as`, #1292).
 //! shortcut: 응답을 잃은 PATCH(연결 단절, 180초 초과, 프록시 타임아웃 5xx)가 서버에서 늦게 커밋되면 그 뒤 요청과의
-//! 순서를 보장하지 않는다. 다음 주기에 다시 보내므로 대개 최신 내용으로 덮이지만, 발행 직후라면 revision/409가 필요하다.
+//! 순서를 보장하지 않는다. 편집기에 머물면 다음 주기에 다시 보내므로 대개 최신 내용으로 덮이지만(떠난 뒤에는 다시 보내지 않는다),
+//! 발행 직후라면 revision/409가 필요하다.
 
 /// 편집기 상태 줄에 보일 저장 상태.
 #[derive(Clone, Debug, PartialEq)]
@@ -120,6 +122,13 @@ impl Autosave {
         if !self.create_uncertain() {
             self.status = SaveStatus::Pending;
         }
+    }
+
+    /// 발행처럼 자동저장 밖 요청이 지금 내용을 보낸다. 실패하면 호출부가 `mark_dirty`로 되돌린다.
+    /// 성공한 발행 뒤 이동할 때 떠날 때의 저장이 (첫 발행으로 바뀐) 예전 slug로 다시 보내지 않게 한다.
+    pub fn sent_elsewhere(&mut self) {
+        self.dirty = false;
+        self.status = SaveStatus::Saving;
     }
 
     /// 주기마다 호출한다. 보낼 게 있으면 dirty를 끄고 요청을 돌려준다.
@@ -284,6 +293,20 @@ mod tests {
         a.mark_dirty();
         assert_eq!(a.status(), &SaveStatus::Uncertain);
         assert_eq!(a.tick(), None);
+    }
+
+    #[test]
+    fn sent_elsewhere_clears_unsaved_until_marked_dirty_again() {
+        let mut a = Autosave::new(Some("d1".into()), true);
+        assert_eq!(a.tick(), update("d1"));
+        a.finish(SaveOutcome::Failed);
+        a.sent_elsewhere();
+        assert!(!a.dirty());
+        assert_eq!(a.status(), &SaveStatus::Saving);
+        assert_eq!(a.tick(), None);
+
+        a.mark_dirty();
+        assert_eq!(a.tick(), update("d1"));
     }
 
     #[test]

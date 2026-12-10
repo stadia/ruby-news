@@ -57,7 +57,8 @@ impl Flash {
     /// 그다음 변경에서 사라진다.
     pub fn push(&self, kind: &str, message: String) {
         let flash = Self::message(kind, message);
-        self.0.update(|messages| messages.push((flash, true)));
+        // Flash는 앱 수준 신호라 화면을 떠나도 남는다. 앱이 통째로 내려간 뒤(테스트의 unmount) 늦게 끝난 요청이 알려도 패닉하지 않게 한다.
+        self.0.try_update(|messages| messages.push((flash, true)));
     }
 
     /// 같은 화면에서 다시 실패해도 알림이 쌓이지 않게, 떠 있는 알림을 이것 하나로 바꾼다.

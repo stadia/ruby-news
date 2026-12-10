@@ -78,8 +78,15 @@ pub fn reset_lexxy_loader_for_tests() {
 }
 
 /// 편집기 본문. lexxy가 올린 `value` 프로퍼티를 읽고, 아직 업그레이드 전이면 속성을 읽는다.
+/// lexxy는 분리될 때 편집기를 비우고 직전 값을 `valueBeforeDisconnect`에 남기므로, 화면을 떠난 뒤에는 그 값을 읽는다.
+/// 공개 API가 아닌 1.0.4의 구현 세부다. `LEXXY_MODULE_URL`을 올리면 이 동작이 그대로인지 확인한다.
 pub fn lexxy_value(element: &web_sys::HtmlElement) -> String {
-    Reflect::get(element, &"value".into())
+    let property = if element.is_connected() {
+        "value"
+    } else {
+        "valueBeforeDisconnect"
+    };
+    Reflect::get(element, &property.into())
         .ok()
         .and_then(|value| value.as_string())
         .or_else(|| element.get_attribute("value"))

@@ -33,6 +33,7 @@ use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
 use news_spa::pages::blog_editor::AutosaveInterval;
+use news_spa::pages::blog_editor::page::reset_leave_saves_for_tests;
 use news_spa::pages::feed::{FeedPage, FeedState};
 use news_spa::pages::home::HomeBody;
 use news_spa::pages::post_show::{BlogPostShow, PostShow};
@@ -6364,12 +6365,15 @@ const EDITOR_D1: &str = "/blog_posts/d1/edit";
 const SAVED_D1: &str = r#"{"id":"d1","saved_at":"12월 7일 10:00","permalink":"/@john/blog/d1"}"#;
 const CREATED_N1: &str = r#"{"id":"n1","saved_at":"10:00"}"#;
 
-/// 진짜 lexxy(CDN) 대신 `value` 프로퍼티만 가진 가짜 `<lexxy-editor>`를 한 번 정의한다.
+/// 진짜 lexxy(CDN) 대신 `value` 프로퍼티와 분리 동작만 흉내 낸 가짜 `<lexxy-editor>`를 한 번 정의한다.
+/// lexxy 1.0.4처럼 분리되면 편집기를 비우고 직전 값을 `valueBeforeDisconnect`에 남긴다.
 fn define_fake_lexxy() {
     js_sys::eval(
         r#"customElements.get("lexxy-editor") ?? customElements.define("lexxy-editor", class extends HTMLElement {
-            get value() { return this._value ?? this.getAttribute("value") ?? ""; }
+            get value() { return this._reset ? "" : (this._value ?? this.getAttribute("value") ?? ""); }
             set value(v) { this._value = v; }
+            connectedCallback() { this._reset = false; }
+            disconnectedCallback() { this.valueBeforeDisconnect = this.value; this._reset = true; }
         })"#,
     )
     .unwrap();
@@ -6382,6 +6386,7 @@ fn mount_routes(
     setup: impl FnOnce() + 'static,
 ) -> (web_sys::HtmlElement, Box<dyn std::any::Any>) {
     define_fake_lexxy();
+    reset_leave_saves_for_tests();
     set_url(path);
     let container: web_sys::HtmlElement = document()
         .create_element("section")
@@ -6701,7 +6706,11 @@ async fn assert_uncertain_submit_explains(label: &str) {
     wait_until(|| exists(&container, "[role=alert] li")).await;
     assert_eq!(text(&container, "[role=alert] li"), CREATE_UNCERTAIN);
     wait_until(|| !button_with_text(&container, label).has_attribute("disabled")).await;
-    assert_eq!(requests_with_prefix("POST "), 1);
+    assert!(
+        wait_for(|| requests_with_prefix("POST ") == 1).await,
+        "{:?}",
+        writes()
+    );
     assert_eq!(current_url(&window()), "/blog_posts/new");
 }
 
@@ -6732,7 +6741,12 @@ async fn blog_editor_direct_create_gateway_timeout_explains() {
             "{label}"
         );
         assert_eq!(editor_status(&container), "저장 여부 확인 불가", "{label}");
-        assert_eq!(requests_with_prefix("POST "), 1, "{label}");
+        // 쓰기 기록은 요청 본문을 비동기로 읽어 남기므로 안내보다 늦게 들어올 수 있다.
+        assert!(
+            wait_for(|| requests_with_prefix("POST ") == 1).await,
+            "{label} {:?}",
+            writes()
+        );
     }
 }
 
@@ -8828,6 +8842,398 @@ fn pop_to(path: &str) {
     window()
         .dispatch_event(&web_sys::PopStateEvent::new("popstate").unwrap())
         .unwrap();
+}
+
+const LEAVE_UNSAVABLE: &str = "새 글이 저장됐는지 확인하지 못해 마지막 변경을 저장하지 않았습니다. '블로그 글 관리'에서 확인해 주세요.";
+const LEAVE_SAVE_FAILED: &str =
+    "편집기를 떠나기 전 마지막 변경을 저장하지 못했습니다. 글을 다시 열어 확인해 주세요.";
+
+/// 자동저장 주기 전에 다른 화면으로 떠나도 마지막 변경을 한 번 저장한다(#1309).
+#[wasm_bindgen_test]
+async fn blog_editor_saves_once_when_leaving() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>떠나기 전 본문</p>");
+
+    pop_to("/feed");
+
+    let expected =
+        r#"PATCH /api/v1/blog_posts/d1 {"post":{"title":"제목","body":"<p>떠나기 전 본문</p>"}}"#
+            .to_string();
+    assert!(
+        wait_for(|| writes().contains(&expected)).await,
+        "{:?}",
+        writes()
+    );
+    pause().await;
+    assert_eq!(requests_with_prefix("PATCH "), 1);
+    assert!(!page_text(&container).contains(LEAVE_SAVE_FAILED));
+}
+
+/// 바뀐 것이 없으면 떠날 때 보내지 않는다.
+#[wasm_bindgen_test]
+async fn blog_editor_leaving_clean_sends_nothing() {
+    let _fetch = mock_fetch_status(&[("GET /api/v1/blog_posts/d1", 200, editor_json())]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+
+    pop_to("/feed");
+    wait_until(|| !exists(&container, "lexxy-editor")).await;
+    pause().await;
+
+    assert_eq!(writes(), Vec::<String>::new());
+}
+
+/// 아직 만들지 않은 새 글도 떠날 때 초안으로 만든다.
+#[wasm_bindgen_test]
+async fn blog_editor_leaving_new_post_creates_it() {
+    let _fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", 201, CREATED_N1.into())]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "떠나는 새 글");
+
+    pop_to("/feed");
+
+    let expected =
+        r#"POST /api/v1/blog_posts {"post":{"title":"떠나는 새 글","body":""}}"#.to_string();
+    assert!(
+        wait_for(|| writes().contains(&expected)).await,
+        "{:?}",
+        writes()
+    );
+}
+
+/// 같은 편집기 Route에서 대상이 바뀌어도(뒤로·앞으로 가기) 앞 글의 변경을 저장한다.
+#[wasm_bindgen_test]
+async fn blog_editor_saves_previous_post_when_target_changes() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("GET /api/v1/blog_posts/d2", 200, other_editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "고친 제목");
+
+    pop_to("/blog_posts/d2/edit");
+
+    wait_until(|| area_value(&container, "input[type=text]") == "다른 글").await;
+    let expected =
+        r#"PATCH /api/v1/blog_posts/d1 {"post":{"title":"고친 제목","body":"<p>본문</p>"}}"#
+            .to_string();
+    assert!(
+        wait_for(|| writes().contains(&expected)).await,
+        "{:?}",
+        writes()
+    );
+}
+
+/// 자동저장이 거절(422)된 채 떠나면 한 번 더 보내고, 또 실패하면 알린다.
+#[wasm_bindgen_test]
+async fn blog_editor_leaving_after_failed_save_retries_and_alerts() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        (
+            "PATCH /api/v1/blog_posts/d1",
+            422,
+            r#"{"error":"validation_failed","messages":["제목이 너무 깁니다"]}"#.into(),
+        ),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>거절될 본문</p>");
+    wait_until(|| editor_status(&container) == "저장 실패").await;
+    pause().await;
+    assert_eq!(requests_with_prefix("PATCH "), 1);
+
+    pop_to("/feed");
+
+    wait_until(|| page_text(&container).contains(LEAVE_SAVE_FAILED)).await;
+    assert!(
+        wait_for(|| requests_with_prefix("PATCH ") == 2).await,
+        "{:?}",
+        writes()
+    );
+}
+
+/// 생성 결과가 불확실한 새 글은 떠날 때도 다시 만들지 않는다(중복 생성 방지).
+#[wasm_bindgen_test]
+async fn blog_editor_leaving_uncertain_create_does_not_retry() {
+    let (container, _mounted, _fetch) = render_uncertain_editor().await;
+
+    pop_to("/feed");
+    wait_until(|| !exists(&container, "lexxy-editor")).await;
+    pause().await;
+
+    assert_eq!(requests_with_prefix("POST "), 1);
+    // 보내지 못한 입력은 알린다.
+    assert!(page_text(&container).contains(LEAVE_UNSAVABLE));
+}
+
+/// 생성 응답을 기다리는 동안 더 입력하고 떠나면 그 입력은 보내지 못하므로 알린다(중복 생성 방지).
+#[wasm_bindgen_test]
+async fn blog_editor_leaving_during_create_alerts_unsaved_input() {
+    let _fetch = mock_fetch_status(&[("POST /api/v1/blog_posts", 0, String::new())]);
+    let (container, _mounted) = render_editor("/blog_posts/new", 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "새 글");
+    wait_until(|| requests_with_prefix("POST ") == 1).await;
+    edit_body(&container, "<p>생성 중 입력</p>");
+
+    pop_to("/feed");
+
+    wait_until(|| page_text(&container).contains(LEAVE_UNSAVABLE)).await;
+    assert_eq!(requests_with_prefix("POST "), 1);
+}
+
+/// 자동저장 PATCH가 붙잡힌 동안 떠나면, 그 요청이 끝난 뒤에 최신 내용을 보낸다.
+#[wasm_bindgen_test]
+async fn blog_editor_leave_save_waits_for_inflight_autosave() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    hold_fetch("PATCH /api/v1/blog_posts/d1");
+    let (container, _mounted) = render_editor(EDITOR_D1, 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>첫 입력</p>");
+    wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1 ") == 1).await;
+    edit_body(&container, "<p>마지막 입력</p>");
+
+    pop_to("/feed");
+    wait_until(|| !exists(&container, "lexxy-editor")).await;
+    pause().await;
+    assert_eq!(requests_with_prefix("PATCH /api/v1/blog_posts/d1 "), 1);
+
+    release_fetch();
+    let last =
+        r#"PATCH /api/v1/blog_posts/d1 {"post":{"title":"제목","body":"<p>마지막 입력</p>"}}"#
+            .to_string();
+    assert!(
+        wait_for(|| writes().contains(&last)).await,
+        "{:?}",
+        writes()
+    );
+    assert_eq!(requests_with_prefix("PATCH /api/v1/blog_posts/d1 "), 2);
+}
+
+/// 떠날 때의 저장이 끝나기 전에 같은 글을 다시 열면, 그 저장이 끝난 뒤에 불러온다.
+/// 먼저 불러오면 저장 전 내용을 받아, 늦게 커밋된 떠날 때의 저장과 서로 덮어쓴다.
+#[wasm_bindgen_test]
+async fn blog_editor_reopen_waits_for_leave_save() {
+    let fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>떠나기 전 본문</p>");
+    hold_fetch("PATCH /api/v1/blog_posts/d1");
+    let d1 = |fetch: &FetchMock| {
+        logged(fetch)
+            .iter()
+            .filter(|p| *p == "/api/v1/blog_posts/d1")
+            .count()
+    };
+
+    pop_to("/feed");
+    assert!(
+        wait_for(|| d1(&fetch) == 2).await,
+        "leave {:?}",
+        logged(&fetch)
+    );
+    pop_to(EDITOR_D1);
+    pause().await;
+    assert_eq!(d1(&fetch), 2, "{:?}", logged(&fetch));
+
+    release_fetch();
+    // 다른 테스트가 남긴 Router도 popstate를 받아 같은 글을 불러오므로 하한만 본다.
+    assert!(
+        wait_for(|| d1(&fetch) >= 3).await,
+        "reopen {:?}",
+        logged(&fetch)
+    );
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+}
+
+/// 발행이 지금 내용을 저장했으므로 상세로 이동할 때 떠날 때의 저장을 보내지 않는다.
+/// 첫 발행은 slug를 바꾸므로 예전 slug로 보낸 PATCH는 404가 되어 실패 알림까지 띄웠다.
+#[wasm_bindgen_test]
+async fn blog_editor_publish_success_skips_leave_save() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        (
+            "PATCH /api/v1/blog_posts/d1/publish",
+            200,
+            r#"{"id":"new-slug","permalink":"/@john/blog/new-slug"}"#.into(),
+        ),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>발행할 본문</p>");
+
+    button_with_text(&container, "발행").click();
+    wait_until(|| current_url(&window()) == "/@john/blog/new-slug").await;
+    pause().await;
+
+    assert_eq!(
+        requests_with_prefix("PATCH /api/v1/blog_posts/d1 "),
+        0,
+        "{:?}",
+        writes()
+    );
+    assert!(!page_text(&container).contains(LEAVE_SAVE_FAILED));
+}
+
+/// 발행 응답이 오기 전에 떠나면 화면을 되돌리지 않고 결과만 알린다.
+#[wasm_bindgen_test]
+async fn blog_editor_publish_finishing_after_leave_notifies() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        (
+            "PATCH /api/v1/blog_posts/d1/publish",
+            200,
+            r#"{"id":"d1","permalink":"/@john/blog/d1"}"#.into(),
+        ),
+    ]);
+    hold_fetch("PATCH /api/v1/blog_posts/d1/publish");
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>발행할 본문</p>");
+    button_with_text(&container, "발행").click();
+    wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1/publish") == 1).await;
+    // 발행 중에는 본문 입력을 키보드까지 막는다.
+    assert!(exists(&container, "[inert] lexxy-editor"));
+
+    pop_to("/feed");
+    pause().await;
+    release_fetch();
+
+    wait_until(|| page_text(&container).contains("글을 발행했습니다.")).await;
+    assert_eq!(current_url(&window()), "/feed");
+    // 발행이 보낸 내용을 떠날 때 다시 보내지 않는다.
+    pause().await;
+    assert_eq!(
+        requests_with_prefix("PATCH /api/v1/blog_posts/d1 "),
+        0,
+        "{:?}",
+        writes()
+    );
+    assert!(!page_text(&container).contains(LEAVE_SAVE_FAILED));
+}
+
+/// 발행 요청이 나간 뒤 떠났는데 발행이 실패하면, 그 내용을 한 번 저장하고 발행 실패를 알린다.
+/// 발행이 끝나기 전에 같은 글을 다시 열면 발행과 그 저장이 끝난 뒤에 불러온다.
+#[wasm_bindgen_test]
+async fn blog_editor_publish_failing_after_leave_saves_content() {
+    let fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        (
+            "PATCH /api/v1/blog_posts/d1/publish",
+            500,
+            r#"{"error":"x"}"#.into(),
+        ),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    hold_fetch("PATCH /api/v1/blog_posts/d1/publish");
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>발행 실패할 본문</p>");
+    button_with_text(&container, "발행").click();
+    wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1/publish") == 1).await;
+    let gets = |fetch: &FetchMock| {
+        logged(fetch)
+            .iter()
+            .filter(|p| *p == "/api/v1/blog_posts/d1")
+            .count()
+    };
+
+    pop_to("/feed");
+    wait_until(|| !exists(&container, "lexxy-editor")).await;
+    pop_to(EDITOR_D1);
+    pause().await;
+    assert_eq!(gets(&fetch), 1, "{:?}", logged(&fetch));
+
+    release_fetch();
+    let saved =
+        r#"PATCH /api/v1/blog_posts/d1 {"post":{"title":"제목","body":"<p>발행 실패할 본문</p>"}}"#
+            .to_string();
+    assert!(
+        wait_for(|| writes().contains(&saved)).await,
+        "{:?}",
+        writes()
+    );
+    wait_until(|| page_text(&container).contains("글을 발행하지 못했습니다.")).await;
+    assert!(!page_text(&container).contains(LEAVE_SAVE_FAILED));
+    // 다른 테스트가 남긴 Router도 popstate를 받아 같은 글을 불러오므로 하한만 본다.
+    assert!(wait_for(|| gets(&fetch) >= 3).await, "{:?}", logged(&fetch));
+}
+
+/// 편집기에 머문 채 발행이 실패하면 그 내용을 다시 저장 대기로 돌려, 떠날 때 저장한다.
+#[wasm_bindgen_test]
+async fn blog_editor_publish_failure_keeps_content_unsaved() {
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        (
+            "PATCH /api/v1/blog_posts/d1/publish",
+            500,
+            r#"{"error":"x"}"#.into(),
+        ),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>발행 실패할 본문</p>");
+    button_with_text(&container, "발행").click();
+    wait_until(|| exists(&container, "[role=alert] li")).await;
+    assert_eq!(editor_status(&container), "저장 대기 중");
+
+    pop_to("/feed");
+
+    let saved =
+        r#"PATCH /api/v1/blog_posts/d1 {"post":{"title":"제목","body":"<p>발행 실패할 본문</p>"}}"#
+            .to_string();
+    assert!(
+        wait_for(|| writes().contains(&saved)).await,
+        "{:?}",
+        writes()
+    );
+}
+
+/// 앞 저장을 기다리던 발행은 떠나면 보내지 않고, 발행하지 못했다고 알린다.
+#[wasm_bindgen_test]
+async fn blog_editor_publish_cancelled_by_leave_alerts() {
+    let fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+    ]);
+    hold_fetch("PATCH /api/v1/blog_posts/d1");
+    let (container, _mounted) = render_editor(EDITOR_D1, 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    edit_body(&container, "<p>발행 전 본문</p>");
+    wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1 ") == 1).await;
+    button_with_text(&container, "발행").click();
+    leptos::task::tick().await;
+
+    pop_to("/feed");
+    release_fetch();
+
+    assert!(
+        wait_for(|| page_text(&container).contains("글을 발행하지 못했습니다.")).await,
+        "{} {:?}",
+        page_text(&container),
+        logged(&fetch)
+    );
+    pause().await;
+    assert!(
+        !logged(&fetch).iter().any(|p| p.ends_with("/publish")),
+        "{:?}",
+        logged(&fetch)
+    );
 }
 
 fn other_editor_json() -> String {
