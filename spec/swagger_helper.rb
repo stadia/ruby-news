@@ -29,7 +29,9 @@ RSpec.configure do |config|
           - `message`: 서버 로케일 안내 문장(있을 때만). 429 `rate_limited`는 항상 싣는다.
           - `messages`·`fields`: 422 `validation_failed`의 전체 검증 문장과 속성별 문장(속성 이름 없이).
           클라이언트는 문장이 있으면 그대로 보이고, 없으면 `error` 코드로 자기 문구를 고른다.
-          Rails·Rack 단계에서 끝나는 응답(잘못된 JSON 본문, 쿠키 쓰기 요청의 CSRF 거부, 없는 경로)은 이 봉투 밖이다.
+          컨트롤러 밖 Rails·Rack 단계에서 끝나는 `/api` 오류도 같은 봉투로 `error`만 싣는다(Accept와 무관하게 JSON).
+          잘못된 JSON 본문은 400 `invalid_json`, 쿠키 쓰기 요청의 CSRF 거부는 422 `invalid_authenticity_token`,
+          없는 경로는 404 `not_found`, 처리되지 않은 서버 오류는 500 `internal_error`이다.
         DESC
       },
       components: {
