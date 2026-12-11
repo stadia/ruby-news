@@ -58,11 +58,21 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
   end
 
   it '처리되지 않은 예외는 500 internal_error이고 내부 정보를 싣지 않는다' do
-    allow_any_instance_of(Api::V1::SidebarController).to receive(:show).and_raise(RuntimeError, 'secret detail')
+    allow(Tag).to receive(:for_sidebar).and_raise(RuntimeError, 'secret detail')
+    # 예외 보고는 exceptions_app 바깥(Executor)이 맡는다는 전제를 함께 지킨다.
+    expect(Rails.error).to receive(:report).with(an_instance_of(RuntimeError), any_args).at_least(:once).and_call_original
     get '/api/v1/sidebar', headers: { 'Accept' => 'application/json' }
 
     expect_envelope(:internal_server_error, 'internal_error')
     expect(response.body).not_to include('secret detail')
+  end
+
+  it 'HEAD 요청에는 본문을 싣지 않는다' do
+    head '/api/v1/no-such-endpoint'
+
+    expect(response).to have_http_status(:not_found)
+    expect(response.media_type).to eq('application/json')
+    expect(response.body).to be_empty
   end
 
   it '/api 밖 경로는 기존 오류 화면을 그대로 쓴다' do
@@ -70,5 +80,33 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
 
     expect(response).to have_http_status(:not_found)
     expect(response.media_type).to eq('text/html')
+  end
+
+  it '/api로 시작하기만 하는 경로(/apix)는 /api 아래로 보지 않는다' do
+    get '/apix'
+
+    expect(response).to have_http_status(:not_found)
+    expect(response.media_type).to eq('text/html')
+  end
+end
+
+RSpec.describe ApiExceptions do
+  describe '.error_code' do
+    it '상태만으로 못 가르는 예외는 CODES의 코드' do
+      expect(described_class.error_code(ActionController::InvalidAuthenticityToken.new, 422)).to eq('invalid_authenticity_token')
+    end
+
+    it '500은 internal_error' do
+      expect(described_class.error_code(RuntimeError.new, 500)).to eq('internal_error')
+    end
+
+    it '그 밖의 상태는 Rack 상태 이름' do
+      expect(described_class.error_code(ActionController::BadRequest.new, 400)).to eq('bad_request')
+      expect(described_class.error_code(nil, 405)).to eq('method_not_allowed')
+    end
+
+    it 'Rack에 이름이 없는 상태는 error' do
+      expect(described_class.error_code(nil, 499)).to eq('error')
+    end
   end
 end
