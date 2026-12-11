@@ -28,6 +28,9 @@ module GeneratedPathHelpersModule
   def actor_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def allow_channel_change_madmin_notification_channel_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def api_v1_account_password_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -130,6 +133,9 @@ module GeneratedPathHelpersModule
   def discard_madmin_article_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def discard_madmin_notification_channel_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def discard_madmin_site_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
@@ -143,6 +149,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def edit_madmin_article_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def edit_madmin_notification_channel_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def edit_madmin_preference_path(*args); end
@@ -197,6 +206,12 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def madmin_articles_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def madmin_notification_channel_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def madmin_notification_channels_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def madmin_preference_path(*args); end
@@ -257,6 +272,9 @@ module GeneratedPathHelpersModule
 
   sig { params(args: T.untyped).returns(String) }
   def new_madmin_article_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def new_madmin_notification_channel_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def new_madmin_preference_path(*args); end
@@ -421,7 +439,13 @@ module GeneratedPathHelpersModule
   def restore_madmin_article_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def restore_madmin_notification_channel_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def restore_madmin_site_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
+  def revoke_channel_change_madmin_notification_channel_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
   def robots_path(*args); end

@@ -24,6 +24,14 @@ namespace :madmin do
       put :restore
     end
   end
+  resources :notification_channels, except: :create do
+    member do
+      put :discard
+      put :restore
+      put :allow_channel_change
+      put :revoke_channel_change
+    end
+  end
   resources :users
   resources :roles
 

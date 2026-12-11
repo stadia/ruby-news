@@ -232,6 +232,26 @@ class DiscordControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ "https://discord.com/api/webhooks/124/newtoken" ], cleanup_urls
   end
 
+  test "an existing guild can switch channels once when allowed by an admin" do
+    channel = DiscordChannel.create!(remote_id: "G_SETUP", name: "Old Guild", webhook_url: "https://discord.com/api/webhooks/old",
+                                     channel_id: "COLD", channel_name: "old", status: :active)
+    channel.allow_channel_change!
+    state = start_discord_install
+    cleanup_urls = []
+
+    with_approved_discord_target(approved_discord_oauth, channel_id: "CNEW", cleanup_urls:) do
+      get discord_oauth_callback_path, params: { code: "switch-code", state: }
+    end
+
+    assert_redirected_to oauth_result_path(provider: "discord", success: "true", channel_name: "new")
+    channel.reload
+
+    assert_equal "CNEW", channel.channel_id
+    assert_equal "https://discord.com/api/webhooks/124/newtoken", channel.webhook_url
+    assert_not channel.channel_change_allowed?
+    assert_empty cleanup_urls
+  end
+
   test "GET callback fails when oauth response has no webhook" do
     sign_in_as(users(:john))
 

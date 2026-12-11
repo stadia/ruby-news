@@ -3,12 +3,18 @@
 require "test_helper"
 
 class NotificationChannelTest < ActiveSupport::TestCase
-  test "delivery_ready는 discarded channel을 제외한다" do
+  test "delivery_ready는 discarded channel과 inactive channel을 제외한다" do
     channel = notification_channels(:acme_discord)
     channel.discard
 
     assert_not_includes NotificationChannel.active, channel
     assert_not_includes NotificationChannel.delivery_ready, channel
+
+    slack = notification_channels(:acme_slack)
+    slack.update!(status: :inactive)
+
+    assert_not_includes NotificationChannel.active, slack
+    assert_not_includes NotificationChannel.delivery_ready, slack
   end
 
   test "delivery가 있는 channel은 destroy할 수 없다" do
@@ -38,6 +44,24 @@ class NotificationChannelTest < ActiveSupport::TestCase
     channel.discard
 
     error = assert_raises(NotificationChannel::RelinkRejected) { channel.ensure_relink_allowed!(channel.channel_id) }
+
+    assert_equal :discarded, error.reason
+  end
+
+  test "allow_channel_change!는 다음 재연동 한 번에 다른 채널을 허용한다" do
+    channel = notification_channels(:acme_slack)
+
+    channel.allow_channel_change!
+
+    assert_nil channel.reload.ensure_relink_allowed!("COTHER")
+  end
+
+  test "채널 교체를 허용해도 삭제된 채널은 되살리지 않는다" do
+    channel = notification_channels(:acme_slack)
+    channel.allow_channel_change!
+    channel.discard
+
+    error = assert_raises(NotificationChannel::RelinkRejected) { channel.ensure_relink_allowed!("COTHER") }
 
     assert_equal :discarded, error.reason
   end

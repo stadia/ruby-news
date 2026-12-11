@@ -267,6 +267,24 @@ class SlackControllerTest < ActionDispatch::IntegrationTest
     assert_equal "https://hooks.slack.com/services/old", channel.reload.webhook_url
   end
 
+  test "an existing workspace can switch channels once when allowed by an admin" do
+    channel = SlackChannel.create!(remote_id: "TCALLBACK", name: "Old Team", webhook_url: "https://hooks.slack.com/services/old",
+                                   channel_id: "COLD", channel_name: "old", status: :active)
+    channel.allow_channel_change!
+    state = start_slack_install
+
+    with_approved_slack_target(approved_slack_oauth) do
+      get slack_oauth_callback_path, params: { code: "switch-code", state: }
+    end
+
+    assert_redirected_to oauth_result_path(provider: "slack", success: "true", channel_name: "new")
+    channel.reload
+
+    assert_equal "CNEW", channel.channel_id
+    assert_equal "https://hooks.slack.com/services/TCALLBACK/BNEW/newtoken", channel.webhook_url
+    assert_not channel.channel_change_allowed?
+  end
+
   test "POST events accepts url verification without login when signature is valid" do
     timestamp = Time.now.to_i.to_s
     payload = { type: "url_verification", challenge: "challenge-token" }
