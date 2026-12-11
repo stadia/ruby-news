@@ -11,15 +11,27 @@ module Madmin
       end
     end
 
+    # 알림 채널은 Slack·Discord 연동으로만 생긴다. madmin은 목록의 생성 버튼을 readonly일 때만 숨기고
+    # new 라우트가 없으면 목록이 깨지므로, 버튼은 두고 여기서 안내한다(create 라우트는 없다).
+    def new
+      redirect_to madmin_notification_channels_path, alert: "알림 채널은 Slack·Discord 연동으로만 만들 수 있습니다."
+    end
+
     def restore
-      if @record.undiscard
+      # 복원과 허용 정리를 같은 행 잠금·트랜잭션에 묶어, 콜백이 "복원됐지만 허용이 남은" 상태를 보지 못하게 한다.
+      restored = @record.with_lock do
+        next false unless @record.undiscard
+
         @record.revoke_channel_change! if @record.channel_change_allowed?
+        true
+      end
+      if restored
         redirect_to madmin_notification_channel_path(@record), notice: "채널을 복원했습니다."
       else
         redirect_to madmin_notification_channel_path(@record), alert: "채널 복원에 실패했습니다."
       end
     rescue ActiveRecord::RecordInvalid
-      redirect_to madmin_notification_channel_path(@record), alert: "채널 복원 후 상태 정리에 실패했습니다."
+      redirect_to madmin_notification_channel_path(@record), alert: "교체 허용 정리에 실패해 채널을 복원하지 않았습니다."
     end
 
     def allow_channel_change

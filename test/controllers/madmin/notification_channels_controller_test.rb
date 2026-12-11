@@ -192,4 +192,32 @@ class Madmin::NotificationChannelsControllerTest < ActionDispatch::IntegrationTe
 
     assert_equal "Acme #general", NotificationChannelResource.display_name(channel)
   end
+
+  test "새로 만들기는 연동으로만 생기므로 목록으로 돌려보낸다" do
+    sign_in_as users(:admin)
+
+    get new_madmin_notification_channel_path
+
+    assert_redirected_to madmin_notification_channels_path
+    assert_includes flash[:alert], "연동"
+    assert_raises(ActionController::RoutingError) do
+      Rails.application.routes.recognize_path(madmin_notification_channels_path, method: :post)
+    end
+  end
+
+  test "복원 뒤 허용 정리가 실패하면 복원도 되돌린다" do
+    sign_in_as users(:admin)
+    @channel.allow_channel_change!
+    @channel.discard!
+    record = NotificationChannel.find(@channel.id)
+    record.define_singleton_method(:revoke_channel_change!) { raise ActiveRecord::RecordInvalid }
+
+    NotificationChannel.stub(:find, record) do
+      put restore_madmin_notification_channel_path(@channel)
+    end
+
+    assert_redirected_to madmin_notification_channel_path(@channel)
+    assert_predicate flash[:alert], :present?
+    assert_predicate @channel.reload, :discarded?
+  end
 end
