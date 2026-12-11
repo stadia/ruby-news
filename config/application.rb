@@ -29,6 +29,9 @@ module RubyNews
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.
 
+    # /api 오류는 rescue_from 밖에서 끝나도 API 오류 봉투로 내린다(#1314). 여기서는 아직 오토로드가 없어 요청 때 상수를 읽는다.
+    config.exceptions_app = ->(env) { ApiExceptions.respond(env) }
+
     config.time_zone = "Asia/Seoul"
     # config.eager_load_paths << Rails.root.join("extras")
 
