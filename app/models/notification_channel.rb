@@ -18,6 +18,9 @@ class NotificationChannel < ApplicationRecord
     end
   end
 
+  # 관리자가 madmin에서 켜면 다음 재연동 한 번에만 다른 채널로의 교체를 허용한다(#1020).
+  CHANNEL_CHANGE_ALLOWED = "channel_change_allowed"
+
   include Discard::Model
   self.discard_column = :deleted_at
 
@@ -38,11 +41,21 @@ class NotificationChannel < ApplicationRecord
     return if new_record?
 
     reason = if discarded? then :discarded
-    elsif channel_id != incoming_channel_id then :channel_changed
+    elsif channel_id != incoming_channel_id && !channel_change_allowed? then :channel_changed
     end
     return unless reason
 
     raise RelinkRejected.new(reason, remote_id:, existing_channel_id: channel_id, incoming_channel_id:)
+  end
+
+  #: () -> bool
+  def channel_change_allowed?
+    metadata.to_h[CHANNEL_CHANGE_ALLOWED] == true
+  end
+
+  #: () -> bool
+  def allow_channel_change!
+    update!(metadata: metadata.to_h.merge(CHANNEL_CHANGE_ALLOWED => true))
   end
 
   scope :active, -> { kept.where(status: :active) }

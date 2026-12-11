@@ -48,4 +48,19 @@ class NotificationChannelLinksTest < ActiveSupport::TestCase
     assert_equal :discarded, error.reason
     assert_predicate channel.reload, :discarded?
   end
+
+  test "관리자가 채널 교체를 허용하면 다른 채널로 한 번만 옮길 수 있다" do
+    channel = notification_channels(:acme_slack)
+    channel.allow_channel_change!
+
+    NotificationChannelLinks.link!(channel, channel_id: "COTHER", name: channel.name,
+                                            webhook_url: "https://hooks.slack.com/services/X/Y/Z", channel_name: "other")
+
+    assert_equal "COTHER", channel.reload.channel_id
+    assert_not channel.channel_change_allowed?
+    assert_raises(NotificationChannel::RelinkRejected) do
+      NotificationChannelLinks.link!(channel, channel_id: "CTHIRD", name: channel.name,
+                                              webhook_url: "https://hooks.slack.com/services/X/Y/W", channel_name: "third")
+    end
+  end
 end

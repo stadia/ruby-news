@@ -41,4 +41,22 @@ class NotificationChannelTest < ActiveSupport::TestCase
 
     assert_equal :discarded, error.reason
   end
+
+  test "allow_channel_change!는 다음 재연동 한 번에 다른 채널을 허용한다" do
+    channel = notification_channels(:acme_slack)
+
+    channel.allow_channel_change!
+
+    assert_nil channel.reload.ensure_relink_allowed!("COTHER")
+  end
+
+  test "채널 교체를 허용해도 삭제된 채널은 되살리지 않는다" do
+    channel = notification_channels(:acme_slack)
+    channel.allow_channel_change!
+    channel.discard
+
+    error = assert_raises(NotificationChannel::RelinkRejected) { channel.ensure_relink_allowed!("COTHER") }
+
+    assert_equal :discarded, error.reason
+  end
 end
