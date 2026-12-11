@@ -63,4 +63,27 @@ class NotificationChannelLinksTest < ActiveSupport::TestCase
                                               webhook_url: "https://hooks.slack.com/services/X/Y/W", channel_name: "third")
     end
   end
+
+  test "같은 채널로 재연동하면 채널 교체 허용 플래그를 소진하지 않는다" do
+    channel = notification_channels(:acme_slack)
+    channel.allow_channel_change!
+
+    NotificationChannelLinks.link!(channel, channel_id: channel.channel_id, name: channel.name,
+                                            webhook_url: "https://hooks.slack.com/services/X/Y/Z", channel_name: "news")
+
+    assert_predicate channel.reload, :channel_change_allowed?
+  end
+
+  test "거절된 재연동은 채널 교체 허용 플래그를 소진하지 않는다" do
+    channel = notification_channels(:acme_slack)
+    channel.allow_channel_change!
+    channel.discard!
+
+    assert_raises(NotificationChannel::RelinkRejected) do
+      NotificationChannelLinks.link!(channel, channel_id: "COTHER", name: channel.name,
+                                              webhook_url: "https://hooks.slack.com/services/X/Y/Z", channel_name: "other")
+    end
+
+    assert_predicate channel.reload, :channel_change_allowed?
+  end
 end

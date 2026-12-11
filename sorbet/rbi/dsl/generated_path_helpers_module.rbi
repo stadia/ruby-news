@@ -445,6 +445,9 @@ module GeneratedPathHelpersModule
   def restore_madmin_site_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def revoke_channel_change_madmin_notification_channel_path(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def robots_path(*args); end
 
   sig { params(args: T.untyped).returns(String) }

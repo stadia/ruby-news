@@ -4,6 +4,8 @@ ko:
     attributes:
       article:
         url: URL
+      notification_channel:
+        notification_deliveries: 발송 기록
       post:
         body: 댓글 내용
       user:
@@ -23,6 +25,11 @@ ko:
               discarded_url: 삭제되었거나 등록 대상에서 제외된 글의 URL입니다.
               partial_duplicate: 이 URL과 겹치는 등록 정보가 있습니다. 다른 URL을 확인해 주세요.
               submit_conflict: 등록 중 충돌이 발생했습니다. 잠시 후 다시 시도해 주세요.
+        notification_channel:
+          attributes:
+            base:
+              restrict_dependent_destroy:
+                has_many: 발송 기록이 있어 삭제할 수 없습니다. 폐기나 채널 교체 허용을 사용해 주세요.
         user:
           attributes:
             name:
@@ -184,7 +191,7 @@ ko:
       discord_not_configured: Discord 연동이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요.
       invalid_state: OAuth 인증 요청이 유효하지 않습니다. 연동을 처음부터 다시 시도해 주세요.
       provider_failure: 연동을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.
-      relink_not_allowed: 기존 연동과 같은 채널만 다시 연동할 수 있습니다. 삭제된 연동은 복구할 수 없습니다.
+      relink_not_allowed: 기존 연동과 같은 채널만 다시 연동할 수 있습니다. 채널을 바꾸거나 삭제된 연동을 복구하려면 관리자에게 문의해 주세요.
       slack_not_configured: Slack 연동이 아직 설정되지 않았습니다. 관리자에게 문의해 주세요.
       unsupported_provider: 지원하지 않는 연동입니다.
     result:

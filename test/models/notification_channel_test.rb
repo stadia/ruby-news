@@ -3,12 +3,18 @@
 require "test_helper"
 
 class NotificationChannelTest < ActiveSupport::TestCase
-  test "delivery_ready는 discarded channel을 제외한다" do
+  test "delivery_ready는 discarded channel과 inactive channel을 제외한다" do
     channel = notification_channels(:acme_discord)
     channel.discard
 
     assert_not_includes NotificationChannel.active, channel
     assert_not_includes NotificationChannel.delivery_ready, channel
+
+    slack = notification_channels(:acme_slack)
+    slack.update!(status: :inactive)
+
+    assert_not_includes NotificationChannel.active, slack
+    assert_not_includes NotificationChannel.delivery_ready, slack
   end
 
   test "delivery가 있는 channel은 destroy할 수 없다" do

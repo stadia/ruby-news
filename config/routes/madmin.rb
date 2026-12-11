@@ -29,6 +29,7 @@ namespace :madmin do
       put :discard
       put :restore
       put :allow_channel_change
+      put :revoke_channel_change
     end
   end
   resources :users

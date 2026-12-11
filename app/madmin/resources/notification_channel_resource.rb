@@ -10,12 +10,11 @@ class NotificationChannelResource < Madmin::Resource
   attribute :channel_name, form: false, index: true
   attribute :channel_id, form: false, index: true
   attribute :status, index: true
+  attribute :channel_change_allowed?, form: false, index: true
   attribute :last_verified_at, form: false, index: true
   attribute :created_at, form: false
   attribute :updated_at, form: false
   attribute :deleted_at, form: false, index: true
-
-  attribute :notification_deliveries, form: false
 
   scope :kept
   scope :discarded
@@ -32,9 +31,16 @@ class NotificationChannelResource < Madmin::Resource
   end
 
   member_action do |record|
-    button_to "채널 교체 허용", allow_channel_change_madmin_notification_channel_path(record), method: :put,
-      data: { turbo_confirm: "다음 재연동 한 번에 다른 채널로 바꾸는 것을 허용하시겠습니까?" }, class: "btn btn-secondary"
+    next unless record.is_a?(NotificationChannel) && record.kept?
+
+    if record.channel_change_allowed?
+      button_to "채널 교체 허용 취소", revoke_channel_change_madmin_notification_channel_path(record), method: :put,
+        data: { turbo_confirm: "채널 교체 허용을 취소하시겠습니까?" }, class: "btn btn-secondary"
+    else
+      button_to "채널 교체 허용", allow_channel_change_madmin_notification_channel_path(record), method: :put,
+        data: { turbo_confirm: "다음 재연동 한 번에 다른 채널로 바꾸는 것을 허용하시겠습니까?" }, class: "btn btn-secondary"
+    end
   end
 
-  def self.display_name(record) = "#{record.name} ##{record.channel_name}"
+  def self.display_name(record) = "#{record.name} ##{record.channel_name.to_s.delete_prefix("#")}"
 end

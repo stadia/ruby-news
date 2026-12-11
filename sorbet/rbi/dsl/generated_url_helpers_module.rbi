@@ -445,6 +445,9 @@ module GeneratedUrlHelpersModule
   def restore_madmin_site_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }
+  def revoke_channel_change_madmin_notification_channel_url(*args); end
+
+  sig { params(args: T.untyped).returns(String) }
   def robots_url(*args); end
 
   sig { params(args: T.untyped).returns(String) }

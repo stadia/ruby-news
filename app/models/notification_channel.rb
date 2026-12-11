@@ -58,6 +58,11 @@ class NotificationChannel < ApplicationRecord
     update!(metadata: metadata.to_h.merge(CHANNEL_CHANGE_ALLOWED => true))
   end
 
+  #: () -> bool
+  def revoke_channel_change!
+    update!(metadata: metadata.to_h.except(CHANNEL_CHANGE_ALLOWED))
+  end
+
   scope :active, -> { kept.where(status: :active) }
   scope :delivery_ready, -> {
     active.where.not(webhook_url: [ nil, "" ]).where.not(channel_id: [ nil, "" ]).where.not(channel_name: [ nil, "" ])
