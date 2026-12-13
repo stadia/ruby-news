@@ -155,6 +155,15 @@ pub fn login_redirect_url(login_url: &str, return_to: &str) -> String {
     )
 }
 
+/// 라우터 `Location`의 경로와 쿼리를 `return_to`로 잇는다. 라우터의 `search`에는 `?`가 없다.
+pub fn router_return_to(pathname: &str, search: &str) -> String {
+    if search.is_empty() {
+        pathname.to_string()
+    } else {
+        format!("{pathname}?{search}")
+    }
+}
+
 /// 401을 받은 뒤 로그인 화면으로 전체 페이지를 이동한다. `ServerNavigate` 문맥(테스트)이 있으면 그쪽에 기록한다.
 pub fn redirect_to_login(login_url: &str) {
     let window = web_sys::window().expect("window");
@@ -758,5 +767,11 @@ mod tests {
             login_redirect_url("/login?locale=ja", "/tag/루비"),
             "/login?locale=ja&return_to=%2Ftag%2F%EB%A3%A8%EB%B9%84"
         );
+    }
+
+    #[test]
+    fn joins_router_path_and_search_into_return_to() {
+        assert_eq!(router_return_to("/articles", "q=ruby"), "/articles?q=ruby");
+        assert_eq!(router_return_to("/articles", ""), "/articles");
     }
 }
