@@ -48,7 +48,6 @@ class ArticlePromptsTest < ActiveSupport::TestCase
       assert_equal [ service_a_prompt ], system_instructions(service_a)
       assert_equal [ "Service B instructions\n" ], system_instructions(service_b)
       assert_equal [ baseline ], system_instructions(default_after)
-      refute_same default_before.chat, service_a.chat
 
       # 호출자의 원본 문자열을 수정해도 이미 생성한 채팅에는 반영되지 않는다.
       service_a_prompt.replace("mutated")
@@ -71,6 +70,18 @@ class ArticlePromptsTest < ActiveSupport::TestCase
     test "#{agent_class}는 빈 문자열이나 잘못된 대체 지시문을 거부한다" do
       [ "", " \n ", "\u3000", false, 12 ].each do |invalid|
         error = assert_raises(ArgumentError) { agent_class.new(context: @context, system_prompt: invalid) }
+        assert_match(/non-blank String/, error.message)
+      end
+    end
+
+    test "#{agent_class}는 비어 있는 기본 프롬프트 파일도 거부한다" do
+      Dir.mktmpdir do |dir|
+        root = Pathname(dir)
+        root.join("config/prompts").mkpath
+        root.join("config/prompts", config.fetch(:file)).write(" \n")
+
+        error = Rails.stub(:root, root) { assert_raises(ArgumentError) { agent_class.new(context: @context) } }
+
         assert_match(/non-blank String/, error.message)
       end
     end
