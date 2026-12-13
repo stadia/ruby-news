@@ -21,7 +21,9 @@ module DiscordLinks
       DiscordClient.verify_oauth_target!(oauth, client_id:)
       channel = DiscordChannel.find_or_initialize_by(remote_id: guild[:id])
       NotificationChannelLinks.link!(channel, channel_id: webhook[:channel_id], name: guild[:name],
-                                              webhook_url: webhook_url(oauth), channel_name: webhook[:name].presence || "unknown")
+                                              webhook_url: webhook_url(oauth), channel_name: webhook[:name].presence || "unknown") do |previous_url|
+        ActiveRecord.after_all_transactions_commit { cleanup_new_webhook(previous_url) }
+      end
       channel
     rescue DiscordClient::ApiError, NotificationChannel::RelinkRejected, ActiveRecord::ActiveRecordError
       cleanup_new_webhook(webhook_url(oauth))
@@ -43,17 +45,21 @@ module DiscordLinks
       webhook.is_a?(Hash) ? webhook[:url] : nil
     end
 
+    # 신규 연동 실패와 커밋된 교체 모두에서 미사용 webhook만 정리한다.
     # Discord 형식의 URL로만 DELETE를 보내고, 사이트가 이미 저장해 쓰는 webhook은 지우지 않는다.
     # 정리 실패는 원래 오류를 가리지 않도록 로그만 남긴다. 로그에는 토큰이 아닌 webhook id만 쓴다.
     #: (untyped webhook_url) -> void
     def cleanup_new_webhook(webhook_url)
       return unless DiscordClient.provider_webhook_url?(webhook_url)
-      return if DiscordChannel.exists?(webhook_url:)
+      webhook_id = DiscordClient::WEBHOOK_URL_PATTERN.match(webhook_url.to_s)&.[](1)
+      return unless webhook_id
+      return if DiscordChannel.exists?([ "webhook_url LIKE ? OR webhook_url LIKE ?",
+                                         "https://discord.com/api/webhooks/#{webhook_id}/%",
+                                         "https://discord.com/api/v10/webhooks/#{webhook_id}/%" ])
 
       DiscordClient.delete_webhook(webhook_url)
     rescue DiscordClient::ApiError, ActiveRecord::ActiveRecordError => e
-      webhook_id = DiscordClient::WEBHOOK_URL_PATTERN.match(webhook_url.to_s)&.[](1)
-      logger.warn("Failed to cleanup Discord webhook id=#{webhook_id}: #{e.class}: #{e.message.to_s.gsub(webhook_url.to_s, "[FILTERED]")}")
+      logger.warn("Failed to cleanup Discord webhook id=#{webhook_id}: #{e.class}")
     end
   end
 end
