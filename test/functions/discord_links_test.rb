@@ -88,7 +88,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
 
   test "정리에 실패해도 예외를 던지지 않고 토큰 없이 로그를 남긴다" do
     warnings = []
-    failing = ->(url) { raise DiscordClient::ApiError, "failed #{url}" }
+    failing = ->(url) { raise DiscordClient::ApiError, "failed #{url} token=newtoken" }
 
     DiscordClient.stub(:delete_webhook, failing) do
       Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
@@ -96,7 +96,18 @@ class DiscordLinksTest < ActiveSupport::TestCase
       end
     end
 
-    assert(warnings.any? { it.include?("id=124") && it.include?("failed [FILTERED]") })
+    assert(warnings.any? { it.include?("id=124") && it.include?("DiscordClient::ApiError") })
     assert(warnings.none? { it.include?("newtoken") })
+  end
+  test "API 버전이 다른 같은 webhook과 폐기된 채널을 보호한다" do
+    channel = notification_channels(:acme_discord)
+    channel.update!(webhook_url: NEW_URL)
+    channel.discard!
+
+    deleted = capture_deletes do
+      DiscordLinks.cleanup_new_webhook(NEW_URL.sub("/api/", "/api/v10/"))
+    end
+
+    assert_empty deleted
   end
 end
