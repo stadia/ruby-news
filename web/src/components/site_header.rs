@@ -32,9 +32,10 @@ const USER_MENU_ITEM: &str = "relative flex items-center px-4 lg:px-0";
 /// 메뉴 목록 클래스. 모바일·태블릿(1024px 미만)은 열렸을 때만 보이는 패널, `lg` 이상은 항상 가로 목록이다.
 pub fn menu_class(open: bool, locale: Locale) -> String {
     // 일본어는 메뉴 텍스트 폭이 넓어 데스크톱 간격을 좁힌다(Rails NavBar와 같음).
+    // 1024~1279px는 로그인 메뉴와 브랜드가 한 줄에 들어가도록 더 좁힌다.
     let spacing = match locale {
-        Locale::Ja => "lg:gap-x-4",
-        Locale::Ko => "lg:gap-x-6",
+        Locale::Ja => "lg:gap-x-2 xl:gap-x-4",
+        Locale::Ko => "lg:gap-x-2 xl:gap-x-6",
     };
     let visibility = if open { "flex" } else { "hidden" };
     format!(
@@ -60,7 +61,7 @@ fn SearchForm() -> impl IntoView {
                 prop:value=current
                 placeholder=placeholder
                 aria-label=label
-                class="min-h-11 w-40 rounded-md border border-input bg-app pointer-fine:min-h-0 px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand lg:w-48"
+                class="min-h-11 w-40 rounded-md border border-input bg-app pointer-fine:min-h-0 px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand xl:w-48"
             />
             <button
                 type="submit"
@@ -356,6 +357,6 @@ mod tests {
         assert!(!open.split_whitespace().any(|c| c == "hidden"));
         // lg 이상은 열림 여부와 무관하게 가로 목록이다.
         assert!(closed.contains("lg:flex") && open.contains("lg:flex"));
-        assert!(menu_class(false, Locale::Ja).contains("lg:gap-x-4"));
+        assert!(menu_class(false, Locale::Ja).contains("xl:gap-x-4"));
     }
 }
