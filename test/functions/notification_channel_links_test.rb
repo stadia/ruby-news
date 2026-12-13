@@ -86,4 +86,21 @@ class NotificationChannelLinksTest < ActiveSupport::TestCase
 
     assert_predicate channel.reload, :channel_change_allowed?
   end
+  test "재연동은 행 잠금 이후 직전 webhook을 전달한다" do
+    channel = notification_channels(:acme_discord)
+    stale = DiscordChannel.find(channel.id)
+    first_url = "https://discord.com/api/webhooks/13202/first"
+    second_url = "https://discord.com/api/webhooks/13203/second"
+
+    NotificationChannelLinks.link!(channel, channel_id: channel.channel_id, name: channel.name,
+                                            webhook_url: first_url, channel_name: channel.channel_name)
+    previous = []
+    NotificationChannelLinks.link!(stale, channel_id: channel.channel_id, name: channel.name,
+                                          webhook_url: second_url, channel_name: channel.channel_name) do |url|
+      previous << url
+    end
+
+    assert_equal [ first_url ], previous
+    assert_equal second_url, channel.reload.webhook_url
+  end
 end
