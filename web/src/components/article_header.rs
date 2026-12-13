@@ -129,7 +129,7 @@ pub fn ArticleHeader(article: ArticleDetail, markdown_url: String) -> impl IntoV
                     decoding="auto"
                     fetchpriority="high"
                     alt=display_title.clone()
-                    class="aspect-video w-full object-cover"
+                    class="aspect-video w-full border-b border-border-strong object-cover dark:brightness-88 dark:contrast-103"
                 />
             </div>
         }

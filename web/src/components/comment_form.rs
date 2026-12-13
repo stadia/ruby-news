@@ -503,7 +503,7 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
                     <button
                         type="submit"
                         aria-disabled=move || (action.pending().get() || uncertain_lock.get()).to_string()
-                        class=format!("inline-flex h-12 items-center justify-center whitespace-nowrap rounded-lg bg-info-solid px-6 py-3 text-base font-medium text-brand-foreground shadow transition-colors duration-200 hover:bg-info-solid-hover aria-disabled:opacity-60 {FOCUS_RING}")
+                        class=format!("inline-flex h-12 items-center justify-center whitespace-nowrap rounded-md bg-info-solid px-6 py-3 text-base font-medium text-brand-foreground shadow transition-colors duration-200 hover:bg-info-solid-hover aria-disabled:opacity-60 {FOCUS_RING}")
                     >
                         {i18n.t("comments.submit")}
                     </button>
@@ -516,7 +516,7 @@ pub fn CommentForm(can_comment: bool) -> impl IntoView {
             .into_any()
     };
     view! {
-        <div class="rounded-xl border border-border-muted bg-surface-muted p-6 text-content shadow">
+        <div class="rounded-xl border border-border-strong bg-surface-muted p-6 text-content shadow">
             <h3 class="mb-4 flex items-center text-lg font-semibold text-content">
                 <Icon path=PENCIL_SQUARE class="mr-2 size-5 text-info-text" />
                 {i18n.t("comments.form_title")}

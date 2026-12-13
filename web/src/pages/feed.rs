@@ -193,7 +193,7 @@ pub fn FeedPage() -> impl IntoView {
                         fallback={
                             let empty = empty.clone();
                             move || view! {
-                                <div class="rounded-xl border bg-surface text-content border-border-muted shadow-sm">
+                                <div class="rounded-xl border bg-surface text-content border-border-strong shadow-sm">
                                     <div class="p-8 text-content-secondary text-center">{empty.clone()}</div>
                                 </div>
                             }

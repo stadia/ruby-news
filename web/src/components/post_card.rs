@@ -158,7 +158,7 @@ pub fn PostCard(
 
     view! {
         <div id=format!("post_{id}")>
-            <div class="rounded-xl border bg-surface text-content border-border-muted shadow-sm hover:border-border-strong transition-all duration-200">
+            <div class="rounded-xl border bg-surface text-content border-border-strong shadow-sm transition-all duration-200">
                 <div class="p-4 sm:p-5 space-y-3">
                     {booster}
                     {reply_badge}
@@ -202,7 +202,7 @@ fn ArticlePreview(article: PostArticle) -> impl IntoView {
         .unwrap_or_else(|| i18n.t("posts.post_card.view_article"));
     view! {
         // bg-surface-muted 위 글자는 content-secondary로 대비를 지킨다(DESIGN.md).
-        <div class="rounded-xl border border-border-muted bg-surface-muted overflow-hidden">
+        <div class="rounded-xl border border-border-strong bg-surface-muted overflow-hidden">
             <div class="p-4 space-y-3">
                 <div class="flex items-center gap-2 text-xs text-content-secondary">
                     <Icon path=NEWSPAPER />
