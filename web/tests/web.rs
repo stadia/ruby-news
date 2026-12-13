@@ -1319,6 +1319,29 @@ async fn site_header_uses_spa_session_meta_while_loading_account() {
     );
 }
 
+/// 라우터의 `search`에는 `?`가 없으므로, 쿼리가 있는 화면의 로그인 링크가 `?`를 잃지 않는지 확인한다.
+#[wasm_bindgen_test]
+async fn site_header_login_link_keeps_query_in_return_to() {
+    set_url("/articles?q=ruby");
+    let _fetch =
+        mock_fetch_status(&[("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into())]);
+
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+
+    wait_until(|| has(&container, r#"a[href*="/login"]"#)).await;
+    assert!(has(
+        &container,
+        r#"a[href="/login?return_to=%2Farticles%3Fq%3Druby"]"#
+    ));
+    set_url("/");
+}
+
 #[wasm_bindgen_test]
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);
