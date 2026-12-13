@@ -277,7 +277,7 @@ pub fn SiteHeader() -> impl IntoView {
         state => state,
     };
     let login_href = move || {
-        let return_to = format!("{}{}", location.pathname.get(), location.search.get());
+        let return_to = api::router_return_to(&location.pathname.get(), &location.search.get());
         api::login_redirect_url(&login_url, &return_to)
     };
 
