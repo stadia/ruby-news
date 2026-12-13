@@ -15,7 +15,11 @@ class ArticleAgent < RubyLLM::Agent
       raise ArgumentError, "system_prompt must be a non-blank String"
     end
 
-    override.nil? ? Rails.root.join("config/prompts/article_agent.md").read(encoding: Encoding::UTF_8) : override.dup.freeze
+    if override.nil?
+      Rails.root.join("config/prompts/article_agent.md").read(encoding: Encoding::UTF_8)
+    else
+      override.dup.freeze
+    end
   end
 
   schema ArticleSchema
