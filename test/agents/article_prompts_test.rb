@@ -25,25 +25,25 @@ class ArticlePromptsTest < ActiveSupport::TestCase
   end
 
   PROMPTS.each do |agent_class, config|
-    test "#{agent_class} 기본 시스템 지시문은 원래 heredoc과 바이트까지 동일하다" do
+    test "#{agent_class} 기본 시스템 지시문은 고정한 파일 내용과 바이트까지 동일하다" do
       path = Rails.root.join("config/prompts", config.fetch(:file))
       source = File.binread(path)
 
-      # main의 기존 <<~PROMPT가 평가된 결과의 SHA-256 고정값.
-      # 줄 앞 공백, 빈 줄, 마지막 개행까지 바뀌면 실패한다.
+      # 기본 지시문의 SHA-256 고정값. 줄 앞 공백, 빈 줄, 마지막 개행까지 바뀌면 실패한다.
+      # 프롬프트를 의도적으로 고치면 이 값도 함께 갱신한다.
       assert_equal config.fetch(:sha256), Digest::SHA256.hexdigest(source)
       assert_equal [ source.force_encoding(Encoding::UTF_8) ], system_instructions(agent_class.new(context: @context))
-      assert source.end_with?("\n")
     end
 
     test "#{agent_class}는 호출마다 대체 프롬프트를 격리하고 기본값을 유지한다" do
       default_before = agent_class.new(context: @context)
-      service_a_prompt = "  Service A instructions  \n\n"
+      service_a_prompt = +"  Service A instructions  \n\n"
       service_a = agent_class.new(context: @context, system_prompt: service_a_prompt)
       service_b = agent_class.new(context: @context, system_prompt: "Service B instructions\n")
       default_after = agent_class.new(context: @context)
 
       baseline = Rails.root.join("config/prompts", config.fetch(:file)).read(encoding: Encoding::UTF_8)
+
       assert_equal [ baseline ], system_instructions(default_before)
       assert_equal [ service_a_prompt ], system_instructions(service_a)
       assert_equal [ "Service B instructions\n" ], system_instructions(service_b)
@@ -52,6 +52,7 @@ class ArticlePromptsTest < ActiveSupport::TestCase
 
       # 호출자의 원본 문자열을 수정해도 이미 생성한 채팅에는 반영되지 않는다.
       service_a_prompt.replace("mutated")
+
       assert_equal [ "  Service A instructions  \n\n" ], system_instructions(service_a)
     end
 
@@ -68,9 +69,16 @@ class ArticlePromptsTest < ActiveSupport::TestCase
     end
 
     test "#{agent_class}는 빈 문자열이나 잘못된 대체 지시문을 거부한다" do
-      [ "", " \n ", false, 12 ].each do |invalid|
-        assert_raises(ArgumentError) { agent_class.new(context: @context, system_prompt: invalid) }
+      [ "", " \n ", "\u3000", false, 12 ].each do |invalid|
+        error = assert_raises(ArgumentError) { agent_class.new(context: @context, system_prompt: invalid) }
+        assert_match(/non-blank String/, error.message)
       end
+    end
+
+    test "#{agent_class}에 system_prompt: nil을 주면 기본 파일을 쓴다" do
+      baseline = Rails.root.join("config/prompts", config.fetch(:file)).read(encoding: Encoding::UTF_8)
+
+      assert_equal [ baseline ], system_instructions(agent_class.new(context: @context, system_prompt: nil))
     end
   end
 

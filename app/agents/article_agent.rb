@@ -10,16 +10,12 @@ class ArticleAgent < RubyLLM::Agent
   inputs :system_prompt
 
   instructions do
-    override = respond_to?(:system_prompt) ? system_prompt : nil
-    unless override.nil? || (override.is_a?(String) && !override.strip.empty?)
-      raise ArgumentError, "system_prompt must be a non-blank String"
-    end
+    override = try(:system_prompt)
+    prompt = override.nil? ? Rails.root.join("config/prompts/article_agent.md").read(encoding: Encoding::UTF_8) : override
+    # 빈 지시문은 RubyLLM이 조용히 건너뛰므로 기본 파일까지 함께 막는다.
+    raise ArgumentError, "system_prompt must be a non-blank String" unless prompt.is_a?(String) && !prompt.blank?
 
-    if override.nil?
-      Rails.root.join("config/prompts/article_agent.md").read(encoding: Encoding::UTF_8)
-    else
-      override.dup.freeze
-    end
+    prompt.dup.freeze
   end
 
   schema ArticleSchema
