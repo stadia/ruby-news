@@ -4178,7 +4178,27 @@ async fn profile_uses_two_columns_on_large_screens() {
         .unwrap()
         .parent_element()
         .unwrap();
-    assert_classes(&names, &["sm:text-left", "lg:text-center"]);
+    assert_classes(&names, &["sm:text-left", "lg:text-center", "max-w-full"]);
+    // 20rem 칸에서 공백 없는 긴 이름·핸들(이름 50자, username 30자)이 잘리지 않고 줄바꿈된다.
+    let h1 = container.query_selector("h1").unwrap().unwrap();
+    assert_classes(&h1, &["wrap-anywhere"]);
+    assert_classes(
+        &names.query_selector("p.font-mono").unwrap().unwrap(),
+        &["wrap-anywhere"],
+    );
+    assert_classes(
+        &container
+            .query_selector("[data-fediverse] span.font-mono")
+            .unwrap()
+            .unwrap(),
+        &["wrap-anywhere"],
+    );
+    // text-center는 flex 행을 옮기지 않으므로 카운트 행도 가운데로.
+    let counts = container
+        .query_selector("[data-profile-counts]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&counts, &["lg:justify-center"]);
     let fediverse = container
         .query_selector("[data-fediverse]")
         .unwrap()

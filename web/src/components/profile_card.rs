@@ -30,7 +30,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
         .unwrap_or_else(|| profile.username.clone());
     let own_links = profile.own.then(|| {
         view! {
-            <div class="flex items-center gap-3 mt-2">
+            <div class="flex items-center gap-3 mt-2 lg:justify-center">
                 <a href="/account/edit" rel="external" class=format!("{MUTED_LINK} mt-2")>{i18n.t("profiles.show.settings")}</a>
                 <span aria-hidden="true" class="text-content-disabled">"·"</span>
                 <a href="/actors/lookup" rel="external" class=format!("{MUTED_LINK} mt-2")>{i18n.t("profiles.show.find_follow")}</a>
@@ -48,7 +48,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
         }
     };
     let counts = view! {
-        <div data-profile-counts="" class="flex items-center gap-4 mt-2">
+        <div data-profile-counts="" class="flex items-center gap-4 mt-2 lg:justify-center">
             {count_link("/followers", profile.followers_count, i18n.t("profiles.show.followers_suffix"))}
             {count_link("/following", profile.following_count, i18n.t("profiles.show.following_suffix"))}
         </div>
@@ -61,7 +61,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
                         <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d=MASTODON></path>
                         </svg>
-                        <span class="font-mono text-sm text-content-secondary">{handle}</span>
+                        <span class="font-mono text-sm text-content-secondary wrap-anywhere">{handle}</span>
                     </div>
                 </div>
             </div>
@@ -77,9 +77,9 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
                     <span class="inline-flex shrink-0 rounded-full bg-app ring-4 ring-app shadow-xl">
                         <UserAvatar name=avatar_name.clone() src=profile.avatar_url.clone() size="size-24" text="text-3xl" />
                     </span>
-                    <div class="text-center sm:text-left lg:text-center pb-1">
-                        <h1 class="text-3xl font-bold text-content tracking-tight">{avatar_name}</h1>
-                        <p class="text-content-muted font-mono text-sm mt-1">{format!("@{}", profile.username)}</p>
+                    <div class="text-center sm:text-left lg:text-center max-w-full pb-1">
+                        <h1 class="text-3xl font-bold text-content tracking-tight wrap-anywhere">{avatar_name}</h1>
+                        <p class="text-content-muted font-mono text-sm mt-1 wrap-anywhere">{format!("@{}", profile.username)}</p>
                         {own_links}
                         {counts}
                     </div>
