@@ -18,13 +18,13 @@ class FollowingsController < ApplicationController
   def create
     @following = build_following
     @following.actor = current_user.fedipub_actor
-    authorize @following, policy_class: Fedipub::Client::FollowingPolicy
+    authorize @following, policy_class: FollowingPolicy
 
     persist_following(@following.target_actor)
   end
 
   def follow
-    authorize Fedipub::Following, policy_class: Fedipub::Client::FollowingPolicy
+    authorize Fedipub::Following, policy_class: FollowingPolicy
 
     @following = build_following_from_account
     return render_follow_lookup_error unless @following
@@ -48,7 +48,7 @@ class FollowingsController < ApplicationController
 
   def set_following
     @following = Fedipub::Following.find_param(params[:id])
-    authorize @following, policy_class: Fedipub::Client::FollowingPolicy
+    authorize @following, policy_class: FollowingPolicy
   end
 
   def following_params

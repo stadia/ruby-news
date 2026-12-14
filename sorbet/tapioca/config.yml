@@ -7,6 +7,10 @@ gem:
     # A Ruby 4.0 default gem: Sorbet's own payload already declares Net::IMAP,
     # and tapioca's version disagrees about class parents (Literal, QuotedString).
     - net-imap
+    # A Ruby default gem whose methods Sorbet's payload already types. date 3.7.0
+    # lazy-loads its C extension from lib/date.rb, so tapioca re-emits every
+    # method as untyped `*_arg0` and shadows those sigs (Date.today(0, 0) passes).
+    - date
     # tapioca emits `params(path: T.untyped, _arg1: )` -- a syntactically
     # invalid sig -- for Herb.lex_file/parse_file.
     - herb

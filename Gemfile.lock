@@ -1,8 +1,8 @@
 GIT
   remote: https://github.com/stadia/federails.git
-  revision: 4329c9ea90a85cc1d9884b8960452406598c78f4
+  revision: 8ec2f636c1ddbd47d5757376f39ed80e7ebcab73
   specs:
-    fedipub (0.11.2)
+    fedipub (0.12.1)
       alba (~> 4.0)
       faraday
       faraday-follow_redirects
