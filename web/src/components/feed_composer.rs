@@ -345,7 +345,7 @@ pub fn FeedComposer(
                                 <button
                                     type="submit"
                                     aria-disabled=move || (pending.get() || stashing.get() || leaving.get() || uncertain_lock.get()).to_string()
-                                    class=format!("-my-1 inline-flex min-h-11 items-center rounded-md bg-info-solid px-5 py-2 text-sm font-medium text-brand-foreground transition-colors duration-200 hover:bg-info-solid-hover cursor-pointer aria-disabled:opacity-60 {FOCUS_RING}")
+                                    class=format!("-my-1 inline-flex min-h-11 items-center rounded-md bg-brand-solid px-5 py-2 text-sm font-medium text-brand-foreground transition-colors duration-200 hover:bg-brand-solid-hover cursor-pointer aria-disabled:opacity-60 {FOCUS_RING}")
                                 >
                                     {move || {
                                         let key = if reply.with(Option::is_some) {
