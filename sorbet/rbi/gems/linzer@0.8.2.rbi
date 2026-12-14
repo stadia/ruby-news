@@ -106,7 +106,7 @@ class Faraday::HttpSignature::Middleware < ::Faraday::Middleware
   # @raise [VerifyError] if verification fails and +strict+ is +true+
   # @raise [Linzer::Error] if no valid verification key is available
   #
-  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:234
+  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:237
   def on_complete(env); end
 
   # Signs the outgoing request when {Options#sign_request?} is +true+.
@@ -114,14 +114,15 @@ class Faraday::HttpSignature::Middleware < ::Faraday::Middleware
   # Resolves the signing key, builds a {Linzer::Message} from the
   # Faraday environment, generates a signature over the configured
   # components, and merges the +signature+ and +signature-input+
-  # headers into the request.
+  # headers, plus any header the signing profile added (e.g.
+  # +signature-agent+), into the request.
   #
   # @param env [Faraday::Env] the middleware environment
   # @return [Faraday::Env, nil] the modified env, or +nil+ if signing
   #   is disabled
   # @raise [Linzer::Error] if no valid signing key is available
   #
-  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:200
+  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:201
   def on_request(env); end
 
   private
@@ -136,7 +137,7 @@ class Faraday::HttpSignature::Middleware < ::Faraday::Middleware
   # @return [Linzer::Key] the resolved signing key
   # @raise [Linzer::Error] if no key is available or the key is invalid
   #
-  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:262
+  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:265
   def resolve_signing_key; end
 
   # Resolves the key to use for verifying response signatures.
@@ -149,7 +150,7 @@ class Faraday::HttpSignature::Middleware < ::Faraday::Middleware
   # @return [Linzer::Key] the resolved verification key
   # @raise [Linzer::Error] if no key is available or the key is invalid
   #
-  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:280
+  # pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:283
   def resolve_verify_key; end
 end
 
@@ -254,7 +255,7 @@ end
 # @example
 #   f.request :http_signature, key: my_key, components: %w[@method @path]
 #
-# pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:296
+# pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:299
 class Faraday::HttpSignature::Middleware::Request < ::Faraday::HttpSignature::Middleware; end
 
 # Subclass registered under {Faraday::Response}.
@@ -265,13 +266,13 @@ class Faraday::HttpSignature::Middleware::Request < ::Faraday::HttpSignature::Mi
 # @example
 #   f.response :http_signature, verify_key: server_pubkey
 #
-# pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:306
+# pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:309
 class Faraday::HttpSignature::Middleware::Response < ::Faraday::HttpSignature::Middleware; end
 
 # Default options for the response subclass. Verifies responses
 # and does not sign requests.
 #
-# pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:309
+# pkg:gem/linzer#lib/faraday/http_signature/middleware.rb:312
 Faraday::HttpSignature::Middleware::Response::DEFAULT_OPTIONS = T.let(T.unsafe(nil), Hash)
 
 # Raised when HTTP request signature creation fails.
@@ -854,6 +855,9 @@ module Linzer::HTTP
   def put(uri, options); end
 
   # pkg:gem/linzer#lib/linzer/http.rb:72
+  def query(uri, options); end
+
+  # pkg:gem/linzer#lib/linzer/http.rb:72
   def trace(uri, options); end
 
   # pkg:gem/linzer#lib/linzer/http.rb:72
@@ -866,7 +870,7 @@ module Linzer::HTTP
   # @param headers [Hash] user-provided headers
   # @return [Hash] headers with User-Agent ensured
   #
-  # pkg:gem/linzer#lib/linzer/http.rb:149
+  # pkg:gem/linzer#lib/linzer/http.rb:153
   def build_headers(headers); end
 
   # Builds a Net::HTTP request object for the given method and URI.
@@ -876,27 +880,28 @@ module Linzer::HTTP
   # @param headers [Hash] request headers to set
   # @return [Net::HTTPRequest] the constructed request
   #
-  # pkg:gem/linzer#lib/linzer/http.rb:160
+  # pkg:gem/linzer#lib/linzer/http.rb:164
   def build_request(method, uri, headers); end
 
   # Returns the default covered components for signing.
   # @return [Array<String>]
   #
-  # pkg:gem/linzer#lib/linzer/http.rb:119
+  # pkg:gem/linzer#lib/linzer/http.rb:123
   def default_components; end
 
-  # Sends the HTTP request with the signature headers attached.
+  # Sends the HTTP request with the signed headers attached.
   #
   # @param http [Net::HTTP] the HTTP connection
   # @param uri [String] the request URI
   # @param verb [Symbol] the HTTP method
   # @param data [String, nil] the request body
-  # @param signature_headers [Hash] the generated signature headers
+  # @param signature_headers [Hash] the headers added or changed by signing
+  #   (signature, signature-input and any header a profile added)
   # @param headers [Hash] request headers
   # @return [Net::HTTPResponse] the response
   # @raise [Linzer::Error] if a body is required but not provided
   #
-  # pkg:gem/linzer#lib/linzer/http.rb:193
+  # pkg:gem/linzer#lib/linzer/http.rb:199
   def do_request(http, uri, verb, data, signature_headers, headers); end
 
   # Executes a signed HTTP request.
@@ -918,7 +923,7 @@ module Linzer::HTTP
   # @return [Linzer::Key] the validated key
   # @raise [Linzer::Error] if the key is nil or does not respond to +#sign+
   #
-  # pkg:gem/linzer#lib/linzer/http.rb:139
+  # pkg:gem/linzer#lib/linzer/http.rb:143
   def validate_key(key); end
 
   # Validates that the HTTP verb is recognized.
@@ -926,15 +931,16 @@ module Linzer::HTTP
   # @param verb [Symbol] the HTTP method
   # @raise [Linzer::Error] if the verb is unknown
   #
-  # pkg:gem/linzer#lib/linzer/http.rb:127
+  # pkg:gem/linzer#lib/linzer/http.rb:131
   def validate_verb(verb); end
 
   # Checks if the HTTP method typically carries a request body.
   #
   # @param verb [Symbol] the HTTP method
-  # @return [Boolean] +true+ for POST, PUT, PATCH, and WebDAV write methods
+  # @return [Boolean] +true+ for POST, PUT, PATCH, QUERY, and WebDAV
+  #   write methods
   #
-  # pkg:gem/linzer#lib/linzer/http.rb:171
+  # pkg:gem/linzer#lib/linzer/http.rb:176
   def with_body?(verb); end
 
   class << self
