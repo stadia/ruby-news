@@ -1067,34 +1067,37 @@ NewRelic::Agent::AUTOMATIC_TRACER_MAX_ATTEMPTS = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:7
 class NewRelic::Agent::AdaptiveSampler
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:8
-  def initialize(target_samples = T.unsafe(nil), period_duration = T.unsafe(nil)); end
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:10
+  def initialize(target_samples = T.unsafe(nil), period_duration = T.unsafe(nil), follow_server_target: T.unsafe(nil), label: T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:42
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:46
   def exponential_backoff; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:8
+  def label; end
 
   # Called at the beginning of each transaction, increments seen and
   # returns a boolean indicating if we should mark the transaction as
   # sampled. This uses the adaptive sampling algorithm.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:23
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:27
   def sampled?; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:46
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:50
   def stats; end
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:72
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:76
   def register_config_callbacks; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:92
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:96
   def register_sampling_period_callback; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:77
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:81
   def register_sampling_target_callback; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:59
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/adaptive_sampler.rb:63
   def reset_if_period_expired!; end
 end
 
@@ -1103,7 +1106,7 @@ end
 # in realtime as the application runs, and periodically sends that
 # data to the NewRelic server.
 #
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:58
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:59
 class NewRelic::Agent::Agent
   include ::NewRelic::Agent::AgentHelpers::Connect
   include ::NewRelic::Agent::AgentHelpers::Harvest
@@ -1115,55 +1118,61 @@ class NewRelic::Agent::Agent
   include ::NewRelic::Agent::Agent::InstanceMethods
   extend ::NewRelic::Agent::Agent::ClassMethods
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:71
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:72
   def initialize; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:140
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:148
   def refresh_attribute_filter; end
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:80
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:118
+  def adaptive_sampler_for(section, target, shared, period); end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:110
+  def init_adaptive_samplers; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:81
   def init_basics; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:95
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:96
   def init_components; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:116
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:124
   def init_event_handlers; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:130
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:138
   def setup_attribute_filter; end
 
   class << self
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:59
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:60
     def config; end
   end
 end
 
 # contains all the class-level methods for NewRelic::Agent::Agent
 #
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:145
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:153
 module NewRelic::Agent::Agent::ClassMethods
   # Should only be called by NewRelic::Control - returns a
   # memoized singleton instance of the agent, creating one if needed
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:148
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:156
   def instance; end
 end
 
 # Holds all the methods defined on NewRelic::Agent::Agent
 # instances
 #
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:155
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:163
 module NewRelic::Agent::Agent::InstanceMethods
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:193
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:201
   def adaptive_sampler; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:195
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:203
   def adaptive_sampler_remote_parent_not_sampled; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:194
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:202
   def adaptive_sampler_remote_parent_sampled; end
 
   # This method should be called in a forked process after a fork.
@@ -1186,78 +1195,78 @@ module NewRelic::Agent::Agent::InstanceMethods
   #   connection, this tells me to only try it once so this method returns
   #   quickly if there is some kind of latency with the server.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:229
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:237
   def after_fork(options = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:206
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:214
   def agent_id=(agent_id); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:192
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:200
   def attribute_filter; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:190
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:198
   def continuous_profiling_session; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:187
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:195
   def custom_event_aggregator; end
 
   # Clear out the metric data, errors, and transaction traces, etc.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:313
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:321
   def drop_buffered_data; end
 
   # error collector is a simple collection of recorded errors
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:166
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:174
   def error_collector; end
 
   # Global events dispatcher. This will provides our primary mechanism
   # for agent-wide events, such as finishing configuration, error notification
   # and request before/after from Rack.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:176
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:184
   def events; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:338
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:346
   def flush_pipe_data; end
 
   # the agent control health check file generator
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:159
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:167
   def health_check; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:263
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:271
   def install_pipe_service(channel_id); end
 
   # builder for JS agent scripts to inject
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:170
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:178
   def javascript_instrumentor; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:189
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:197
   def log_event_aggregator; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:395
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:403
   def merge_data_for_endpoint(endpoint, data); end
 
   # listens and responds to events that need to process headers
   # for synthetics and distributed tracing
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:180
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:188
   def monitors; end
 
   # GC::Profiler.total_time is not monotonic so we wrap it.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:186
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:194
   def monotonic_gc_profiler; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:248
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:256
   def needs_after_fork_work?; end
 
   # Pop the current trace execution status.  Restore trace execution status
   # to what it was before we pushed the current flag.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:308
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:316
   def pop_trace_execution_flag; end
 
   # Push flag indicating whether we should be tracing in this
@@ -1265,99 +1274,99 @@ module NewRelic::Agent::Agent::InstanceMethods
   # children of a transaction without affecting the tracing of
   # the whole transaction
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:302
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:310
   def push_trace_execution_flag(should_trace = T.unsafe(nil)); end
 
   # whether we should record raw, obfuscated, or no sql
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:168
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:176
   def record_sql; end
 
   # Clear out state for any objects that we know lock from our parents
   # This is necessary for cases where we're in a forked child and Ruby
   # might be holding locks for background thread that aren't there anymore.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:331
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:339
   def reset_objects_with_locks; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:274
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:282
   def revert_to_default_configuration; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:196
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:204
   def serverless_handler; end
 
   # service for communicating with collector
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:172
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:180
   def service; end
 
   # Sets a thread local variable as to whether we should or
   # should not record sql in the current thread. Returns the
   # previous value, if there is one
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:291
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:299
   def set_record_sql(should_record); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:188
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:196
   def span_event_aggregator; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:164
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:172
   def sql_sampler; end
 
   # the statistics engine that holds all the timeslice data
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:161
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:169
   def stats_engine; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:202
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:210
   def synthetics_event_aggregator; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:198
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:206
   def transaction_event_aggregator; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:191
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:199
   def transaction_event_recorder; end
 
   # Transaction and metric renaming rules as provided by the
   # collector on connect.  The former are applied during txns,
   # the latter during harvest.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:184
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:192
   def transaction_rules; end
 
   # Transaction and metric renaming rules as provided by the
   # collector on connect.  The former are applied during txns,
   # the latter during harvest.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:184
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:192
   def transaction_rules=(_arg0); end
 
   # the transaction sampler that handles recording transactions
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:163
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:171
   def transaction_sampler; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:279
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:287
   def trap_signals_for_litespeed; end
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:351
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:359
   def container_for_endpoint(endpoint); end
 
   # A shorthand for NewRelic::Control.instance
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:347
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:355
   def control; end
 
   # Forwarded off-thread so a slow export doesn't block other children's data; capped
   # since forwarders serialize on NewRelicService's profiles request lock anyway.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:367
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:375
   def forward_profiles_data(data); end
 end
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:156
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent.rb:164
 NewRelic::Agent::Agent::InstanceMethods::MAX_CONCURRENT_PROFILES_FORWARDERS = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/connect.rb:7
@@ -1577,8 +1586,11 @@ module NewRelic::Agent::AgentHelpers::Harvest
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/harvest.rb:35
   def harvest_size(container, items); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/harvest.rb:148
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/harvest.rb:161
   def log_remote_unavailable(endpoint, e); end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/harvest.rb:148
+  def send_agent_settings; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/harvest.rb:112
   def send_data_to_endpoint(endpoint, payload, container); end
@@ -1627,6 +1639,9 @@ module NewRelic::Agent::AgentHelpers::SpecialStartup
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/special_startup.rb:65
   def install_exit_handler; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/special_startup.rb:72
+  def install_fork_hook; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/special_startup.rb:59
   def should_install_exit_handler?; end
@@ -1729,10 +1744,10 @@ module NewRelic::Agent::AgentHelpers::StartWorkerThread
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/start_worker_thread.rb:163
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/start_worker_thread.rb:164
   def establish_fire_everies(data_harvest); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/start_worker_thread.rb:145
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/start_worker_thread.rb:146
   def establish_interval_transmissions; end
 end
 
@@ -1758,7 +1773,7 @@ NewRelic::Agent::AgentHelpers::StartWorkerThread::TRANSACTION_EVENT_DATA = T.let
 module NewRelic::Agent::AgentHelpers::Startup
   # Check to see if the agent should start, returning +true+ if it should.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:158
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:159
   def agent_should_start?; end
 
   # Check whether we have already started, which is an error condition
@@ -1768,7 +1783,7 @@ module NewRelic::Agent::AgentHelpers::Startup
 
   # Logs the configured application names
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:114
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:115
   def app_name_configured?; end
 
   # Sanity-check the agent configuration and start the agent,
@@ -1784,57 +1799,57 @@ module NewRelic::Agent::AgentHelpers::Startup
   # to get statistics from before a server connection
   # (typically 20 seconds) exists
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:124
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:125
   def connect_in_foreground; end
 
   # The agent is disabled when it is not force enabled by the
   # 'agent_enabled' option (e.g. in a manual start), or
   # enabled normally through the configuration file
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:187
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:188
   def disabled?; end
 
   # Tell the user when the license key is missing so they can
   # fix it by adding it to the file
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:144
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:145
   def has_license_key?; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:93
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:94
   def log_app_name; end
 
   # Logs the dispatcher to the log file to assist with
   # debugging. When no debugger is present, logs this fact to
   # assist with proper dispatcher detection
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:83
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:84
   def log_dispatcher; end
 
   # Log the environment the app thinks it's running in.
   # Useful in debugging, as this is the key for config YAML lookups.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:76
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:77
   def log_environment; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:97
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:98
   def log_ignore_url_regexes; end
 
   # Log startup information that we almost always want to know
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:68
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:69
   def log_startup; end
 
   # Classy logging of the agent version and the current pid,
   # so we can disambiguate processes in the log file and make
   # sure they're running a reasonable version
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:109
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:110
   def log_version_and_pid; end
 
   # Warn the user if they have configured their agent not to
   # send data, that way we can see this clearly in the log file
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:130
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/startup.rb:131
   def monitoring?; end
 
   # This is the shared method between the main agent startup and the
@@ -1858,16 +1873,19 @@ end
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:8
 module NewRelic::Agent::AgentHelpers::Transmit
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:35
+  def transmit_agent_settings; end
+
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:10
   def transmit_analytic_event_data; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:15
   def transmit_custom_event_data; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:48
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:58
   def transmit_data; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:65
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:75
   def transmit_data_types; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:20
@@ -1876,12 +1894,15 @@ module NewRelic::Agent::AgentHelpers::Transmit
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:30
   def transmit_log_event_data; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:34
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:44
   def transmit_single_data_type(harvest_method, supportability_name); end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:25
   def transmit_span_event_data; end
 end
+
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:34
+NewRelic::Agent::AgentHelpers::Transmit::AGENT_SETTINGS = T.let(T.unsafe(nil), String)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/agent_helpers/transmit.rb:14
 NewRelic::Agent::AgentHelpers::Transmit::CUSTOM_EVENT = T.let(T.unsafe(nil), String)
@@ -2392,28 +2413,43 @@ NewRelic::Agent::Autostart::COMMA = T.let(T.unsafe(nil), String)
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:7
 module NewRelic::Agent::Aws
   class << self
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:32
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:63
     def convert_access_key_to_account_id(access_key); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:46
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:77
     def convert_section(section); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:11
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:21
     def create_arn(service, resource, region, account_id); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:38
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:69
     def decode_to_hex(access_key); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:20
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:51
     def get_account_id(config); end
+
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:31
+    def partition_from_region(region); end
+
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:35
+    def sdk_partition_from_region(region); end
+
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:44
+    def table_partition_from_region(region); end
   end
 end
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:8
 NewRelic::Agent::Aws::CHARACTERS = T.let(T.unsafe(nil), Array)
 
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:10
+NewRelic::Agent::Aws::DEFAULT_PARTITION = T.let(T.unsafe(nil), String)
+
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:9
 NewRelic::Agent::Aws::HEX_MASK = T.let(T.unsafe(nil), String)
+
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/aws.rb:11
+NewRelic::Agent::Aws::REGION_PREFIX_PARTITIONS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command.rb:7
 module NewRelic::Agent::Commands; end
@@ -2435,46 +2471,52 @@ end
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:17
 class NewRelic::Agent::Commands::AgentCommandRouter
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:25
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:26
   def initialize(event_listener = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:23
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:118
+  def already_executed?(agent_command); end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:24
   def backtrace_service; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:23
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:24
   def backtrace_service=(_arg0); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:135
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:157
   def call_handler_for(agent_command); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:49
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:51
   def check_for_and_handle_agent_commands; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:44
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:46
   def continuous_profiling_session; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:131
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:153
   def error(err); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:95
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:128
+  def forget_expired_command_ids; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:97
   def get_agent_commands; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:21
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:22
   def handlers; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:62
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:64
   def harvest!; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:77
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:79
   def harvest_from_thread_profiler_session; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:114
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:136
   def invoke_command(agent_command); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:101
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:105
   def invoke_commands(agent_commands); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:86
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:88
   def log_profiles(profiles); end
 
   # We don't currently support merging thread profiles that failed to send
@@ -2482,39 +2524,42 @@ class NewRelic::Agent::Commands::AgentCommandRouter
   # Same with reset! - we don't support asynchronous cancellation of a
   # running thread profile currently.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:73
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:75
   def merge!(*args); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:40
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:42
   def new_relic_service; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:56
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:58
   def on_before_shutdown(*args); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:75
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:77
   def reset!; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:140
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:162
   def select_handler(agent_command); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:127
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:149
   def success; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:23
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:24
   def thread_profiler_session; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:23
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:24
   def thread_profiler_session=(_arg0); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:144
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:166
   def unrecognized_agent_command(agent_command); end
 end
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:111
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:133
 class NewRelic::Agent::Commands::AgentCommandRouter::AgentCommandError < ::StandardError; end
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:125
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:147
 NewRelic::Agent::Commands::AgentCommandRouter::ERROR_KEY = T.let(T.unsafe(nil), String)
+
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:20
+NewRelic::Agent::Commands::AgentCommandRouter::EXECUTED_COMMAND_ID_TTL = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:18
 NewRelic::Agent::Commands::AgentCommandRouter::START_CONTINUOUS_PROFILING_COMMAND = T.let(T.unsafe(nil), String)
@@ -2522,7 +2567,7 @@ NewRelic::Agent::Commands::AgentCommandRouter::START_CONTINUOUS_PROFILING_COMMAN
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:19
 NewRelic::Agent::Commands::AgentCommandRouter::STOP_CONTINUOUS_PROFILING_COMMAND = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:124
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/agent_command_router.rb:146
 NewRelic::Agent::Commands::AgentCommandRouter::SUCCESS_RESULT = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/commands/thread_profiler_session.rb:12
@@ -2826,122 +2871,122 @@ class NewRelic::Agent::Configuration::HighSecuritySource < ::NewRelic::Agent::Co
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:11
   def initialize(local_settings); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:35
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:36
   def record_sql_setting(local_settings, key); end
 end
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:31
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:32
 NewRelic::Agent::Configuration::HighSecuritySource::OBFUSCATED = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:29
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:30
 NewRelic::Agent::Configuration::HighSecuritySource::OFF = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:30
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:31
 NewRelic::Agent::Configuration::HighSecuritySource::RAW = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:33
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/high_security_source.rb:34
 NewRelic::Agent::Configuration::HighSecuritySource::SET_TO_OBFUSCATED = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/mask_defaults.rb:8
 NewRelic::Agent::Configuration::MASK_DEFAULTS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:16
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:17
 class NewRelic::Agent::Configuration::Manager
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:56
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:57
   def initialize; end
 
   # Defining these explicitly saves object allocations that we incur
   # if we use Forwardable and def_delegators.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:44
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:45
   def [](key); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:62
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:63
   def add_config_for_testing(source, level = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:361
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:365
   def apply_mask(hash); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:265
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:269
   def apply_transformations(key, value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:166
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:170
   def boolean?(type, value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:406
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:420
   def break_label_string_into_pairs(labels); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:150
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:154
   def config_category(klass); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:554
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:570
   def config_classes_for_testing; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:290
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:294
   def default_source; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:246
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:250
   def default_with_warning(key, value, msg); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:253
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:257
   def default_without_warning(key); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:540
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:555
   def delete_all_configs_for_testing; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:273
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:277
   def enforce_allowlist(key, value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:158
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:162
   def evaluate_and_apply_transformations(key, value, category); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:133
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:137
   def fetch(key); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:341
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:345
   def finished_configuring?; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:345
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:349
   def flattened; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:187
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:191
   def handle_nil_type(key, value, category); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:48
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:49
   def has_key?(key); end
 
   # auto-instrumentation configuration params can be symbols or strings
   # and unless we want to refactor the configuration hash to support both
   # types, we handle the special case here
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:175
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:179
   def instrumentation?(type, value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:182
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:186
   def instrumentation_key?(key); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:299
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:303
   def invoke_callbacks(direction, source); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:52
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:53
   def keys; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:242
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:246
   def likely_transformed_already?(key, value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:467
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:481
   def limit_number_of_labels(pairs); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:527
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:542
   def log_config(direction, source); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:434
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:448
   def make_label_hash(pairs, labels = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:523
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:538
   def new_cache; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:284
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:288
   def normalized_case_match(allowlist, value); end
 
   # This event is intended to be fired once during the entire lifespan of
@@ -2949,127 +2994,136 @@ class NewRelic::Agent::Configuration::Manager
   # time.  This should indicate that all configuration has been applied,
   # and the main functions of the agent are safe to start.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:337
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:341
   def notify_finished_configuring; end
 
   # This event is intended to be fired every time the server source is
   # applied.  This happens after the agent's initial connect, and again
   # on every forced reconnect.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:329
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:333
   def notify_server_source_added; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:550
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:566
   def num_configs_for_testing; end
 
   # permit an int to be supplied for a float based param and vice versa
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:200
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:204
   def numeric_conversion(value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:482
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:496
   def parse_labels_from_dictionary; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:400
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:414
   def parse_labels_from_string; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:388
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:402
   def parsed_labels; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:294
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:298
   def register_callback(key, &proc); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:84
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:86
   def remove_config(source); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:71
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:72
   def remove_config_type(sym); end
 
   # We only take the last value provided for a given label type key
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:477
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:491
   def remove_duplicates(pairs); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:101
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:104
   def replace_or_add_config(source); end
 
   # reset the configuration hash, but do not replace previously auto
   # determined dependency detection values with nil or 'auto'
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:503
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:518
   def reset_cache; end
 
   # Generally only useful during initial construction and tests
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:487
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:501
   def reset_to_defaults; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:125
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:129
   def source(key); end
 
   # permit a symbol to be supplied for a string based param and vice versa
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:205
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:209
   def string_conversion(value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:368
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:386
+  def to_agent_settings_hash; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:372
   def to_collector_hash; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:453
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:467
   def truncate(text, key = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:209
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:213
   def type_coerce(key, value, category); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:424
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:438
   def valid_label_item?(item); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:416
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:430
   def valid_label_pairs?(label_pairs); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:258
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:262
   def validate_nil(key, category); end
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:560
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:576
   def config_stack; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:598
+  def explicitly_set_keys; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:606
+  def reportable_value(value); end
 end
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:19
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:20
 NewRelic::Agent::Configuration::Manager::BOOLEAN_MAP = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:17
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:18
 NewRelic::Agent::Configuration::Manager::DEPENDENCY_DETECTION_VALUES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:29
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:30
 NewRelic::Agent::Configuration::Manager::INSTRUMENTATION_DISABLED_VALUES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:28
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:29
 NewRelic::Agent::Configuration::Manager::INSTRUMENTATION_VALUES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:382
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:396
 NewRelic::Agent::Configuration::Manager::MALFORMED_LABELS_WARNING = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:385
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:399
 NewRelic::Agent::Configuration::Manager::MAX_LABEL_COUNT = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:386
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:400
 NewRelic::Agent::Configuration::Manager::MAX_LABEL_LENGTH = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:30
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:31
 NewRelic::Agent::Configuration::Manager::NUMERIC_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:383
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:397
 NewRelic::Agent::Configuration::Manager::PARSING_LABELS_FAILURE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:31
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:32
 NewRelic::Agent::Configuration::Manager::STRINGLIKE_TYPES = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:33
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:34
 NewRelic::Agent::Configuration::Manager::TYPE_COERCIONS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:40
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manager.rb:41
 NewRelic::Agent::Configuration::Manager::USER_CONFIG_CLASSES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/manual_source.rb:10
@@ -3078,27 +3132,70 @@ class NewRelic::Agent::Configuration::ManualSource < ::NewRelic::Agent::Configur
   def initialize(hash); end
 end
 
+# Maps a subset of OpenTelemetry environment variable configuration to
+# New Relic configuration equivalents.
+#
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:10
+class NewRelic::Agent::Configuration::OpenTelemetrySource < ::NewRelic::Agent::Configuration::DottedHash
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:17
+  def initialize; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:42
+  def [](key); end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:38
+  def has_key?(key); end
+
+  private
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:60
+  def log_ignored_keys; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:48
+  def otel_enabled?; end
+
+  # Convert OTEL env var values to the format expected by NR config keys.
+  #
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:53
+  def transform(config_key, value); end
+end
+
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/open_telemetry_source.rb:11
+NewRelic::Agent::Configuration::OpenTelemetrySource::OTEL_ENV_MAPPINGS = T.let(T.unsafe(nil), Hash)
+
 # Handles validation for the `distributed_tracing.sampler.*` configs
 # Focuses on validating the trace id ratio based ratios
 #
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:10
 module NewRelic::Agent::Configuration::SamplerConfigValidator
   class << self
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:67
+    def fallback_description(fallback); end
+
     # used for testing
     #
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:47
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:76
     def reset_warnings!; end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:42
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:44
     def valid_ratio?(ratio); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:21
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:71
+    def valid_sampling_target?(target); end
+
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:23
     def validate_sampler_strategy_with_ratio(strategy_key, ratio_key); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:14
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:16
     def validate_sampling_ratio(ratio); end
+
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:48
+    def validate_sampling_target(target_key, fallback); end
   end
 end
+
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/sampler_config_validator.rb:11
+NewRelic::Agent::Configuration::SamplerConfigValidator::SAMPLING_TARGET_RANGE = T.let(T.unsafe(nil), Range)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/server_source.rb:8
 class NewRelic::Agent::Configuration::ServerSource < ::NewRelic::Agent::Configuration::DottedHash
@@ -3132,7 +3229,7 @@ class NewRelic::Agent::Configuration::ServerSource < ::NewRelic::Agent::Configur
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/server_source.rb:56
   def merge_top_level_keys(merged_settings, connect_reply); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/server_source.rb:155
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/configuration/server_source.rb:158
   def ungated_value(key, merged_settings, existing_config); end
 end
 
@@ -3225,17 +3322,20 @@ class NewRelic::Agent::Connect::RequestBuilder
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:21
   def connect_payload; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:49
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:40
+  def connect_settings; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:61
   def environment_metadata; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:55
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:67
   def local_host; end
 
   # We've seen objects in the environment report (Rails.env in
   # particular) that can't serialize to JSON. Cope with that here and
   # clear out so downstream code doesn't have to check again.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:43
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/connect/request_builder.rb:55
   def sanitize_environment_report(environment_report); end
 end
 
@@ -5364,6 +5464,20 @@ class NewRelic::Agent::ForceRestartException < ::StandardError
   def message; end
 end
 
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/fork_hook.rb:7
+module NewRelic::Agent::ForkHook
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/fork_hook.rb:31
+  def _fork; end
+
+  class << self
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/fork_hook.rb:15
+    def drop_inherited_data; end
+
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/fork_hook.rb:8
+    def install; end
+  end
+end
+
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/guid_generator.rb:7
 module NewRelic::Agent::GuidGenerator
   private
@@ -5635,27 +5749,19 @@ module NewRelic::Agent::Hostname
     # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:19
     def get; end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:89
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:81
     def get_dyno_prefixes; end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:107
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:99
     def get_external(host_or_ip); end
 
-    # Pass '-f' to the external executable 'hostname' to request the fully
-    # qualified domain name (fqdn). For implementations of 'hostname' that
-    # do not support '-f' (such as the one OpenBSD ships with), fall back
-    # to calling 'hostname' without the '-f'. If both ways of calling
-    # 'hostname' fail, or in a context where 'hostname' is not even
-    # available (within an AWS Lambda function, for example), call the
-    # 'get' method which uses Socket instead of an external executable.
-    #
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:72
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:65
     def get_fqdn; end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:83
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:75
     def heroku_dyno_name_prefix(dyno_name); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:103
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:95
     def local?(host_or_ip); end
   end
 end
@@ -5674,7 +5780,7 @@ NewRelic::Agent::Hostname::GCP_INSTANCE_ID_URI = T.let(T.unsafe(nil), String)
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:17
 NewRelic::Agent::Hostname::GCP_METADATA_HEADERS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:93
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/hostname.rb:85
 NewRelic::Agent::Hostname::LOCALHOST = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/monitors/inbound_request_monitor.rb:17
@@ -6307,21 +6413,21 @@ class NewRelic::Agent::LLM
   class << self
     # LLM content-related attributes are exempt from the 4095 byte limit
     #
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:23
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:26
     def exempt_event_attribute?(type, key); end
 
     # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:18
     def instrumentation_enabled?; end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:30
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:33
     def openai?; end
 
     # Used in NetHTTP instrumentation
     #
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:36
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:39
     def openai_parent?(segment); end
 
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:42
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/llm.rb:45
     def populate_openai_response_headers(response, parent); end
   end
 end
@@ -7672,107 +7778,110 @@ class NewRelic::Agent::NewRelicService
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:46
   def initialize(license_key = T.unsafe(nil), collector = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:177
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:189
   def agent_command_results(results); end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:44
   def agent_id; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:85
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:87
   def agent_id=(id); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:181
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:115
+  def agent_settings(settings); end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:193
   def analytic_event_data(data); end
 
   # The collector wants to receive metric data in a format that's different
   # from how we store it internally, so this method handles the translation.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:126
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:132
   def build_metric_data_array(stats_hash); end
 
   # The path to the certificate file used to verify the SSL
   # connection if verify_peer is enabled
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:409
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:421
   def cert_file_path; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:303
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:315
   def close_shared_connection; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:44
   def collector; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:249
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:261
   def compress_request_if_needed(data, endpoint); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:93
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:95
   def connect(settings = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:398
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:410
   def create_and_start_http_connection; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:372
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:384
   def create_http_connection; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:187
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:199
   def custom_event_data(data); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:151
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:181
+  def drain_agent_commands; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:159
   def error_data(unsent_errors); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:198
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:210
   def error_event_data(data); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:299
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:311
   def establish_shared_connection; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:119
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:125
   def force_restart; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:173
-  def get_agent_commands; end
-
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:311
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:323
   def has_shared_connection?; end
 
   # Return a Net::HTTP connection object to make a call to the collector.
   # We'll reuse the same handle for cases where we're using keep-alive, or
   # otherwise create a new one.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:329
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:341
   def http_connection; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:193
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:205
   def log_event_data(data); end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:44
   def marshaller; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:137
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:143
   def metric_data(stats_hash); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:107
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:109
   def preconnect; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:67
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:69
   def prep_audit_logger; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:381
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:393
   def prep_connection; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:74
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:76
   def prep_marshaller; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:388
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:400
   def prep_proxy_connection; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:169
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:177
   def profile_data(profile); end
 
   # Its own connection, not the shared one: the profiling harvest runs on its own thread and
   # a Net::HTTP connection is not safe to share across threads.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:216
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:228
   def profiles_data(bytes); end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:43
@@ -7785,107 +7894,113 @@ class NewRelic::Agent::NewRelicService
   # represents 1 tcp connection which may transmit multiple HTTP requests
   # via keep-alive.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:266
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:278
   def session(&block); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:285
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:297
   def session_with_keepalive(&block); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:290
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:302
   def session_without_keepalive(&block); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:349
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:361
   def set_cert_store(conn); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:337
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:349
   def setup_connection_for_ssl(conn); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:362
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:374
   def setup_connection_timeouts(conn); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:113
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:119
   def shutdown(time); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:206
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:218
   def span_event_data(data); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:164
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:172
   def sql_trace_data(sql_traces); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:315
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:327
   def ssl_cert_store; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:357
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:369
   def start_connection(conn); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:159
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:167
   def transaction_sample_data(traces); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:416
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:428
   def valid_to_marshal?(data); end
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:541
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:683
+  def agent_commands_from(return_value); end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:553
   def attempt_request(request, opts); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:431
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:443
   def build_profiles_request(bytes); end
 
   # Raises an UnrecoverableServerException if the post_string is longer
   # than the limit configured in the control object
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:705
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:740
   def check_post_size(post_string, endpoint); end
 
   # Established outside @profiles_connection_lock, which blocks for up to open_timeout and
   # would stall the worker thread's close_profiles_connection.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:450
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:462
   def checkout_profiles_connection; end
 
   # Expects @profiles_connection_lock held. Closes the socket only when no export holds it;
   # otherwise release_profiles_connection does, so this never waits on a request.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:481
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:493
   def close_profiles_connection; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:676
+  def collect_agent_commands(return_value); end
 
   # A shorthand for NewRelic::Control.instance
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:427
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:439
   def control; end
 
   # Decompresses the response from the server, if it is gzip
   # encoded, otherwise returns it verbatim
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:751
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:786
   def decompress_response(response); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:807
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:842
   def filtered_uri(uri); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:490
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:502
   def finish_profiles_connection(connection); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:621
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:633
   def generate_remote_method_uri(method); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:547
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:559
   def handle_error_response(response, endpoint); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:605
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:617
   def handle_gone_response(response, endpoint); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:664
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:699
   def handle_serialization_error(method, e); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:589
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:601
   def handle_server_connection_exception(response, endpoint); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:600
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:612
   def handle_unauthorized_error_response(response, endpoint); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:594
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:606
   def handle_unrecoverable_server_exception(response, endpoint); end
 
   # send a message via post to the actual server. This attempts
@@ -7893,53 +8008,53 @@ class NewRelic::Agent::NewRelicService
   # enough to be worth compressing, and handles any errors the
   # server may return
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:648
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:660
   def invoke_remote(method, payload = T.unsafe(nil), options = T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:795
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:830
   def invoke_remote_send_request(method, payload, data, encoding); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:640
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:652
   def license_key; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:735
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:770
   def log_response(response); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:769
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:804
   def marshal_payload(method, payload, options); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:783
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:818
   def prep_collector(method); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:497
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:509
   def prep_headers(opts); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:506
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:518
   def prep_request(opts); end
 
   # Guarded because this file never requires google-protobuf; only continuous profiling's
   # soft dependency defines ProfileEncoder.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:830
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:865
   def profiles_audit_body(bytes); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:820
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:855
   def profiles_audit_uri; end
 
   # Marks in-use only once the connection exists, so a raise while establishing one doesn't
   # strand the flag. An invalidation that landed in the meantime means the connection points at
   # a collector host we've been told to stop using, so it's used for this one export and dropped.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:463
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:475
   def publish_profiles_connection(connection, generation); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:745
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:780
   def record_endpoint_attempts_supportability_metrics(endpoint); end
 
   # Per protocol 17, this metric should be recorded for all error response codes
   # that cause data to be discarded.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:741
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:776
   def record_error_response_supportability_metrics(response_code); end
 
   # For these metrics, we use the following fields:
@@ -7947,32 +8062,32 @@ class NewRelic::Agent::NewRelicService
   # total_call_time      => total size in bytes of payloads across all invocations
   # total_exclusive_time => total size in items (e.g. unique metrics, traces, events, etc) across all invocations
   #
-  # The last field doesn't make sense for all methods (e.g. get_agent_commands),
+  # The last field doesn't make sense for all methods (e.g. agent_command_results),
   # so we omit it for those methods that don't really take collections
   # of items as arguments.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:693
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:728
   def record_size_supportability_metrics(method, size_bytes, item_count); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:673
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:708
   def record_timing_supportability_metrics(method, start_ts, serialize_finish_ts, request_send_ts, response_check_ts); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:811
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:846
   def redacted_license_key; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:824
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:859
   def redacted_profiles_headers(headers); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:520
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:532
   def relay_request(request, opts); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:471
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:483
   def release_profiles_connection(connection); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:611
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:623
   def remote_method_uri(method); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:615
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:627
   def reset_remote_method_uris; end
 
   # Posts to the specified server
@@ -7986,7 +8101,7 @@ class NewRelic::Agent::NewRelicService
   #                    contact
   #  - :data => the data to send as the body of the request
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:723
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:758
   def send_request(opts); end
 
   # Sets the user agent for connections to the server, to
@@ -7994,8 +8109,11 @@ class NewRelic::Agent::NewRelicService
   # the ruby version and also zlib version if available since
   # that may cause corrupt compression if there is a problem.
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:761
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:796
   def user_agent; end
+
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/new_relic_service.rb:691
+  def valid_agent_command?(candidate); end
 end
 
 # These include Errno connection errors, and all indicate that the
@@ -8480,14 +8598,14 @@ class NewRelic::Agent::PipeService
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/pipe_service.rb:34
   def custom_event_data(events); end
 
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/pipe_service.rb:26
+  def drain_agent_commands; end
+
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/pipe_service.rb:47
   def error_data(errors); end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/pipe_service.rb:51
   def error_event_data(events); end
-
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/pipe_service.rb:26
-  def get_agent_commands; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/agent/pipe_service.rb:63
   def log_event_data(logs); end
@@ -9078,106 +9196,106 @@ class NewRelic::Agent::ServerConnectionException < ::StandardError; end
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:13
 class NewRelic::Agent::ServerlessHandler
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:32
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:31
   def initialize; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:93
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:92
   def error_data(errors); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:38
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:37
   def invoke_lambda_function_with_new_relic(event:, context:, method_name:, namespace: T.unsafe(nil)); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:67
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:66
   def metric_data(stats_hash); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:61
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:60
   def store_payload(method, payload); end
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:373
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:372
   def add_agent_attribute(attribute, value); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:249
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:248
   def add_agent_attributes; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:294
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:293
   def add_event_source_attributes; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:260
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:259
   def add_http_attributes; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:277
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:276
   def api_gateway_event?; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:128
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:127
   def category; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:388
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:387
   def cold?; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:161
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:160
   def determine_api_gateway_version; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:320
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:319
   def event_source_arn; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:355
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:354
   def event_source_arn_for_records; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:343
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:342
   def event_source_event_info; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:124
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:123
   def function_name; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:105
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:104
   def harvest!; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:239
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:238
   def headers_from_event; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:192
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:191
   def http_uri(info); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:219
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:218
   def info_for_api_gateway_v1; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:209
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:208
   def info_for_api_gateway_v2; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:111
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:110
   def metadata; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:144
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:143
   def payload_v1; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:153
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:152
   def payload_v2; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:99
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:98
   def prep_transaction; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:181
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:180
   def process_api_gateway_info; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:227
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:226
   def process_headers; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:377
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:376
   def process_response(response); end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:395
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:394
   def reset!; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:243
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:242
   def use_named_pipe?; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:133
+  # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:132
   def write_output; end
 
   class << self
-    # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:28
+    # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:27
     def env_var_set?; end
   end
 end
@@ -9185,16 +9303,16 @@ end
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:14
 NewRelic::Agent::ServerlessHandler::AGENT_ATTRIBUTE_DESTINATIONS = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:25
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:24
 NewRelic::Agent::ServerlessHandler::DIGIT = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:26
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:25
 NewRelic::Agent::ServerlessHandler::EVENT_SOURCES = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:16
 NewRelic::Agent::ServerlessHandler::EXECUTION_ENVIRONMENT = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:23
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:22
 NewRelic::Agent::ServerlessHandler::FUNCTION_NAME = T.let(T.unsafe(nil), String)
 
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:18
@@ -9206,13 +9324,13 @@ NewRelic::Agent::ServerlessHandler::LAMBDA_MARKER = T.let(T.unsafe(nil), String)
 # pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:19
 NewRelic::Agent::ServerlessHandler::METHOD_BLOCKLIST = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:21
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:20
 NewRelic::Agent::ServerlessHandler::NAMED_PIPE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:24
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:23
 NewRelic::Agent::ServerlessHandler::PAYLOAD_VERSION = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:22
+# pkg:gem/newrelic_rpm#lib/new_relic/agent/serverless_handler.rb:21
 NewRelic::Agent::ServerlessHandler::SUPPORTABILITY_METRIC = T.let(T.unsafe(nil), String)
 
 # ServerlessHandlerEventSources - New Relic's language agent devs maintain
@@ -14843,7 +14961,7 @@ class NewRelic::LocalEnvironment
   # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:31
   def discovered_dispatcher; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:212
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:213
   def executable; end
 
   # Runs through all the objects in ObjectSpace to find the first one that
@@ -14854,15 +14972,15 @@ class NewRelic::LocalEnvironment
 
   # outputs a human-readable description
   #
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:208
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:209
   def to_s; end
 
   private
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:148
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:149
   def check_for_delayed_job; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:144
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:145
   def check_for_falcon; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:117
@@ -14871,7 +14989,7 @@ class NewRelic::LocalEnvironment
   # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:92
   def check_for_glassfish; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:187
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:188
   def check_for_litespeed; end
 
   # this case covers starting by mongrel_rails
@@ -14879,22 +14997,22 @@ class NewRelic::LocalEnvironment
   # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:124
   def check_for_mongrel; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:193
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:194
   def check_for_passenger; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:138
   def check_for_puma; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:154
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:155
   def check_for_resque; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:199
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:200
   def check_for_serverless; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:167
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:168
   def check_for_sidekiq; end
 
-  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:173
+  # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:174
   def check_for_thin; end
 
   # pkg:gem/newrelic_rpm#lib/new_relic/local_environment.rb:85
