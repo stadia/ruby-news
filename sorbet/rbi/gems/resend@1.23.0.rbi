@@ -1153,7 +1153,7 @@ module Resend::Events
 
     # https://resend.com/docs/api-reference/events/list-events
     #
-    # pkg:gem/resend#lib/resend/events.rb:40
+    # pkg:gem/resend#lib/resend/events.rb:44
     def list(params = T.unsafe(nil)); end
 
     # https://resend.com/docs/api-reference/events/delete-event
@@ -1164,8 +1164,12 @@ module Resend::Events
 
     # https://resend.com/docs/api-reference/events/send-event
     #
-    # pkg:gem/resend#lib/resend/events.rb:35
-    def send(params = T.unsafe(nil)); end
+    # @param params [Hash] the event to send
+    # @param options [Hash] additional options for the request
+    # @option options [String] :idempotency_key Optional idempotency key
+    #
+    # pkg:gem/resend#lib/resend/events.rb:39
+    def send(params = T.unsafe(nil), options: T.unsafe(nil)); end
 
     # https://resend.com/docs/api-reference/events/update-event
     #
