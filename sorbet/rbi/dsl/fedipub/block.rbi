@@ -428,11 +428,23 @@ class Fedipub::Block
     sig { returns(T::Boolean) }
     def actor_previously_changed?; end
 
+    sig { returns(T.nilable(::Fedipub::Actor)) }
+    def blocked_actor; end
+
+    sig { params(value: T.nilable(::Fedipub::Actor)).void }
+    def blocked_actor=(value); end
+
+    sig { returns(T::Boolean) }
+    def blocked_actor_changed?; end
+
+    sig { returns(T::Boolean) }
+    def blocked_actor_previously_changed?; end
+
     sig { params(args: T.untyped, blk: T.untyped).returns(::Fedipub::Actor) }
     def build_actor(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Fedipub::Actor) }
-    def build_target_actor(*args, &blk); end
+    def build_blocked_actor(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Fedipub::Actor) }
     def create_actor(*args, &blk); end
@@ -441,34 +453,22 @@ class Fedipub::Block
     def create_actor!(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Fedipub::Actor) }
-    def create_target_actor(*args, &blk); end
+    def create_blocked_actor(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Fedipub::Actor) }
-    def create_target_actor!(*args, &blk); end
+    def create_blocked_actor!(*args, &blk); end
 
     sig { returns(T.nilable(::Fedipub::Actor)) }
     def reload_actor; end
 
     sig { returns(T.nilable(::Fedipub::Actor)) }
-    def reload_target_actor; end
+    def reload_blocked_actor; end
 
     sig { void }
     def reset_actor; end
 
     sig { void }
-    def reset_target_actor; end
-
-    sig { returns(T.nilable(::Fedipub::Actor)) }
-    def target_actor; end
-
-    sig { params(value: T.nilable(::Fedipub::Actor)).void }
-    def target_actor=(value); end
-
-    sig { returns(T::Boolean) }
-    def target_actor_changed?; end
-
-    sig { returns(T::Boolean) }
-    def target_actor_previously_changed?; end
+    def reset_blocked_actor; end
   end
 
   module GeneratedAssociationRelationMethods
@@ -670,6 +670,51 @@ class Fedipub::Block
     sig { void }
     def actor_id_will_change!; end
 
+    sig { returns(::Integer) }
+    def blocked_actor_id; end
+
+    sig { params(value: ::Integer).returns(::Integer) }
+    def blocked_actor_id=(value); end
+
+    sig { returns(T::Boolean) }
+    def blocked_actor_id?; end
+
+    sig { returns(T.nilable(::Integer)) }
+    def blocked_actor_id_before_last_save; end
+
+    sig { returns(T.untyped) }
+    def blocked_actor_id_before_type_cast; end
+
+    sig { returns(T::Boolean) }
+    def blocked_actor_id_came_from_user?; end
+
+    sig { returns(T.nilable([::Integer, ::Integer])) }
+    def blocked_actor_id_change; end
+
+    sig { returns(T.nilable([::Integer, ::Integer])) }
+    def blocked_actor_id_change_to_be_saved; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def blocked_actor_id_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::Integer)) }
+    def blocked_actor_id_in_database; end
+
+    sig { returns(T.nilable([::Integer, ::Integer])) }
+    def blocked_actor_id_previous_change; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def blocked_actor_id_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::Integer)) }
+    def blocked_actor_id_previously_was; end
+
+    sig { returns(T.nilable(::Integer)) }
+    def blocked_actor_id_was; end
+
+    sig { void }
+    def blocked_actor_id_will_change!; end
+
     sig { returns(::ActiveSupport::TimeWithZone) }
     def created_at; end
 
@@ -809,6 +854,9 @@ class Fedipub::Block
     def restore_actor_id!; end
 
     sig { void }
+    def restore_blocked_actor_id!; end
+
+    sig { void }
     def restore_created_at!; end
 
     sig { void }
@@ -818,9 +866,6 @@ class Fedipub::Block
     def restore_id_value!; end
 
     sig { void }
-    def restore_target_actor_id!; end
-
-    sig { void }
     def restore_updated_at!; end
 
     sig { returns(T.nilable([::Integer, ::Integer])) }
@@ -828,6 +873,12 @@ class Fedipub::Block
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable([::Integer, ::Integer])) }
+    def saved_change_to_blocked_actor_id; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def saved_change_to_blocked_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { returns(T.nilable([::ActiveSupport::TimeWithZone, ::ActiveSupport::TimeWithZone])) }
     def saved_change_to_created_at; end
@@ -847,62 +898,11 @@ class Fedipub::Block
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_id_value?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
-    sig { returns(T.nilable([::Integer, ::Integer])) }
-    def saved_change_to_target_actor_id; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def saved_change_to_target_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
     sig { returns(T.nilable([::ActiveSupport::TimeWithZone, ::ActiveSupport::TimeWithZone])) }
     def saved_change_to_updated_at; end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_updated_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(::Integer) }
-    def target_actor_id; end
-
-    sig { params(value: ::Integer).returns(::Integer) }
-    def target_actor_id=(value); end
-
-    sig { returns(T::Boolean) }
-    def target_actor_id?; end
-
-    sig { returns(T.nilable(::Integer)) }
-    def target_actor_id_before_last_save; end
-
-    sig { returns(T.untyped) }
-    def target_actor_id_before_type_cast; end
-
-    sig { returns(T::Boolean) }
-    def target_actor_id_came_from_user?; end
-
-    sig { returns(T.nilable([::Integer, ::Integer])) }
-    def target_actor_id_change; end
-
-    sig { returns(T.nilable([::Integer, ::Integer])) }
-    def target_actor_id_change_to_be_saved; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def target_actor_id_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(::Integer)) }
-    def target_actor_id_in_database; end
-
-    sig { returns(T.nilable([::Integer, ::Integer])) }
-    def target_actor_id_previous_change; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def target_actor_id_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(::Integer)) }
-    def target_actor_id_previously_was; end
-
-    sig { returns(T.nilable(::Integer)) }
-    def target_actor_id_was; end
-
-    sig { void }
-    def target_actor_id_will_change!; end
 
     sig { returns(::ActiveSupport::TimeWithZone) }
     def updated_at; end
@@ -953,6 +953,9 @@ class Fedipub::Block
     def will_save_change_to_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def will_save_change_to_blocked_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_created_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
@@ -960,9 +963,6 @@ class Fedipub::Block
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_id_value?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def will_save_change_to_target_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_updated_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end

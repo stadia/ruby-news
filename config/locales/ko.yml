@@ -93,7 +93,6 @@ ko:
     placeholder:
       actor:
         account: user@domain.tld
-        account_or_username: user@domain.tld 또는 username
       comment:
         body: 댓글을 입력하세요...
         reply_body: 답글을 입력하세요...

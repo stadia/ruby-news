@@ -6,17 +6,6 @@
 
 # Constants that the generated gem RBIs do not cover.
 
-# Fedipub ships its policies as engine-autoloaded files under app/policies,
-# so `tapioca gem` -- which only reflects over what `require` loads -- never
-# sees Fedipub::FedipubPolicy. Its subclasses in the generated RBI then
-# point at an unresolved parent, and the app's policies (app/policies), which
-# inherit from it, can't resolve inherited lookups like ActivityPolicy::Scope.
-module Fedipub
-  class FedipubPolicy
-    class Scope; end
-  end
-end
-
 # `friendly` is added at runtime, which Sorbet can't resolve statically -- but
 # for two different reasons on the model vs. the relation:
 #  - Model (class << self): `extend FriendlyId` installs `friendly` through a

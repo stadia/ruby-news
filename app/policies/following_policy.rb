@@ -24,6 +24,13 @@ class FollowingPolicy < Fedipub::FedipubPolicy
     create?
   end
 
+  # 지금은 policy_scope를 부르는 곳이 없지만, 쓰게 되면 원본처럼 내 팔로우만 보이게 한다.
+  class Scope < Fedipub::FedipubPolicy::Scope
+    def resolve
+      scope.with_actor(@user.fedipub_actor)
+    end
+  end
+
   private
 
   #: -> bool

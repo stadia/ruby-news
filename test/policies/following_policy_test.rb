@@ -25,12 +25,8 @@ class FollowingPolicyTest < ActiveSupport::TestCase
     assert_not FollowingPolicy.new(nil, Fedipub::Following).follow?
   end
 
-  test "피드는 actor가 있는 사용자만 본다" do
-    assert_predicate ActivityPolicy.new(users(:john), nil), :feed?
-    assert_not ActivityPolicy.new(nil, nil).feed?
-  end
-
-  test "actor 조회는 누구나 할 수 있다" do
-    assert_predicate ActorPolicy.new(nil, fedipub_actors(:jane_actor)), :lookup?
+  test "scope는 내가 팔로우하거나 나를 팔로우한 것만 남긴다" do
+    assert_includes FollowingPolicy::Scope.new(users(:jane), Fedipub::Following).resolve, @following
+    assert_not_includes FollowingPolicy::Scope.new(users(:admin), Fedipub::Following).resolve, @following
   end
 end

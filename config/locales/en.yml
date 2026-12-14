@@ -86,7 +86,6 @@ en:
     placeholder:
       actor:
         account: user@domain.tld
-        account_or_username: user@domain.tld or username
       comment:
         body: Write a comment...
         reply_body: Write a reply...

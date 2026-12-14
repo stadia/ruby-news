@@ -86,7 +86,6 @@ ja:
     placeholder:
       actor:
         account: user@domain.tld
-        account_or_username: user@domain.tld または username
       comment:
         body: コメントを入力してください...
         reply_body: 返信を入力してください...
