@@ -4114,6 +4114,95 @@ async fn profile_renders_card_then_tabs_then_list() {
     assert!(precedes(&container, FIRST_POST, next));
 }
 
+fn assert_classes(element: &web_sys::Element, classes: &[&str]) {
+    for class in classes {
+        assert!(
+            has_class(element, class),
+            "{class}: {:?}",
+            element.get_attribute("class")
+        );
+    }
+}
+
+/// Stitch 시안(#1329): 1024px 이상은 왼쪽 탭·목록, 오른쪽 20rem 프로필 카드(상단 고정, 세로 가운데 정렬).
+/// DOM은 카드가 먼저라 읽기 순서는 프로필 → 목록 그대로다. 1024px 미만은 기존 한 단.
+#[wasm_bindgen_test]
+async fn profile_uses_two_columns_on_large_screens() {
+    let container = rendered_profile(false).await;
+
+    let card = container
+        .query_selector("h1")
+        .unwrap()
+        .unwrap()
+        .closest(".rounded-2xl")
+        .unwrap()
+        .unwrap();
+    let layout = card.parent_element().unwrap();
+    assert_classes(
+        &layout,
+        &[
+            "max-w-2xl",
+            "mx-auto",
+            "py-12",
+            "lg:grid",
+            "lg:max-w-none",
+            "lg:grid-cols-[minmax(0,1fr)_20rem]",
+            "lg:items-start",
+            "lg:gap-8",
+            "lg:px-0",
+            "lg:py-2",
+        ],
+    );
+    assert!(
+        layout
+            .first_element_child()
+            .unwrap()
+            .is_same_node(Some(&card))
+    );
+    assert_classes(
+        &card,
+        &[
+            "lg:col-start-2",
+            "lg:row-start-1",
+            "lg:sticky",
+            "lg:top-22",
+            "lg:shadow-sm",
+            "lg:border-border-strong",
+        ],
+    );
+    let header = card.query_selector(".-mt-12").unwrap().unwrap();
+    assert_classes(&header, &["sm:flex-row", "lg:flex-col", "lg:items-center"]);
+    let names = container
+        .query_selector("h1")
+        .unwrap()
+        .unwrap()
+        .parent_element()
+        .unwrap();
+    assert_classes(&names, &["sm:text-left", "lg:text-center"]);
+    let fediverse = container
+        .query_selector("[data-fediverse]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&fediverse, &["lg:flex-col", "lg:items-center"]);
+
+    let main = layout.last_element_child().unwrap();
+    assert_classes(
+        &main,
+        &[
+            "mt-6",
+            "lg:mt-0",
+            "lg:col-start-1",
+            "lg:row-start-1",
+            "min-w-0",
+        ],
+    );
+    let tabs = container
+        .query_selector("nav[aria-label=\"활동 탭\"]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&tabs, &["justify-center", "lg:justify-start"]);
+}
+
 #[wasm_bindgen_test]
 async fn profile_own_links_only_for_owner() {
     let other = rendered_profile(false).await;
@@ -4288,6 +4377,8 @@ async fn profile_unknown_user_shows_not_found() {
         1
     );
     assert!(!exists(&container, "a[data-state]"));
+    // 카드가 없으면 2단으로 나누지 않아 안내 문구가 오른쪽 칸에 몰리지 않는다.
+    assert!(!exists(&container, ".lg\\:grid"));
 }
 
 #[wasm_bindgen_test]

@@ -70,8 +70,20 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
     let card_failed = Memo::new(move |_| matches!(card.get(), Some(Err(_))));
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
+    // 1024px 이상은 Stitch 시안(#1329)대로 왼쪽 탭·목록, 오른쪽 20rem 카드. DOM은 카드가 먼저라 읽기 순서는 프로필 → 목록이다.
+    // 카드가 실패하면(없는 사용자 등) 안내만 남으므로 나누지 않는다.
+    let layout = move || {
+        let base = "max-w-2xl mx-auto py-12 px-4 sm:px-6";
+        if card_failed.get() {
+            base.to_string()
+        } else {
+            format!(
+                "{base} lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-0 lg:py-2"
+            )
+        }
+    };
     view! {
-        <div class="max-w-2xl mx-auto py-12 px-4 sm:px-6">
+        <div class=layout>
             {move || match card.get() {
                 None => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(ApiError::NotFound)) => view! { <NotFound /> }.into_any(),
@@ -85,7 +97,7 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
             {move || (!card_failed.get()).then(|| {
                 let username = username.clone();
                 view! {
-                    <div class="mt-6 block">
+                    <div class="mt-6 block min-w-0 lg:mt-0 lg:col-start-1 lg:row-start-1">
                         // 탭은 본인 여부(own)가 필요해 카드 응답 뒤에 그린다.
                         {move || card.get().and_then(Result::ok).map(|ProfileResponse { user }| {
                             view! { <ActivityTabs username=user.username own=user.own active=tab.get() /> }
@@ -126,7 +138,7 @@ fn ActivityTabs(username: String, own: bool, active: ProfileTab) -> impl IntoVie
         })
         .collect_view();
     view! {
-        <nav aria-label=i18n.t("profiles.activity_tabs.aria_label") class="flex justify-center">
+        <nav aria-label=i18n.t("profiles.activity_tabs.aria_label") class="flex justify-center lg:justify-start">
             <div class=TABS_LIST>{tabs}</div>
         </nav>
     }

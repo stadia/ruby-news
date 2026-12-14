@@ -56,7 +56,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
     let fediverse = profile.fediverse_handle.clone().map(|handle| {
         view! {
             <div class="items-center px-0 pt-6 pb-0 border-t border-border-subtle/60">
-                <div data-fediverse="" class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div data-fediverse="" class="flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-center gap-3">
                     <div class="flex items-center gap-2 text-content-muted">
                         <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d=MASTODON></path>
@@ -69,14 +69,15 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
     });
 
     view! {
-        <div class="rounded-2xl border border-border-subtle bg-app/40 text-content shadow-2xl overflow-hidden">
+        // 1024px 이상은 프로필 화면 오른쪽 칸에 상단 고정하고 내용을 가운데로 모은다(Stitch 시안, #1329).
+        <div class="rounded-2xl border border-border-subtle bg-app/40 text-content shadow-2xl overflow-hidden lg:sticky lg:top-22 lg:col-start-2 lg:row-start-1 lg:border-border-strong lg:shadow-sm">
             <div class="h-24 bg-linear-to-r from-brand-strong/30 to-surface/50 border-b border-border-subtle"></div>
             <div class="px-6 pb-8 sm:px-10 sm:pb-10">
-                <div class="flex flex-col sm:flex-row items-center sm:items-end gap-6 -mt-12 mb-8">
+                <div class="flex flex-col sm:flex-row items-center sm:items-end lg:flex-col lg:items-center gap-6 -mt-12 mb-8">
                     <span class="inline-flex shrink-0 rounded-full bg-app ring-4 ring-app shadow-xl">
                         <UserAvatar name=avatar_name.clone() src=profile.avatar_url.clone() size="size-24" text="text-3xl" />
                     </span>
-                    <div class="text-center sm:text-left pb-1">
+                    <div class="text-center sm:text-left lg:text-center pb-1">
                         <h1 class="text-3xl font-bold text-content tracking-tight">{avatar_name}</h1>
                         <p class="text-content-muted font-mono text-sm mt-1">{format!("@{}", profile.username)}</p>
                         {own_links}
