@@ -197,7 +197,8 @@ fn CommentsSection(slug: String) -> impl IntoView {
         });
     });
     view! {
-        <section node_ref=section id="comments" class=CARD aria-labelledby="comments-heading">
+        // 고정 헤더(약 81px)에 제목이 가리지 않도록 앵커 스크롤 위치를 내린다.
+        <section node_ref=section id="comments" class=format!("{CARD} scroll-mt-24") aria-labelledby="comments-heading">
             <div class="p-4 md:p-6 lg:p-8">
                 <h2 id="comments-heading" class=SECTION_HEADING>
                     <Icon path=CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS class="mr-2 size-6 text-info-text" />

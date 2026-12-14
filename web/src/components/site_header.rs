@@ -33,13 +33,14 @@ const USER_MENU_ITEM: &str = "relative flex items-center px-4 lg:px-0";
 pub fn menu_class(open: bool, locale: Locale) -> String {
     // 일본어는 메뉴 텍스트 폭이 넓어 데스크톱 간격을 좁힌다(Rails NavBar와 같음).
     // 1024~1279px는 로그인 메뉴와 브랜드가 한 줄에 들어가도록 더 좁힌다.
+    // 헤더가 고정되어 있어, 열린 모바일 패널은 헤더 윗줄(약 6.5rem)을 뺀 높이 안에서 스크롤한다.
     let spacing = match locale {
         Locale::Ja => "lg:gap-x-2 xl:gap-x-4",
         Locale::Ko => "lg:gap-x-2 xl:gap-x-6",
     };
     let visibility = if open { "flex" } else { "hidden" };
     format!(
-        "{visibility} mt-4 w-full flex-col gap-y-3 rounded-lg border border-border-strong bg-surface-muted p-4 font-medium lg:mt-0 lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-y-0 lg:border-0 lg:bg-surface lg:p-0 {spacing}"
+        "{visibility} mt-4 max-h-[calc(100dvh-6.5rem)] w-full flex-col gap-y-3 overflow-y-auto rounded-lg border border-border-strong bg-surface-muted p-4 font-medium lg:mt-0 lg:flex lg:max-h-none lg:w-auto lg:flex-row lg:items-center lg:gap-y-0 lg:overflow-visible lg:border-0 lg:bg-surface lg:p-0 {spacing}"
     )
 }
 
@@ -358,5 +359,8 @@ mod tests {
         // lg 이상은 열림 여부와 무관하게 가로 목록이다.
         assert!(closed.contains("lg:flex") && open.contains("lg:flex"));
         assert!(menu_class(false, Locale::Ja).contains("xl:gap-x-4"));
+        // 고정 헤더 아래에서 열린 패널은 남은 화면 높이 안에서 스크롤되고, lg 이상은 계정 드롭다운을 자르지 않는다.
+        assert!(open.contains("overflow-y-auto") && open.contains("max-h-[calc(100dvh-6.5rem)]"));
+        assert!(open.contains("lg:max-h-none") && open.contains("lg:overflow-visible"));
     }
 }

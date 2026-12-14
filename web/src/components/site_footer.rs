@@ -9,7 +9,8 @@ use crate::components::icon::{Icon, MOON_SOLID, RSS, SUN_SOLID, brand_icon};
 use crate::config::{Config, FooterLink};
 use crate::i18n::{I18n, Locale};
 
-const LINK_LIST: &str = "flex flex-wrap justify-center items-center text-sm font-medium text-content-secondary gap-x-4 gap-y-2";
+// md 이상은 링크의 `-my-3`로 줄 높이가 20px이 되므로, 줄바꿈되어도 44px 터치 영역이 겹치지 않게 줄 간격을 24px로 둔다.
+const LINK_LIST: &str = "flex flex-wrap justify-center items-center text-sm font-medium text-content-secondary gap-x-4 gap-y-2 md:gap-y-6";
 
 fn root_element() -> Option<web_sys::Element> {
     web_sys::window()
