@@ -106,7 +106,7 @@ pub fn ThreadReplyForm(
 
     view! {
         <div node_ref=wrapper id=wrapper_id class=wrapper_class>
-            <div class="rounded-xl border border-border-muted bg-surface text-content shadow-sm">
+            <div class="rounded-xl border border-border-strong bg-surface text-content shadow-sm">
                 <div class="p-4 sm:p-5">
                     <form class="space-y-3" autocomplete="off" on:submit=move |event| on_submit.run(event)>
                         {replying_to}
@@ -137,7 +137,7 @@ pub fn ThreadReplyForm(
                                 <button
                                     type="submit"
                                     aria-disabled=move || (pending.get() || uncertain_lock.get()).to_string()
-                                    class=format!("-my-1 inline-flex min-h-11 items-center rounded-lg bg-info-solid px-5 py-2 text-sm font-medium text-brand-foreground transition-colors duration-200 hover:bg-info-solid-hover cursor-pointer aria-disabled:opacity-60 {FOCUS_RING}")
+                                    class=format!("-my-1 inline-flex min-h-11 items-center rounded-md bg-info-solid px-5 py-2 text-sm font-medium text-brand-foreground transition-colors duration-200 hover:bg-info-solid-hover cursor-pointer aria-disabled:opacity-60 {FOCUS_RING}")
                                 >
                                     {i18n.t("posts.post_form.reply_submit")}
                                 </button>

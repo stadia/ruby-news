@@ -229,12 +229,12 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
         .query_selector("#site-menu")
         .unwrap()
         .expect("menu");
-    assert!(has_class(&toggle, "md:hidden"));
+    assert!(has_class(&toggle, "lg:hidden"));
     assert_eq!(
         toggle.get_attribute("aria-expanded").as_deref(),
         Some("false")
     );
-    assert!(has_class(&menu, "hidden") && has_class(&menu, "md:flex"));
+    assert!(has_class(&menu, "hidden") && has_class(&menu, "lg:flex"));
 
     toggle.click();
     leptos::task::tick().await;

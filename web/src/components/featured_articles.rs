@@ -11,7 +11,7 @@ use crate::components::ui::{Badge, BadgeSize};
 use crate::i18n::I18n;
 use crate::types::{FeaturedArticle, HERO_SIZES};
 
-const CARD: &str = "relative flex h-full flex-col overflow-hidden rounded-xl border border-border-muted bg-surface text-content shadow transition-all duration-300 hover:border-border-strong";
+const CARD: &str = "relative flex h-full flex-col overflow-hidden rounded-xl border border-border-strong bg-surface text-content shadow transition-all duration-300";
 const TITLE_LINK: &str = "after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:inset-ring-2 focus-visible:after:inset-ring-brand";
 /// 썸네일은 제목 링크가 덮는 카드 전체 링크 위(z-10)에 둔다.
 const THUMBNAIL_LINK: &str = "relative z-10 block overflow-hidden";
@@ -42,7 +42,7 @@ fn thumbnail(article: &FeaturedArticle, kind: Thumbnail) -> Option<impl IntoView
                 decoding=if hero { "auto" } else { "async" }
                 fetchpriority=if hero { "high" } else { "auto" }
                 alt=article.base.display_title.clone()
-                class="aspect-video w-full object-cover"
+                class="aspect-video w-full border-b border-border-strong object-cover dark:brightness-88 dark:contrast-103"
             />
         </a>
     })
