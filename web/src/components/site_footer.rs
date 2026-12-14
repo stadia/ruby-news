@@ -152,7 +152,7 @@ pub fn SiteFooter() -> impl IntoView {
         .collect_view();
 
     view! {
-        <footer class="bg-surface text-content-secondary rounded-lg shadow-sm m-4 md:mx-auto md:w-[calc(100%-3rem)] md:max-w-276 border border-border-strong border-t-2 border-t-brand">
+        <footer class="bg-surface text-content-secondary rounded-lg shadow-sm m-4 md:mx-auto md:w-[calc(100%-3rem)] md:max-w-338 border border-border-strong border-t-2 border-t-brand">
             <div class="w-full mx-auto max-w-7xl p-4 flex flex-col items-center gap-3">
                 <ul class=LINK_LIST>{social}</ul>
                 <span class="text-sm text-content-secondary text-center">

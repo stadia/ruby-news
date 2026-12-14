@@ -88,10 +88,6 @@ pub fn HomeBody(feed: HomeFeed, sidebar: Signal<Option<Sidebar>>) -> impl IntoVi
             <div class="min-w-0 flex-1">
                 <h1 class="sr-only">{i18n.t("home.index.heading")}</h1>
                 <FeaturedArticles articles=featured />
-                <div class="mb-6 space-y-6 lg:hidden">
-                    {move || view! { <RecentBlogPostsSidebar posts=blog_posts().into_iter().take(1).collect() /> }}
-                    <RecentCommentsSidebar comments=mobile_comments />
-                </div>
                 <section>
                     <div class="mb-4 flex items-center">
                         <h2 class="text-2xl font-bold text-content">{i18n.t("home.index.latest_news")}</h2>
@@ -108,6 +104,11 @@ pub fn HomeBody(feed: HomeFeed, sidebar: Signal<Option<Sidebar>>) -> impl IntoVi
                         </A>
                     </div>
                 })}
+                // 1024px 미만은 뉴스를 끊김 없이 먼저 읽고 블로그·댓글을 이어서 본다(Stitch 시안 2026-12-14).
+                <div class="mt-8 space-y-6 lg:hidden">
+                    {move || view! { <RecentBlogPostsSidebar posts=blog_posts().into_iter().take(1).collect() /> }}
+                    <RecentCommentsSidebar comments=mobile_comments />
+                </div>
             </div>
             <div class="hidden w-72 shrink-0 space-y-6 lg:block">
                 {move || view! { <RecentBlogPostsSidebar posts=blog_posts() /> }}
