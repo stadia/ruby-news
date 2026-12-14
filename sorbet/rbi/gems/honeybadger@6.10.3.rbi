@@ -2238,7 +2238,18 @@ module Honeybadger::Init; end
 module Honeybadger::Init::Rails; end
 
 # pkg:gem/honeybadger#lib/honeybadger/init/rails.rb:10
-class Honeybadger::Init::Rails::Railtie < ::Rails::Railtie; end
+class Honeybadger::Init::Rails::Railtie < ::Rails::Railtie
+  class << self
+    # Solid Queue's engine sets `config.solid_queue.on_thread_error ||=` a
+    # handler that reports to Rails.error as unhandled, which our error
+    # subscriber skips. That initializer runs after before_initialize, so
+    # if the app hasn't set a handler we set ours first and the engine
+    # keeps it.
+    #
+    # pkg:gem/honeybadger#lib/honeybadger/init/rails.rb:48
+    def install_solid_queue_error_handler(app_config, honeybadger_config); end
+  end
+end
 
 # +Honeybadger::Instrumentation+ defines the API for collecting metric data from anywhere
 # in an application. These class methods may be used directly, or from the Honeybadger singleton
@@ -4330,10 +4341,10 @@ class Honeybadger::Util::Stats
 end
 
 # pkg:gem/honeybadger#lib/honeybadger/util/stats.rb:5
-Honeybadger::Util::Stats::HAS_LOAD = T.let(T.unsafe(nil), FalseClass)
+Honeybadger::Util::Stats::HAS_LOAD = T.let(T.unsafe(nil), TrueClass)
 
 # pkg:gem/honeybadger#lib/honeybadger/util/stats.rb:4
-Honeybadger::Util::Stats::HAS_MEM = T.let(T.unsafe(nil), FalseClass)
+Honeybadger::Util::Stats::HAS_MEM = T.let(T.unsafe(nil), TrueClass)
 
 # The current String Honeybadger version.
 #
