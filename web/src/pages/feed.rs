@@ -1,4 +1,5 @@
 //! 피드 화면(`/feed`, Rails `Views::Activities::Feed`): `max-w-2xl` 안에 작성창 → 목록(`space-y-4`) → 이어 불러오기.
+//! 1024px 이상은 Stitch 시안(#1330)대로 오른쪽에 20rem 사이드바(내 카드·인기 해시태그)를 둔다.
 //! 목록 상태(`FeedState`)는 앱 수명 동안 보관해, 뒤로 가기로 돌아오면 다시 받지 않고 스크롤 위치까지 되살린다.
 
 use std::sync::Arc;
@@ -8,16 +9,21 @@ use leptos::prelude::*;
 use wasm_bindgen::JsCast;
 use wasm_bindgen::closure::Closure;
 
-use crate::api::{self, ApiError};
+use crate::api::{self, ApiError, encode_component};
 use crate::app::HistoryNavigation;
 use crate::components::feed_composer::{FeedComposer, ReplyTarget};
 use crate::components::like_boost_buttons::Reaction;
+use crate::components::list_sidebar::FOCUS_RING;
 use crate::components::load_more::LoadMore;
 use crate::components::post_card::PostCard;
-use crate::components::ui::LoadingStatus;
+use crate::components::ui::{LoadingStatus, UserAvatar};
 use crate::config::Config;
 use crate::i18n::I18n;
-use crate::types::{self, Post, ReactionState};
+use crate::types::{self, Account, Post, ReactionState, Sidebar};
+
+/// 사이드바에 보이는 인기 해시태그 수(시안).
+const SIDEBAR_TAGS: usize = 5;
+const SIDEBAR_CARD: &str = "rounded-xl border border-border-strong bg-surface p-5 shadow-sm";
 
 /// 이어 불러오기를 미리 시작하는 거리(Rails `infinite_scroll_preload_margin_value`).
 const PRELOAD_MARGIN: &str = "640px";
@@ -184,7 +190,8 @@ pub fn FeedPage() -> impl IntoView {
     let on_reload = Callback::new(move |()| reload());
 
     view! {
-        <div class="max-w-2xl mx-auto">
+        <div class="max-w-2xl mx-auto lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8">
+            <div class="min-w-0">
             <FeedComposer reply on_reload />
             <Show when=move || state.loaded.get()>
                 <div id="posts_list" class="space-y-4">
@@ -227,7 +234,83 @@ pub fn FeedPage() -> impl IntoView {
                     </button>
                 </div>
             </Show>
+            </div>
+            <FeedSidebar />
         </div>
+    }
+}
+
+/// 내 카드와 인기 해시태그. 각 조회가 실패하면 그 카드만 그리지 않는다(본문과 독립).
+#[component]
+fn FeedSidebar() -> impl IntoView {
+    let config = expect_context::<Arc<Config>>();
+    let i18n = expect_context::<Arc<I18n>>();
+    let account = LocalResource::new({
+        let api_base = config.api_base.clone();
+        move || {
+            let api_base = api_base.clone();
+            async move { api::get::<Account>(&api_base, "/account").await.ok() }
+        }
+    });
+    let sidebar = LocalResource::new(move || {
+        let api_base = config.api_base.clone();
+        async move { api::get::<Sidebar>(&api_base, "/sidebar").await.ok() }
+    });
+    let (profile, new_article, heading) = (
+        i18n.t("nav.profile"),
+        i18n.t("nav.new_article"),
+        i18n.t("activities.feed.popular_tags"),
+    );
+    let me = move || {
+        account.get().flatten().map(|Account { user, links }| {
+            let name = user.name.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| user.username.clone());
+            view! {
+                <div class=SIDEBAR_CARD>
+                    <div class="flex items-center gap-3">
+                        <UserAvatar name=name.clone() src=user.avatar_url size="size-12" text="text-base" />
+                        <div class="min-w-0">
+                            <p class="truncate text-base font-bold text-content">{name}</p>
+                            <p class="truncate text-xs text-content-muted">{format!("@{}", user.username)}</p>
+                        </div>
+                    </div>
+                    <div class="mt-4 grid grid-cols-2 gap-2">
+                        <a href=links.profile class=format!("inline-flex min-h-11 items-center justify-center rounded-md bg-surface-muted px-3 py-2 text-xs font-medium text-content-secondary transition-colors hover:bg-surface-hover hover:text-content {FOCUS_RING}")>
+                            {profile.clone()}
+                        </a>
+                        <a href=links.new_article class=format!("inline-flex min-h-11 items-center justify-center rounded-md bg-brand-solid px-3 py-2 text-xs font-medium text-brand-foreground transition-colors hover:bg-brand-solid-hover {FOCUS_RING}")>
+                            {new_article.clone()}
+                        </a>
+                    </div>
+                </div>
+            }
+        })
+    };
+    let tags = move || {
+        let tags = sidebar.get().flatten()?.tags;
+        (!tags.is_empty()).then(|| {
+            // 피드 API는 태그 필터가 없어 기사 태그 목록으로 보낸다(시안의 `/feed?tag=`는 범위 밖, #1330).
+            let links = tags
+                .into_iter()
+                .take(SIDEBAR_TAGS)
+                .map(|tag| view! {
+                    <a href=format!("/tag/{}", encode_component(&tag)) class=format!("inline-flex min-h-11 items-center rounded-full border border-border-strong bg-surface-muted px-3 py-1 text-xs font-medium text-content-secondary transition-colors hover:border-brand hover:text-accent-text {FOCUS_RING}")>
+                        {format!("#{tag}")}
+                    </a>
+                })
+                .collect_view();
+            view! {
+                <div class=SIDEBAR_CARD>
+                    <h2 class="mb-3 text-sm font-semibold text-content">{heading.clone()}</h2>
+                    <div class="flex flex-wrap gap-2">{links}</div>
+                </div>
+            }
+        })
+    };
+    view! {
+        <aside aria-label=i18n.t("activities.feed.sidebar") class="hidden space-y-6 lg:sticky lg:top-22 lg:block">
+            {me}
+            {tags}
+        </aside>
     }
 }
 

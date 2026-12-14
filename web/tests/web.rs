@@ -5136,6 +5136,100 @@ async fn feed_renders_cards_in_order() {
     assert!(has_class(&list, "space-y-4"));
 }
 
+fn feed_sidebar_json(tags: &[&str]) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/sidebar.json")).unwrap();
+    value["tags"] = tags.iter().map(|t| serde_json::Value::from(*t)).collect();
+    value.to_string()
+}
+
+/// Stitch 시안(#1330): 1024px 이상 본문 + 20rem 사이드바(상단 고정), 미만은 `max-w-2xl` 한 단.
+#[wasm_bindgen_test]
+async fn feed_sidebar_shows_my_card_and_popular_tags() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/feed?page=1", feed_json(&[1], None)),
+        (
+            "/api/v1/account",
+            include_str!("../contract/account.json").to_string(),
+        ),
+        (
+            "/api/v1/sidebar",
+            feed_sidebar_json(&["ruby", "rails", "루비 온 레일즈", "a", "b", "c"]),
+        ),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "aside a[href^='/tag/']")).await;
+    wait_until(|| exists(&container, "aside a[href='/@john']")).await;
+
+    let layout = container.query_selector(".max-w-2xl").unwrap().unwrap();
+    for class in [
+        "lg:grid",
+        "lg:max-w-none",
+        "lg:grid-cols-[minmax(0,1fr)_20rem]",
+        "lg:items-start",
+        "lg:gap-8",
+    ] {
+        assert!(has_class(&layout, class), "{class}");
+    }
+    let aside = container
+        .query_selector("aside[aria-label='피드 사이드바']")
+        .unwrap()
+        .expect("사이드바");
+    for class in ["hidden", "lg:block", "lg:sticky", "lg:top-22"] {
+        assert!(has_class(&aside, class), "{class}");
+    }
+    let text = aside.text_content().unwrap();
+    assert!(text.contains("존 도") && text.contains("@john"));
+    let profile = aside.query_selector("a[href='/@john']").unwrap().unwrap();
+    assert_eq!(profile.text_content().as_deref(), Some("내 프로필"));
+    let new_article = aside
+        .query_selector("a[href='/articles/new']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(new_article.text_content().as_deref(), Some("글 등록"));
+    assert!(aside.text_content().unwrap().contains("인기 해시태그"));
+
+    // 피드는 태그 필터가 없어 기사 태그 목록으로 보낸다. 시안처럼 5개까지.
+    let tags = aside.query_selector_all("a[href^='/tag/']").unwrap();
+    let hrefs: Vec<String> = (0..tags.length())
+        .map(|i| {
+            tags.item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+                .get_attribute("href")
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        hrefs,
+        [
+            "/tag/ruby",
+            "/tag/rails",
+            "/tag/%EB%A3%A8%EB%B9%84%20%EC%98%A8%20%EB%A0%88%EC%9D%BC%EC%A6%88",
+            "/tag/a",
+            "/tag/b"
+        ]
+    );
+    let first = tags.item(0).unwrap().unchecked_into::<web_sys::Element>();
+    assert_eq!(first.text_content().as_deref(), Some("#ruby"));
+    assert!(has_class(&first, "min-h-11"));
+}
+
+#[wasm_bindgen_test]
+async fn feed_sidebar_failure_keeps_the_feed() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/feed?page=1", 200, feed_json(&[2, 1], None)),
+        ("/api/v1/account", 500, "{}".to_string()),
+        ("/api/v1/sidebar", 500, "{}".to_string()),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#post_1")).await;
+    // 실패한 사이드바 카드는 그리지 않는다(시간 안에 링크가 생기지 않아야 한다).
+    assert!(!wait_for(|| exists(&container, "aside a")).await);
+    assert_eq!(feed_ids(&container), ["post_2", "post_1"]);
+    assert!(!exists(&container, "#feed-retry"));
+}
+
 #[wasm_bindgen_test]
 async fn feed_empty_state() {
     let _fetch = mock_fetch(&[("/api/v1/feed?page=1", feed_json(&[], None))]);
@@ -5248,7 +5342,8 @@ async fn feed_restores_state_on_back() {
     leptos::task::tick().await;
     leptos::task::tick().await;
 
-    assert!(logged(&fetch).is_empty());
+    // 사이드바(`/account`·`/sidebar`)는 화면마다 받는다. 목록만 다시 받지 않는다.
+    assert!(!logged(&fetch).iter().any(|p| p.starts_with("/api/v1/feed")));
     assert_eq!(
         feed_ids(&container),
         ["post_5", "post_4", "post_3", "post_2", "post_1"]
