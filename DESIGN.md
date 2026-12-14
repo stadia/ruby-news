@@ -202,6 +202,8 @@ end
 class: "bg-app/40 border border-border-subtle rounded-2xl overflow-hidden shadow-2xl"
 ```
 
+SPA 프로필 화면(`web/`)은 1024px 이상에서 이 카드를 오른쪽 20rem 칸에 둔다. 이때 `border-border-strong`·`shadow-sm`으로 바꾸고 내용을 세로 가운데 정렬하며, 창 높이가 36rem 이상일 때만 상단 고정(`top-22`)한다(#1329).
+
 ### Article Card (목록)
 
 SPA `web/src/components/article_card.rs`가 기준 구현이다.

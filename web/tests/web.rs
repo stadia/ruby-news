@@ -4114,6 +4114,119 @@ async fn profile_renders_card_then_tabs_then_list() {
     assert!(precedes(&container, FIRST_POST, next));
 }
 
+#[track_caller]
+fn assert_classes(element: &web_sys::Element, classes: &[&str]) {
+    for class in classes {
+        assert!(
+            has_class(element, class),
+            "{class}: {:?}",
+            element.get_attribute("class")
+        );
+    }
+}
+
+/// Stitch 시안(#1329): 1024px 이상은 왼쪽 탭·목록, 오른쪽 20rem 프로필 카드(상단 고정, 세로 가운데 정렬).
+/// DOM은 카드가 먼저라 읽기 순서는 프로필 → 목록 그대로다. 1024px 미만은 기존 한 단.
+#[wasm_bindgen_test]
+async fn profile_uses_two_columns_on_large_screens() {
+    let container = rendered_profile(false).await;
+
+    let card = container
+        .query_selector("h1")
+        .unwrap()
+        .unwrap()
+        .closest(".rounded-2xl")
+        .unwrap()
+        .unwrap();
+    let layout = card.parent_element().unwrap();
+    assert_classes(
+        &layout,
+        &[
+            "max-w-2xl",
+            "mx-auto",
+            "py-12",
+            "lg:grid",
+            "lg:max-w-none",
+            "lg:grid-cols-[minmax(0,1fr)_20rem]",
+            "lg:items-start",
+            "lg:gap-8",
+            "lg:px-0",
+            "lg:py-2",
+        ],
+    );
+    assert!(
+        layout
+            .first_element_child()
+            .unwrap()
+            .is_same_node(Some(&card))
+    );
+    assert_classes(
+        &card,
+        &[
+            "lg:col-start-2",
+            "lg:row-start-1",
+            // 창이 카드(본인 약 415px)+상단 88px보다 낮으면 고정하지 않아 카드 아래가 잘린 채 붙어 있지 않는다.
+            "lg:[@media(min-height:36rem)]:sticky",
+            "lg:top-22",
+            "lg:shadow-sm",
+            "lg:border-border-strong",
+        ],
+    );
+    let header = card.query_selector(".-mt-12").unwrap().unwrap();
+    assert_classes(&header, &["sm:flex-row", "lg:flex-col", "lg:items-center"]);
+    let names = container
+        .query_selector("h1")
+        .unwrap()
+        .unwrap()
+        .parent_element()
+        .unwrap();
+    assert_classes(&names, &["sm:text-left", "lg:text-center", "max-w-full"]);
+    // 20rem 칸에서 공백 없는 긴 이름·핸들(이름 50자, username 30자)이 잘리지 않고 줄바꿈된다.
+    let h1 = container.query_selector("h1").unwrap().unwrap();
+    assert_classes(&h1, &["wrap-anywhere"]);
+    assert_classes(
+        &names.query_selector("p.font-mono").unwrap().unwrap(),
+        &["wrap-anywhere"],
+    );
+    assert_classes(
+        &container
+            .query_selector("[data-fediverse] span.font-mono")
+            .unwrap()
+            .unwrap(),
+        &["wrap-anywhere"],
+    );
+    // text-center는 flex 행을 옮기지 않으므로 카운트 행도 가운데로.
+    let counts = container
+        .query_selector("[data-profile-counts]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&counts, &["lg:justify-center", "flex-wrap"]);
+    let fediverse = container
+        .query_selector("[data-fediverse]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&fediverse, &["lg:flex-col", "lg:items-center"]);
+
+    let main = layout.last_element_child().unwrap();
+    assert_classes(
+        &main,
+        &[
+            "mt-6",
+            "lg:mt-0",
+            "lg:col-start-1",
+            "lg:row-start-1",
+            "min-w-0",
+        ],
+    );
+    let tabs = container
+        .query_selector("nav[aria-label=\"활동 탭\"]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&tabs, &["justify-center", "lg:justify-start"]);
+    let tab_list = tabs.first_element_child().unwrap();
+    assert_classes(&tab_list, &["justify-center", "lg:justify-start"]);
+}
+
 #[wasm_bindgen_test]
 async fn profile_own_links_only_for_owner() {
     let other = rendered_profile(false).await;
@@ -4287,6 +4400,25 @@ async fn profile_unknown_user_shows_not_found() {
             .length(),
         1
     );
+    assert!(!exists(&container, "a[data-state]"));
+    // 카드가 없으면 2단으로 나누지 않아 안내 문구가 오른쪽 칸에 몰리지 않는다.
+    assert!(!exists(&container, ".lg\\:grid"));
+}
+
+/// 404가 아닌 카드 실패도 안내·다시 시도만 남으므로 2단으로 나누지 않는다.
+#[wasm_bindgen_test]
+async fn profile_card_error_keeps_one_column() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 500, "{}".to_string()),
+        (
+            "/api/v1/users/john/posts?page=1",
+            200,
+            posts_page_json(1, 2),
+        ),
+    ]);
+    let container = render_app("/@john");
+    wait_until(|| exists(&container, "p[role=alert]")).await;
+    assert!(!exists(&container, ".lg\\:grid"));
     assert!(!exists(&container, "a[data-state]"));
 }
 
