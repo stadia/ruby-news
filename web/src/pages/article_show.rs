@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use leptos::prelude::*;
+use leptos_router::components::A;
 use leptos_router::hooks::use_params_map;
 
 use crate::api::{self, ApiError, article_path};
@@ -11,7 +12,7 @@ use crate::components::article_header::ArticleHeader;
 use crate::components::article_summary::ArticleSummary;
 use crate::components::comment_form::{CommentActions, CommentForm, CommentTarget};
 use crate::components::comment_tree::CommentList;
-use crate::components::icon::{CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS, Icon, NEWSPAPER};
+use crate::components::icon::{ARROW_LEFT, CHAT_BUBBLE_OVAL_LEFT_ELLIPSIS, Icon, NEWSPAPER};
 use crate::components::ui::{Badge, BadgeSize, LoadingStatus, Separator};
 use crate::config::Config;
 use crate::i18n::I18n;
@@ -58,6 +59,7 @@ const SECTION_HEADING: &str =
 #[component]
 fn ArticleView(article: ArticleDetail) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
+    let i18n = expect_context::<Arc<I18n>>();
     let slug = article.base.slug.clone();
     let markdown_url = api::api_url(&config.api_base, &article_path(&slug, "/markdown"));
     let summary_key = article.base.summary_key.clone().unwrap_or_default();
@@ -69,6 +71,12 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
 
     view! {
         <div class="mx-auto max-w-6xl space-y-6 lg:space-y-8">
+            <div class="mb-2">
+                <A href="/articles" attr:class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-content-secondary transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                    <Icon path=ARROW_LEFT class="size-4" />
+                    <span>{i18n.t("show.back_to_list")}</span>
+                </A>
+            </div>
             <article class="overflow-hidden rounded-xl border border-border-strong bg-surface">
                 <ArticleHeader article markdown_url />
                 <Separator />
