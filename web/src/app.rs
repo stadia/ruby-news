@@ -118,7 +118,8 @@ fn Shell(config: Arc<Config>) -> impl IntoView {
             <MetaSync />
             <FocusOnNavigation />
             // 72rem(max-w-288). 768px 이상은 좌우 1.5rem·상하 2.25rem(Stitch 시안, #1327).
-            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-288 grow px-4 py-8 md:px-6 md:py-9 focus:outline-none">
+            // 건너뛰기 링크(#main)로 이동해도 고정 헤더(약 81px)가 본문 상단을 가리지 않게 한다.
+            <main id="main" tabindex="-1" on:click:capture=mark_server_link class="mx-auto w-full max-w-288 grow scroll-mt-24 px-4 py-8 md:px-6 md:py-9 focus:outline-none">
                 <FlashMessages />
                 <AppRoutes />
             </main>
