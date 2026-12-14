@@ -26,7 +26,9 @@ use crate::types::{
 
 // RubyUI::TabsList·탭 링크. Rails 토큰(muted·background·foreground·ring)은 SPA 토큰으로 옮겼고,
 // 터치 기기는 44px, 마우스는 Rails와 같은 높이(h-9 목록 안 28px)다. 탭이 7개라 좁은 화면에서는 줄을 바꾼다.
-const TABS_LIST: &str = "inline-flex flex-wrap items-center justify-center rounded-lg bg-surface-muted p-1 text-content-secondary";
+const LAYOUT: &str = "max-w-2xl mx-auto py-12 px-4 sm:px-6";
+const LAYOUT_TWO_COLUMNS: &str = "max-w-2xl mx-auto py-12 px-4 sm:px-6 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-0 lg:py-2";
+const TABS_LIST: &str = "inline-flex flex-wrap items-center justify-center lg:justify-start rounded-lg bg-surface-muted p-1 text-content-secondary";
 const TAB: &str = "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all pointer-fine:min-h-7 data-[state=active]:bg-app data-[state=active]:text-content data-[state=active]:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
 /// `/@:username`(글 탭)과 `/@:username/:tab`. 경로표 맨 끝의 `/:handle/:tab?`가 1~2단 주소를 모두 받으므로,
@@ -73,13 +75,10 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
     // 1024px 이상은 Stitch 시안(#1329)대로 왼쪽 탭·목록, 오른쪽 20rem 카드. DOM은 카드가 먼저라 읽기 순서는 프로필 → 목록이다.
     // 카드가 실패하면(없는 사용자 등) 안내만 남으므로 나누지 않는다.
     let layout = move || {
-        let base = "max-w-2xl mx-auto py-12 px-4 sm:px-6";
         if card_failed.get() {
-            base.to_string()
+            LAYOUT
         } else {
-            format!(
-                "{base} lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-0 lg:py-2"
-            )
+            LAYOUT_TWO_COLUMNS
         }
     };
     view! {

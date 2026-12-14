@@ -4114,6 +4114,7 @@ async fn profile_renders_card_then_tabs_then_list() {
     assert!(precedes(&container, FIRST_POST, next));
 }
 
+#[track_caller]
 fn assert_classes(element: &web_sys::Element, classes: &[&str]) {
     for class in classes {
         assert!(
@@ -4164,7 +4165,8 @@ async fn profile_uses_two_columns_on_large_screens() {
         &[
             "lg:col-start-2",
             "lg:row-start-1",
-            "lg:sticky",
+            // 창이 카드(본인 약 415px)+상단 88px보다 낮으면 고정하지 않아 카드 아래가 잘린 채 붙어 있지 않는다.
+            "lg:[@media(min-height:36rem)]:sticky",
             "lg:top-22",
             "lg:shadow-sm",
             "lg:border-border-strong",
@@ -4198,7 +4200,7 @@ async fn profile_uses_two_columns_on_large_screens() {
         .query_selector("[data-profile-counts]")
         .unwrap()
         .unwrap();
-    assert_classes(&counts, &["lg:justify-center"]);
+    assert_classes(&counts, &["lg:justify-center", "flex-wrap"]);
     let fediverse = container
         .query_selector("[data-fediverse]")
         .unwrap()
@@ -4221,6 +4223,8 @@ async fn profile_uses_two_columns_on_large_screens() {
         .unwrap()
         .unwrap();
     assert_classes(&tabs, &["justify-center", "lg:justify-start"]);
+    let tab_list = tabs.first_element_child().unwrap();
+    assert_classes(&tab_list, &["justify-center", "lg:justify-start"]);
 }
 
 #[wasm_bindgen_test]
@@ -4399,6 +4403,23 @@ async fn profile_unknown_user_shows_not_found() {
     assert!(!exists(&container, "a[data-state]"));
     // 카드가 없으면 2단으로 나누지 않아 안내 문구가 오른쪽 칸에 몰리지 않는다.
     assert!(!exists(&container, ".lg\\:grid"));
+}
+
+/// 404가 아닌 카드 실패도 안내·다시 시도만 남으므로 2단으로 나누지 않는다.
+#[wasm_bindgen_test]
+async fn profile_card_error_keeps_one_column() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 500, "{}".to_string()),
+        (
+            "/api/v1/users/john/posts?page=1",
+            200,
+            posts_page_json(1, 2),
+        ),
+    ]);
+    let container = render_app("/@john");
+    wait_until(|| exists(&container, "p[role=alert]")).await;
+    assert!(!exists(&container, ".lg\\:grid"));
+    assert!(!exists(&container, "a[data-state]"));
 }
 
 #[wasm_bindgen_test]

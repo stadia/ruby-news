@@ -48,7 +48,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
         }
     };
     let counts = view! {
-        <div data-profile-counts="" class="flex items-center gap-4 mt-2 lg:justify-center">
+        <div data-profile-counts="" class="flex flex-wrap items-center gap-x-4 mt-2 lg:justify-center">
             {count_link("/followers", profile.followers_count, i18n.t("profiles.show.followers_suffix"))}
             {count_link("/following", profile.following_count, i18n.t("profiles.show.following_suffix"))}
         </div>
@@ -70,7 +70,8 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
 
     view! {
         // 1024px 이상은 프로필 화면 오른쪽 칸에 상단 고정하고 내용을 가운데로 모은다(Stitch 시안, #1329).
-        <div class="rounded-2xl border border-border-subtle bg-app/40 text-content shadow-2xl overflow-hidden lg:sticky lg:top-22 lg:col-start-2 lg:row-start-1 lg:border-border-strong lg:shadow-sm">
+        // 창 높이가 36rem 미만이면 고정하지 않는다: 카드(본인 약 415px)+top 88px이 창을 넘으면 아래쪽이 목록 끝까지 가려진다.
+        <div class="rounded-2xl border border-border-subtle bg-app/40 text-content shadow-2xl overflow-hidden lg:[@media(min-height:36rem)]:sticky lg:top-22 lg:col-start-2 lg:row-start-1 lg:border-border-strong lg:shadow-sm">
             <div class="h-24 bg-linear-to-r from-brand-strong/30 to-surface/50 border-b border-border-subtle"></div>
             <div class="px-6 pb-8 sm:px-10 sm:pb-10">
                 <div class="flex flex-col sm:flex-row items-center sm:items-end lg:flex-col lg:items-center gap-6 -mt-12 mb-8">
