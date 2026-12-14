@@ -315,6 +315,7 @@ class: "h-24 w-24 ring-4 ring-app bg-app shadow-xl"
 - Simplified stacking on tablet
 - Single-column reading and action flow on mobile
 - No decorative complexity that harms content retrieval
+- 헤더·본문 최대 폭은 1400px(`max-w-350`, Rails `nav_bar.rb`의 `max-w-[1400px]`와 같음)이고 768px 이상 좌우 여백은 1.5rem이다. 푸터는 `본문 폭 − 3rem`(`md:w-[calc(100%-3rem)] md:max-w-338`, 최대 1352px)으로 본문 콘텐츠 폭에 맞춘다. 셋 중 하나를 바꾸면 나머지도 함께 바꾼다.
 
 ### Article Detail Layout
 
