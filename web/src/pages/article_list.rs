@@ -208,16 +208,6 @@ fn ListResults(source: ListSource) -> impl IntoView {
                                     <p class="mb-8 text-lg text-content-secondary">
                                         {count_text(&i18n, page.pagination.count, None)}
                                     </p>
-                                    {let current_tag = source.current_tag();
-                                    move || {
-                                        loaded_sidebar().map(|sidebar| {
-                                            view! {
-                                                <div class="mb-6 lg:hidden">
-                                                    <TagsSidebar tags=sidebar.tags current_tag=current_tag.clone() />
-                                                </div>
-                                            }
-                                        })
-                                    }}
                                     <ul class="space-y-6 lg:space-y-8">
                                         {page.articles.into_iter().map(|article| view! { <li><ArticleCard article /></li> }).collect_view()}
                                         <For each=move || extra.get() key=|article| article.slug.clone() let:article>
@@ -241,6 +231,17 @@ fn ListResults(source: ListSource) -> impl IntoView {
             <p role="status" class="mt-2 text-center text-sm text-danger-text">
                 {move || more_failed.get().then(|| more_error.clone())}
             </p>
+            // 1024px 미만은 태그를 목록·더 보기 뒤에 둔다(Stitch 시안, #1328). 읽는 순서도 같게 DOM에서 옮긴다.
+            {let current_tag = source.current_tag();
+            move || {
+                loaded_sidebar().map(|sidebar| {
+                    view! {
+                        <div class="mt-8 lg:hidden">
+                            <TagsSidebar tags=sidebar.tags current_tag=current_tag.clone() />
+                        </div>
+                    }
+                })
+            }}
     }
 }
 

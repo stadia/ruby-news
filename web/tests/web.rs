@@ -5890,6 +5890,63 @@ async fn article_list_headings_do_not_skip_levels() {
     assert_heading_order(&container);
 }
 
+/// 1024px 미만의 태그 블록은 목록 뒤에 둔다. CSS `order`가 아니라 DOM 순서라 읽는 순서도 같다(#1328).
+#[wasm_bindgen_test]
+async fn article_list_puts_mobile_tags_after_the_list() {
+    let _fetch = mock_fetch(&[
+        (
+            "/api/v1/articles",
+            include_str!("../contract/articles_index.json").to_string(),
+        ),
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").to_string(),
+        ),
+    ]);
+    let container = render_app("/articles");
+    wait_until(|| exists(&container, "li article") && exists(&container, "div.lg\\:hidden aside"))
+        .await;
+
+    let html = container.inner_html();
+    let mobile = html.find("mt-8 lg:hidden").expect("mobile tags block");
+    let last_card = html.rfind("<article").unwrap();
+    assert!(last_card < mobile, "태그 블록이 목록보다 앞에 있다");
+}
+
+#[wasm_bindgen_test]
+async fn article_show_links_back_to_the_list_before_the_article() {
+    let (container, _fetch) =
+        rendered_article_show(include_str!("../contract/article_posts.json")).await;
+
+    let back = container
+        .query_selector(r#"a[href="/articles"]"#)
+        .unwrap()
+        .expect("back link");
+    assert_eq!(back.text_content().unwrap().trim(), "지난 글 목록으로");
+    assert!(has_class(&back, "min-h-11"));
+    let html = container.inner_html();
+    assert!(html.find(r#"href="/articles""#).unwrap() < html.find("<article").unwrap());
+}
+
+/// 768px 미만은 좋아요·부스트·복사를 메타 정보 아래 한 줄로 묶고, 768px 이상은 묶음을 풀어 기존 배치를 유지한다.
+#[wasm_bindgen_test]
+async fn article_show_groups_actions_on_their_own_row_below_md() {
+    let (container, _fetch) =
+        rendered_article_show(include_str!("../contract/article_posts.json")).await;
+
+    let group = container
+        .query_selector("header div.basis-full.md\\:contents")
+        .unwrap()
+        .expect("actions row");
+    assert!(has_class(&group, "flex"));
+    let buttons = group.query_selector_all("button").unwrap().length();
+    assert!(
+        buttons >= 3,
+        "좋아요·부스트·복사 버튼이 묶음 안에 없다: {buttons}"
+    );
+    assert!(group.query_selector("time").unwrap().is_none());
+}
+
 /// 반환한 FetchMock을 호출부가 쥐고 있어야 이후 요청도 mock으로 간다.
 async fn rendered_article_show(posts: &str) -> (web_sys::HtmlElement, FetchMock) {
     let fetch = mock_fetch(&[

@@ -54,6 +54,7 @@
   "show.copy_markdown_done": "복사 완료",
   "comments.title": "댓글",
   "show.reply": "답글",
+  "show.back_to_list": "지난 글 목록으로",
   "nav.menu_toggle": "메뉴 열기/닫기",
   "search.aria_label": "기사 검색",
   "search.placeholder": "검색...",
