@@ -263,7 +263,7 @@ fn FeedSidebar() -> impl IntoView {
     );
     let me = move || {
         account.get().flatten().map(|Account { user, links }| {
-            let name = user.name.clone().filter(|n| !n.is_empty()).unwrap_or_else(|| user.username.clone());
+            let name = user.name.filter(|n| !n.is_empty()).unwrap_or_else(|| user.username.clone());
             view! {
                 <div class=SIDEBAR_CARD>
                     <div class="flex items-center gap-3">
@@ -293,7 +293,7 @@ fn FeedSidebar() -> impl IntoView {
                 .into_iter()
                 .take(SIDEBAR_TAGS)
                 .map(|tag| view! {
-                    <a href=format!("/tag/{}", encode_component(&tag)) class=format!("inline-flex min-h-11 items-center rounded-full border border-border-strong bg-surface-muted px-3 py-1 text-xs font-medium text-content-secondary transition-colors hover:border-brand hover:text-accent-text {FOCUS_RING}")>
+                    <a href=format!("/tag/{}", encode_component(&tag)) class=format!("inline-flex min-h-11 min-w-11 max-w-full items-center justify-center rounded-full border border-border-strong bg-surface-muted px-3 py-1 text-xs font-medium wrap-anywhere text-content-secondary transition-colors hover:border-brand hover:text-content {FOCUS_RING}")>
                         {format!("#{tag}")}
                     </a>
                 })

@@ -5212,7 +5212,45 @@ async fn feed_sidebar_shows_my_card_and_popular_tags() {
     );
     let first = tags.item(0).unwrap().unchecked_into::<web_sys::Element>();
     assert_eq!(first.text_content().as_deref(), Some("#ruby"));
-    assert!(has_class(&first, "min-h-11"));
+    for class in [
+        "min-h-11",
+        "min-w-11",
+        "justify-center",
+        "hover:text-content",
+    ] {
+        assert!(has_class(&first, class), "{class}");
+    }
+    // 라이트 테마 surface-muted 위 accent-text는 4.08:1로 AA 미달이다.
+    assert!(!has_class(&first, "hover:text-accent-text"));
+}
+
+/// 한쪽 조회만 실패하면 그 카드만 빠지고 다른 카드는 남는다.
+#[wasm_bindgen_test]
+async fn feed_sidebar_hides_only_the_failed_card() {
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/feed?page=1", 200, feed_json(&[1], None)),
+            ("/api/v1/account", 401, "{}".to_string()),
+            ("/api/v1/sidebar", 200, feed_sidebar_json(&["ruby"])),
+        ]);
+        let (container, _observer) = render_feed(FeedState::new(), false);
+        wait_until(|| exists(&container, "aside a[href='/tag/ruby']")).await;
+        assert!(!exists(&container, "aside a[href='/articles/new']"));
+    }
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/feed?page=1", 200, feed_json(&[1], None)),
+            (
+                "/api/v1/account",
+                200,
+                include_str!("../contract/account.json").to_string(),
+            ),
+            ("/api/v1/sidebar", 500, "{}".to_string()),
+        ]);
+        let (container, _observer) = render_feed(FeedState::new(), false);
+        wait_until(|| exists(&container, "aside a[href='/@john']")).await;
+        assert!(!exists(&container, "aside a[href^='/tag/']"));
+    }
 }
 
 #[wasm_bindgen_test]
