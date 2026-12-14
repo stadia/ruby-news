@@ -1744,9 +1744,10 @@ fn render_home(feed: HomeFeed, sidebar: Option<Sidebar>) -> web_sys::HtmlElement
     })
 }
 
-/// 서버 순서: h1, 대표, 모바일 활동 블록, 최신 뉴스, 더 보기 / 데스크톱 사이드바(블로그, 댓글, 태그).
+/// 순서: h1, 대표, 최신 뉴스, 더 보기, 모바일 활동 블록 / 데스크톱 사이드바(블로그, 댓글, 태그).
+/// 모바일에서 뉴스를 끊김 없이 먼저 읽도록 활동 블록을 더 보기 뒤에 둔다(Stitch 시안 2026-12-14).
 #[wasm_bindgen_test]
-fn home_orders_sections_like_rails() {
+fn home_orders_sections() {
     let container = render_home(home_feed(), Some(sidebar_fixture()));
     assert_heading_order(&container);
     let html = container.inner_html();
@@ -1754,10 +1755,11 @@ fn home_orders_sections_like_rails() {
         html.find(needle)
             .unwrap_or_else(|| panic!("{needle} missing"))
     };
-    let mobile = at("mb-6 space-y-6 lg:hidden");
     let latest = at("id=\"articlesList\"");
+    let more = at("지난 글 더 보기");
+    let mobile = at("mt-8 space-y-6 lg:hidden");
     let desktop = at("hidden w-72 shrink-0 space-y-6 lg:block");
-    assert!(mobile < latest && latest < desktop);
+    assert!(latest < more && more < mobile && mobile < desktop);
     let h1 = container.query_selector("h1").unwrap().unwrap();
     assert!(has_class(&h1, "sr-only"));
     assert_eq!(
@@ -1798,7 +1800,7 @@ fn home_mobile_block_shows_one_blog_and_one_comment() {
     assert!(home_feed().recent_comments.len() >= 2);
     let container = render_home(home_feed(), Some(sidebar));
     let mobile = container
-        .query_selector("div.lg\\:hidden.mb-6")
+        .query_selector("div.lg\\:hidden.mt-8")
         .unwrap()
         .expect("mobile block");
     assert_eq!(mobile.query_selector_all("h2").unwrap().length(), 2);
@@ -1824,6 +1826,13 @@ fn home_hides_more_link_without_articles() {
             .is_none()
     );
     assert!(container.query_selector("#articlesList").unwrap().is_some());
+    // 더 보기 링크가 빠져도 그 뒤의 모바일 활동 블록은 남는다.
+    assert!(
+        container
+            .query_selector("div.lg\\:hidden.mt-8 time")
+            .unwrap()
+            .is_some()
+    );
 }
 
 #[wasm_bindgen_test]
@@ -1838,6 +1847,13 @@ fn home_renders_body_when_sidebar_fails() {
     );
     // 댓글은 /home 응답이라 사이드바 실패와 무관하게 남는다. 태그는 /sidebar에서만 온다.
     assert!(container.query_selector("time").unwrap().is_some());
+    // 데스크톱 사이드바만이 아니라 모바일 활동 블록에도 댓글이 남아야 한다.
+    assert!(
+        container
+            .query_selector("div.lg\\:hidden.mt-8 time")
+            .unwrap()
+            .is_some()
+    );
     assert!(!container.inner_html().contains("태그"));
 }
 

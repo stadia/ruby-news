@@ -301,7 +301,7 @@ pub fn SiteHeader() -> impl IntoView {
 
     view! {
         <nav aria-label=nav_label class="sticky top-0 z-40 bg-surface border-b border-border-strong border-t-4 border-t-brand">
-            <div class="mx-auto flex max-w-288 flex-wrap items-center justify-between p-4 md:px-6 lg:flex-nowrap">
+            <div class="mx-auto flex max-w-350 flex-wrap items-center justify-between p-4 md:px-6 lg:flex-nowrap">
                 <A href="/" attr:class="group flex min-h-11 min-w-11 items-center md:min-w-fit">{brand}</A>
                 <button
                     type="button"
