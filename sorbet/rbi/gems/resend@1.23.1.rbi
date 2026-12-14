@@ -1153,7 +1153,7 @@ module Resend::Events
 
     # https://resend.com/docs/api-reference/events/list-events
     #
-    # pkg:gem/resend#lib/resend/events.rb:40
+    # pkg:gem/resend#lib/resend/events.rb:44
     def list(params = T.unsafe(nil)); end
 
     # https://resend.com/docs/api-reference/events/delete-event
@@ -1164,8 +1164,12 @@ module Resend::Events
 
     # https://resend.com/docs/api-reference/events/send-event
     #
-    # pkg:gem/resend#lib/resend/events.rb:35
-    def send(params = T.unsafe(nil)); end
+    # @param params [Hash] the event to send
+    # @param options [Hash] additional options for the request
+    # @option options [String] :idempotency_key Optional idempotency key
+    #
+    # pkg:gem/resend#lib/resend/events.rb:39
+    def send(params = T.unsafe(nil), options: T.unsafe(nil)); end
 
     # https://resend.com/docs/api-reference/events/update-event
     #
@@ -1944,7 +1948,7 @@ class Resend::Mailer
   #
   # @return Array attachments array
   #
-  # pkg:gem/resend#lib/resend/mailer.rb:215
+  # pkg:gem/resend#lib/resend/mailer.rb:230
   def get_attachments(mail); end
 
   # Gets the body of the email
@@ -1995,6 +1999,16 @@ class Resend::Mailer
   # pkg:gem/resend#lib/resend/mailer.rb:105
   def get_options(mail); end
 
+  # Gets a recipient attr (to, cc, bcc, reply_to) keeping display names
+  #
+  # @param Mail mail Rails Mail object
+  # @param Symbol name of the attr
+  #
+  # @return Array formatted addresses, or the raw value if it could not be parsed
+  #
+  # pkg:gem/resend#lib/resend/mailer.rb:218
+  def get_recipients(mail, name); end
+
   # Add tags fields
   #
   # @param Mail mail Rails Mail object
@@ -2032,7 +2046,7 @@ class Resend::Mailer
   #
   # @return Array headers
   #
-  # pkg:gem/resend#lib/resend/mailer.rb:237
+  # pkg:gem/resend#lib/resend/mailer.rb:252
   def unignored_headers(mail); end
 end
 
