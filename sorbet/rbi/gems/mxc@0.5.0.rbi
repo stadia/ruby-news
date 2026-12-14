@@ -16,17 +16,17 @@ module MXC
     # Returns the Availability of +backend+ on this host, with the reason and remediation
     # when it is unsupported. Pass <tt>refresh: true</tt> to probe the host again.
     #
-    # pkg:gem/mxc#lib/mxc.rb:79
+    # pkg:gem/mxc#lib/mxc.rb:81
     def availability(backend: T.unsafe(nil), refresh: T.unsafe(nil)); end
 
     # Returns the sandbox backends MXC finds on this host, as Backend objects.
     #
-    # pkg:gem/mxc#lib/mxc.rb:88
+    # pkg:gem/mxc#lib/mxc.rb:90
     def backends; end
 
     # Returns the global Configuration.
     #
-    # pkg:gem/mxc#lib/mxc.rb:34
+    # pkg:gem/mxc#lib/mxc.rb:36
     def config; end
 
     # Yields the global Configuration to change the defaults every sandbox starts from.
@@ -35,7 +35,7 @@ module MXC
     #     config.timeout = 60
     #   end
     #
-    # pkg:gem/mxc#lib/mxc.rb:43
+    # pkg:gem/mxc#lib/mxc.rb:45
     def configure; end
 
     # Runs +command+ in a new sandbox and returns its Result. Takes the command the same
@@ -45,12 +45,12 @@ module MXC
     #   MXC.run("python3 build.py", readable: "app/skills", timeout: 30)
     #   MXC.run("python3", "convert.py", params[:filename], readable: "app/skills")
     #
-    # pkg:gem/mxc#lib/mxc.rb:58
+    # pkg:gem/mxc#lib/mxc.rb:60
     def run(*command, **, &); end
 
     # Returns a new Sandbox, optionally configured with the same keywords as Sandbox.new.
     #
-    # pkg:gem/mxc#lib/mxc.rb:48
+    # pkg:gem/mxc#lib/mxc.rb:50
     def sandbox(**); end
 
     # Starts +command+ in a new sandbox and returns its Process. Takes the command the
@@ -58,14 +58,14 @@ module MXC
     #
     #   MXC.spawn("python3", "-i", "-q", timeout: 60)
     #
-    # pkg:gem/mxc#lib/mxc.rb:66
+    # pkg:gem/mxc#lib/mxc.rb:68
     def spawn(*command, **); end
 
     # Returns true when this host can start a sandbox with +backend+.
     #
     # The answer comes from starting one real sandbox, once per backend and process.
     #
-    # pkg:gem/mxc#lib/mxc.rb:73
+    # pkg:gem/mxc#lib/mxc.rb:75
     def supported?(backend: T.unsafe(nil)); end
 
     # Returns true when this host supports +capability+ with the configured backend. Where
@@ -79,18 +79,18 @@ module MXC
     #
     #   MXC.supports?(:memory_limit) # => false on macOS
     #
-    # pkg:gem/mxc#lib/mxc.rb:102
+    # pkg:gem/mxc#lib/mxc.rb:104
     def supports?(capability); end
 
     private
 
-    # pkg:gem/mxc#lib/mxc.rb:123
+    # pkg:gem/mxc#lib/mxc.rb:125
     def configured_backends; end
 
-    # pkg:gem/mxc#lib/mxc.rb:119
+    # pkg:gem/mxc#lib/mxc.rb:121
     def proxy_enforcement?; end
 
-    # pkg:gem/mxc#lib/mxc.rb:115
+    # pkg:gem/mxc#lib/mxc.rb:117
     def runs_on; end
   end
 end
@@ -398,13 +398,13 @@ MXC::LoadCommands::VALUE = T.let(T.unsafe(nil), Regexp)
 # pkg:gem/mxc#lib/mxc/native.rb:4
 module MXC::Native
   class << self
-    # pkg:gem/mxc#lib/mxc/native.rb:20
+    # pkg:gem/mxc#lib/mxc/native.rb:21
     def backend_attributes; end
 
     # pkg:gem/mxc#lib/mxc/native.rb:4
     def backends; end
 
-    # pkg:gem/mxc#lib/mxc/native.rb:24
+    # pkg:gem/mxc#lib/mxc/native.rb:25
     def error(message, code: T.unsafe(nil), remediation: T.unsafe(nil), **); end
 
     # pkg:gem/mxc#lib/mxc/native.rb:4
@@ -415,19 +415,19 @@ module MXC::Native
   end
 end
 
-# pkg:gem/mxc#lib/mxc/native.rb:12
+# pkg:gem/mxc#lib/mxc/native.rb:13
 MXC::Native::BACKEND_NAMES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/mxc#lib/mxc/native.rb:14
+# pkg:gem/mxc#lib/mxc/native.rb:15
 MXC::Native::INSTALL_BUBBLEWRAP = T.let(T.unsafe(nil), String)
 
-# pkg:gem/mxc#lib/mxc/native.rb:17
+# pkg:gem/mxc#lib/mxc/native.rb:18
 MXC::Native::LANDLOCK_POLICY = T.let(T.unsafe(nil), String)
 
-# pkg:gem/mxc#lib/mxc/native.rb:16
+# pkg:gem/mxc#lib/mxc/native.rb:17
 MXC::Native::LANDLOCK_REFUSAL = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/mxc#lib/mxc/native.rb:13
+# pkg:gem/mxc#lib/mxc/native.rb:14
 MXC::Native::MISSING_BUBBLEWRAP = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/mxc#lib/mxc/native.rb:4
@@ -457,7 +457,9 @@ class MXC::Native::Process
   def write(_arg0); end
 end
 
-# pkg:gem/mxc#lib/mxc/native.rb:11
+MXC::Native::SHARED_ETC = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/mxc#lib/mxc/native.rb:12
 MXC::Native::UNSUPPORTED_CODES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/mxc#lib/mxc/preflight.rb:4
@@ -563,6 +565,41 @@ MXC::Preflight::WINDOWS_ALLOW_LIST = T.let(T.unsafe(nil), String)
 # pkg:gem/mxc#lib/mxc/preflight.rb:13
 MXC::Preflight::WINDOWS_DENIED = T.let(T.unsafe(nil), String)
 
+# Finds the files in a tree that this user can read and other users cannot.
+#
+# pkg:gem/mxc#lib/mxc/private_files.rb:7
+module MXC::PrivateFiles
+  private
+
+  # Mount points strictly beneath one of +roots+, from mountinfo's fifth field.
+  #
+  # pkg:gem/mxc#lib/mxc/private_files.rb:11
+  def mounts_beneath(roots, mountinfo); end
+
+  # A regular file this user can read and other users cannot.
+  #
+  # pkg:gem/mxc#lib/mxc/private_files.rb:33
+  def private?(path, stat); end
+
+  # pkg:gem/mxc#lib/mxc/private_files.rb:20
+  def within(entry); end
+
+  class << self
+    # Mount points strictly beneath one of +roots+, from mountinfo's fifth field.
+    #
+    # pkg:gem/mxc#lib/mxc/private_files.rb:11
+    def mounts_beneath(roots, mountinfo); end
+
+    # A regular file this user can read and other users cannot.
+    #
+    # pkg:gem/mxc#lib/mxc/private_files.rb:33
+    def private?(path, stat); end
+
+    # pkg:gem/mxc#lib/mxc/private_files.rb:20
+    def within(entry); end
+  end
+end
+
 # A command running in a sandbox, as returned by Sandbox#spawn.
 #
 #   process = MXC.sandbox.spawn("python3 -i")
@@ -633,7 +670,7 @@ MXC::Process::READ_SIZE = T.let(T.unsafe(nil), Integer)
 # pkg:gem/mxc#lib/mxc/process.rb:16
 MXC::Process::STREAMS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/mxc#lib/mxc.rb:24
+# pkg:gem/mxc#lib/mxc.rb:26
 MXC::RESOURCE_CAPABILITIES = T.let(T.unsafe(nil), Hash)
 
 # The outcome of a command that ran in a sandbox.
@@ -750,67 +787,67 @@ class MXC::Sandbox
   #   MXC::Sandbox.new(readable: "app/skills", network: { allow: ["pypi.org"] }, timeout: 30)
   #   MXC::Sandbox.new(limits: { cpu_time: 60, memory: 2 * 1024**3 }, priority: :low)
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:124
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:127
   def initialize(**options); end
 
   # Returns the Availability of this sandbox on this host, with the reason and
   # remediation when it cannot run.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:355
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:377
   def availability; end
 
   # Returns the backend, falling back to MXC.config.backend.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:165
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:172
   def backend; end
 
   # Returns the paths hidden from the command, as given.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:144
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:147
   def denied; end
 
   # Returns the working directory, or nil for the default.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:159
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:166
   def directory; end
 
   # Returns the environment variables set for the command.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:153
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:160
   def env; end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:364
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:387
   def inspect; end
 
   # Returns true when the command can read the libraries its program loads, the default.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:150
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:157
   def libraries; end
 
   # Returns the programs and libraries whose shared libraries the command can load, as given.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:147
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:154
   def libraries_of; end
 
   # Returns the resource limits, such as <tt>{ cpu_time: 60, memory: 2147483648 }</tt>.
   # A limit that is not set is absent.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:169
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:176
   def limits; end
 
   # Returns the network access: +false+, +true+, or <tt>{ allow: [...] }</tt> for an allow-list.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:156
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:163
   def network; end
 
   # Returns the scheduling priority: <tt>:normal</tt>, <tt>:low</tt>, or <tt>:lowest</tt>.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:172
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:179
   def priority; end
 
   # Returns the paths the command can read, as given.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:138
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:141
   def readable; end
 
   # Runs +command+ and returns its Result once it finishes. Like Kernel#system, one
@@ -834,7 +871,7 @@ class MXC::Sandbox
   # raises ArgumentError for a program and arguments that start a +.bat+ or +.cmd+ file,
   # because Windows runs those through +cmd.exe+, which splits the arguments again.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:330
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:352
   def run(*command, &); end
 
   # Starts +command+ and returns its Process without waiting for it. Takes the command
@@ -842,17 +879,23 @@ class MXC::Sandbox
   #
   #   sandbox.spawn("python3", "-i", "-q")
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:342
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:364
   def spawn(*command); end
 
   # Returns true when this host can run this sandbox, including its network policy.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:349
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:371
   def supported?; end
+
+  # Returns how much of the host's system configuration the command shares: <tt>:minimal</tt>,
+  # the default, or <tt>:all</tt>.
+  #
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:151
+  def system_config; end
 
   # Returns the timeout in seconds, falling back to MXC.config.timeout.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:162
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:169
   def timeout; end
 
   # Sets the backend: <tt>:auto</tt> (Bubblewrap on Linux, Seatbelt on macOS,
@@ -863,18 +906,18 @@ class MXC::Sandbox
   # and says so in Result#warnings. <tt>:bubblewrap</tt> never does. <tt>:landlock</tt>
   # needs Linux 6.2 or newer and runs without network access.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:269
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:291
   def with_backend(name); end
 
   # Adds paths hidden from the command, even inside readable or writable paths.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:187
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:194
   def with_denied(*paths); end
 
   # Sets the directory the command starts in. The sandbox must be able to read it.
   # Without one, the command starts in <tt>/</tt>, or <tt>%SystemRoot%</tt> on Windows.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:250
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:272
   def with_directory(path); end
 
   # Adds environment variables for the command. The sandbox starts from a minimal
@@ -883,7 +926,7 @@ class MXC::Sandbox
   #
   #   sandbox.with_env("LANG" => "C.UTF-8")
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:242
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:264
   def with_env(variables); end
 
   # Sets whether the command can read the shared libraries its program and #libraries_of
@@ -892,7 +935,7 @@ class MXC::Sandbox
   #
   #   sandbox.with_libraries(false)
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:208
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:230
   def with_libraries(enabled); end
 
   # Adds programs and libraries whose shared libraries the command loads, such as the
@@ -904,7 +947,7 @@ class MXC::Sandbox
   #
   #   sandbox.with_libraries_of(*Dir[File.join(RbConfig::CONFIG["archdir"], "**", "*.bundle")])
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:199
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:221
   def with_libraries_of(*paths); end
 
   # Sets resource limits. Each process the command starts gets its own CPU time and memory.
@@ -926,7 +969,7 @@ class MXC::Sandbox
   #
   #   sandbox.with_limits(cpu_time: 2.minutes, memory: 2.gigabytes)
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:292
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:314
   def with_limits(reset = T.unsafe(nil), **limits); end
 
   # Sets network access. The default, +false+, gives the command no network at all.
@@ -936,124 +979,141 @@ class MXC::Sandbox
   #
   #   sandbox.with_network(allow: ["pypi.org", "*.pythonhosted.org"])
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:223
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:245
   def with_network(enabled = T.unsafe(nil), allow: T.unsafe(nil)); end
 
   # Sets the scheduling priority of every process the command starts: <tt>:normal</tt>
   # (the default), <tt>:low</tt> (nice 10 on Linux and macOS, below normal on
   # Windows), or <tt>:lowest</tt> (nice 19, or idle on Windows).
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:305
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:327
   def with_priority(level); end
 
   # Adds paths the command can read. Accepts Strings and Pathnames; relative paths
   # are expanded from the current directory when the command runs.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:176
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:183
   def with_readable(*paths); end
+
+  # Sets how much of the host's system configuration in <tt>/etc</tt> the command shares on Linux.
+  #
+  # <tt>:minimal</tt>, the default, shares only the files programs need to start, resolve
+  # names, check certificates, and find fonts, listed in the Policies guide. Nothing else
+  # under <tt>/etc</tt> exists in the sandbox. <tt>:all</tt> shares the whole of the
+  # host's <tt>/etc</tt>, including whatever this user can read there, such as credentials
+  # a container mounts for your application. #denied paths still hide what they name.
+  # +nil+ resets it to <tt>:minimal</tt>.
+  #
+  #   sandbox.with_system_config(:all).with_denied("/etc/google-cloud")
+  #
+  # On macOS, Seatbelt reads the system's <tt>/etc</tt> either way. On Windows this
+  # setting changes nothing.
+  #
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:211
+  def with_system_config(scope); end
 
   # Sets the timeout in seconds. Accepts anything that responds to +to_f+, such as
   # <tt>30</tt>, <tt>2.5</tt> or <tt>1.minute</tt>.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:257
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:279
   def with_timeout(seconds); end
 
   # Adds paths the command can read and write. A path that is also #readable is writable,
   # whichever was added first. A readable path inside a writable one stays read-only.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:182
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:189
   def with_writable(*paths); end
 
   # Returns the paths the command can read and write, as given.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:141
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:144
   def writable; end
 
   protected
 
   # The resource limits as MXC takes them, or nil when there are none.
   #
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:493
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:520
   def resources; end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:373
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:396
   def settings; end
 
   private
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:421
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:444
   def add_paths(name, paths); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:381
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:404
   def apply(name, value); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:443
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:466
   def command_arguments(command); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:437
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:460
   def command_line(arguments); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:453
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:476
   def command_line_for_windows(arguments); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:521
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:548
   def environment; end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:507
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:534
   def expand(paths); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:539
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:566
   def hidden_resolver_sockets; end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:377
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:400
   def inherit(source); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:132
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:135
   def initialize_copy(source); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:528
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:555
   def libraries_inspect; end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:532
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:559
   def library_files(arguments); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:406
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:429
   def limit_amount(name, value); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:511
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:538
   def native_path(path); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:399
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:422
   def positive_limit(name, value); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:413
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:436
   def priority_name(level); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:472
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:495
   def request(arguments); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:464
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:487
   def resolved_backend(warnings); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:390
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:413
   def set_limit(name, value); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:427
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:450
   def stream(*command, &); end
 
-  # pkg:gem/mxc#lib/mxc/sandbox.rb:515
+  # pkg:gem/mxc#lib/mxc/sandbox.rb:542
   def working_directory; end
 
   class << self
     # Sets every instance's backend.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:78
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:81
     def backend(name); end
 
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:90
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:93
     def backend_name(name); end
 
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:86
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:89
     def defaults; end
 
     # Adds paths every instance hides, even inside readable or writable paths.
@@ -1063,41 +1123,41 @@ class MXC::Sandbox
 
     # Sets every instance's working directory.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:72
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:75
     def directory(path); end
 
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:97
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:100
     def duration(seconds); end
 
     # Adds environment variables for every instance.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:69
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:72
     def env(variables); end
 
     # Sets whether every instance can read the libraries its programs load. See #with_libraries.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:63
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:66
     def libraries(enabled); end
 
     # Adds programs and libraries whose shared libraries every instance can load.
     # Takes the same arguments as #with_libraries_of.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:60
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:63
     def libraries_of(*paths); end
 
     # Sets every instance's resource limits. Takes the same arguments as #with_limits.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:81
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:84
     def limits(*, **, &); end
 
     # Sets every instance's network access. Takes the same arguments as #with_network.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:66
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:69
     def network(*, **, &); end
 
     # Sets every instance's scheduling priority: <tt>:normal</tt>, <tt>:low</tt>, or <tt>:lowest</tt>.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:84
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:87
     def priority(level); end
 
     # Adds paths every instance can read.
@@ -1105,9 +1165,14 @@ class MXC::Sandbox
     # pkg:gem/mxc#lib/mxc/sandbox.rb:50
     def readable(*paths); end
 
+    # Sets how much of the host's system configuration every instance shares. See #with_system_config.
+    #
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:59
+    def system_config(scope); end
+
     # Sets every instance's timeout in seconds.
     #
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:75
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:78
     def timeout(seconds); end
 
     # Adds paths every instance can read and write.
@@ -1117,7 +1182,7 @@ class MXC::Sandbox
 
     private
 
-    # pkg:gem/mxc#lib/mxc/sandbox.rb:111
+    # pkg:gem/mxc#lib/mxc/sandbox.rb:114
     def configure; end
   end
 end
@@ -1154,6 +1219,203 @@ MXC::Sandbox::PRIORITIES = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/mxc#lib/mxc/sandbox.rb:36
 MXC::Sandbox::WINDOWS_ENV = T.let(T.unsafe(nil), Array)
+
+# What a Linux sandbox shares from the host without being asked, and the check that
+# none of it is private to the user who runs the sandbox.
+#
+# A sandbox runs as that user, so permissions do not keep it out of that user's
+# files. A file this user can read and other users cannot is the shape of a secret
+# mounted for the application, such as a cloud key under /etc, and a sandbox refuses
+# to start while one sits in a path it shares.
+#
+# pkg:gem/mxc#lib/mxc/shared_files.rb:11
+module MXC::SharedFiles
+  private
+
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:71
+  def beneath?(path, parent); end
+
+  # Raises when +paths+ would share all of /etc, or the system_config and denied
+  # settings would share a file only this user can read.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:103
+  def check!(paths, system_config:, denied:); end
+
+  # Returns the entries under +root+ a sandbox shares, as absolute paths, for the
+  # names in Native::SHARED_ETC that exist. A * in the last component matches any
+  # run of characters in one entry's name.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:31
+  def etc_entries(root = T.unsafe(nil)); end
+
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:130
+  def expand(root, name); end
+
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:82
+  def forget; end
+
+  # The paths a system_config setting adds to the readable ones.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:97
+  def grants(system_config); end
+
+  # A * matches one or more characters of a single name.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:141
+  def matches?(pattern, name); end
+
+  # Returns the regular files in the shared entries under +root+ that this user can
+  # read and other users cannot. Symlinks are not followed; their targets are
+  # checked where they are shared.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:39
+  def private_files(root = T.unsafe(nil)); end
+
+  # Returns an UnsupportedError naming the private files a sandbox would share, or
+  # nil. +root+ is the /etc whose listed entries are checked, or nil when all of it
+  # is shared on purpose. Files beneath a +denied+ path are hidden, so they count
+  # for nothing.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:59
+  def problem(root = T.unsafe(nil), trees: T.unsafe(nil), denied: T.unsafe(nil), mountinfo: T.unsafe(nil)); end
+
+  # Returns the problem for a sandbox's settings on this host, or nil: none
+  # outside Linux, and no /etc check when all of /etc is shared on purpose.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:111
+  def problem_for(system_config:, denied:); end
+
+  # A denied path as the system trees spell it, which is with symlinks resolved.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:76
+  def real(path); end
+
+  # Raises unless /etc is shared whole only through system_config.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:118
+  def refuse_whole!(paths); end
+
+  # Returns a system_config setting as a symbol, :minimal for nil.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:89
+  def scope(value); end
+
+  # Returns the private files in the system trees. The trees come from the image or
+  # the distribution and do not change while a process runs, so each is walked once
+  # per process; a mount beneath one, where an operator would add a file at run
+  # time, is walked on every call.
+  #
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:49
+  def system_private_files(trees = T.unsafe(nil), mountinfo: T.unsafe(nil)); end
+
+  # pkg:gem/mxc#lib/mxc/shared_files.rb:126
+  def whole?(path); end
+
+  class << self
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:71
+    def beneath?(path, parent); end
+
+    # Raises when +paths+ would share all of /etc, or the system_config and denied
+    # settings would share a file only this user can read.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:103
+    def check!(paths, system_config:, denied:); end
+
+    # Returns the entries under +root+ a sandbox shares, as absolute paths, for the
+    # names in Native::SHARED_ETC that exist. A * in the last component matches any
+    # run of characters in one entry's name.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:31
+    def etc_entries(root = T.unsafe(nil)); end
+
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:130
+    def expand(root, name); end
+
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:82
+    def forget; end
+
+    # The paths a system_config setting adds to the readable ones.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:97
+    def grants(system_config); end
+
+    # A * matches one or more characters of a single name.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:141
+    def matches?(pattern, name); end
+
+    # Returns the regular files in the shared entries under +root+ that this user can
+    # read and other users cannot. Symlinks are not followed; their targets are
+    # checked where they are shared.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:39
+    def private_files(root = T.unsafe(nil)); end
+
+    # Returns an UnsupportedError naming the private files a sandbox would share, or
+    # nil. +root+ is the /etc whose listed entries are checked, or nil when all of it
+    # is shared on purpose. Files beneath a +denied+ path are hidden, so they count
+    # for nothing.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:59
+    def problem(root = T.unsafe(nil), trees: T.unsafe(nil), denied: T.unsafe(nil), mountinfo: T.unsafe(nil)); end
+
+    # Returns the problem for a sandbox's settings on this host, or nil: none
+    # outside Linux, and no /etc check when all of /etc is shared on purpose.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:111
+    def problem_for(system_config:, denied:); end
+
+    # A denied path as the system trees spell it, which is with symlinks resolved.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:76
+    def real(path); end
+
+    # Raises unless /etc is shared whole only through system_config.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:118
+    def refuse_whole!(paths); end
+
+    # Returns a system_config setting as a symbol, :minimal for nil.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:89
+    def scope(value); end
+
+    # Returns the private files in the system trees. The trees come from the image or
+    # the distribution and do not change while a process runs, so each is walked once
+    # per process; a mount beneath one, where an operator would add a file at run
+    # time, is walked on every call.
+    #
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:49
+    def system_private_files(trees = T.unsafe(nil), mountinfo: T.unsafe(nil)); end
+
+    # pkg:gem/mxc#lib/mxc/shared_files.rb:126
+    def whole?(path); end
+  end
+end
+
+# pkg:gem/mxc#lib/mxc/shared_files.rb:12
+MXC::SharedFiles::ETC = T.let(T.unsafe(nil), String)
+
+# pkg:gem/mxc#lib/mxc/shared_files.rb:18
+MXC::SharedFiles::MOUNTINFO = T.let(T.unsafe(nil), String)
+
+# pkg:gem/mxc#lib/mxc/shared_files.rb:20
+MXC::SharedFiles::REMEDIATION = T.let(T.unsafe(nil), String)
+
+# pkg:gem/mxc#lib/mxc/shared_files.rb:86
+MXC::SharedFiles::SCOPES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/mxc#lib/mxc/shared_files.rb:19
+MXC::SharedFiles::SHOWN = T.let(T.unsafe(nil), Integer)
+
+# The trees MXC's Bubblewrap and Landlock backends share whole, read-only
+# (BASELINE_RO_BIND_PATHS in mxc-sdk's bwrap_command.rs).
+#
+# pkg:gem/mxc#lib/mxc/shared_files.rb:16
+MXC::SharedFiles::SYSTEM_TREES = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/mxc#lib/mxc/shared_files.rb:13
+MXC::SharedFiles::WHOLE = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/mxc#lib/mxc/startup_failure.rb:4
 module MXC::StartupFailure

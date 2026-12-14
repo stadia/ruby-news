@@ -12747,28 +12747,28 @@ class RSS::Maker::ChannelBase::AuthorsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def new_author; end
@@ -12777,25 +12777,25 @@ class RSS::Maker::ChannelBase::AuthorsBase < ::RSS::Maker::Base
   def new_child; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:627
@@ -12839,28 +12839,28 @@ class RSS::Maker::ChannelBase::CategoriesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def new_category; end
@@ -12869,25 +12869,25 @@ class RSS::Maker::ChannelBase::CategoriesBase < ::RSS::Maker::Base
   def new_child; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:600
@@ -12980,28 +12980,28 @@ class RSS::Maker::ChannelBase::ContributorsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def new_child; end
@@ -13010,25 +13010,25 @@ class RSS::Maker::ChannelBase::ContributorsBase < ::RSS::Maker::Base
   def new_contributor; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:635
@@ -13198,28 +13198,28 @@ class RSS::Maker::ChannelBase::LinksBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def new_child; end
@@ -13228,25 +13228,25 @@ class RSS::Maker::ChannelBase::LinksBase < ::RSS::Maker::Base
   def new_link; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:616
@@ -13312,28 +13312,28 @@ class RSS::Maker::ChannelBase::SkipDaysBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def new_child; end
@@ -13342,25 +13342,25 @@ class RSS::Maker::ChannelBase::SkipDaysBase < ::RSS::Maker::Base
   def new_day; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:571
@@ -13390,28 +13390,28 @@ class RSS::Maker::ChannelBase::SkipHoursBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def new_child; end
@@ -13420,25 +13420,25 @@ class RSS::Maker::ChannelBase::SkipHoursBase < ::RSS::Maker::Base
   def new_hour; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:582
@@ -13517,28 +13517,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreContributorsBase < ::RSS::Maker::Ba
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -13547,25 +13547,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreContributorsBase < ::RSS::Maker::Ba
   def new_contributor; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:66
@@ -13610,28 +13610,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreCoveragesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -13640,25 +13640,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreCoveragesBase < ::RSS::Maker::Base
   def new_coverage; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:66
@@ -13703,28 +13703,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreCreatorsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -13733,25 +13733,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreCreatorsBase < ::RSS::Maker::Base
   def new_creator; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:66
@@ -13796,28 +13796,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreDatesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -13826,25 +13826,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreDatesBase < ::RSS::Maker::Base
   def new_date; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:66
@@ -13889,28 +13889,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreDescriptionsBase < ::RSS::Maker::Ba
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -13919,25 +13919,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreDescriptionsBase < ::RSS::Maker::Ba
   def new_description; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:66
@@ -13982,28 +13982,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreFormatsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14012,25 +14012,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreFormatsBase < ::RSS::Maker::Base
   def new_format; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14075,28 +14075,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreIdentifiersBase < ::RSS::Maker::Bas
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14105,25 +14105,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreIdentifiersBase < ::RSS::Maker::Bas
   def new_identifier; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14168,28 +14168,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreLanguagesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14198,25 +14198,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreLanguagesBase < ::RSS::Maker::Base
   def new_language; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14261,28 +14261,28 @@ class RSS::Maker::DublinCoreModel::DublinCorePublishersBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14291,25 +14291,25 @@ class RSS::Maker::DublinCoreModel::DublinCorePublishersBase < ::RSS::Maker::Base
   def new_publisher; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14354,28 +14354,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreRelationsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14384,25 +14384,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreRelationsBase < ::RSS::Maker::Base
   def new_relation; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14447,28 +14447,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreRightsListBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14477,25 +14477,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreRightsListBase < ::RSS::Maker::Base
   def new_rights; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14540,28 +14540,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreSourcesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14570,25 +14570,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreSourcesBase < ::RSS::Maker::Base
   def new_source; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14633,28 +14633,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreSubjectsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14663,25 +14663,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreSubjectsBase < ::RSS::Maker::Base
   def new_subject; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14726,28 +14726,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreTitlesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14756,25 +14756,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreTitlesBase < ::RSS::Maker::Base
   def new_title; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14819,28 +14819,28 @@ class RSS::Maker::DublinCoreModel::DublinCoreTypesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def new_child; end
@@ -14849,25 +14849,25 @@ class RSS::Maker::DublinCoreModel::DublinCoreTypesBase < ::RSS::Maker::Base
   def new_type; end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/dublincore.rb:44
@@ -14940,28 +14940,28 @@ class RSS::Maker::ITunesChannelModel::ITunesCategoriesBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
   def new_category; end
@@ -14970,25 +14970,25 @@ class RSS::Maker::ITunesChannelModel::ITunesCategoriesBase < ::RSS::Maker::Base
   def new_child; end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:98
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/itunes.rb:100
@@ -14997,31 +14997,31 @@ class RSS::Maker::ITunesChannelModel::ITunesCategoriesBase::ITunesCategoryBase <
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:106
   def have_required_values?; end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
   def new_category; end
@@ -15030,19 +15030,19 @@ class RSS::Maker::ITunesChannelModel::ITunesCategoriesBase::ITunesCategoryBase <
   def new_child; end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:101
   def text; end
@@ -15057,7 +15057,7 @@ class RSS::Maker::ITunesChannelModel::ITunesCategoriesBase::ITunesCategoryBase <
   def to_feed_for_categories(*args); end
 
   # pkg:gem/rss#lib/rss/maker/itunes.rb:103
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:28
@@ -16176,16 +16176,16 @@ class RSS::Maker::ItemsBase < ::RSS::Maker::Base
   def initialize(maker); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:674
   def do_sort; end
@@ -16194,16 +16194,16 @@ class RSS::Maker::ItemsBase < ::RSS::Maker::Base
   def do_sort=(_arg0); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:674
   def max_size; end
@@ -16221,25 +16221,25 @@ class RSS::Maker::ItemsBase < ::RSS::Maker::Base
   def normalize; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 
   private
 
@@ -28604,28 +28604,28 @@ class RSS::Maker::TaxonomyTopicModel::TaxonomyTopicsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
   def new_child; end
@@ -28637,25 +28637,25 @@ class RSS::Maker::TaxonomyTopicModel::TaxonomyTopicsBase < ::RSS::Maker::Base
   def new_topic; end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:70
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:28
@@ -28994,37 +28994,37 @@ class RSS::Maker::TaxonomyTopicsModel::TaxonomyTopicsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
   def new_child; end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
   def replace(elements); end
@@ -29033,16 +29033,16 @@ class RSS::Maker::TaxonomyTopicsModel::TaxonomyTopicsBase < ::RSS::Maker::Base
   def resources; end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/taxonomy.rb:35
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:28
@@ -29375,28 +29375,28 @@ class RSS::Maker::TrackBackModel::TrackBackAboutsBase < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
   def new_about; end
@@ -29405,25 +29405,25 @@ class RSS::Maker::TrackBackModel::TrackBackAboutsBase < ::RSS::Maker::Base
   def new_child; end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/trackback.rb:18
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:28
@@ -29471,28 +29471,28 @@ class RSS::Maker::XMLStyleSheets < ::RSS::Maker::Base
   extend ::Forwardable
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def <<(*_arg0, **_arg1, &_arg2); end
+  def <<(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def [](*_arg0, **_arg1, &_arg2); end
+  def [](*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def []=(*_arg0, **_arg1, &_arg2); end
+  def []=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def clear(*_arg0, **_arg1, &_arg2); end
+  def clear(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def each(*_arg0, **_arg1, &_arg2); end
+  def each(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def empty?(*_arg0, **_arg1, &_arg2); end
+  def empty?(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def first(*_arg0, **_arg1, &_arg2); end
+  def first(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:47
-  def last(*_arg0, **_arg1, &_arg2); end
+  def last(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def new_child; end
@@ -29501,25 +29501,25 @@ class RSS::Maker::XMLStyleSheets < ::RSS::Maker::Base
   def new_xml_stylesheet; end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def pop(*_arg0, **_arg1, &_arg2); end
+  def pop(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def push(*_arg0, **_arg1, &_arg2); end
+  def push(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def replace(elements); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def shift(*_arg0, **_arg1, &_arg2); end
+  def shift(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:49
-  def size(*_arg0, **_arg1, &_arg2); end
+  def size(*, **, &); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:53
   def to_feed(*args); end
 
   # pkg:gem/rss#lib/rss/maker/base.rb:48
-  def unshift(*_arg0, **_arg1, &_arg2); end
+  def unshift(*, **, &); end
 end
 
 # pkg:gem/rss#lib/rss/maker/base.rb:28
@@ -29725,22 +29725,22 @@ class RSS::Parser
   def initialize(rss, parser_class = T.unsafe(nil)); end
 
   # pkg:gem/rss#lib/rss/parser.rb:102
-  def do_validate(*_arg0, **_arg1, &_arg2); end
+  def do_validate(*, **, &); end
 
   # pkg:gem/rss#lib/rss/parser.rb:102
-  def do_validate=(*_arg0, **_arg1, &_arg2); end
+  def do_validate=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/parser.rb:102
-  def ignore_unknown_element(*_arg0, **_arg1, &_arg2); end
+  def ignore_unknown_element(*, **, &); end
 
   # pkg:gem/rss#lib/rss/parser.rb:102
-  def ignore_unknown_element=(*_arg0, **_arg1, &_arg2); end
+  def ignore_unknown_element=(*, **, &); end
 
   # pkg:gem/rss#lib/rss/parser.rb:102
-  def parse(*_arg0, **_arg1, &_arg2); end
+  def parse(*, **, &); end
 
   # pkg:gem/rss#lib/rss/parser.rb:102
-  def rss(*_arg0, **_arg1, &_arg2); end
+  def rss(*, **, &); end
 
   private
 

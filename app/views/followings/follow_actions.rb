@@ -15,7 +15,7 @@ class Views::Followings::FollowActions < Views::Base
 
   def view_template
     current = view_context.current_user
-    policy = Fedipub::Client::FollowingPolicy.new(current, Fedipub::Following)
+    policy = FollowingPolicy.new(current, Fedipub::Following)
 
     div(id: self.class.dom_id_for(@actor), class: "flex flex-wrap items-center gap-3 mt-2") do
       if policy.create?

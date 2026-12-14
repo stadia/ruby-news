@@ -30,7 +30,7 @@
 # Use of this source code is governed by an MIT
 # license that can be found in the LICENSE.md file.
 #
-# pkg:gem/deepl-rb#lib/deepl/exceptions/error.rb:6
+# pkg:gem/deepl-rb#lib/deepl/deprecation.rb:6
 module DeepL; end
 
 # The configuration and HTTP connection of one DeepL::Client or DeepL::AdminClient.
@@ -107,7 +107,7 @@ class DeepL::AdminClient
   #   of the same name. Values are sent as given.
   # @return [DeepL::Resources::DeveloperKey]
   #
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:116
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:140
   def create_developer_key(label: T.unsafe(nil), extra_body_parameters: T.unsafe(nil)); end
 
   # Deactivates a developer key. Deactivation is permanent.
@@ -118,7 +118,7 @@ class DeepL::AdminClient
   # @return [DeepL::Resources::DeveloperKey]
   # @raise [ArgumentError] If the key ID is empty.
   #
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:136
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:160
   def deactivate_developer_key(key, extra_body_parameters: T.unsafe(nil)); end
 
   # Retrieves the usage per custom tag within a date range, with the same limits as
@@ -140,6 +140,27 @@ class DeepL::AdminClient
   #
   # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:98
   def get_custom_tag_usage_analytics(start_date, end_date, aggregate_by: T.unsafe(nil), page: T.unsafe(nil)); end
+
+  # Retrieves the usage per source and target language pair within a date range. The API
+  # rejects a start date after the current UTC day or more than 63 days back. Results are
+  # paginated: pass the +next_page+ of a report as +page+ to retrieve the following page.
+  #
+  # @param [Date, Time, DateTime, String] start_date Start date, as a +Date+, a +Time+, a
+  #   +DateTime+ or a +YYYY-MM-DD+ string. Dates are UTC calendar days and both the start and
+  #   the end day are included. For +Time+ and +DateTime+ values the UTC date of that moment is
+  #   sent: +2026-10-20 00:00 +02:00+ is sent as +2026-10-19+.
+  # @param [Date, Time, DateTime, String] end_date End date, in the same format as +start_date+.
+  # @param [String, Symbol, nil] group_by Comma-separated dimensions to group the usage by, see
+  #   +DeepL::Constants::LanguagePairUsageGroupBy+. It is sent as is.
+  # @param [String, Symbol, nil] aggregate_by Aggregate the usage over the whole period or by
+  #   day, see +DeepL::Constants::CustomTagUsageAggregateBy+. It is sent as is.
+  # @param [Integer, nil] page Page number to retrieve.
+  # @return [DeepL::Resources::LanguagePairUsageReport]
+  # @raise [ArgumentError] If a date is invalid.
+  # @raise [DeepL::Exceptions::BadRequest] If the API rejects the date range.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:121
+  def get_language_pair_usage_analytics(start_date, end_date, group_by: T.unsafe(nil), aggregate_by: T.unsafe(nil), page: T.unsafe(nil)); end
 
   # Retrieves the usage of the organization within a date range. The API requires the start date
   # to be before the end date (a report covers at least two days) and the range to be at most
@@ -167,7 +188,7 @@ class DeepL::AdminClient
   #
   # @return [Array<DeepL::Resources::DeveloperKey>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:124
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:148
   def list_developer_keys; end
 
   # Changes the label of a developer key.
@@ -179,7 +200,7 @@ class DeepL::AdminClient
   # @return [DeepL::Resources::DeveloperKey]
   # @raise [ArgumentError] If the key ID is empty.
   #
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:149
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:173
   def rename_developer_key(key, label, extra_body_parameters: T.unsafe(nil)); end
 
   # Changes the usage limits of a developer key. Only the given limits are changed; omitted
@@ -199,27 +220,27 @@ class DeepL::AdminClient
   # @raise [ArgumentError] If the key ID is empty, or +limits+ has a keyword other than
   #   +:characters+, +:speech_to_text_milliseconds+ and +:speech_to_speech_milliseconds+.
   #
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:170
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:194
   def set_developer_key_usage_limits(key, extra_body_parameters: T.unsafe(nil), **limits); end
 
   private
 
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:187
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:211
   def api; end
 
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:204
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:228
   def blank?(value); end
 
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:189
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:213
   def configuration; end
 
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:197
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:221
   def key_id(key); end
 
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:193
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:217
   def update_developer_key(action, payload, extra_body_parameters); end
 
-  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:178
+  # pkg:gem/deepl-rb#lib/deepl/admin_client.rb:202
   def validate_usage_limits!(limits); end
 end
 
@@ -328,8 +349,31 @@ class DeepL::Client
   #   an empty string; nothing is sent.
   # @raise [DeepL::Exceptions::Error] If the response has fewer improvements than texts.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:274
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:290
   def correct_text(text, target_lang = T.unsafe(nil), **options); end
+
+  # Creates an import job for a new example document. Upload the file to the returned upload
+  # URL with #upload_example_document_file, then wait for the job with
+  # #wait_until_example_document_job_done. Keywords left +nil+ are not sent.
+  #
+  # Creation is retried only after failures that show the request was not processed (HTTP 429 and
+  # transient network failures while connecting, such as DNS resolution errors, refused
+  # connections, unreachable hosts or networks, connection timeouts and resets during the TLS or
+  # proxy handshake), so that a retry cannot create a second import job.
+  #
+  # @param [String] file_name Name of the file, for example +'newsletter.txt'+. Its extension
+  #   decides how the file is read.
+  # @param [Integer] content_length Size of the file in bytes.
+  # @param [String, nil] content_type MIME type of the file.
+  # @param [String, nil] display_name Name of the example document (API default: the file
+  #   name).
+  # @param [Hash, nil] extra_body_parameters A hash added to the request body last.
+  # @return [DeepL::Resources::ExampleDocumentImport] The job ID and the upload URL.
+  # @raise [ArgumentError] If +file_name+ is empty or +content_length+ is not positive, before
+  #   any request.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1299
+  def create_example_document_import(file_name, content_length, content_type: T.unsafe(nil), display_name: T.unsafe(nil), extra_body_parameters: T.unsafe(nil)); end
 
   # Creates a v2 glossary for one language pair. Glossaries are not regional, so a regional
   # variant is sent as its base language (+EN-GB+ as +EN+).
@@ -351,7 +395,7 @@ class DeepL::Client
   #   stripping surrounding whitespace or contains a control character, a TSV line is not exactly
   #   two terms, or a source term appears twice.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:349
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:365
   def create_glossary(name, source_lang, target_lang, entries, **options); end
 
   # Creates a v2 glossary from CSV content, for example a file downloaded from the DeepL
@@ -370,7 +414,7 @@ class DeepL::Client
   # @return [DeepL::Resources::Glossary] The created glossary.
   # @raise [ArgumentError] If +name+ is empty.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:373
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:389
   def create_glossary_from_csv(name, source_lang, target_lang, csv, **options); end
 
   # Creates a multilingual glossary with one dictionary per language pair.
@@ -395,7 +439,7 @@ class DeepL::Client
   #   (including empty or whitespace-only CSV entries), or a +source_lang+ or +target_lang+ of a
   #   dictionary is nil or empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:449
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:465
   def create_multilingual_glossary(name, dictionaries, **options); end
 
   # Creates a multilingual glossary with one dictionary from CSV content.
@@ -414,7 +458,7 @@ class DeepL::Client
   # @raise [ArgumentError] If +name+ is empty, or +source_lang+ or +target_lang+ is nil or empty,
   #   before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:470
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:486
   def create_multilingual_glossary_from_csv(name, source_lang, target_lang, csv, **options); end
 
   # Creates a spoken terms collection, which improves the transcription of the given terms.
@@ -433,7 +477,7 @@ class DeepL::Client
   #   stripping surrounding whitespace or contains a control character.
   # @raise [ArgumentError] If the +lang+ of a term list is nil or empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:671
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:687
   def create_spoken_terms(name, term_lists, **options); end
 
   # Creates a style profile, which links glossaries, style rule lists and translation
@@ -458,7 +502,7 @@ class DeepL::Client
   # @param [Hash] options +:extra_body_parameters+, a hash added to the request body last.
   # @return [DeepL::Resources::StyleProfile] The created style profile.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:950
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:966
   def create_style_profile(name, description: T.unsafe(nil), industry: T.unsafe(nil), glossary_ids: T.unsafe(nil), style_rule_ids: T.unsafe(nil), translation_memory_ids: T.unsafe(nil), glossary_priority_order_enabled: T.unsafe(nil), **options); end
 
   # Creates a style rule list. Keywords left +nil+ are not sent.
@@ -478,7 +522,7 @@ class DeepL::Client
   # @raise [ArgumentError] If +name+ or +language+ is empty, or a custom instruction's
   #   +source_language+ is empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:792
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:808
   def create_style_rule(name, language, configured_rules: T.unsafe(nil), custom_instructions: T.unsafe(nil), **options); end
 
   # Adds a custom instruction to a style rule list. +source_language+ is not sent if +nil+.
@@ -497,7 +541,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the style rule ID, +label+ or +prompt+ is empty, +source_language+
   #   is empty (+nil+ leaves it unset), or the list has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:866
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:882
   def create_style_rule_custom_instruction(style_rule, label, prompt, source_language: T.unsafe(nil), **options); end
 
   # Creates an export job for a translation memory. Wait for it with
@@ -515,7 +559,7 @@ class DeepL::Client
   #   a previously completed export.
   # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1154
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1170
   def create_translation_memory_export(translation_memory); end
 
   # Creates an import job for a new translation memory. Upload the TMX file to the returned
@@ -537,8 +581,17 @@ class DeepL::Client
   # @raise [ArgumentError] If +file_name+ is empty or +content_length+ is not positive, before
   #   any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1078
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1094
   def create_translation_memory_import(file_name, content_length, content_type: T.unsafe(nil), display_name: T.unsafe(nil), extra_body_parameters: T.unsafe(nil)); end
+
+  # Deletes an example document. Deleting an already deleted example document succeeds.
+  #
+  # @param [String, DeepL::Resources::ExampleDocument] example_document ID or example document.
+  # @return [nil]
+  # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1274
+  def delete_example_document(example_document); end
 
   # Deletes a v2 glossary.
   #
@@ -546,7 +599,7 @@ class DeepL::Client
   # @return [nil]
   # @raise [DeepL::Exceptions::NotFound] If the glossary does not exist.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:414
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:430
   def delete_glossary(glossary); end
 
   # Deletes a multilingual glossary.
@@ -556,7 +609,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the glossary ID is empty or the glossary has no ID, before any
   #   request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:651
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:667
   def delete_multilingual_glossary(glossary); end
 
   # Deletes the dictionary of one language pair from a multilingual glossary.
@@ -568,7 +621,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the glossary ID, +source_lang+ or +target_lang+ is empty, or the
   #   glossary has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:639
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:655
   def delete_multilingual_glossary_dictionary(glossary, source_lang, target_lang); end
 
   # Deletes a spoken terms collection.
@@ -577,7 +630,7 @@ class DeepL::Client
   # @return [nil]
   # @raise [ArgumentError] If the ID is empty or the collection has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:718
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:734
   def delete_spoken_terms(spoken_terms); end
 
   # Deletes the term list of one language of a collection.
@@ -588,7 +641,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the ID is empty, the collection has no ID, or +lang+ is nil or
   #   empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:758
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:774
   def delete_spoken_terms_list(spoken_terms, lang); end
 
   # Deletes a style profile.
@@ -597,7 +650,7 @@ class DeepL::Client
   # @return [nil]
   # @raise [ArgumentError] If the ID is empty.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:998
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1014
   def delete_style_profile(style_profile); end
 
   # Deletes a style rule list.
@@ -607,7 +660,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the style rule ID is empty or the list has no ID, before any
   #   request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:845
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:861
   def delete_style_rule(style_rule); end
 
   # Deletes a custom instruction of a style rule list.
@@ -618,7 +671,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the style rule or instruction ID is empty or the object has no ID,
   #   before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:913
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:929
   def delete_style_rule_custom_instruction(style_rule, instruction_id); end
 
   # Deletes a translation memory.
@@ -628,7 +681,7 @@ class DeepL::Client
   # @return [nil]
   # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1032
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1048
   def delete_translation_memory(translation_memory); end
 
   # Downloads the TMX file of a completed export job to +output_path+. The download URL is a
@@ -646,7 +699,7 @@ class DeepL::Client
   #   or the error of writing the file.
   # @raise [DeepL::Exceptions::Error] If the download fails.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1173
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1189
   def download_translation_memory_export(job, output_path); end
 
   # Exports a translation memory to a TMX file: creates the export job, waits until it is
@@ -671,7 +724,7 @@ class DeepL::Client
   #   was created, +job+ is the last status fetched (+nil+ before the first status check);
   #   +http_status_code+ and +should_retry?+ are those of a DeepL error cause.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1200
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1216
   def export_translation_memory_to_filepath(translation_memory, output_path, timeout_s: T.unsafe(nil)); end
 
   # Lists style rule lists, one page at a time. Arguments left +nil+ are not sent.
@@ -682,8 +735,27 @@ class DeepL::Client
   #   +custom_instructions+.
   # @return [Array<DeepL::Resources::StyleRule>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:770
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:786
   def get_all_style_rules(page: T.unsafe(nil), page_size: T.unsafe(nil), detailed: T.unsafe(nil)); end
+
+  # Retrieves an example document. Its content cannot be retrieved.
+  #
+  # @param [String, DeepL::Resources::ExampleDocument] example_document ID or example document.
+  # @return [DeepL::Resources::ExampleDocument]
+  # @raise [DeepL::Exceptions::NotFound] If the example document does not exist.
+  # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1264
+  def get_example_document(example_document); end
+
+  # Retrieves the status of an example document import job once.
+  #
+  # @param [String, DeepL::Resources::ExampleDocumentJob] job ID or job.
+  # @return [DeepL::Resources::ExampleDocumentJob]
+  # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1366
+  def get_example_document_job(job); end
 
   # Retrieves a v2 glossary, without its entries.
   #
@@ -691,7 +763,7 @@ class DeepL::Client
   # @return [DeepL::Resources::Glossary]
   # @raise [DeepL::Exceptions::NotFound] If the glossary does not exist.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:394
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:410
   def get_glossary(glossary); end
 
   # Retrieves the entries of a v2 glossary.
@@ -700,7 +772,7 @@ class DeepL::Client
   # @return [Hash{String => String}] Source term to target term.
   # @raise [DeepL::Exceptions::NotFound] If the glossary does not exist.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:404
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:420
   def get_glossary_entries(glossary); end
 
   # Retrieves the language pairs supported by glossaries: every source language combined with
@@ -708,7 +780,7 @@ class DeepL::Client
   #
   # @return [Array<DeepL::Resources::LanguagePair>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:423
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:439
   def get_glossary_languages; end
 
   # Retrieves the resources supported by the DeepL API with their features, and whether each
@@ -716,7 +788,7 @@ class DeepL::Client
   #
   # @return [Array<DeepL::Resources::LanguageResource>] One entry per resource.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:301
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:317
   def get_language_resources; end
 
   # Retrieves the languages supported by +resource+, each with its per-feature support. The
@@ -731,7 +803,7 @@ class DeepL::Client
   # @return [Array<DeepL::Resources::LanguageSupport>] The supported languages.
   # @raise [ArgumentError] If +resource+ is empty.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:317
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:333
   def get_languages_for_resource(resource, include: T.unsafe(nil)); end
 
   # Retrieves a multilingual glossary, without its entries.
@@ -742,7 +814,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the glossary ID is empty or the glossary has no ID, before any
   #   request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:491
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:507
   def get_multilingual_glossary(glossary); end
 
   # Retrieves the entries of the dictionary of one language pair.
@@ -758,7 +830,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the glossary ID is empty, the glossary has no ID, or +source_lang+
   #   or +target_lang+ is nil or empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:626
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:642
   def get_multilingual_glossary_dictionary_entries(glossary, source_lang, target_lang); end
 
   # Retrieves the languages that can be translated from, with upper-case codes (+EN+, +DE+).
@@ -766,7 +838,7 @@ class DeepL::Client
   # @return [Array<DeepL::Resources::Language>] The source languages;
   #   +supports_formality?+ is +nil+ for each.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:283
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:299
   def get_source_languages; end
 
   # Retrieves a spoken terms collection.
@@ -776,7 +848,7 @@ class DeepL::Client
   # @raise [DeepL::Exceptions::NotFound] If the collection does not exist.
   # @raise [ArgumentError] If the ID is empty or the collection has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:690
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:706
   def get_spoken_terms(spoken_terms); end
 
   # Retrieves the terms of one language of a collection.
@@ -787,7 +859,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the ID is empty, the collection has no ID, or +lang+ is nil or
   #   empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:730
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:746
   def get_spoken_terms_entries(spoken_terms, lang); end
 
   # Retrieves a style profile.
@@ -797,7 +869,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the ID is empty.
   # @raise [DeepL::Exceptions::NotFound] If the style profile does not exist.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:966
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:982
   def get_style_profile(style_profile); end
 
   # Retrieves a style rule list, including its configured rules and custom instructions.
@@ -808,7 +880,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the style rule ID is empty or the list has no ID, before any
   #   request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:807
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:823
   def get_style_rule(style_rule); end
 
   # Retrieves a custom instruction of a style rule list.
@@ -820,7 +892,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the style rule or instruction ID is empty or the object has no ID,
   #   before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:881
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:897
   def get_style_rule_custom_instruction(style_rule, instruction_id); end
 
   # Retrieves the languages that can be translated into, with upper-case codes (+EN-GB+, +DE+).
@@ -828,7 +900,7 @@ class DeepL::Client
   # @return [Array<DeepL::Resources::Language>] The target languages, each with
   #   +supports_formality?+ set to +true+ or +false+.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:292
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:308
   def get_target_languages; end
 
   # Retrieves a translation memory.
@@ -839,7 +911,7 @@ class DeepL::Client
   # @raise [DeepL::Exceptions::NotFound] If the translation memory does not exist.
   # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1021
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1037
   def get_translation_memory(translation_memory); end
 
   # Retrieves the status of a translation memory import or export job once.
@@ -848,15 +920,46 @@ class DeepL::Client
   # @return [DeepL::Resources::TranslationMemoryJob]
   # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1211
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1227
   def get_translation_memory_job(job); end
 
   # Retrieves the usage and limits of the account and, for API Pro, of this API key.
   #
   # @return [DeepL::Resources::Usage] Usage per type; a type absent from the response is +nil+.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:325
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:341
   def get_usage; end
+
+  # Imports a file as a new example document: creates the import job, uploads the file and
+  # waits until the job is completed. The file name sent is the base name of +input_path+; its
+  # extension decides how the file is read.
+  #
+  # Creating the import job is retried only after failures that show the request was not processed
+  # (HTTP 429 and transient network failures while connecting, such as DNS resolution errors,
+  # refused connections, unreachable hosts or networks, connection timeouts and resets during the
+  # TLS or proxy handshake), so that a retry cannot create a second import job.
+  #
+  # @param [String] input_path Path of the file.
+  # @param [String, nil] display_name Name of the example document (API default: the file
+  #   name).
+  # @param [String, nil] content_type MIME type of the file, declared in the import job and
+  #   sent with the upload. +nil+ declares none and uploads as +application/octet-stream+.
+  # @param [Numeric, nil] timeout_s Maximum time in seconds to wait for the job, +nil+ to wait
+  #   until it is completed. The API reports +awaiting_input+ for a while after the upload.
+  # @param [Hash, nil] extra_body_parameters A hash added to the body of the import job request
+  #   last.
+  # @return [DeepL::Resources::ExampleDocumentJob] The completed job; its
+  #   +example_document_id+ is the ID of the new example document.
+  # @raise [ArgumentError] If the file does not exist, before any request is sent.
+  # @raise [DeepL::Exceptions::ExampleDocumentJobError] For any other failure, the original
+  #   error as +cause+: an empty or unreadable file (before any request), an invalid argument or
+  #   failure of the job creation, a failed upload, a job that fails or expires (with the API's
+  #   error message), or an expired +timeout_s+. +job_id+ is set once the job was created, +job+
+  #   is the last status fetched (+nil+ before the first status check); +http_status_code+ and
+  #   +should_retry?+ are those of a DeepL error cause.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1352
+  def import_example_document_from_filepath(input_path, display_name: T.unsafe(nil), content_type: T.unsafe(nil), timeout_s: T.unsafe(nil), extra_body_parameters: T.unsafe(nil)); end
 
   # Imports a TMX file as a new translation memory: creates the import job, uploads the file
   # and waits until the job is completed.
@@ -885,31 +988,41 @@ class DeepL::Client
   #   is the last status fetched (+nil+ before the first status check); +http_status_code+ and
   #   +should_retry?+ are those of a DeepL error cause.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1131
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1147
   def import_translation_memory_from_filepath(input_path, display_name: T.unsafe(nil), content_type: T.unsafe(nil), timeout_s: T.unsafe(nil), extra_body_parameters: T.unsafe(nil)); end
 
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1230
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1385
   def inspect; end
+
+  # Lists example documents, newest first, one page at a time. Only fully imported documents
+  # are listed. Arguments left +nil+ are not sent.
+  #
+  # @param [Integer, nil] page Index of the page, starting at 0 (API default: 0).
+  # @param [Integer, nil] page_size Example documents per page (API default: 10).
+  # @return [Array<DeepL::Resources::ExampleDocument>]
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1253
+  def list_example_documents(page: T.unsafe(nil), page_size: T.unsafe(nil)); end
 
   # Lists all v2 glossaries.
   #
   # @return [Array<DeepL::Resources::Glossary>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:384
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:400
   def list_glossaries; end
 
   # Lists all multilingual glossaries.
   #
   # @return [Array<DeepL::Resources::MultilingualGlossary>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:479
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:495
   def list_multilingual_glossaries; end
 
   # Lists all spoken terms collections.
   #
   # @return [Array<DeepL::Resources::SpokenTerms>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:679
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:695
   def list_spoken_terms; end
 
   # Lists style profiles, one page at a time. Arguments left +nil+ are not sent.
@@ -918,7 +1031,7 @@ class DeepL::Client
   # @param [Integer, nil] page_size Style profiles per page (API default: 10, at most 100).
   # @return [Array<DeepL::Resources::StyleProfile>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:924
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:940
   def list_style_profiles(page: T.unsafe(nil), page_size: T.unsafe(nil)); end
 
   # Lists translation memories, one page at a time. Arguments left +nil+ are not sent.
@@ -927,7 +1040,7 @@ class DeepL::Client
   # @param [Integer, nil] page_size Translation memories per page (API default: 10).
   # @return [Array<DeepL::Resources::TranslationMemory>]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1009
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1025
   def list_translation_memories(page: T.unsafe(nil), page_size: T.unsafe(nil)); end
 
   # Retrieves one page of the segments of a translation memory. Pagination is cursor-based:
@@ -945,7 +1058,7 @@ class DeepL::Client
   # @return [DeepL::Resources::TranslationMemorySegments]
   # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1052
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1068
   def list_translation_memory_segments(translation_memory, page_size: T.unsafe(nil), page_cursor: T.unsafe(nil), filter_text: T.unsafe(nil), filter_case_sensitive: T.unsafe(nil)); end
 
   # Rephrases +text+, optionally into another variant or language and with a writing style
@@ -964,7 +1077,7 @@ class DeepL::Client
   #   empty string, or an option is unknown; nothing is sent.
   # @raise [DeepL::Exceptions::Error] If the response has fewer improvements than texts.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:257
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:273
   def rephrase_text(text, target_lang = T.unsafe(nil), writing_style: T.unsafe(nil), tone: T.unsafe(nil), **options); end
 
   # Replaces the entries of the dictionary of one language pair, or adds the dictionary if
@@ -981,7 +1094,7 @@ class DeepL::Client
   #   whitespace only), a +source_lang+ or +target_lang+ of a dictionary is nil or empty, or the
   #   glossary has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:587
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:603
   def replace_multilingual_glossary_dictionary(glossary, dictionary, **options); end
 
   # Replaces the entries of the dictionary of one language pair with CSV content.
@@ -997,7 +1110,7 @@ class DeepL::Client
   #   +target_lang+ is nil or empty, the glossary ID is empty or the glossary has no ID, before
   #   any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:606
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:622
   def replace_multilingual_glossary_dictionary_from_csv(glossary, source_lang, target_lang, csv, **options); end
 
   # Replaces the terms of one language, or adds the list if the language is new.
@@ -1012,7 +1125,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the ID is empty, the collection has no ID, or the +lang+ of the
   #   term list is nil or empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:746
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:762
   def replace_spoken_terms_list(spoken_terms, entries, **options); end
 
   # Translates the document at +input_path+ and writes the result to +output_path+: uploads
@@ -1040,7 +1153,7 @@ class DeepL::Client
   #   document can still be queried and downloaded. +http_status_code+ and +should_retry?+ are
   #   those of the DeepL error that caused it, if any.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:139
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:155
   def translate_document(input_path, output_path, source_lang, target_lang, timeout_s: T.unsafe(nil), **options); end
 
   # Downloads the translated document to +output_path+.
@@ -1053,7 +1166,7 @@ class DeepL::Client
   #   writable.
   # @raise [DeepL::Exceptions::DocumentNotReadyError] If the translation is not done yet.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:234
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:250
   def translate_document_download(handle, output_path); end
 
   # Queries the status of a document translation once.
@@ -1061,7 +1174,7 @@ class DeepL::Client
   # @param [DeepL::Resources::DocumentHandle] handle Handle returned by the upload.
   # @return [DeepL::Resources::DocumentTranslationStatus]
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:207
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:223
   def translate_document_get_status(handle); end
 
   # Uploads the document at +input_path+ for translation. Options set to +nil+ are not sent.
@@ -1099,7 +1212,7 @@ class DeepL::Client
   # @raise [SystemCallError] If +input_path+ cannot be read, e.g. +Errno::EISDIR+ for a directory
   #   or +Errno::EACCES+; nothing is uploaded.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:193
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:209
   def translate_document_upload(input_path, source_lang, target_lang, **options); end
 
   # Polls the status of a document translation every 5 seconds until it is done.
@@ -1111,7 +1224,7 @@ class DeepL::Client
   # @raise [DeepL::Exceptions::Error] If the translation fails (with the API's error message)
   #   or +timeout_s+ expires.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:220
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:236
   def translate_document_wait_until_done(handle, timeout_s: T.unsafe(nil)); end
 
   # Translates +text+ from +source_lang+ into +target_lang+. Always requests the billed
@@ -1122,30 +1235,46 @@ class DeepL::Client
   # @param [String] target_lang Target language.
   # @param [Hash] options Translation options. Any other option raises ArgumentError before a
   #   request is sent:
-  #   * +:glossary+ - A glossary ID, `DeepL::Resources::Glossary` or
-  #     `DeepL::Resources::MultilingualGlossary`, sent as +glossary_id+.
-  #   * +:glossary_ids+ - Up to 5 glossaries (IDs or objects). Cannot be combined with
-  #     +:glossary+. Without +source_lang+, the API detects it.
-  #   * +:style_rule+, +:style_profile+, +:translation_memory+ - An ID or the resource object.
-  #     +nil+ leaves it unset.
+  #   * +:customizations+ - A DeepL::TranslationCustomizations: glossaries, style rule,
+  #     custom instructions, translation memories, example documents and +on_no_match+. Only
+  #     its set fields are sent. Cannot be combined with +:glossary+, +:glossary_ids+,
+  #     +:style_rule+, +:style_profile+, +:translation_memory+, +:translation_memory_threshold+
+  #     or +:custom_instructions+.
+  #   * +:glossary+ - Deprecated, use +:customizations+ instead. A glossary ID,
+  #     `DeepL::Resources::Glossary` or `DeepL::Resources::MultilingualGlossary`, sent as
+  #     +glossary_id+.
+  #   * +:glossary_ids+ - Deprecated, use +:customizations+ instead. Up to 5 glossaries (IDs or
+  #     objects). Cannot be combined with +:glossary+. Without +source_lang+, the API detects it.
+  #   * +:style_profile+ - An ID or the style profile object. +nil+ leaves it unset.
+  #   * +:style_rule+, +:translation_memory+ - Deprecated, use +:customizations+ instead. An ID
+  #     or the resource object. +nil+ leaves it unset.
   #   * +:split_sentences+ - +true+/+false+ are sent as +'1'+/+'0'+.
-  #   * +:custom_instructions+ - An array of instructions; a string is one instruction.
+  #   * +:custom_instructions+ - Deprecated, use +:customizations+ instead. An array of
+  #     instructions; a string is one instruction.
   #   * +:extra_body_parameters+ - A hash added to the request body last; replaces fields of
   #     the same name.
   #   * +:formality+, +:context+, +:tag_handling+, +:tag_handling_version+, +:model_type+,
   #     +:preserve_formatting+, +:outline_detection+, +:splitting_tags+, +:non_splitting_tags+,
   #     +:ignore_tags+ - Sent unchanged.
-  #   * +:translation_memory_threshold+ - Integer 0-100. Requires +:translation_memory+.
+  #   * +:translation_memory_threshold+ - Deprecated, use +:customizations+ instead. Integer
+  #     0-100. Requires +:translation_memory+.
+  #   * +:show_translation_memory_matches+ - +true+ returns the translation memory segments used
+  #     for each text in its +customizations.translation_memory_matches+. The request needs a
+  #     translation memory (also through +:customizations+ or +:style_profile+), otherwise the
+  #     API rejects it. Can be combined with +:customizations+.
   # @return [DeepL::Resources::Text, Array<DeepL::Resources::Text>] One result for a string,
   #   an array for an array (also for a one-element array).
+  # @raise [DeepL::Exceptions::CustomizationsConflictError] If +:customizations+ is combined
+  #   with one of the options it cannot be combined with; nothing is sent.
   # @raise [ArgumentError] If +text+ is empty or contains an empty string, +target_lang+ or a
   #   given +source_lang+ is empty, an option is unknown, the glossary options are combined or
   #   more than 5 are given, +:glossary+, +:style_rule+, +:style_profile+, +:translation_memory+
-  #   or an entry of +:glossary_ids+ is an empty ID or a resource object without its ID, or
+  #   or an entry of +:glossary_ids+ is an empty ID or a resource object without its ID (also
+  #   inside +:customizations+, as is an entry of its +example_document_ids+), or
   #   +:translation_memory_threshold+ is set without +:translation_memory+ or is not from 0 to
   #   100; nothing is sent.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:110
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:126
   def translate_text(text, source_lang, target_lang, **options); end
 
   # Renames a glossary and/or merges entries into its dictionaries. Arguments left +nil+ are
@@ -1164,7 +1293,7 @@ class DeepL::Client
   #   entries also if whitespace only), a +source_lang+ or +target_lang+ of a dictionary is nil or
   #   empty, or the glossary has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:511
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:527
   def update_multilingual_glossary(glossary, name: T.unsafe(nil), dictionaries: T.unsafe(nil), **options); end
 
   # Merges entries into the dictionary of one language pair, or adds the dictionary if the
@@ -1181,7 +1310,7 @@ class DeepL::Client
   #   whitespace only), a +source_lang+ or +target_lang+ of a dictionary is nil or empty, or the
   #   glossary has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:546
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:562
   def update_multilingual_glossary_dictionary(glossary, dictionary, **options); end
 
   # Merges CSV entries into the dictionary of one language pair, or adds the dictionary if
@@ -1198,7 +1327,7 @@ class DeepL::Client
   #   +target_lang+ is nil or empty, the glossary ID is empty or the glossary has no ID, before
   #   any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:566
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:582
   def update_multilingual_glossary_dictionary_from_csv(glossary, source_lang, target_lang, csv, **options); end
 
   # Renames a multilingual glossary.
@@ -1210,7 +1339,7 @@ class DeepL::Client
   # @raise [ArgumentError] If +name+ or the glossary ID is empty, or the glossary has no ID,
   #   before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:526
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:542
   def update_multilingual_glossary_name(glossary, name, **options); end
 
   # Renames a collection and/or merges terms into its lists. Arguments left +nil+ are not
@@ -1227,7 +1356,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the ID is empty, the collection has no ID, or the +lang+ of a term
   #   list is nil or empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:708
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:724
   def update_spoken_terms(spoken_terms, name: T.unsafe(nil), term_lists: T.unsafe(nil), **options); end
 
   # Updates a style profile. Keywords left +nil+ are not sent and leave the field unchanged;
@@ -1242,7 +1371,7 @@ class DeepL::Client
   # @return [DeepL::Resources::StyleProfile] The updated style profile.
   # @raise [ArgumentError] If the ID is empty.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:982
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:998
   def update_style_profile(style_profile, name: T.unsafe(nil), description: T.unsafe(nil), industry: T.unsafe(nil), glossary_ids: T.unsafe(nil), style_rule_ids: T.unsafe(nil), translation_memory_ids: T.unsafe(nil), glossary_priority_order_enabled: T.unsafe(nil), **options); end
 
   # Replaces the configured rules of a style rule list.
@@ -1254,7 +1383,7 @@ class DeepL::Client
   # @raise [ArgumentError] If the style rule ID is empty or the list has no ID, before any
   #   request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:833
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:849
   def update_style_rule_configured_rules(style_rule, configured_rules, **options); end
 
   # Replaces a custom instruction of a style rule list. +source_language+ is not sent if
@@ -1270,7 +1399,7 @@ class DeepL::Client
   # @raise [ArgumentError] If an ID, +label+ or +prompt+ is empty, +source_language+ is empty
   #   (+nil+ leaves it unset), or an object has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:898
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:914
   def update_style_rule_custom_instruction(style_rule, instruction_id, label, prompt, source_language: T.unsafe(nil), **options); end
 
   # Renames a style rule list.
@@ -1282,8 +1411,25 @@ class DeepL::Client
   # @raise [ArgumentError] If the style rule ID or +name+ is empty, or the list has no ID, before
   #   any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:820
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:836
   def update_style_rule_name(style_rule, name, **options); end
+
+  # Uploads a file to the upload URL of an example document import job, which starts the
+  # processing. The upload URL is a pre-signed storage URL: no +Authorization+ header and no
+  # configured +headers+ are sent to it.
+  #
+  # @param [DeepL::Resources::ExampleDocumentImport, String] example_document_import The
+  #   import, or its upload URL.
+  # @param [String] content Content of the file.
+  # @param [String, nil] content_type MIME type of the file, must match the one of the import
+  #   job if that declared one. +nil+ sends +application/octet-stream+.
+  # @return [nil]
+  # @raise [DeepL::Exceptions::Error] If the storage URL replies with a non-2xx status; the error
+  #   carries +http_status_code+, and +should_retry?+ is true for 429 and 5xx.
+  # @raise [ArgumentError] If the upload URL is empty, before any request.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1320
+  def upload_example_document_file(example_document_import, content, content_type: T.unsafe(nil)); end
 
   # Uploads a TMX file to the upload URL of an import job, which starts the processing. The
   # upload URL is a pre-signed storage URL: no +Authorization+ header and no configured
@@ -1299,8 +1445,22 @@ class DeepL::Client
   #   carries +http_status_code+, and +should_retry?+ is true for 429 and 5xx.
   # @raise [ArgumentError] If the upload URL is empty, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1099
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1115
   def upload_translation_memory_file(translation_memory_import, content, content_type: T.unsafe(nil)); end
+
+  # Polls an example document import job every 5 seconds until it is completed.
+  #
+  # @param [String, DeepL::Resources::ExampleDocumentJob] job ID or job.
+  # @param [Numeric, nil] timeout_s Maximum time to wait in seconds, +nil+ to wait until the
+  #   job is completed, failed or expired. The last wait is cut so that the call never waits
+  #   past +timeout_s+. A job whose file is never uploaded does not finish.
+  # @return [DeepL::Resources::ExampleDocumentJob] The completed job.
+  # @raise [DeepL::Exceptions::Error] If the job fails or expires (with the API's error
+  #   message), or +timeout_s+ expires.
+  # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1381
+  def wait_until_example_document_job_done(job, timeout_s: T.unsafe(nil)); end
 
   # Polls a translation memory import or export job every 5 seconds until it is completed.
   #
@@ -1313,40 +1473,43 @@ class DeepL::Client
   #   message), or +timeout_s+ expires.
   # @raise [ArgumentError] If the ID is empty or the object has no ID, before any request.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1226
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1242
   def wait_until_translation_memory_job_done(job, timeout_s: T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1236
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1391
   def api; end
 
   # Raises ArgumentError if a dictionary hash gives its entries as a CSV string that is empty or
   # whitespace only. Other dictionaries are checked when the request body is built.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1269
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1428
   def check_csv_entries!(dictionaries); end
 
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1246
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1405
   def check_document_output_path(output_path); end
 
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1242
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1401
   def configuration; end
 
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1255
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1414
   def csv_dictionary(source_lang, target_lang, csv); end
 
   # Reads +:entries+ and +:entries_format+ like the request body does (symbol or string key).
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1276
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1435
   def empty_csv_entries?(dictionary); end
+
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1397
+  def example_documents; end
 
   # Like #csv_dictionary, but raises ArgumentError for empty or whitespace-only CSV content.
   #
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1261
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1420
   def non_empty_csv_dictionary(source_lang, target_lang, csv); end
 
-  # pkg:gem/deepl-rb#lib/deepl/client.rb:1238
+  # pkg:gem/deepl-rb#lib/deepl/client.rb:1393
   def translation_memories; end
 
   class << self
@@ -1501,6 +1664,12 @@ DeepL::Constants::LanguageInclude::BETA = T.let(T.unsafe(nil), String)
 # pkg:gem/deepl-rb#lib/deepl/constants/language_include.rb:14
 DeepL::Constants::LanguageInclude::EXTERNAL = T.let(T.unsafe(nil), String)
 
+# pkg:gem/deepl-rb#lib/deepl/constants/language_pair_usage_group_by.rb:8
+class DeepL::Constants::LanguagePairUsageGroupBy < ::DeepL::Constants::BaseConstant; end
+
+# pkg:gem/deepl-rb#lib/deepl/constants/language_pair_usage_group_by.rb:9
+DeepL::Constants::LanguagePairUsageGroupBy::KEY = T.let(T.unsafe(nil), String)
+
 # Values of the +resource+ argument of +DeepL::Client#get_languages_for_resource+ and of
 # +DeepL::Resources::LanguageResource#name+. Other strings are accepted and sent unchanged, so
 # a resource the API adds later can be queried before it is listed here.
@@ -1540,6 +1709,18 @@ DeepL::Constants::ModelType::PREFER_QUALITY_OPTIMIZED = T.let(T.unsafe(nil), Str
 
 # pkg:gem/deepl-rb#lib/deepl/constants/model_type.rb:9
 DeepL::Constants::ModelType::QUALITY_OPTIMIZED = T.let(T.unsafe(nil), String)
+
+# Values of +DeepL::TranslationCustomizations#on_no_match+: what happens to a text when a
+# glossary has no dictionary for its language pair. Any other string is sent as given.
+#
+# pkg:gem/deepl-rb#lib/deepl/constants/on_no_match.rb:10
+class DeepL::Constants::OnNoMatch < ::DeepL::Constants::BaseConstant; end
+
+# pkg:gem/deepl-rb#lib/deepl/constants/on_no_match.rb:11
+DeepL::Constants::OnNoMatch::FAIL = T.let(T.unsafe(nil), String)
+
+# pkg:gem/deepl-rb#lib/deepl/constants/on_no_match.rb:12
+DeepL::Constants::OnNoMatch::SKIP = T.let(T.unsafe(nil), String)
 
 # pkg:gem/deepl-rb#lib/deepl/constants/split_sentences.rb:8
 class DeepL::Constants::SplitSentences < ::DeepL::Constants::BaseConstant; end
@@ -1633,6 +1814,29 @@ DeepL::Constants::WritingStyle::PREFER_SIMPLE = T.let(T.unsafe(nil), String)
 # pkg:gem/deepl-rb#lib/deepl/constants/writing_style.rb:10
 DeepL::Constants::WritingStyle::SIMPLE = T.let(T.unsafe(nil), String)
 
+# @api private
+#
+# pkg:gem/deepl-rb#lib/deepl/deprecation.rb:8
+module DeepL::Deprecation
+  class << self
+    # pkg:gem/deepl-rb#lib/deepl/deprecation.rb:24
+    def enabled?; end
+
+    # Prints +message+ once per process for +key+, only while Ruby's deprecation warnings are on
+    # (+ruby -W:deprecated+). +uplevel+ 2 points the warning at the caller of the deprecated
+    # method.
+    #
+    # pkg:gem/deepl-rb#lib/deepl/deprecation.rb:15
+    def warn_once(key, message, uplevel: T.unsafe(nil)); end
+
+    # Like +warn_once+, but points the warning at the first caller outside the library, for
+    # deprecated options that are read deep inside a request.
+    #
+    # pkg:gem/deepl-rb#lib/deepl/deprecation.rb:30
+    def warn_once_at_caller(key, message); end
+  end
+end
+
 # pkg:gem/deepl-rb#lib/deepl/exceptions/error.rb:7
 module DeepL::Exceptions; end
 
@@ -1677,6 +1881,13 @@ class DeepL::Exceptions::ConnectionError < ::DeepL::Exceptions::Error
     def transient?(error); end
   end
 end
+
+# Raised by +DeepL::Client#translate_text+ before any request when the +customizations+ option
+# is combined with a flat customization option or +style_profile+. The message names the
+# conflicting option.
+#
+# pkg:gem/deepl-rb#lib/deepl/exceptions/customizations_conflict_error.rb:12
+class DeepL::Exceptions::CustomizationsConflictError < ::ArgumentError; end
 
 # HTTP 503 on a document download: the translated document is not ready yet. Raised after
 # the retries.
@@ -1723,6 +1934,30 @@ class DeepL::Exceptions::Error < ::StandardError
 
   # pkg:gem/deepl-rb#lib/deepl/exceptions/error.rb:21
   def should_retry?; end
+end
+
+# Any failure of DeepL::Client#import_example_document_from_filepath except a missing input
+# file. The failure being wrapped is the +cause+.
+#
+# pkg:gem/deepl-rb#lib/deepl/exceptions/example_document_job_error.rb:11
+class DeepL::Exceptions::ExampleDocumentJobError < ::DeepL::Exceptions::Error
+  # +error+ is the failure being wrapped; the HTTP status and retryability of a DeepL error
+  # are copied from it.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/exceptions/example_document_job_error.rb:22
+  def initialize(message, job_id, job, error = T.unsafe(nil)); end
+
+  # @return [DeepL::Resources::ExampleDocumentJob, nil] The last job status the helper
+  #   fetched, +nil+ before the first status check.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/exceptions/example_document_job_error.rb:18
+  def job; end
+
+  # @return [String, nil] ID of the import job, set as soon as the job was created, +nil+ if
+  #   the failure happened before. Use it to query or resume the job.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/exceptions/example_document_job_error.rb:14
+  def job_id; end
 end
 
 # pkg:gem/deepl-rb#lib/deepl/exceptions/limit_exceeded.rb:8
@@ -1960,6 +2195,23 @@ class DeepL::Requests::Admin::CustomTagUsageAnalytics < ::DeepL::Requests::Admin
   def path; end
 
   # pkg:gem/deepl-rb#lib/deepl/requests/admin/custom_tag_usage_analytics.rb:25
+  def query_params; end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/requests/admin/language_pair_usage_analytics.rb:9
+class DeepL::Requests::Admin::LanguagePairUsageAnalytics < ::DeepL::Requests::Admin::Base
+  # pkg:gem/deepl-rb#lib/deepl/requests/admin/language_pair_usage_analytics.rb:10
+  def initialize(api, start_date, end_date, group_by = T.unsafe(nil), aggregate_by = T.unsafe(nil), page = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/admin/language_pair_usage_analytics.rb:19
+  def request; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/admin/language_pair_usage_analytics.rb:34
+  def path; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/admin/language_pair_usage_analytics.rb:26
   def query_params; end
 end
 
@@ -2543,6 +2795,151 @@ end
 
 # pkg:gem/deepl-rb#lib/deepl/requests/document/upload.rb:12
 DeepL::Requests::Document::Upload::SUPPORTED_OPTIONS = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:8
+module DeepL::Requests::ExampleDocument; end
+
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:9
+class DeepL::Requests::ExampleDocument::CreateImport < ::DeepL::Requests::TranslationMemory::Base
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:14
+  def initialize(api, file_name, content_length, options = T.unsafe(nil), additional_headers = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:12
+  def content_length; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:29
+  def details; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:12
+  def file_name; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:25
+  def request; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:33
+  def to_s; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:52
+  def build_example_document_import(request, response); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:57
+  def path; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:44
+  def payload; end
+
+  # A repeated creation request could create a second resource.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/create_import.rb:40
+  def retry_only_unprocessed?; end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/destroy.rb:9
+class DeepL::Requests::ExampleDocument::Destroy < ::DeepL::Requests::TranslationMemory::Base
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/destroy.rb:12
+  def initialize(api, example_document_id, options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/destroy.rb:10
+  def example_document_id; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/destroy.rb:17
+  def request; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/destroy.rb:21
+  def to_s; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/destroy.rb:27
+  def build_response(_, _); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/destroy.rb:31
+  def path; end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/find.rb:9
+class DeepL::Requests::ExampleDocument::Find < ::DeepL::Requests::TranslationMemory::Base
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find.rb:12
+  def initialize(api, example_document_id, options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find.rb:10
+  def example_document_id; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find.rb:17
+  def request; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find.rb:21
+  def to_s; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find.rb:27
+  def build_example_document(request, response); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find.rb:32
+  def path; end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/find_job.rb:9
+class DeepL::Requests::ExampleDocument::FindJob < ::DeepL::Requests::TranslationMemory::Base
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find_job.rb:12
+  def initialize(api, job_id, options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find_job.rb:10
+  def job_id; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find_job.rb:17
+  def request; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find_job.rb:21
+  def to_s; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find_job.rb:27
+  def build_job(request, response); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/find_job.rb:32
+  def path; end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:9
+class DeepL::Requests::ExampleDocument::List < ::DeepL::Requests::TranslationMemory::Base
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:12
+  def initialize(api, options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:16
+  def request; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:20
+  def to_s; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:26
+  def build_example_document_list(request, response); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:40
+  def path; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/list.rb:33
+  def query_params; end
+end
+
+# The upload of an example document to the pre-signed URL of its import job. Same as the
+# translation memory upload, but without a declared content type it sends
+# +application/octet-stream+.
+#
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/upload_file.rb:14
+class DeepL::Requests::ExampleDocument::UploadFile < ::DeepL::Requests::TranslationMemory::UploadFile
+  # pkg:gem/deepl-rb#lib/deepl/requests/example_document/upload_file.rb:17
+  def initialize(api, upload_url, file_content, content_type = T.unsafe(nil)); end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/requests/example_document/upload_file.rb:15
+DeepL::Requests::ExampleDocument::UploadFile::DEFAULT_CONTENT_TYPE = T.let(T.unsafe(nil), String)
 
 # pkg:gem/deepl-rb#lib/deepl/requests/glossary/base.rb:8
 module DeepL::Requests::Glossary; end
@@ -3860,58 +4257,94 @@ end
 class DeepL::Requests::Translate < ::DeepL::Requests::Base
   include ::DeepL::Requests::Base::ResponseFormatGuard
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:43
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:51
   def initialize(api, text, source_lang, target_lang, options = T.unsafe(nil), additional_headers = T.unsafe(nil)); end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def custom_instructions; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:82
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:94
   def details; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def ignore_tags; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def model_type; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def non_splitting_tags; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:55
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:65
   def request; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def source_lang; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def splitting_tags; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def tag_handling_version; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def target_lang; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:40
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:48
   def text; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:87
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:99
   def to_s; end
 
   private
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:101
+  # Removes the +customizations+ option and returns its wire object with only the set fields.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:143
+  def build_customizations_param; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:193
+  def build_result_customizations(data); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:205
+  def build_skipped_translation_memory(entry); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:183
+  def build_text(request, response, translation); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:176
   def build_texts(request, response); end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:116
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:211
+  def build_translation_memory_match(entry); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:161
+  def example_document_ids_param(documents); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:226
+  def optional_float(value); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:222
   def optional_string(value); end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:120
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:230
   def path; end
 
-  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:93
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:168
+  def translation_memory_entry(memory); end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:105
   def tweak_parameters!; end
+
+  # @raise [DeepL::Exceptions::CustomizationsConflictError] If +customizations+ is combined
+  #   with one of CUSTOMIZATIONS_CONFLICTS.
+  # @raise [ArgumentError] If +customizations+ is not a DeepL::TranslationCustomizations.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:116
+  def validate_customizations!; end
+
+  # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:131
+  def warn_deprecated_options; end
 end
 
 # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:12
@@ -3919,6 +4352,15 @@ DeepL::Requests::Translate::BOOLEAN_TO_STRING_CONVERSION = T.let(T.unsafe(nil), 
 
 # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:10
 DeepL::Requests::Translate::BOOLEAN_TO_STRING_MAP = T.let(T.unsafe(nil), Hash)
+
+# Options that cannot be combined with +customizations+, in the order the conflict check
+# names them.
+#
+# pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:36
+DeepL::Requests::Translate::CUSTOMIZATIONS_CONFLICTS = T.let(T.unsafe(nil), Array)
+
+# pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:39
+DeepL::Requests::Translate::DEPRECATED_OPTIONS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/deepl-rb#lib/deepl/requests/translate.rb:24
 DeepL::Requests::Translate::OPTIONS_CONVERSIONS = T.let(T.unsafe(nil), Hash)
@@ -4590,6 +5032,231 @@ class DeepL::Resources::DocumentTranslationStatus < ::DeepL::Resources::Base
   def to_s; end
 end
 
+# An example document: a document written in the language translated into, whose style, tone
+# and terminology translations can adapt to. Only fully imported documents exist; their
+# content cannot be retrieved.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document.rb:13
+class DeepL::Resources::ExampleDocument < ::DeepL::Resources::Base
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document.rb:16
+  def initialize(example_document, *args); end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document.rb:14
+  def creation_time; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document.rb:14
+  def example_document_id; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document.rb:14
+  def name; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document.rb:14
+  def source_language; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document.rb:26
+  def to_s; end
+end
+
+# A newly created example document import job. The file must be uploaded to `upload_url`
+# before `expires_at`, processing starts once the upload is detected.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_import.rb:12
+class DeepL::Resources::ExampleDocumentImport < ::DeepL::Resources::Base
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_import.rb:15
+  def initialize(example_document_import, *args); end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_import.rb:13
+  def expires_at; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_import.rb:13
+  def job_id; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_import.rb:24
+  def to_s; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_import.rb:13
+  def upload_url; end
+end
+
+# Status of an example document import job. The API returns exactly one result.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:73
+class DeepL::Resources::ExampleDocumentJob < ::DeepL::Resources::Base
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:79
+  def initialize(job, *args); end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:112
+  def awaiting_input?; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def creation_time; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def display_name; end
+
+  # Checks if the job succeeded: its status is +completed+. Unlike +finished?+, this is
+  # false for a failed or expired job.
+  #
+  # @return [Boolean]
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:126
+  def done?; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:116
+  def error?; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:140
+  def error_message; end
+
+  # The ID of the example document the import created, set once the job is completed.
+  #
+  # @return [String, nil]
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:104
+  def example_document_id; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:108
+  def finished?; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def job_id; end
+
+  # Checks if the job has not failed: its status is not +failed+ or +expired+. Also true
+  # while the job is still running.
+  #
+  # @return [Boolean]
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:136
+  def ok?; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def operation; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def product; end
+
+  # The single result of the job, or nil if the API returned none.
+  #
+  # @return [DeepL::Resources::ExampleDocumentJobResult, nil]
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:91
+  def result; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def results; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def source_content_length; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def source_content_type; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:95
+  def status; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:144
+  def to_s; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:76
+  def updated_time; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:150
+  def extract_basic_fields(job); end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:158
+  def extract_parameters(job); end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:74
+DeepL::Resources::ExampleDocumentJob::OPERATION_IMPORT = T.let(T.unsafe(nil), String)
+
+# The outcome of an example document import job.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:11
+class DeepL::Resources::ExampleDocumentJobResult
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:24
+  def initialize(result); end
+
+  # Checks if the job is still waiting for the file to be uploaded. Note that the API detects
+  # an upload asynchronously, so a job keeps reporting this status for a while after its file
+  # has been uploaded.
+  #
+  # @return [true] if so
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:52
+  def awaiting_input?; end
+
+  # Checks if there was an error during the job, including it having expired.
+  #
+  # @return [true] if so
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:61
+  def error?; end
+
+  # +status+ is kept as the API's string, also for a value not listed above.
+  # +example_document_id+ and +skipped_chunk_count+ are set on completed jobs only; a non-zero
+  # +skipped_chunk_count+ (passages that were not stored) does not mean the import failed.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:21
+  def error_message; end
+
+  # +status+ is kept as the API's string, also for a value not listed above.
+  # +example_document_id+ and +skipped_chunk_count+ are set on completed jobs only; a non-zero
+  # +skipped_chunk_count+ (passages that were not stored) does not mean the import failed.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:21
+  def example_document_id; end
+
+  # Checks if the job terminated: its status is +completed+, +failed+ or +expired+. Note that
+  # this could be due to an error as well, but means no further waiting is necessary.
+  #
+  # @return [true] if so
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:41
+  def finished?; end
+
+  # +status+ is kept as the API's string, also for a value not listed above.
+  # +example_document_id+ and +skipped_chunk_count+ are set on completed jobs only; a non-zero
+  # +skipped_chunk_count+ (passages that were not stored) does not mean the import failed.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:21
+  def required_action; end
+
+  # +status+ is kept as the API's string, also for a value not listed above.
+  # +example_document_id+ and +skipped_chunk_count+ are set on completed jobs only; a non-zero
+  # +skipped_chunk_count+ (passages that were not stored) does not mean the import failed.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:21
+  def skipped_chunk_count; end
+
+  # +status+ is kept as the API's string, also for a value not listed above.
+  # +example_document_id+ and +skipped_chunk_count+ are set on completed jobs only; a non-zero
+  # +skipped_chunk_count+ (passages that were not stored) does not mean the import failed.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:21
+  def status; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:65
+  def to_s; end
+end
+
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:12
+DeepL::Resources::ExampleDocumentJobResult::STATUS_AWAITING_INPUT = T.let(T.unsafe(nil), String)
+
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:14
+DeepL::Resources::ExampleDocumentJobResult::STATUS_COMPLETED = T.let(T.unsafe(nil), String)
+
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:16
+DeepL::Resources::ExampleDocumentJobResult::STATUS_EXPIRED = T.let(T.unsafe(nil), String)
+
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:15
+DeepL::Resources::ExampleDocumentJobResult::STATUS_FAILED = T.let(T.unsafe(nil), String)
+
+# pkg:gem/deepl-rb#lib/deepl/resources/example_document_job.rb:13
+DeepL::Resources::ExampleDocumentJobResult::STATUS_PROCESSING = T.let(T.unsafe(nil), String)
+
 # pkg:gem/deepl-rb#lib/deepl/resources/glossary.rb:8
 class DeepL::Resources::Glossary < ::DeepL::Resources::Base
   # pkg:gem/deepl-rb#lib/deepl/resources/glossary.rb:11
@@ -4691,6 +5358,70 @@ class DeepL::Resources::LanguagePair < ::DeepL::Resources::Base
 
   # pkg:gem/deepl-rb#lib/deepl/resources/language_pair.rb:18
   def to_s; end
+end
+
+# Usage of one language pair. +api_key+/+api_key_label+ are set only when grouped by key
+# (+-+ and +unknown+ for deleted keys); +usage_date+ only when aggregated by day.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:10
+class DeepL::Resources::LanguagePairUsage
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:14
+  def initialize(item); end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:11
+  def api_key; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:11
+  def api_key_label; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:11
+  def source_language; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:11
+  def target_language; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:11
+  def usage; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:11
+  def usage_date; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:25
+  def string_or(value, default); end
+end
+
+# Language pair usage analytics report. +group_by+ and +language_pair_usages+ default to empty
+# arrays; +next_page+ is +nil+ on the last page.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:32
+class DeepL::Resources::LanguagePairUsageReport < ::DeepL::Resources::Base
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:36
+  def initialize(data, *args); end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:33
+  def aggregate_by; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:33
+  def end_date; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:33
+  def group_by; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:33
+  def language_pair_usages; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:33
+  def next_page; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:33
+  def start_date; end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/language_pair_usage_report.rb:50
+  def parse_usages(usages); end
 end
 
 # A DeepL API resource and the features it supports, as returned by `DeepL::Client#get_language_resources`.
@@ -4863,6 +5594,25 @@ class DeepL::Resources::ResourceFeature
   def to_s; end
 end
 
+# A translation memory that was left out for a translated text.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/skipped_translation_memory.rb:10
+class DeepL::Resources::SkippedTranslationMemory
+  # pkg:gem/deepl-rb#lib/deepl/resources/skipped_translation_memory.rb:17
+  def initialize(translation_memory_id: T.unsafe(nil), reason: T.unsafe(nil)); end
+
+  # @return [String, nil] Why it was left out, e.g. +not_found+ or
+  #   +language_pair_not_supported+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/skipped_translation_memory.rb:15
+  def reason; end
+
+  # @return [String, nil] ID of the translation memory.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/skipped_translation_memory.rb:12
+  def translation_memory_id; end
+end
+
 # A spoken terms collection.
 #
 # pkg:gem/deepl-rb#lib/deepl/resources/spoken_terms.rb:42
@@ -5023,8 +5773,8 @@ class DeepL::Resources::Text < ::DeepL::Resources::Base
   # Positional, not keyword, parameters: Ruby 2.7 would read the response (it has +to_hash+)
   # as keywords.
   #
-  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:22
-  def initialize(text, detected_source_language, model_type_used, request = T.unsafe(nil), response = T.unsafe(nil), billed_characters = T.unsafe(nil), tag_handling_version = T.unsafe(nil), target_language = T.unsafe(nil)); end
+  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:25
+  def initialize(text, detected_source_language, model_type_used, request = T.unsafe(nil), response = T.unsafe(nil), billed_characters = T.unsafe(nil), tag_handling_version = T.unsafe(nil), target_language = T.unsafe(nil), customizations = T.unsafe(nil)); end
 
   # @return [Integer, nil] Number of characters billed for the text, +nil+ if the response
   #   does not contain it.
@@ -5032,10 +5782,16 @@ class DeepL::Resources::Text < ::DeepL::Resources::Base
   # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:11
   def billed_characters; end
 
-  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:18
+  # @return [DeepL::Resources::TextResultCustomizations, nil] Customizations applied to the
+  #   text, +nil+ if the response does not contain them.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:20
+  def customizations; end
+
+  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:21
   def detected_source_language; end
 
-  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:18
+  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:21
   def model_type_used; end
 
   # @return [String, nil] Tag handling algorithm version used (see
@@ -5050,11 +5806,63 @@ class DeepL::Resources::Text < ::DeepL::Resources::Base
   # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:17
   def target_language; end
 
-  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:18
+  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:21
   def text; end
 
-  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:35
+  # pkg:gem/deepl-rb#lib/deepl/resources/text.rb:39
   def to_s; end
+end
+
+# A range of the translated text, in characters (Unicode code points, as Ruby indexes
+# strings): +text[range.start...range.end]+.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/text_range.rb:11
+class DeepL::Resources::TextRange
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_range.rb:17
+  def initialize(start: T.unsafe(nil), end: T.unsafe(nil)); end
+
+  # @return [Integer, nil] Index after the last character of the range.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_range.rb:15
+  def end; end
+
+  # @return [Integer, nil] Index of the first character of the range.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_range.rb:13
+  def start; end
+end
+
+# The +customizations+ of a translated text. Every field is +nil+ when the response does not
+# contain it.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/text_result_customizations.rb:11
+class DeepL::Resources::TextResultCustomizations
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_result_customizations.rb:25
+  def initialize(glossary_ids: T.unsafe(nil), skipped_translation_memories: T.unsafe(nil), translation_memory_search_capped: T.unsafe(nil), translation_memory_matches: T.unsafe(nil)); end
+
+  # @return [Array<String>, nil] Glossaries applied to this text; empty when every glossary
+  #   was skipped.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_result_customizations.rb:14
+  def glossary_ids; end
+
+  # @return [Array<DeepL::Resources::SkippedTranslationMemory>, nil] Translation memories
+  #   left out for this text.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_result_customizations.rb:17
+  def skipped_translation_memories; end
+
+  # @return [Array<DeepL::Resources::TranslationMemoryMatch>, nil] Translation memory segments
+  #   used for this text, sent when the request sets +:show_translation_memory_matches+; empty
+  #   when none reached the translation.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_result_customizations.rb:23
+  def translation_memory_matches; end
+
+  # @return [Boolean, nil] Whether the translation memories were too large to search in full.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/text_result_customizations.rb:19
+  def translation_memory_search_capped; end
 end
 
 # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory.rb:8
@@ -5302,6 +6110,35 @@ DeepL::Resources::TranslationMemoryJobResult::STATUS_FAILED = T.let(T.unsafe(nil
 # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_job.rb:13
 DeepL::Resources::TranslationMemoryJobResult::STATUS_PROCESSING = T.let(T.unsafe(nil), String)
 
+# A translation memory segment that was used for a translated text.
+#
+# pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_match.rb:10
+class DeepL::Resources::TranslationMemoryMatch
+  # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_match.rb:21
+  def initialize(translation_memory_id: T.unsafe(nil), segment_id: T.unsafe(nil), match_score: T.unsafe(nil), text_ranges: T.unsafe(nil)); end
+
+  # @return [Float, nil] How closely the segment matched the source text, up to 100.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_match.rb:16
+  def match_score; end
+
+  # @return [String, nil] ID of the segment in the translation memory.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_match.rb:14
+  def segment_id; end
+
+  # @return [Array<DeepL::Resources::TextRange>, nil] Ranges of the translated text that come
+  #   from the segment; +nil+ when the response does not contain them, as with +tag_handling+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_match.rb:19
+  def text_ranges; end
+
+  # @return [String, nil] ID of the translation memory.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_match.rb:12
+  def translation_memory_id; end
+end
+
 # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_segments.rb:28
 class DeepL::Resources::TranslationMemorySegment
   # pkg:gem/deepl-rb#lib/deepl/resources/translation_memory_segments.rb:32
@@ -5476,6 +6313,68 @@ class DeepL::Resources::UsageProduct
   def to_s; end
 end
 
+# The +customizations+ option of +DeepL::Client#translate_text+. Only the fields that are set
+# are sent; field limits are checked by the API.
+#
+# pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:10
+class DeepL::TranslationCustomizations
+  # pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:28
+  def initialize(glossary_ids: T.unsafe(nil), style_rule: T.unsafe(nil), custom_instructions: T.unsafe(nil), translation_memories: T.unsafe(nil), example_document_ids: T.unsafe(nil), on_no_match: T.unsafe(nil)); end
+
+  # @return [Array<String>, String, nil] Custom instructions; a string is one instruction.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:18
+  def custom_instructions; end
+
+  # @return [Array<String, DeepL::Resources::ExampleDocument>, nil] Example documents to use,
+  #   as IDs or objects; sent as +example_document_ids+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:23
+  def example_document_ids; end
+
+  # @return [Array<String, DeepL::Resources::Glossary, DeepL::Resources::MultilingualGlossary>,
+  #   nil] Glossaries to apply, as IDs or objects; sent as +glossary_ids+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:13
+  def glossary_ids; end
+
+  # @return [String, nil] What happens to a text when a glossary has no dictionary for its
+  #   language pair (see +DeepL::Constants::OnNoMatch+); sent as given.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:26
+  def on_no_match; end
+
+  # @return [String, DeepL::Resources::StyleRule, nil] Style rule ID or object; sent as
+  #   +style_rule_id+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:16
+  def style_rule; end
+
+  # @return [Array<DeepL::TranslationMemoryCustomization>, nil] Translation memories to use.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_customizations.rb:20
+  def translation_memories; end
+end
+
+# An entry of +DeepL::TranslationCustomizations#translation_memories+.
+#
+# pkg:gem/deepl-rb#lib/deepl/translation_memory_customization.rb:9
+class DeepL::TranslationMemoryCustomization
+  # pkg:gem/deepl-rb#lib/deepl/translation_memory_customization.rb:16
+  def initialize(translation_memory, threshold: T.unsafe(nil)); end
+
+  # @return [Integer, nil] Match threshold; not sent when +nil+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_memory_customization.rb:14
+  def threshold; end
+
+  # @return [String, DeepL::Resources::TranslationMemory] Translation memory ID or object; sent
+  #   as +id+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/translation_memory_customization.rb:12
+  def translation_memory; end
+end
+
 # pkg:gem/deepl-rb#lib/deepl/utils/exception_builder.rb:7
 module DeepL::Utils; end
 
@@ -5590,6 +6489,93 @@ end
 
 # pkg:gem/deepl-rb#lib/deepl/utils/document_poller.rb:11
 DeepL::Utils::DocumentPoller::INTERVAL_S = T.let(T.unsafe(nil), Integer)
+
+# Requests, polling and ID handling behind the example document methods of DeepL::Client.
+# @api private
+#
+# pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:10
+class DeepL::Utils::ExampleDocumentOperations
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:14
+  def initialize(api); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:34
+  def create_import(file_name, content_length, content_type: T.unsafe(nil), display_name: T.unsafe(nil), extra_body_parameters: T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:28
+  def destroy(example_document, options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:22
+  def find(example_document, options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:49
+  def find_job(job, options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:68
+  def import_from_filepath(input_file_path, display_name: T.unsafe(nil), timeout_s: T.unsafe(nil), content_type: T.unsafe(nil), extra_body_parameters: T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:18
+  def list(options = T.unsafe(nil)); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:43
+  def upload_file(example_document_import, file_content, content_type: T.unsafe(nil)); end
+
+  # Yields each status it receives, if a block is given.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:54
+  def wait_until_job_done(job, timeout_s: T.unsafe(nil), &on_status); end
+
+  private
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:110
+  def blank?(value); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:133
+  def check_input_file(input_file_path); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:84
+  def extract_example_document_id(example_document); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:95
+  def extract_job_id(job); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:102
+  def extract_upload_url(example_document_import); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:145
+  def log_job_polling(interval); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:150
+  def monotonic_time; end
+
+  # The polling interval, cut to the time left until +deadline+ so that a wait never runs
+  # past +timeout_s+.
+  #
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:156
+  def polling_interval_until(deadline, timeout_s); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:170
+  def raise_job_error(job_status); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:165
+  def raise_timeout_error(timeout_s); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:139
+  def read_input_file(input_file_path); end
+
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:114
+  def upload_and_wait(created, file_content, content_type, timeout_s, progress); end
+
+  # Wraps every failure of the block in an ExampleDocumentJobError carrying
+  # +progress[:job_id]+ (set once the job was created) and +progress[:job]+ (its last status).
+  #
+  # pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:122
+  def with_job_error; end
+end
+
+# Time to wait between two status queries of an import job.
+#
+# pkg:gem/deepl-rb#lib/deepl/utils/example_document_operations.rb:12
+DeepL::Utils::ExampleDocumentOperations::JOB_POLLING_INTERVAL_SECONDS = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/deepl-rb#lib/deepl/utils/exception_builder.rb:8
 class DeepL::Utils::ExceptionBuilder

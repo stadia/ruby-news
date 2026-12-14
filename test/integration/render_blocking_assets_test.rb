@@ -49,10 +49,6 @@ class RenderBlockingAssetsTest < ActionDispatch::IntegrationTest
     assert_equal STYLESHEETS, stylesheets(visit_layout_page).map { asset_name(it) }
   end
 
-  test "fedipub 레이아웃도 lexxy CSS를 싣지 않는다" do
-    assert_empty Rails.root.join("app/views/layouts/fedipub/application.html.erb").readlines.grep(/lexxy/)
-  end
-
   test "앱 스타일시트는 모두 Turbo 리로드 대상으로 추적된다" do
     head = visit_layout_page
 

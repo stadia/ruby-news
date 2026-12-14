@@ -9,7 +9,7 @@ class Api::V1::FeedController < Api::V1::BaseController
   after_action :verify_authorized
 
   def show
-    authorize Fedipub::Activity, policy_class: Fedipub::Client::ActivityPolicy
+    authorize Fedipub::Activity, policy_class: ActivityPolicy
 
     pagy, posts = pagy(:countless, Feeds::Timeline.posts_for(current_user), limit: 20)
 

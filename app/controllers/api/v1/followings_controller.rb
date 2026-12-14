@@ -27,7 +27,7 @@ class Api::V1::FollowingsController < Api::V1::BaseController
 
   def set_following
     @following = Fedipub::Following.find_param(params[:id])
-    authorize @following, policy_class: Fedipub::Client::FollowingPolicy
+    authorize @following, policy_class: FollowingPolicy
   end
 
   def pundit_user

@@ -70,16 +70,6 @@ ja:
     rate_limited: リクエストが多すぎます。しばらくしてからもう一度お試しください。
   errors:
     format: "%{attribute}%{message}"
-  fedipub_layout:
-    brand_subtitle: ソーシャル
-    menu: メニュー
-    nav:
-      feed: フィード
-      home: "← ホーム"
-      lookup: フォロー検索
-      my_profile: マイプロフィール
-    nav_aria_label: Fediverseナビゲーション
-    title: Ruby-News || Ruby AIニュース
   followings:
     follow_actions:
       accept: 承認

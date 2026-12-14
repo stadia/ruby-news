@@ -14,7 +14,7 @@ class ActorsController < ApplicationController
 
   def show
     @actor = Fedipub::Actor.find_param(params[:id])
-    authorize @actor, policy_class: Fedipub::Client::ActorPolicy
+    authorize @actor, policy_class: ActorPolicy
     render_show
   end
 
@@ -29,7 +29,7 @@ class ActorsController < ApplicationController
     # find_by_account 는 실패 시 ActiveRecord::RecordNotFound 를 raise 하고 nil 을
     # 돌려주지 않는다. 예외는 그대로 404 로 올라간다.
     @actor = Fedipub::Actor.find_by_account(account)
-    authorize @actor, policy_class: Fedipub::Client::ActorPolicy
+    authorize @actor, policy_class: ActorPolicy
     render_show
   end
 
