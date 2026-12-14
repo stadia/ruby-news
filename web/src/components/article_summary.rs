@@ -59,7 +59,7 @@ pub fn ArticleSummary(
                 {body_html.filter(|html| !html.is_empty()).map(|html| view! {
                     <div class="mb-8" id="article-detail-body">
                         <div
-                            class="prose max-w-none leading-loose text-content-secondary dark:prose-invert prose-headings:text-prose-heading-accent prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-h4:text-base prose-strong:text-prose-strong-accent"
+                            class="prose max-w-4xl leading-loose text-content-secondary dark:prose-invert prose-headings:text-prose-heading-accent prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-h4:text-base prose-strong:text-prose-strong-accent"
                             inner_html=html
                         ></div>
                     </div>

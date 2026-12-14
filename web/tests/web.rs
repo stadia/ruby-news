@@ -1483,12 +1483,12 @@ fn article_summary_keeps_speakable_id_escapes_text_and_hides_empty_key_box() {
         }
     });
     // JSON-LD speakable cssSelector 계약(#article-detail-body)을 지킨다.
-    assert!(
-        container
-            .query_selector("#article-detail-body")
-            .unwrap()
-            .is_some()
-    );
+    let body = container
+        .query_selector("#article-detail-body > .prose")
+        .unwrap()
+        .expect("본문");
+    // Stitch 시안: 상세는 1400px을 다 쓰고 본문만 56rem으로 묶는다.
+    assert!(has_class(&body, "max-w-4xl") && !has_class(&body, "max-w-none"));
     // 요약 키가 비어 있으면 요약 박스를 그리지 않는다.
     assert!(
         container
