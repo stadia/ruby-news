@@ -37,9 +37,12 @@ const TAB: &str = "inline-flex min-h-11 min-w-11 items-center justify-center whi
 pub fn ProfileShow() -> impl IntoView {
     let params = use_params_map();
     let query = use_query_map();
+    let features = expect_context::<Arc<Config>>().features;
+    let default_tab = ProfileTab::default_for(features);
+    // 꺼진 기능의 탭은 모르는 탭처럼 서버에 넘긴다.
     let tab = Memo::new(move |_| match params.read().get("tab") {
-        None => Some(ProfileTab::Posts),
-        Some(segment) => ProfileTab::from_segment(&segment),
+        None => Some(default_tab),
+        Some(segment) => ProfileTab::from_segment(&segment).filter(|tab| tab.is_enabled(features)),
     });
     // 탭·페이지만 바뀌면 같은 값이라 카드를 다시 만들지 않는다.
     let username = Memo::new(move |_| {
@@ -49,7 +52,7 @@ pub fn ProfileShow() -> impl IntoView {
             .and_then(|handle| handle.strip_prefix('@').map(str::to_string))
             .filter(|username| !username.is_empty() && tab.get().is_some())
     });
-    let tab = Memo::new(move |_| tab.get().unwrap_or(ProfileTab::Posts));
+    let tab = Memo::new(move |_| tab.get().unwrap_or(default_tab));
     let page = Memo::new(move |_| parse_page(query.read().get("page").as_deref()));
     move || match username.get() {
         Some(username) => view! { <ProfileView username tab page /> }.into_any(),
@@ -119,9 +122,10 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
 #[component]
 fn ActivityTabs(username: String, own: bool, active: ProfileTab) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let features = expect_context::<Arc<Config>>().features;
     let tabs = ProfileTab::ALL
         .into_iter()
-        .filter(|tab| own || !tab.is_own_only())
+        .filter(|tab| tab.is_enabled(features) && (own || !tab.is_own_only()))
         .map(|tab| {
             let current = tab == active;
             view! {

@@ -117,6 +117,7 @@ pub fn FeedComposer(
 ) -> impl IntoView {
     let state = expect_context::<FeedState>();
     let config = expect_context::<Arc<Config>>();
+    let blog_enabled = config.features.blog;
     let i18n = expect_context::<Arc<I18n>>();
     // 이벤트 핸들러에서는 문맥을 찾을 수 없어 미리 받아 둔다.
     let navigate = use_navigate();
@@ -333,15 +334,17 @@ pub fn FeedComposer(
                         <div class="flex items-center justify-between">
                             <CharacterCounter text />
                             <div class="flex items-center gap-2">
-                                <button
-                                    id="post_blog"
-                                    type="button"
-                                    aria-disabled=move || (pending.get() || stashing.get() || leaving.get()).to_string()
-                                    on:click=on_blog
-                                    class=format!("-my-1 inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-surface-muted px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-hover aria-disabled:opacity-60 {FOCUS_RING}")
-                                >
-                                    {i18n.t("posts.post_form.blog")}
-                                </button>
+                                {blog_enabled.then(|| view! {
+                                    <button
+                                        id="post_blog"
+                                        type="button"
+                                        aria-disabled=move || (pending.get() || stashing.get() || leaving.get()).to_string()
+                                        on:click=on_blog
+                                        class=format!("-my-1 inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-surface-muted px-4 py-2 text-sm font-medium text-content-secondary transition-colors hover:bg-surface-hover aria-disabled:opacity-60 {FOCUS_RING}")
+                                    >
+                                        {i18n.t("posts.post_form.blog")}
+                                    </button>
+                                })}
                                 <button
                                     type="submit"
                                     aria-disabled=move || (pending.get() || stashing.get() || leaving.get() || uncertain_lock.get()).to_string()

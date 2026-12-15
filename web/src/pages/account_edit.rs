@@ -226,9 +226,11 @@ pub fn AccountEditPage() -> impl IntoView {
                     None => view! { <p role="alert" class="my-6 text-danger-text">{failed.clone()}</p> }.into_any(),
                 })
             }}
-            <div class="mt-6 px-1">
-                <a href=BLOG_PATH class="inline-flex min-h-11 items-center text-sm font-medium text-accent-text hover:underline">{i18n.t("users.edit.blog_link")}</a>
-            </div>
+            {config.features.blog.then(|| view! {
+                <div class="mt-6 px-1">
+                    <a href=BLOG_PATH class="inline-flex min-h-11 items-center text-sm font-medium text-accent-text hover:underline">{i18n.t("users.edit.blog_link")}</a>
+                </div>
+            })}
         </div>
     }
 }

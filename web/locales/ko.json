@@ -105,6 +105,8 @@
   "recent_comments_sidebar.view_article": "원문 보기",
   "cancel": "취소",
   "posts.show.back_to_feed": "피드로 돌아가기",
+  "posts.blog.back_to_blog": "블로그로 돌아가기",
+  "posts.blog.back_to_manage": "블로그 글 관리로 돌아가기",
   "posts.blog.edit": "수정",
   "posts.blog.delete": "삭제",
   "posts.blog.delete_confirm": "이 글을 삭제할까요?",

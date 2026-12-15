@@ -26,7 +26,7 @@ use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
 use news_spa::components::ui::LoadingStatus;
-use news_spa::config::Config;
+use news_spa::config::{Config, Features};
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_new::ArticleNew;
 use news_spa::pages::article_search::ArticleSearch;
@@ -45,6 +45,31 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen_test::*;
 
 wasm_bindgen_test_configure!(run_in_browser);
+
+thread_local! {
+    static TEST_FEATURES: std::cell::Cell<Option<Features>> = const { std::cell::Cell::new(None) };
+}
+
+/// 돌려준 값이 살아 있는 동안 `render`·`mount_routes`가 이 기능 설정으로 그린다(테스트가 패닉해도 되돌린다).
+struct FeaturesGuard;
+
+impl Drop for FeaturesGuard {
+    fn drop(&mut self) {
+        TEST_FEATURES.with(|cell| cell.set(None));
+    }
+}
+
+fn set_features(feed: bool, blog: bool) -> FeaturesGuard {
+    TEST_FEATURES.with(|cell| cell.set(Some(Features { feed, blog })));
+    FeaturesGuard
+}
+
+fn with_test_features(mut config: Config) -> Config {
+    if let Some(features) = TEST_FEATURES.with(std::cell::Cell::get) {
+        config.features = features;
+    }
+    config
+}
 
 /// 컴포넌트를 새 컨테이너에 마운트하고 그 컨테이너를 돌려준다.
 fn render<F, V>(view: F) -> web_sys::HtmlElement
@@ -67,7 +92,7 @@ where
     let container: web_sys::HtmlElement =
         document.create_element("section").unwrap().unchecked_into();
     document.body().unwrap().append_child(&container).unwrap();
-    let config = Config::parse(config_json).unwrap();
+    let config = with_test_features(Config::parse(config_json).unwrap());
     leptos::mount::mount_to(container.clone(), move || {
         provide_context(Arc::new(I18n::new(Locale::Ko)));
         provide_context(Arc::new(config));
@@ -6780,7 +6805,7 @@ fn mount_routes(
         .unwrap()
         .unchecked_into();
     document().body().unwrap().append_child(&container).unwrap();
-    let config = Config::parse(INLINE_CONFIG).unwrap();
+    let config = with_test_features(Config::parse(INLINE_CONFIG).unwrap());
     let handle = leptos::mount::mount_to(container.clone(), move || {
         provide_context(Arc::new(I18n::new(Locale::Ko)));
         provide_context(Arc::new(config));
@@ -9689,4 +9714,132 @@ async fn blog_editor_ignores_late_response_of_previous_visit() {
     .await;
     assert!(!replaced, "d1 편집기가 다시 만들어지거나 사라졌다");
     assert_eq!(area_value(&container, "input[type=text]"), "제목");
+}
+
+// --- 기능 토글(`config.features`) ---
+
+fn not_found_shown(container: &web_sys::HtmlElement) -> bool {
+    container
+        .text_content()
+        .unwrap_or_default()
+        .contains("찾을 수 없는 페이지입니다.")
+}
+
+#[wasm_bindgen_test]
+async fn feed_off_turns_feed_routes_into_not_found() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch(&[]);
+    for path in ["/feed", "/posts/short-post"] {
+        let container = render_app(path);
+        wait_until(|| not_found_shown(&container)).await;
+        assert!(!exists(&container, "#post_form"), "{path}");
+    }
+}
+
+#[wasm_bindgen_test]
+async fn blog_off_turns_blog_routes_into_not_found() {
+    let _features = set_features(true, false);
+    let _fetch = mock_fetch(&[]);
+    for path in [
+        "/account/blog",
+        "/blog_posts/new",
+        "/blog_posts/d1/edit",
+        "/@john/blog/lf-published",
+    ] {
+        let container = render_app(path);
+        wait_until(|| not_found_shown(&container)).await;
+        assert!(!exists(&container, "lexxy-editor"), "{path}");
+    }
+}
+
+#[wasm_bindgen_test]
+fn feed_off_hides_header_feed_link() {
+    let _features = set_features(false, true);
+    let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
+    let container = account_container(AccountState::User(account));
+    assert!(!exists(&container, r#"a[href="/feed"]"#));
+    assert!(exists(&container, r#"a[href="/articles/new"]"#));
+    // 로딩 자리도 피드 칸을 잡지 않는다.
+    let loading = account_container(AccountState::LoadingUser);
+    let text = loading.text_content().unwrap_or_default();
+    assert!(text.contains("글 등록") && !text.contains("피드"));
+}
+
+#[wasm_bindgen_test]
+async fn feed_off_profile_skips_posts_and_boosts_and_opens_comments() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        ("/api/v1/users/john/comments?page=1", EMPTY_ACTIVITY.into()),
+    ]);
+    let container = render_app("/@john");
+    wait_until(|| exists(&container, "a[data-state]")).await;
+    let tabs: Vec<String> = profile_tabs(&container)
+        .into_iter()
+        .map(|(label, _, _)| label)
+        .collect();
+    assert_eq!(tabs, ["댓글", "블로그"]);
+    assert_eq!(text(&container, "a[data-state=active]"), "댓글");
+}
+
+#[wasm_bindgen_test]
+async fn blog_off_profile_skips_blog_tab() {
+    let _features = set_features(true, false);
+    let container = rendered_profile(false).await;
+    let tabs: Vec<String> = profile_tabs(&container)
+        .into_iter()
+        .map(|(label, _, _)| label)
+        .collect();
+    assert_eq!(tabs, ["글", "댓글", "부스트"]);
+}
+
+#[wasm_bindgen_test]
+fn blog_off_hides_recent_blog_posts_sidebar() {
+    let _features = set_features(true, false);
+    let posts = sidebar().recent_blog_posts;
+    let container = render(move || view! { <RecentBlogPostsSidebar posts /> });
+    assert!(!exists(&container, "aside"));
+}
+
+#[wasm_bindgen_test]
+async fn blog_off_composer_has_no_blog_button() {
+    let _features = set_features(true, false);
+    let (container, _observer, _navigated, _fetch) =
+        open_composer((201, String::new()), (201, String::new())).await;
+    assert!(exists(&container, "#post_form"));
+    assert!(!exists(&container, "#post_blog"));
+}
+
+#[wasm_bindgen_test]
+async fn blog_off_account_edit_hides_blog_link() {
+    let _features = set_features(true, false);
+    let _fetch = edit_fetch(ACCOUNT_JSON.into(), 200, REDIRECT_ACCOUNT_EDIT);
+    let (container, _navigated) = render_login("/account/edit");
+    wait_until(|| exists(&container, EDIT_FORM)).await;
+    assert!(!exists(&container, r#"a[href="/account/blog"]"#));
+}
+
+/// 피드만 끈 서비스: 블로그 상세·편집기의 뒤로 링크는 꺼진 `/feed` 대신 블로그 쪽으로 간다.
+#[wasm_bindgen_test]
+async fn feed_off_blog_pages_link_back_to_blog() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch(&[(
+        "/api/v1/users/john/blog/lf-published",
+        blog_thread_json(false),
+    )]);
+    let container = render_post_show("/@john/blog/lf-published");
+    wait_until(|| exists(&container, "article h1")).await;
+    assert!(!exists(&container, r#"a[href="/feed"]"#));
+    assert_eq!(
+        text(&container, r#"a[href="/@john/blog"]"#),
+        "블로그로 돌아가기"
+    );
+
+    let (editor, _mounted) = render_editor("/blog_posts/new", 20);
+    wait_until(|| exists(&editor, "lexxy-editor")).await;
+    assert!(!exists(&editor, r#"a[href="/feed"]"#));
+    assert_eq!(
+        text(&editor, r#"a[href="/account/blog"]"#),
+        "블로그 글 관리로 돌아가기"
+    );
 }

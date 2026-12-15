@@ -122,6 +122,12 @@ async fn load_draft(
 pub fn BlogEditorPage() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
+    // 피드가 꺼진 서비스는 블로그 관리 목록으로 돌아간다.
+    let (back_href, back_label) = if config.features.feed {
+        ("/feed", "posts.show.back_to_feed")
+    } else {
+        ("/account/blog", "posts.blog.back_to_manage")
+    };
     // 같은 Route 안에서 id나 `?draft_key=`가 바뀌면 다시 불러온다(#1293). 값이 같으면 Memo가 알리지 않는다.
     // 새 글의 첫 저장은 라우터를 거치지 않고 주소만 바꾸므로(`replace_with_edit_url`) 편집기를 다시 만들지 않는다.
     // 대상이 바뀌어 편집기를 버릴 때도 다른 Route로 떠날 때처럼 마지막 변경을 한 번 저장한다(`BlogEditor`의 `on_cleanup`, #1309).
@@ -166,9 +172,9 @@ pub fn BlogEditorPage() -> impl IntoView {
 
     view! {
         <div class="max-w-4xl mx-auto py-8 px-4 sm:px-6 space-y-6">
-            <a href="/feed" class="inline-flex min-h-11 items-center gap-1.5 text-sm text-content-muted hover:text-content transition-colors">
+            <a href=back_href class="inline-flex min-h-11 items-center gap-1.5 text-sm text-content-muted hover:text-content transition-colors">
                 <Icon path=ARROW_LEFT />
-                {i18n.t("posts.show.back_to_feed")}
+                {i18n.t(back_label)}
             </a>
             <h1 class="sr-only">{i18n.t("posts.blog.edit_heading")}</h1>
             {move || match current() {

@@ -134,6 +134,7 @@ pub fn AppRoutes() -> impl IntoView {
     provide_context(InitialPath(current_pathname()));
     // 앱 수명 동안 하나: 화면을 떠났다 돌아와도 불러온 피드를 되살린다.
     provide_context(FeedState::new());
+    let features = expect_context::<Arc<Config>>().features;
     let fallback = || view! { <ServerFallback /> };
     view! {
         <Routes fallback>
@@ -143,8 +144,8 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/tag/:keyword") view=ArticlesTag />
             <Route path=path!("/articles/new") view=ArticleNew />
             <Route path=path!("/articles/:slug") view=ArticleShow />
-            <Route path=path!("/feed") view=FeedPage />
-            <Route path=path!("/posts/:slug") view=PostShow />
+            <Route path=path!("/feed") view=move || gated(features.feed, FeedPage) />
+            <Route path=path!("/posts/:slug") view=move || gated(features.feed, PostShow) />
             <Route path=path!("/about") view=AboutPage />
             <Route path=path!("/privacy-policy") view=PrivacyPolicyPage />
             <Route path=path!("/terms") view=TermsPage />
@@ -155,18 +156,27 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/account/signup") view=SignupPage />
             // 세션 payload 검사는 셸이 하므로 `is_spa_path`에 두지 않는다(항상 전체 로드).
             <Route path=path!("/account/oauth-signup") view=OauthSignupPage />
-            <Route path=path!("/account/blog") view=BlogManagePage />
+            <Route path=path!("/account/blog") view=move || gated(features.blog, BlogManagePage) />
             <Route path=path!("/account/edit") view=AccountEditPage />
             <Route path=path!("/account/password") view=AccountPasswordPage />
-            <Route path=path!("/blog_posts/new") view=BlogEditorPage />
-            <Route path=path!("/blog_posts/:id/edit") view=BlogEditorPage />
+            <Route path=path!("/blog_posts/new") view=move || gated(features.blog, BlogEditorPage) />
+            <Route path=path!("/blog_posts/:id/edit") view=move || gated(features.blog, BlogEditorPage) />
             // `/:handle/:tab?`(프로필)보다 먼저 맞아야 한다. 결과 화면도 항상 전체 로드한다(`is_spa_path`에 두지 않는다).
             <Route path=path!("/slack/result") view=|| view! { <OauthResultPage provider="slack" /> } />
             <Route path=path!("/discord/result") view=|| view! { <OauthResultPage provider="discord" /> } />
-            <Route path=path!("/:handle/blog/:slug") view=BlogPostShow />
+            <Route path=path!("/:handle/blog/:slug") view=move || gated(features.blog, BlogPostShow) />
             // 한 Route로 두어야 `/@u` ↔ `/@u/comments` 이동에서 화면(카드)이 다시 만들어지지 않는다.
             <Route path=path!("/:handle/:tab?") view=ProfileShow />
         </Routes>
+    }
+}
+
+/// 꺼진 기능(`config.features`)의 화면은 NotFound다. 경로표는 그대로 두어 프로필(`/:handle/:tab?`)이 대신 맞지 않게 한다.
+fn gated<V: IntoView + 'static>(enabled: bool, page: impl FnOnce() -> V) -> AnyView {
+    if enabled {
+        page().into_any()
+    } else {
+        view! { <NotFound /> }.into_any()
     }
 }
 

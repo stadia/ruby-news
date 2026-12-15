@@ -105,6 +105,8 @@
   "recent_comments_sidebar.view_article": "記事を見る",
   "cancel": "キャンセル",
   "posts.show.back_to_feed": "フィードに戻る",
+  "posts.blog.back_to_blog": "ブログに戻る",
+  "posts.blog.back_to_manage": "ブログ記事の管理に戻る",
   "posts.blog.edit": "編集",
   "posts.blog.delete": "削除",
   "posts.blog.delete_confirm": "この投稿を削除しますか？",

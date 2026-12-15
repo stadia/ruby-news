@@ -2,6 +2,8 @@
 
 use serde::Deserialize;
 
+use crate::config::Features;
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Article {
     pub slug: String,
@@ -517,6 +519,24 @@ impl ProfileTab {
         }
     }
 
+    /// 피드가 꺼지면 글·부스트 탭을, 블로그가 꺼지면 블로그 탭을 끞다.
+    pub fn is_enabled(self, features: Features) -> bool {
+        match self {
+            Self::Posts | Self::Boosts => features.feed,
+            Self::Blog => features.blog,
+            Self::Comments | Self::Followers | Self::Following | Self::Likes => true,
+        }
+    }
+
+    /// `/@:username`(탭 없음)이 여는 탭. 피드가 꺼지면 글 탭 대신 댓글 탭이다.
+    pub fn default_for(features: Features) -> Self {
+        if features.feed {
+            Self::Posts
+        } else {
+            Self::Comments
+        }
+    }
+
     /// 팔로워·팔로잉 탭이면 목록 방향. 나머지 탭은 `ActivityPage` 목록이다.
     pub fn follow_direction(self) -> Option<FollowDirection> {
         match self {
@@ -631,6 +651,43 @@ pub struct FollowingResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ALL_ON: Features = Features {
+        feed: true,
+        blog: true,
+    };
+
+    #[test]
+    fn profile_tabs_follow_features() {
+        assert!(ProfileTab::ALL.iter().all(|tab| tab.is_enabled(ALL_ON)));
+        let no_feed = Features {
+            feed: false,
+            ..ALL_ON
+        };
+        assert!(!ProfileTab::Posts.is_enabled(no_feed));
+        assert!(!ProfileTab::Boosts.is_enabled(no_feed));
+        assert!(ProfileTab::Blog.is_enabled(no_feed));
+        let no_blog = Features {
+            blog: false,
+            ..ALL_ON
+        };
+        assert!(!ProfileTab::Blog.is_enabled(no_blog));
+        assert!(ProfileTab::Posts.is_enabled(no_blog));
+        assert!(ProfileTab::Comments.is_enabled(Features {
+            feed: false,
+            blog: false
+        }));
+    }
+
+    #[test]
+    fn default_profile_tab_skips_disabled_feed() {
+        assert_eq!(ProfileTab::default_for(ALL_ON), ProfileTab::Posts);
+        let no_feed = Features {
+            feed: false,
+            ..ALL_ON
+        };
+        assert_eq!(ProfileTab::default_for(no_feed), ProfileTab::Comments);
+    }
 
     #[test]
     fn blog_posts_contract_deserializes() {
