@@ -100,6 +100,16 @@ class PushNotificationServiceTest < ActiveSupport::TestCase
     assert_not PushSubscription.exists?(@subscription.id)
   end
 
+  # FCM은 다른 VAPID 키로 만든 구독에 403과 이 문구를 돌려준다(Honeybadger 136306185).
+  test "FCM VAPID 자격 증명 불일치 403이면 구독을 삭제한다" do
+    body = "the VAPID credentials in the authorization header do not correspond to the credentials used to create the subscriptions.\n"
+    error = WebPush::Unauthorized.new(Struct.new(:code, :body).new("403", body), "fcm.googleapis.com")
+
+    deliver_raising(error)
+
+    assert_not PushSubscription.exists?(@subscription.id)
+  end
+
   def deliver_raising(error)
     Configs::WebPush.stub(:configured?, true) do
       WebPush.stub(:payload_send, ->(**_kwargs) { raise error }) do
@@ -111,6 +121,7 @@ class PushNotificationServiceTest < ActiveSupport::TestCase
   # 구독 문제가 아닌 실패는 구독을 남기고 오류 시각만 기록한 뒤 예외를 다시 던진다.
   {
     "VAPID 불일치가 아닌 401" => -> { WebPush::Unauthorized.new(Struct.new(:code, :body).new("401", "denied"), "example.com") },
+    "VAPID 불일치가 아닌 403" => -> { WebPush::Unauthorized.new(Struct.new(:code, :body).new("403", "forbidden"), "fcm.googleapis.com") },
     "404·410이 아닌 응답 오류" => -> { WebPush::ResponseError.new(Struct.new(:code, :body).new("500", "oops"), "example.com") }
   }.each do |label, build_error|
     test "#{label}는 구독을 남기고 last_error_at을 기록한 뒤 다시 던진다" do
