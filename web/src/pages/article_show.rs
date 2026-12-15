@@ -70,7 +70,7 @@ fn ArticleView(article: ArticleDetail) -> impl IntoView {
     );
 
     view! {
-        <div class="mx-auto max-w-6xl space-y-6 lg:space-y-8">
+        <div class="space-y-6 lg:space-y-8">
             <div class="mb-2">
                 <A href="/articles" attr:class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-1 text-sm font-medium text-content-secondary transition-colors hover:text-accent-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                     <Icon path=ARROW_LEFT class="size-4" />
