@@ -232,7 +232,7 @@ SPA `web/src/components/article_summary.rs`(`ArticleSummary`)의 구성이다. �
   제목: h2, CheckCircle 아이콘 + "핵심 요약", font-bold text-brand-foreground
   항목: 번호 목록("1."), 번호 text-brand-foreground/60, 본문 text-brand-foreground leading-relaxed
 도입:   mb-8 p-6 bg-surface-muted rounded-xl border-l-4 border-state-info, h3 text-info-text
-본문:   #article-detail-body, prose (prose-headings:text-prose-heading-accent)
+본문:   #article-detail-body, prose max-w-4xl (56rem, prose-headings:text-prose-heading-accent)
 결론:   p-6 bg-surface-muted rounded-xl border-l-4 border-brand, h3 text-accent-text
 ```
 - 항목이 없으면 핵심 요약 박스를 생략한다. 도입 · 결론도 값이 없으면 생략한다.
@@ -323,7 +323,7 @@ class: "h-24 w-24 ring-4 ring-app bg-app shadow-xl"
 
 SPA `web/src/pages/article_show.rs`의 구성이다. 기존 Phlex 상세(`Views::Articles::Show`)는 SPA 전환 후 지웠다.
 
-- 바깥: `space-y-6 lg:space-y-8 max-w-6xl mx-auto`, 단일 칼럼, 사이드바 없음
+- 바깥: `space-y-6 lg:space-y-8`, 단일 칼럼, 사이드바 없음. 폭 제한을 두지 않고 `main`의 1400px(`max-w-350`)을 다 쓴다. 읽기 폭은 본문 prose만 56rem(`max-w-4xl`)으로 묶고, 요약·도입·결론 상자와 히어로는 카드 전체 폭을 쓴다(Stitch 시안, #1345).
 - 본문 카드(`bg-surface rounded-xl overflow-hidden border border-border-strong`):
   1. 히어로 섬네일(`w-full aspect-video object-cover`, srcset card 600w · hero 1200w, `sizes="(min-width: 768px) 768px, 100vw"`, eager · `fetchpriority=high`). 섬네일이 없으면 생략한다.
   2. 헤더(`p-4 md:p-6 lg:p-8`): h1 표시 제목(`text-2xl lg:text-3xl font-bold leading-tight`) → 원제(`text-lg font-medium text-content-secondary`) → 메타 행(§4 Article Actions) → 원문 링크 박스

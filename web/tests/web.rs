@@ -1483,12 +1483,12 @@ fn article_summary_keeps_speakable_id_escapes_text_and_hides_empty_key_box() {
         }
     });
     // JSON-LD speakable cssSelector 계약(#article-detail-body)을 지킨다.
-    let body = container
-        .query_selector("#article-detail-body > .prose")
-        .unwrap()
-        .expect("본문");
-    // Stitch 시안: 상세는 1400px을 다 쓰고 본문만 56rem으로 묶는다.
-    assert!(has_class(&body, "max-w-4xl") && !has_class(&body, "max-w-none"));
+    assert!(
+        container
+            .query_selector("#article-detail-body")
+            .unwrap()
+            .is_some()
+    );
     // 요약 키가 비어 있으면 요약 박스를 그리지 않는다.
     assert!(
         container
@@ -1502,6 +1502,32 @@ fn article_summary_keeps_speakable_id_escapes_text_and_hides_empty_key_box() {
     assert!(all_text.contains("<script>alert(1)</script>"));
     assert!(all_text.contains("<b>결론</b>"));
     assert_eq!(text(&container, "h2"), "성능 향상");
+}
+
+/// Stitch 시안: 기사 상세는 바깥 `main`의 1400px을 다 쓰고 본문 prose만 56rem(`max-w-4xl`)으로 묶는다.
+#[wasm_bindgen_test]
+async fn article_show_uses_full_width_and_limits_only_body_prose() {
+    let _fetch = mock_fetch(&[(
+        "/api/v1/articles/ruby-3-4-features",
+        include_str!("../contract/article_show.json").to_string(),
+    )]);
+    let container = render_app("/articles/ruby-3-4-features");
+    wait_until(|| exists(&container, "article")).await;
+
+    let wrapper = container
+        .query_selector("article")
+        .unwrap()
+        .unwrap()
+        .parent_element()
+        .expect("상세 래퍼");
+    assert!(has_class(&wrapper, "space-y-6"));
+    assert!(!has_class(&wrapper, "max-w-6xl") && !has_class(&wrapper, "mx-auto"));
+
+    let body = container
+        .query_selector("#article-detail-body > .prose")
+        .unwrap()
+        .expect("본문");
+    assert!(has_class(&body, "max-w-4xl") && !has_class(&body, "max-w-none"));
 }
 
 fn home_feed() -> HomeFeed {
