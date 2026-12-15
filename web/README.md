@@ -59,3 +59,83 @@ SPA_CONTRACT_WRITE=1 bundle exec rspec spec/requests/spa_contract_fixtures_spec.
 - UI 문구는 `locales/{ko,ja}.json`에 추가한다. 두 파일의 키는 같아야 한다(`cargo test`가 검사).
 - 색은 시맨틱 토큰 클래스만 쓴다. `style/tokens.css`는 Rails `app/assets/tailwind/tokens.css`의 사본이다. 토큰을 바꿀 때 두 파일을 같은 PR에서 고친다.
 - 인라인 style을 쓰지 않는다. 다크 모드는 루트 `theme-dark` 클래스(`dark:` variant)로 처리한다.
+
+## 다른 서비스에 붙이기
+
+SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메인(기사·글·댓글·프로필·피드)이 같은 백엔드라면 설정만으로 충분하고, 다른 도메인이면 아래 계약을 구현해야 한다.
+
+### 1. 런타임 설정 (`Config`, `src/config.rs`)
+
+| 키 | 용도 |
+|---|---|
+| `service_name`, `logo_url` | 헤더·푸터의 서비스 이름과 로고 |
+| `service_subtitle` | 서비스 이름 옆 부제(로케일 코드 → 문구) |
+| `login_url`, `api_base` | 로그인 이동처, API 접두사(기본 `/api/v1`) |
+| `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 없으면 기본 토큰만 쓴다 |
+| `footer` | `social_links`·`legal_links`·`copyright_year`. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss` |
+
+읽는 순서:
+
+1. 셸 head의 `meta[name=spa-config]`(서버가 JSON을 싣는다)
+2. 없으면 `/spa-assets/config.json`을 요청한다
+
+키를 바꾸면 `Config`도 함께 바꾼다. 어긋나면 SPA가 조용히 config.json 요청으로 되돌아간다.
+
+### 2. 설정 밖에서 맞춰야 하는 것
+
+- **API 계약**: `/api/v1`의 `home`, `sidebar`, `articles`, `posts`, `auth`, `account`, `blog_posts`, `blog_drafts`, `meta` 등. 경로와 응답 모양은 `swagger/v1/swagger.yaml`과 `contract/`, `src/types.rs`에 고정돼 있다. `api_base`는 접두사만 바꾼다.
+- **같은 출처 세션 쿠키**: 인증은 쿠키 기반이다. 셸과 API는 같은 출처여야 한다.
+- **라우트**: `src/app.rs`에 고정돼 있고 링크 약 100곳이 경로를 하드코딩한다. 메일 확인(`/confirmation`)과 OAuth 설치(`/:provider/install`) 같은 서버 화면은 백엔드가 받는다.
+- **코드에 박힌 Ruby-News 요소**: 검색 탭(`search_tabs.rs`)과 Google 검색(`google_search.rs`의 `GNAME_PREFIX`), 정적 문서(`pages/static_docs.rs`)의 소개·약관·소셜 링크, `meta.rs`의 canonical 처리.
+- **문구**: `locales/{ko,ja}.json`. 서비스별 문구는 직접 고친다.
+
+### 3. 셸 meta 계약
+
+필수 meta는 없다. 최소 구성은 정적 셸 HTML, `/spa-assets/config.json`, 같은 출처의 `/api/v1`과 세션 쿠키다. 로그인 상태와 사용자 정보는 `GET /account`로 받는다.
+
+| meta | 없으면 | 필요한 경우 |
+|---|---|---|
+| `spa-config` | `/spa-assets/config.json`을 요청한다 | 선택 |
+| `spa-session` (`user`) | 계정 항목 자리를 미리 못 잡고 `GET /account` 응답으로 그린다 | 선택(깜빡임 완화 힌트) |
+| `spa-flash` | 서버 리다이렉트 알림이 안 나온다 | 알림을 쓸 때 |
+| `spa-oauth`, `csrf-param`, `csrf-token` | OAuth 버튼이 안 그려진다(warn 로그) | 소셜 로그인. 요청마다 값이 달라 서버가 셸 렌더링 시점에 싣는다 |
+| `csrf-token` | multipart `PATCH`(아바타)에 CSRF 토큰을 못 싣는다 | `/account/edit`. 서버가 CSRF를 다른 방식으로 검증하면 필요 없다 |
+
+`csrf-token`·`spa-oauth` meta는 셸 head에서만 읽는다. 정적 호스팅으로 가려면 이 값을 API로 받는 경로를 SPA에 추가해야 한다.
+
+## 브랜드 토큰 variation
+
+서비스마다 브랜드 색이 다르므로 토큰 variation을 서비스별 파일로 나눈다.
+
+### 구조 (`style/tokens.css`)
+
+- `--brand-primary`, `-hover`, `-light`, `-dark`, `-deep` 다섯 개가 브랜드 원색이다(OKLCH, 현재 green 계열).
+- `--semantic-*` 토큰이 이 원색을 참조한다. 컴포넌트는 시맨틱 토큰 클래스만 쓴다.
+  - 다크(`:root`, `.theme-dark`): 링크·강조에 `-light`, 버튼 배경에 `-dark`/`-deep`.
+  - 라이트(`.theme-light`): 링크·강조·`brand`에 `-dark`/`-deep`.
+- 따라서 브랜드 색만 바꾸는 variation은 다섯 개 원색만 override하면 된다. 다크·라이트 시맨틱 매핑은 그대로 따라온다.
+
+### 적용 방식
+
+- `config.tokens_css`의 URL이 기본 토큰 스타일시트 **뒤에** `<link>`로 붙는다(`app.rs`의 `install_tokens_css`). 같은 선택자면 뒤에 오는 쪽이 이긴다.
+- variation 하나는 CSS 파일 하나, 서비스 하나는 `tokens_css` 하나다. 서비스를 늘릴 때 SPA 코드는 건드리지 않고 파일을 추가하고 `config.json`의 `tokens_css`만 가리키게 한다.
+
+```css
+/* 예: /spa-assets/tokens/<service>.css */
+@layer base {
+    :root {
+        --brand-primary: oklch(...);
+        --brand-primary-hover: oklch(...);
+        --brand-primary-light: oklch(...);
+        --brand-primary-dark: oklch(...);
+        --brand-primary-deep: oklch(...);
+    }
+}
+```
+
+### variation을 만들 때 주의
+
+- 원색 다섯 개는 용도가 다르다. 다크 모드 링크 대비는 `-light`, 라이트 모드 링크와 버튼 대비는 `-dark`/`-deep`가 맡으므로 두 모드 모두에서 대비(WCAG AA)를 확인한다.
+- 브랜드 색 이상(표면·테두리·상태색)을 바꿔야 하면 `--semantic-*`를 직접 override한다. 이때 `:root,.theme-dark`와 `.theme-light` 두 블록을 모두 덮어야 한다.
+- 에디터(Lexxy) 변수는 레이어 밖 `html:root`에서 선언되므로(`tokens.css` 하단) override도 레이어 밖에서 해야 이긴다.
+- `style/tokens.css`는 Rails `app/assets/tailwind/tokens.css`의 사본이다. **기본 토큰**을 바꾸면 두 파일을 같은 PR에서 고친다. 서비스별 override 파일은 이 동기화 대상이 아니다.
