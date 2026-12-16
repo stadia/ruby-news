@@ -78,9 +78,9 @@ class DiscordLinksTest < ActiveSupport::TestCase
     stored = notification_channels(:acme_discord).webhook_url
 
     deleted = capture_deletes do
-      DiscordLinks.cleanup_new_webhook("https://example.com/api/webhooks/1/token")
-      DiscordLinks.cleanup_new_webhook(nil)
-      DiscordLinks.cleanup_new_webhook(stored)
+      DiscordLinks.cleanup_unused_webhook("https://example.com/api/webhooks/1/token")
+      DiscordLinks.cleanup_unused_webhook(nil)
+      DiscordLinks.cleanup_unused_webhook(stored)
     end
 
     assert_empty deleted
@@ -88,15 +88,66 @@ class DiscordLinksTest < ActiveSupport::TestCase
 
   test "정리에 실패해도 예외를 던지지 않고 토큰 없이 로그를 남긴다" do
     warnings = []
-    failing = ->(url) { raise DiscordClient::ApiError, "failed #{url}" }
+    failing = ->(url) { raise DiscordClient::ApiError, "failed #{url} token=newtoken" }
 
     DiscordClient.stub(:delete_webhook, failing) do
       Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
-        DiscordLinks.cleanup_new_webhook(NEW_URL)
+        DiscordLinks.cleanup_unused_webhook(NEW_URL)
       end
     end
 
-    assert(warnings.any? { it.include?("id=124") && it.include?("failed [FILTERED]") })
+    assert(warnings.any? { it.include?("id=124") && it.include?("DiscordClient::ApiError") })
+    assert(warnings.none? { it.include?("newtoken") })
+  end
+
+  test "API 버전이 다른 같은 webhook과 폐기된 채널을 보호한다" do
+    channel = notification_channels(:acme_discord)
+    channel.update!(webhook_url: NEW_URL)
+    channel.discard!
+
+    deleted = capture_deletes do
+      DiscordLinks.cleanup_unused_webhook(NEW_URL.sub("/api/", "/api/v10/"))
+    end
+
+    assert_empty deleted
+  end
+
+  test "/api/v10/로 저장된 webhook은 /api/ 형식 정리 요청에서도 보호한다" do
+    notification_channels(:acme_discord).update!(webhook_url: NEW_URL.sub("/api/", "/api/v10/"))
+
+    deleted = capture_deletes { DiscordLinks.cleanup_unused_webhook(NEW_URL) }
+
+    assert_empty deleted
+  end
+
+  test "webhook id가 접두사만 같은 다른 webhook은 보호 대상이 아니다" do
+    notification_channels(:acme_discord).update!(webhook_url: "https://discord.com/api/webhooks/1240/othertoken")
+
+    deleted = capture_deletes { DiscordLinks.cleanup_unused_webhook(NEW_URL) }
+
+    assert_equal [ NEW_URL ], deleted
+  end
+
+  test "정리 실패 로그에 토큰 없는 실패 사유를 남긴다" do
+    warnings = []
+    DiscordClient.stub(:delete_webhook, ->(_url) { raise DiscordClient::WebhookDeleteFailed, "HTTP 429" }) do
+      Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
+        DiscordLinks.cleanup_unused_webhook(NEW_URL)
+      end
+    end
+
+    assert(warnings.any? { it.include?("id=124") && it.include?("HTTP 429") })
+  end
+
+  test "정리 중 예기치 않은 예외도 로그만 남기고 삼킨다" do
+    warnings = []
+    DiscordClient.stub(:delete_webhook, ->(_url) { raise ArgumentError, "boom newtoken" }) do
+      Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
+        DiscordLinks.cleanup_unused_webhook(NEW_URL)
+      end
+    end
+
+    assert(warnings.any? { it.include?("id=124") && it.include?("ArgumentError") })
     assert(warnings.none? { it.include?("newtoken") })
   end
 end
