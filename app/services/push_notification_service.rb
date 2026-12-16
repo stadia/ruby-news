@@ -3,6 +3,14 @@
 # rbs_inline: enabled
 
 class PushNotificationService < OperationService
+  # 구독을 만든 VAPID 키와 발송 키가 다르다는 응답(상태 코드, 본문 문구). 키를 바꾼 뒤에는 그 구독으로 다시 보낼 수 없다.
+  # 호스트는 보지 않는다. 주석의 공급자는 문구의 출처다. FCM 문구는 단수·복수(subscription[s]) 모두 맞도록 끝을 자른다.
+  VAPID_KEY_MISMATCH = [
+    [ 401, "VAPID public key mismatch" ].freeze, # Mozilla autopush
+    [ 403, "do not correspond to the credentials used to create the subscription" ].freeze # FCM
+  ].freeze #: Array[[Integer, String]]
+  private_constant :VAPID_KEY_MISMATCH
+
   #: (user: User, title: String, body: String, path: String) -> Dry::Monads::Result
   def call(user:, title:, body:, path:)
     step validate_push_configured(user:, title:, body:, path:)
@@ -76,7 +84,7 @@ class PushNotificationService < OperationService
     discard_subscription(subscription, :info, "expired/invalid (#{e.class})")
   rescue WebPush::Unauthorized => e
     if vapid_key_mismatch?(e)
-      discard_subscription(subscription, :warn, "VAPID key mismatch")
+      discard_mismatched_subscription(subscription, e)
     else
       raise_delivery_error(subscription, "unauthorized", e)
     end
@@ -111,6 +119,16 @@ class PushNotificationService < OperationService
     subscription.destroy!
   end
 
+  # 키가 다른 구독은 지우되, 키 설정 실수로 정상 구독이 한꺼번에 지워지는 일을 알아차리도록
+  # 처리된 오류로 보고한다(발송은 다음 구독으로 이어간다).
+  #: (PushSubscription subscription, WebPush::Unauthorized error) -> void
+  def discard_mismatched_subscription(subscription, error)
+    status = error.response&.code.to_i
+    Rails.error.report(error, handled: true, severity: :warning,
+                              context: { subscription_id: subscription.id, status:, host: error.host })
+    discard_subscription(subscription, :warn, "VAPID key mismatch (HTTP #{status}, #{error.host})")
+  end
+
   # 구독 문제가 아닌 실패라 구독은 남기고 오류 시각을 기록한 뒤 다시 던진다.
   #: (PushSubscription subscription, String kind, StandardError error) -> bot
   def raise_delivery_error(subscription, kind, error)
@@ -124,12 +142,6 @@ class PushNotificationService < OperationService
     status_code = error.response&.code.to_i
     status_code == 404 || status_code == 410
   end
-
-  # 구독을 만든 VAPID 키와 발송 키가 다르다는 응답(상태 코드, 본문 문구). 키를 바꾼 뒤에는 그 구독으로 다시 보낼 수 없다.
-  VAPID_KEY_MISMATCH = [
-    [ 401, "VAPID public key mismatch" ], # Mozilla autopush
-    [ 403, "do not correspond to the credentials used to create the subscriptions" ] # FCM
-  ].freeze
 
   #: (WebPush::Unauthorized error) -> bool
   def vapid_key_mismatch?(error)
