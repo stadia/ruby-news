@@ -6353,6 +6353,10 @@ async fn blog_manage_renders_sections_from_api() {
     wait_until(|| exists(&container, "h2")).await;
 
     assert_eq!(text(&container, "h1"), "블로그 글 관리");
+    assert_eq!(
+        text(&container, r#"a[href="/blog_posts/new"]"#),
+        "새 블로그 글 작성"
+    );
     let headings = container.query_selector_all("h2").unwrap();
     let headings: Vec<_> = (0..headings.length())
         .map(|i| headings.item(i).unwrap().text_content().unwrap_or_default())
@@ -9749,6 +9753,44 @@ async fn blog_off_turns_blog_routes_into_not_found() {
         let container = render_app(path);
         wait_until(|| not_found_shown(&container)).await;
         assert!(!exists(&container, "lexxy-editor"), "{path}");
+    }
+}
+
+/// 빈 관리 목록에서도 피드 설정과 관계없이 새 블로그 글을 시작할 수 있다.
+#[wasm_bindgen_test]
+async fn blog_manage_new_post_link_is_independent_of_feed() {
+    let _fetch = mock_fetch(&[(
+        BLOG_POSTS_API,
+        r#"{"drafts":[],"published":[],"trash":[]}"#.into(),
+    )]);
+    for feed in [true, false] {
+        let _features = set_features(feed, true);
+        for (locale, label) in [
+            (Locale::Ko, "새 블로그 글 작성"),
+            (Locale::Ja, "ブログ記事を新規作成"),
+        ] {
+            let (container, _mounted) = mount_routes("/account/blog", NO_AUTOSAVE, move || {
+                provide_context(Arc::new(I18n::new(locale)));
+            });
+            wait_until(|| exists(&container, "h2")).await;
+            assert_eq!(
+                text(&container, r#"a[href="/blog_posts/new"]"#),
+                label,
+                "feed={feed}, locale={locale:?}"
+            );
+        }
+    }
+}
+
+#[wasm_bindgen_test]
+async fn blog_off_has_no_new_post_link_regardless_of_feed() {
+    for feed in [true, false] {
+        let _features = set_features(feed, false);
+        let fetch = mock_fetch(&[]);
+        let (container, _mounted) = mount_routes("/account/blog", NO_AUTOSAVE, || {});
+        wait_until(|| not_found_shown(&container)).await;
+        assert!(!exists(&container, r#"a[href="/blog_posts/new"]"#));
+        assert!(logged(&fetch).is_empty());
     }
 }
 

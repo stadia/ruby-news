@@ -93,8 +93,14 @@ pub fn BlogManagePage() -> impl IntoView {
 
     view! {
         <div class="max-w-2xl mx-auto py-10 px-4 sm:px-6">
-            <div class="mb-6 px-1">
+            <div class="mb-6 px-1 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="scroll-m-20 lg:text-4xl text-2xl font-bold text-content tracking-tight">{i18n.t("posts.blog.manage_heading")}</h1>
+                <a
+                    href="/blog_posts/new"
+                    class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-brand-solid px-4 py-2 text-sm font-medium text-brand-foreground transition-colors hover:bg-brand-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
+                >
+                    {i18n.t("posts.blog.new_post")}
+                </a>
             </div>
             <p role="alert" class="mb-4 px-1 text-sm text-danger-text empty:hidden">
                 {move || failed_key.get().map(|key| i18n_error.t(key))}
