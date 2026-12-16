@@ -3,6 +3,8 @@
 require "test_helper"
 
 class DiscordLinksCommitTest < ActiveSupport::TestCase
+  # 정리는 최상위 트랜잭션 커밋 뒤(after_all_transactions_commit)에 돈다. 테스트 트랜잭션으로 감싸면
+  # 커밋이 일어나지 않아 이 파일만 끄고, 만든 행은 teardown에서 지운다.
   self.use_transactional_tests = false
 
   OLD_URL = "https://discord.com/api/webhooks/13201/oldtoken"
@@ -15,7 +17,7 @@ class DiscordLinksCommitTest < ActiveSupport::TestCase
   end
 
   teardown do
-    DiscordChannel.where(remote_id: "G1320").delete_all
+    DiscordChannel.where(remote_id: %w[G1320 G1320NEW]).delete_all
   end
 
   def link(url: NEW_URL, channel_id: "CNEW")
@@ -38,6 +40,7 @@ class DiscordLinksCommitTest < ActiveSupport::TestCase
     deleted = capture_deletes do |calls|
       NotificationChannel.transaction do
         link
+
         assert_empty calls
         assert_equal NEW_URL, @channel.reload.webhook_url
       end
@@ -88,15 +91,34 @@ class DiscordLinksCommitTest < ActiveSupport::TestCase
     assert_equal OLD_URL, @channel.reload.webhook_url
   end
 
-  test "정리 실패는 커밋된 연동을 되돌리지 않는다" do
+  test "정리 실패는 커밋된 연동을 되돌리지 않고 토큰 없이 로그만 남긴다" do
     @channel.allow_channel_change!
+    attempted = []
+    warnings = []
+    failing = lambda do |url|
+      attempted << url
+      raise DiscordClient::ApiError, "failed #{url}"
+    end
     DiscordClient.stub(:verify_oauth_target!, nil) do
-      DiscordClient.stub(:delete_webhook, ->(*) { raise DiscordClient::ApiError, "oldtoken" }) do
-        link
+      DiscordClient.stub(:delete_webhook, failing) do
+        Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
+          link
+        end
       end
     end
 
+    assert_equal [ OLD_URL ], attempted
+    assert(warnings.any? { it.include?("id=13201") })
+    assert(warnings.none? { it.include?("oldtoken") })
     assert_equal NEW_URL, @channel.reload.webhook_url
     assert_not @channel.channel_change_allowed?
+  end
+
+  test "최초 연동은 커밋 뒤에도 webhook을 지우지 않는다" do
+    oauth = { guild: { id: "G1320NEW", name: "새 서버" }, webhook: { url: THIRD_URL, channel_id: "CNEW", name: "news" } }
+    deleted = capture_deletes { DiscordLinks.link!(oauth, client_id: "dc-123") }
+
+    assert_empty deleted
+    assert_equal THIRD_URL, DiscordChannel.find_by!(remote_id: "G1320NEW").webhook_url
   end
 end

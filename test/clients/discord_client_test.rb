@@ -220,6 +220,40 @@ class DiscordClientTest < ActiveSupport::TestCase
     assert_not DiscordClient.provider_webhook_url?(nil)
   end
 
+  test "delete_webhook 실패는 토큰 없는 사유(HTTP 상태·네트워크 예외 클래스)를 담는다" do
+    url = "https://discord.com/api/webhooks/123/secrettoken"
+    response = Struct.new(:success?, :status).new(false, 404)
+    http = Faraday.stub(:delete, ->(*) { response }) do
+      assert_raises(DiscordClient::WebhookDeleteFailed) { DiscordClient.delete_webhook(url) }
+    end
+    network = Faraday.stub(:delete, ->(*) { raise Faraday::ConnectionFailed, "failed #{url}" }) do
+      assert_raises(DiscordClient::WebhookDeleteFailed) { DiscordClient.delete_webhook(url) }
+    end
+
+    assert_equal "HTTP 404", http.reason
+    assert_equal "Faraday::ConnectionFailed", network.reason
+    assert_kind_of DiscordClient::ApiError, network
+    [ http, network ].each { |error| refute_includes error.message, "secrettoken" }
+  end
+
+  test "webhook_id는 Discord webhook URL에서만 id를 꺼낸다" do
+    assert_equal "123", DiscordClient.webhook_id("https://discord.com/api/webhooks/123/token")
+    assert_equal "123", DiscordClient.webhook_id("https://discord.com/api/v10/webhooks/123/token")
+    assert_nil DiscordClient.webhook_id("https://example.com/api/webhooks/123/token")
+    assert_nil DiscordClient.webhook_id(nil)
+  end
+
+  # 허용 접두사와 정규식이 같은 출처라 저장 URL 조회 패턴도 모두 맞는다.
+  test "webhook_url_like_patterns는 허용한 모든 형식을 덮는다" do
+    patterns = DiscordClient.webhook_url_like_patterns("123")
+
+    assert_equal DiscordClient::WEBHOOK_URL_PREFIXES.size, patterns.size
+    DiscordClient::WEBHOOK_URL_PREFIXES.each do |prefix|
+      assert_includes patterns, "#{prefix}123/%"
+      assert DiscordClient.provider_webhook_url?("#{prefix}123/token")
+    end
+  end
+
   test "exchange_code rejects JSON responses without an OAuth object" do
     response = Struct.new(:success?, :status, :body).new(true, 200, "[]")
 

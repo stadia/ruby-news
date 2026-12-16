@@ -86,6 +86,7 @@ class NotificationChannelLinksTest < ActiveSupport::TestCase
 
     assert_predicate channel.reload, :channel_change_allowed?
   end
+
   test "재연동은 행 잠금 이후 직전 webhook을 전달한다" do
     channel = notification_channels(:acme_discord)
     stale = DiscordChannel.find(channel.id)
@@ -102,5 +103,35 @@ class NotificationChannelLinksTest < ActiveSupport::TestCase
 
     assert_equal [ first_url ], previous
     assert_equal second_url, channel.reload.webhook_url
+  end
+
+  def yielded_urls(channel, **attrs)
+    urls = []
+    NotificationChannelLinks.link!(channel, **attrs) { |url| urls << url }
+    urls
+  end
+
+  test "블록은 저장된 직전 webhook이 바뀔 때만 받는다" do
+    channel = notification_channels(:acme_discord)
+    attrs = { channel_id: channel.channel_id, name: channel.name, channel_name: channel.channel_name }
+
+    assert_empty yielded_urls(channel, **attrs, webhook_url: channel.webhook_url), "같은 URL"
+
+    unsaved = DiscordChannel.new(remote_id: "GUNSAVED", webhook_url: "https://discord.com/api/webhooks/1/unsaved")
+
+    assert_empty yielded_urls(unsaved, channel_id: "C1", name: "새 서버", channel_name: "news",
+                                       webhook_url: "https://discord.com/api/webhooks/2/saved"), "저장된 적 없는 레코드"
+  end
+
+  test "재연동이 거부되면 블록을 부르지 않는다" do
+    channel = notification_channels(:acme_discord)
+    urls = []
+
+    assert_raises(NotificationChannel::RelinkRejected) do
+      NotificationChannelLinks.link!(channel, channel_id: "COTHER", name: channel.name, channel_name: "other",
+                                              webhook_url: "https://discord.com/api/webhooks/9/other") { |url| urls << url }
+    end
+
+    assert_empty urls
   end
 end
