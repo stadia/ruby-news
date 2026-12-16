@@ -61,9 +61,9 @@ struct Draft {
 }
 
 thread_local! {
-    /// 떠난 편집기의 요청(떠날 때의 저장, 진행 중이던 자동저장·발행)이 아직 끝나지 않은 글 id.
-    /// 같은 글을 연달아 떠나면 여러 번 들어간다.
-    static LEAVING: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
+    /// 떠난 편집기의 요청(떠날 때의 저장, 진행 중이던 자동저장·발행)이 아직 끝나지 않은 항목.
+    /// 기존 글은 `Some(id)`, 아직 id가 없는 새 글은 `None`으로 기록한다. 같은 글을 연달아 떠나면 여러 번 들어간다.
+    static LEAVING: RefCell<Vec<Option<String>>> = const { RefCell::new(Vec::new()) };
 }
 
 /// 테스트 격리용: 끝나지 않은 떠날 때의 저장(붙잡힌 요청)을 잊는다.
@@ -76,7 +76,18 @@ pub fn reset_leave_saves_for_tests() {
 /// 편집기는 불러온 뒤에야 생기므로 그 뒤의 저장도 이 순서를 따른다.
 /// shortcut: 상한이 없다. 앞 요청과 떠날 때의 저장이 각각 180초 안전망까지 걸리면 다시 열기가 그만큼 로딩에 묶인다.
 async fn wait_for_leave_save(id: &str) {
-    while LEAVING.with_borrow(|ids| ids.iter().any(|leaving| leaving == id)) {
+    while LEAVING.with_borrow(|ids| ids.iter().any(|leaving| leaving.as_deref() == Some(id))) {
+        sleep(50).await;
+    }
+}
+
+/// 편집기를 떠나며 진행 중인 저장(기존 글 수정·새 글 생성·발행)이 모두 끝나길 기다린다.
+/// 블로그 관리 목록(`/account/blog`)이 저장 커밋 전에 옛 목록을 받지 않도록 호출한다.
+pub async fn wait_for_any_leave_save() {
+    // 라우트 전환 시 새 화면의 LocalResource가 이전 화면(BlogEditor)의 on_cleanup보다 먼저 첫 poll을
+    // 실행하므로, 한 틱 양보해 on_cleanup이 LeavingGuard를 등록한 뒤에 확인한다.
+    leptos::task::tick().await;
+    while LEAVING.with_borrow(|ids| !ids.is_empty()) {
         sleep(50).await;
     }
 }
@@ -338,27 +349,23 @@ enum Leave {
     },
 }
 
-/// 떠난 편집기의 요청이 끝날 때까지 같은 글의 불러오기를 막는다. 사라질 때 푼다.
+/// 떠난 편집기의 요청이 끝날 때까지 같은 글의 불러오기와 관리 목록 조회를 막는다. 사라질 때 푼다.
 struct LeavingGuard(Option<String>);
 
 impl LeavingGuard {
     fn new(id: Option<String>) -> Self {
-        if let Some(id) = &id {
-            LEAVING.with_borrow_mut(|ids| ids.push(id.clone()));
-        }
+        LEAVING.with_borrow_mut(|ids| ids.push(id.clone()));
         Self(id)
     }
 }
 
 impl Drop for LeavingGuard {
     fn drop(&mut self) {
-        if let Some(id) = &self.0 {
-            LEAVING.with_borrow_mut(|ids| {
-                if let Some(index) = ids.iter().position(|leaving| leaving == id) {
-                    ids.remove(index);
-                }
-            });
-        }
+        LEAVING.with_borrow_mut(|ids| {
+            if let Some(index) = ids.iter().position(|leaving| leaving == &self.0) {
+                ids.remove(index);
+            }
+        });
     }
 }
 

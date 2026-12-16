@@ -9885,3 +9885,130 @@ async fn feed_off_blog_pages_link_back_to_blog() {
         "블로그 글 관리로 돌아가기"
     );
 }
+
+/// 피드 비활성 시 편집기에서 관리 목록으로 돌아가면, 떠날 때의 저장(PATCH)이 끝난 뒤에 목록을 조회한다.
+#[wasm_bindgen_test]
+async fn feed_off_blog_editor_back_to_manage_waits_for_leave_save() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+        ("GET /api/v1/blog_posts", 200, blog_posts_json()),
+    ]);
+    let (container, _mounted) = render_editor(EDITOR_D1, NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    assert!(exists(&container, r#"a[href="/account/blog"]"#));
+    input_text(&title_input(&container), "고친 제목");
+    hold_fetch("PATCH /api/v1/blog_posts/d1");
+
+    pop_to("/account/blog");
+    wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1 ") == 1).await;
+    pause().await;
+    let list_gets = || {
+        fetch_requests()
+            .iter()
+            .filter(|req| *req == "GET /api/v1/blog_posts ")
+            .count()
+    };
+    assert_eq!(
+        list_gets(),
+        0,
+        "저장 완료 전에 관리 목록을 조회했습니다: {:?}",
+        fetch_requests()
+    );
+
+    release_fetch();
+    wait_until(|| exists(&container, "h2")).await;
+    assert!(list_gets() >= 1, "{:?}", fetch_requests());
+}
+
+/// 새 글 초안에서 자동저장 전 관리 목록으로 돌아가도 생성(POST)이 끝난 뒤에 목록을 조회한다.
+#[wasm_bindgen_test]
+async fn blog_editor_new_draft_back_to_manage_waits_for_leave_save() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch_status(&[
+        ("POST /api/v1/blog_posts", 201, SAVED_D1.into()),
+        ("GET /api/v1/blog_posts", 200, blog_posts_json()),
+    ]);
+    let (container, _mounted) = render_editor("/blog_posts/new", NO_AUTOSAVE);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    assert!(exists(&container, r#"a[href="/account/blog"]"#));
+    input_text(&title_input(&container), "새 초안");
+    hold_fetch("POST /api/v1/blog_posts");
+
+    pop_to("/account/blog");
+    wait_until(|| requests_with_prefix("POST /api/v1/blog_posts ") == 1).await;
+    pause().await;
+    let list_gets = || {
+        fetch_requests()
+            .iter()
+            .filter(|req| *req == "GET /api/v1/blog_posts ")
+            .count()
+    };
+    assert_eq!(
+        list_gets(),
+        0,
+        "생성 완료 전에 관리 목록을 조회했습니다: {:?}",
+        fetch_requests()
+    );
+
+    release_fetch();
+    wait_until(|| exists(&container, "h2")).await;
+    assert!(list_gets() >= 1, "{:?}", fetch_requests());
+}
+
+/// 피드가 꺼진 경우 댓글·좋아요 목록의 `/posts/...` 링크는 숨기되 기사 미리보기와 활성 블로그 상세 링크는 유지한다.
+#[wasm_bindgen_test]
+async fn feed_off_profile_hides_post_permalinks_but_keeps_article_and_blog_links() {
+    let _features = set_features(false, true);
+    let likes_json = include_str!("../contract/profile_likes.json").to_string();
+    let blog_post: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/blog_thread.json")).unwrap();
+    let blog_list_json = serde_json::json!({
+        "items": [{ "kind": "post", "post": blog_post["root"] }],
+        "page": 1,
+        "pages": 1,
+        "count": 1
+    })
+    .to_string();
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(true)),
+        ("/api/v1/users/john/comments?page=1", likes_json.clone()),
+        ("/api/v1/users/john/likes?page=1", likes_json),
+        ("/api/v1/users/john/blog?page=1", blog_list_json),
+    ]);
+
+    for path in ["/@john", "/@john/likes"] {
+        let container = render_app(path);
+        wait_until(|| exists(&container, "#post_1019006641")).await;
+        assert!(
+            !exists(&container, r#"a[href="/posts/bjmmyfgsxmk3gwwrjkgeba"]"#),
+            "{path}에 비활성 /posts 링크가 남았습니다"
+        );
+        assert!(exists(&container, "#post_1019006641 time"), "{path}");
+        assert!(
+            exists(&container, r#"a[href="/articles/ruby-3-4-features"]"#),
+            "{path}의 기사 미리보기 링크가 사라졌습니다"
+        );
+    }
+
+    let blog_container = render_app("/@john/blog");
+    wait_until(|| exists(&blog_container, r#"a[href="/@john/blog/lf-published"]"#)).await;
+    assert!(exists(
+        &blog_container,
+        r#"a[href="/@john/blog/lf-published"] time"#
+    ));
+}
+
+/// 블로그가 꺼진 경우 `PostCard`의 블로그 상세 링크는 숨기고 제목·시각은 평문으로 그린다.
+#[wasm_bindgen_test]
+fn blog_off_post_card_hides_blog_permalink_links() {
+    let _features = set_features(true, false);
+    let thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/blog_thread.json")).unwrap();
+    let post: news_spa::types::Post = serde_json::from_value(thread["root"].clone()).unwrap();
+    let container = render(move || view! { <PostCard post /> });
+    assert!(!exists(&container, r#"a[href="/@john/blog/lf-published"]"#));
+    assert!(exists(&container, "h2"));
+    assert!(exists(&container, "time"));
+}
