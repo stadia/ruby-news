@@ -722,6 +722,11 @@ module Resend::Domains
     # pkg:gem/resend#lib/resend/domains.rb:20
     def get(domain_id = T.unsafe(nil)); end
 
+    # https://resend.com/docs/api-reference/domains/get-domain-connect-link
+    #
+    # pkg:gem/resend#lib/resend/domains.rb:38
+    def get_connect_link(domain_id = T.unsafe(nil)); end
+
     # https://resend.com/docs/api-reference/domains/list-domains
     #
     # pkg:gem/resend#lib/resend/domains.rb:26
@@ -742,7 +747,7 @@ module Resend::Domains
     #
     # https://resend.com/docs/api-reference/domains/verify-domain
     #
-    # pkg:gem/resend#lib/resend/domains.rb:41
+    # pkg:gem/resend#lib/resend/domains.rb:47
     def verify(domain_id = T.unsafe(nil), params = T.unsafe(nil)); end
   end
 end
@@ -1948,7 +1953,7 @@ class Resend::Mailer
   #
   # @return Array attachments array
   #
-  # pkg:gem/resend#lib/resend/mailer.rb:215
+  # pkg:gem/resend#lib/resend/mailer.rb:230
   def get_attachments(mail); end
 
   # Gets the body of the email
@@ -1999,6 +2004,16 @@ class Resend::Mailer
   # pkg:gem/resend#lib/resend/mailer.rb:105
   def get_options(mail); end
 
+  # Gets a recipient attr (to, cc, bcc, reply_to) keeping display names
+  #
+  # @param Mail mail Rails Mail object
+  # @param Symbol name of the attr
+  #
+  # @return Array formatted addresses, or the raw value if it could not be parsed
+  #
+  # pkg:gem/resend#lib/resend/mailer.rb:218
+  def get_recipients(mail, name); end
+
   # Add tags fields
   #
   # @param Mail mail Rails Mail object
@@ -2036,7 +2051,7 @@ class Resend::Mailer
   #
   # @return Array headers
   #
-  # pkg:gem/resend#lib/resend/mailer.rb:237
+  # pkg:gem/resend#lib/resend/mailer.rb:252
   def unignored_headers(mail); end
 end
 
