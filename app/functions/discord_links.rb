@@ -58,8 +58,9 @@ module DiscordLinks
       webhook_id = DiscordClient.webhook_id(webhook_url)
       return unless webhook_id
 
+      # 대소문자를 구분하는 LIKE(토큰은 대소문자를 가린다). SQL 문자열을 조립하지 않도록 Arel로 만든다.
       patterns = DiscordClient.webhook_url_like_patterns(webhook_id)
-      return if DiscordChannel.exists?([ Array.new(patterns.size, "webhook_url LIKE ?").join(" OR "), *patterns ])
+      return if DiscordChannel.where(DiscordChannel.arel_table[:webhook_url].matches_any(patterns, nil, true)).exists?
 
       DiscordClient.delete_webhook(webhook_url)
     rescue StandardError => e
