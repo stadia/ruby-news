@@ -70,16 +70,6 @@ en:
     rate_limited: Too many requests. Please try again later.
   errors:
     format: "%{attribute} %{message}"
-  fedipub_layout:
-    brand_subtitle: Social
-    menu: Menu
-    nav:
-      feed: Feed
-      home: "← Home"
-      lookup: Find & Follow
-      my_profile: My Profile
-    nav_aria_label: Fediverse navigation
-    title: Ruby-News || Ruby AI News
   followings:
     follow_actions:
       accept: Accept
@@ -96,7 +86,6 @@ en:
     placeholder:
       actor:
         account: user@domain.tld
-        account_or_username: user@domain.tld or username
       comment:
         body: Write a comment...
         reply_body: Write a reply...

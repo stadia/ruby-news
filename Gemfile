@@ -181,5 +181,5 @@ gem "opentelemetry-instrumentation-ruby_llm"
 
 gem "ruby_llm", "~> 2.2"
 # 에이전트 code_execution(스킬 스크립트 실행)의 샌드박스. app/sandboxes 참고.
-gem "mxc", "~> 0.4.1"
+gem "mxc", "~> 0.5.0"
 gem "schematist"

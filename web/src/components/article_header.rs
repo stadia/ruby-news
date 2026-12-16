@@ -129,7 +129,7 @@ pub fn ArticleHeader(article: ArticleDetail, markdown_url: String) -> impl IntoV
                     decoding="auto"
                     fetchpriority="high"
                     alt=display_title.clone()
-                    class="aspect-video w-full object-cover"
+                    class="aspect-video w-full border-b border-border-strong object-cover dark:brightness-88 dark:contrast-103"
                 />
             </div>
         }
@@ -169,14 +169,17 @@ pub fn ArticleHeader(article: ArticleDetail, markdown_url: String) -> impl IntoV
                         </div>
                     </div>
                 </div>
-                <Reactions
-                    target=ReactionTarget::Article(base.slug.clone())
-                    liked=base.liked
-                    likes_count=base.likers_count
-                    boosted=base.boosted
-                    boosts_count=base.boosts_count
-                />
-                <MarkdownCopyButton url=markdown_url />
+                // 768px 미만은 메타 정보 아래 한 줄로 묶고, 768px 이상은 묶음을 풀어(contents) 기존 배치를 유지한다(#1328).
+                <div class="-mt-1 flex basis-full items-center gap-3 md:contents">
+                    <Reactions
+                        target=ReactionTarget::Article(base.slug.clone())
+                        liked=base.liked
+                        likes_count=base.likers_count
+                        boosted=base.boosted
+                        boosts_count=base.boosts_count
+                    />
+                    <MarkdownCopyButton url=markdown_url />
+                </div>
             </div>
             {base.url.filter(|url| is_http_url(url)).map(|url| { let text = url.clone(); view! {
                 <div class="mt-6 rounded-lg bg-surface-muted p-4">

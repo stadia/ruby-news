@@ -239,7 +239,7 @@ vapid_key.private_key
 
 키를 교체하면 기존 브라우저 구독은 무효화될 수 있습니다.
 - 사용자가 사이트를 다시 방문하면 클라이언트가 자동 재구독을 시도합니다.
-- `VAPID public key mismatch` 오류가 발생한 기존 구독은 서버에서 정리됩니다.
+- VAPID 키 불일치 응답(Mozilla 401 `VAPID public key mismatch`, FCM 403 자격 증명 불일치)을 받은 기존 구독은 서버에서 정리되고, 처리된 오류로 보고됩니다(`PushNotificationService`).
 
 ---
 

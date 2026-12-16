@@ -77,7 +77,7 @@ pub fn CardMeta(article: Article, class: &'static str) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     view! {
         <Separator class="mt-auto" />
-        <div class=format!("relative z-10 flex flex-wrap items-center justify-between gap-y-2 {class}")>
+        <div class=format!("relative z-10 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 {class}")>
             <span class="inline-flex items-center">
                 <Icon path=USER class="mr-1 size-4 text-content-muted" />
                 <ArticleUser name=article.author_name.clone() url=article.author_url.clone() />
@@ -120,7 +120,7 @@ pub fn ArticleCard(article: Article, #[prop(optional)] size: CardSize) -> impl I
     };
 
     view! {
-        <article class=format!("relative flex flex-col overflow-hidden rounded-xl border border-border-muted bg-surface shadow transition-all duration-300 hover:border-border-strong hover:shadow-md {}", classes.card)>
+        <article class=format!("relative flex flex-col overflow-hidden rounded-xl border border-border-strong bg-surface shadow transition-all duration-300 hover:shadow-md {}", classes.card)>
             <div class=classes.header>
                 {title}
                 {article.title.clone().map(|title| view! { <p class=classes.subtitle>{title}</p> })}

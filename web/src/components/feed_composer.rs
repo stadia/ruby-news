@@ -301,7 +301,7 @@ pub fn FeedComposer(
 
     view! {
         <div node_ref=wrapper id="post_form" class="mb-6">
-            <div class="rounded-xl border bg-surface text-content border-border-muted shadow-sm">
+            <div class="rounded-xl border bg-surface text-content border-border-strong shadow-sm">
                 <div class="p-4 sm:p-5">
                     <form class="space-y-3" autocomplete="off" on:submit=on_submit>
                         <div role="alert" class="text-sm text-danger-text empty:hidden">
@@ -345,7 +345,7 @@ pub fn FeedComposer(
                                 <button
                                     type="submit"
                                     aria-disabled=move || (pending.get() || stashing.get() || leaving.get() || uncertain_lock.get()).to_string()
-                                    class=format!("-my-1 inline-flex min-h-11 items-center rounded-lg bg-info-solid px-5 py-2 text-sm font-medium text-brand-foreground transition-colors duration-200 hover:bg-info-solid-hover cursor-pointer aria-disabled:opacity-60 {FOCUS_RING}")
+                                    class=format!("-my-1 inline-flex min-h-11 items-center rounded-md bg-brand-solid px-5 py-2 text-sm font-medium text-brand-foreground transition-colors duration-200 hover:bg-brand-solid-hover cursor-pointer aria-disabled:opacity-60 {FOCUS_RING}")
                                 >
                                     {move || {
                                         let key = if reply.with(Option::is_some) {

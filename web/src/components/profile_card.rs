@@ -30,7 +30,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
         .unwrap_or_else(|| profile.username.clone());
     let own_links = profile.own.then(|| {
         view! {
-            <div class="flex items-center gap-3 mt-2">
+            <div class="flex items-center gap-3 mt-2 lg:justify-center">
                 <a href="/account/edit" rel="external" class=format!("{MUTED_LINK} mt-2")>{i18n.t("profiles.show.settings")}</a>
                 <span aria-hidden="true" class="text-content-disabled">"·"</span>
                 <a href="/actors/lookup" rel="external" class=format!("{MUTED_LINK} mt-2")>{i18n.t("profiles.show.find_follow")}</a>
@@ -48,7 +48,7 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
         }
     };
     let counts = view! {
-        <div data-profile-counts="" class="flex items-center gap-4 mt-2">
+        <div data-profile-counts="" class="flex flex-wrap items-center gap-x-4 mt-2 lg:justify-center">
             {count_link("/followers", profile.followers_count, i18n.t("profiles.show.followers_suffix"))}
             {count_link("/following", profile.following_count, i18n.t("profiles.show.following_suffix"))}
         </div>
@@ -56,12 +56,12 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
     let fediverse = profile.fediverse_handle.clone().map(|handle| {
         view! {
             <div class="items-center px-0 pt-6 pb-0 border-t border-border-subtle/60">
-                <div data-fediverse="" class="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div data-fediverse="" class="flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-center gap-3">
                     <div class="flex items-center gap-2 text-content-muted">
                         <svg aria-hidden="true" class="w-5 h-5 shrink-0" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                             <path d=MASTODON></path>
                         </svg>
-                        <span class="font-mono text-sm text-content-secondary">{handle}</span>
+                        <span class="font-mono text-sm text-content-secondary wrap-anywhere">{handle}</span>
                     </div>
                 </div>
             </div>
@@ -69,16 +69,18 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
     });
 
     view! {
-        <div class="rounded-2xl border border-border-subtle bg-app/40 text-content shadow-2xl overflow-hidden">
+        // 1024px 이상은 프로필 화면 오른쪽 칸에 상단 고정하고 내용을 가운데로 모은다(Stitch 시안, #1329).
+        // 창 높이가 36rem 미만이면 고정하지 않는다: 카드(본인 약 415px)+top 88px이 창을 넘으면 아래쪽이 목록 끝까지 가려진다.
+        <div class="rounded-2xl border border-border-subtle bg-app/40 text-content shadow-2xl overflow-hidden lg:[@media(min-height:36rem)]:sticky lg:top-22 lg:col-start-2 lg:row-start-1 lg:border-border-strong lg:shadow-sm">
             <div class="h-24 bg-linear-to-r from-brand-strong/30 to-surface/50 border-b border-border-subtle"></div>
             <div class="px-6 pb-8 sm:px-10 sm:pb-10">
-                <div class="flex flex-col sm:flex-row items-center sm:items-end gap-6 -mt-12 mb-8">
+                <div class="flex flex-col sm:flex-row items-center sm:items-end lg:flex-col lg:items-center gap-6 -mt-12 mb-8">
                     <span class="inline-flex shrink-0 rounded-full bg-app ring-4 ring-app shadow-xl">
                         <UserAvatar name=avatar_name.clone() src=profile.avatar_url.clone() size="size-24" text="text-3xl" />
                     </span>
-                    <div class="text-center sm:text-left pb-1">
-                        <h1 class="text-3xl font-bold text-content tracking-tight">{avatar_name}</h1>
-                        <p class="text-content-muted font-mono text-sm mt-1">{format!("@{}", profile.username)}</p>
+                    <div class="text-center sm:text-left lg:text-center max-w-full pb-1">
+                        <h1 class="text-3xl font-bold text-content tracking-tight wrap-anywhere">{avatar_name}</h1>
+                        <p class="text-content-muted font-mono text-sm mt-1 wrap-anywhere">{format!("@{}", profile.username)}</p>
                         {own_links}
                         {counts}
                     </div>

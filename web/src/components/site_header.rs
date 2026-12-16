@@ -27,18 +27,20 @@ const ICON_BUTTON: &str = "inline-flex size-11 items-center justify-center round
 
 // 사용자 메뉴 트리거(아바타). 로딩 자리도 같은 클래스로 같은 폭을 잡는다.
 const AVATAR_TRIGGER: &str = "-mx-1.5 -mt-1.5 -mb-px flex min-h-11 min-w-11 w-fit cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface [&::-webkit-details-marker]:hidden";
-const USER_MENU_ITEM: &str = "relative flex items-center px-4 md:px-0";
+const USER_MENU_ITEM: &str = "relative flex items-center px-4 lg:px-0";
 
-/// 메뉴 목록 클래스. 모바일은 열렸을 때만 보이는 패널, `md` 이상은 항상 가로 목록이다.
+/// 메뉴 목록 클래스. 모바일·태블릿(1024px 미만)은 열렸을 때만 보이는 패널, `lg` 이상은 항상 가로 목록이다.
 pub fn menu_class(open: bool, locale: Locale) -> String {
     // 일본어는 메뉴 텍스트 폭이 넓어 데스크톱 간격을 좁힌다(Rails NavBar와 같음).
+    // 1024~1279px는 로그인 메뉴와 브랜드가 한 줄에 들어가도록 더 좁힌다.
+    // 헤더가 고정되어 있어, 열린 모바일 패널은 헤더 윗줄(약 6.5rem)을 뺀 높이 안에서 스크롤한다.
     let spacing = match locale {
-        Locale::Ja => "md:gap-x-4",
-        Locale::Ko => "md:gap-x-8",
+        Locale::Ja => "lg:gap-x-2 xl:gap-x-4",
+        Locale::Ko => "lg:gap-x-2 xl:gap-x-6",
     };
     let visibility = if open { "flex" } else { "hidden" };
     format!(
-        "{visibility} mt-4 w-full flex-col gap-y-3 rounded-lg border border-border-strong bg-surface-muted p-4 font-medium md:mt-0 md:flex md:w-auto md:flex-row md:items-center md:gap-y-0 md:border-0 md:bg-surface md:p-0 {spacing}"
+        "{visibility} mt-4 max-h-[calc(100dvh-6.5rem)] w-full flex-col gap-y-3 overflow-y-auto rounded-lg border border-border-strong bg-surface-muted p-4 font-medium lg:mt-0 lg:flex lg:max-h-none lg:w-auto lg:flex-row lg:items-center lg:gap-y-0 lg:overflow-visible lg:border-0 lg:bg-surface lg:p-0 {spacing}"
     )
 }
 
@@ -60,11 +62,11 @@ fn SearchForm() -> impl IntoView {
                 prop:value=current
                 placeholder=placeholder
                 aria-label=label
-                class="min-h-11 w-40 rounded-lg border border-input bg-app pointer-fine:min-h-0 px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand md:w-48"
+                class="min-h-11 w-40 rounded-md border border-input bg-app pointer-fine:min-h-0 px-3 py-2 text-sm text-content placeholder:text-content-muted focus:border-transparent focus:outline-none focus:ring-2 focus:ring-brand xl:w-48"
             />
             <button
                 type="submit"
-                class="min-h-11 rounded-lg border border-brand-solid shadow bg-brand-solid px-4 py-2 text-base font-medium text-brand-foreground transition-colors duration-150 hover:bg-brand-solid-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface"
+                class="min-h-11 shrink-0 whitespace-nowrap rounded-md border border-brand-solid shadow bg-brand-solid px-4 py-2 text-base font-medium text-brand-foreground transition-colors duration-150 hover:bg-brand-solid-hover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface"
             >
                 {submit}
             </button>
@@ -184,7 +186,7 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
                             <UserAvatar name=label.clone() src=account.user.avatar_url.clone() />
                         </summary>
                         // RubyUI DropdownMenuContent(popover → surface-elevated)와 같은 모양.
-                        <div class="mt-1 md:mt-0.75 flex w-56 flex-col rounded-md border border-border-strong bg-surface-elevated p-1 text-content shadow-md md:absolute md:right-0 md:z-50">
+                        <div class="mt-1 lg:mt-0.75 flex w-56 flex-col rounded-md border border-border-strong bg-surface-elevated p-1 text-content shadow-md lg:absolute lg:right-0 lg:z-50">
                             <p class="px-2 py-1.5 text-sm font-semibold">{label}</p>
                             <div role="separator" class="-mx-1 my-1 h-px bg-surface-muted"></div>
                             <a href=account.links.profile rel="external" class=item>
@@ -277,7 +279,7 @@ pub fn SiteHeader() -> impl IntoView {
         state => state,
     };
     let login_href = move || {
-        let return_to = format!("{}{}", location.pathname.get(), location.search.get());
+        let return_to = api::router_return_to(&location.pathname.get(), &location.search.get());
         api::login_redirect_url(&login_url, &return_to)
     };
 
@@ -298,12 +300,12 @@ pub fn SiteHeader() -> impl IntoView {
     };
 
     view! {
-        <nav aria-label=nav_label class="bg-surface border-b border-border-strong border-t-4 border-t-brand">
-            <div class="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between p-4 md:flex-nowrap">
+        <nav aria-label=nav_label class="sticky top-0 z-40 bg-surface border-b border-border-strong border-t-4 border-t-brand">
+            <div class="mx-auto flex max-w-350 flex-wrap items-center justify-between p-4 md:px-6 lg:flex-nowrap">
                 <A href="/" attr:class="group flex min-h-11 min-w-11 items-center md:min-w-fit">{brand}</A>
                 <button
                     type="button"
-                    class=format!("{ICON_BUTTON} md:hidden")
+                    class=format!("{ICON_BUTTON} lg:hidden")
                     aria-controls="site-menu"
                     aria-expanded=move || open.get().to_string()
                     aria-label=toggle_label
@@ -316,7 +318,7 @@ pub fn SiteHeader() -> impl IntoView {
                     <li><A href="/articles" attr:class=NAV_LINK>{past}</A></li>
                     <li><A href="/others" attr:class=NAV_LINK>{others}</A></li>
                     {move || view! { <AccountPrimaryLinks state=state() /> }}
-                    <li class="flex items-center px-4 md:px-0"><SearchForm /></li>
+                    <li class="flex items-center px-4 lg:px-0"><SearchForm /></li>
                     {move || view! { <AccountMenu state=state() login_href=login_href() /> }}
                 </ul>
             </div>
@@ -354,8 +356,11 @@ mod tests {
         let open = menu_class(true, Locale::Ko);
         assert!(closed.split_whitespace().any(|c| c == "hidden"));
         assert!(!open.split_whitespace().any(|c| c == "hidden"));
-        // md 이상은 열림 여부와 무관하게 가로 목록이다.
-        assert!(closed.contains("md:flex") && open.contains("md:flex"));
-        assert!(menu_class(false, Locale::Ja).contains("md:gap-x-4"));
+        // lg 이상은 열림 여부와 무관하게 가로 목록이다.
+        assert!(closed.contains("lg:flex") && open.contains("lg:flex"));
+        assert!(menu_class(false, Locale::Ja).contains("xl:gap-x-4"));
+        // 고정 헤더 아래에서 열린 패널은 남은 화면 높이 안에서 스크롤되고, lg 이상은 계정 드롭다운을 자르지 않는다.
+        assert!(open.contains("overflow-y-auto") && open.contains("max-h-[calc(100dvh-6.5rem)]"));
+        assert!(open.contains("lg:max-h-none") && open.contains("lg:overflow-visible"));
     }
 }

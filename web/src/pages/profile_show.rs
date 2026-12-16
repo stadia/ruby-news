@@ -26,7 +26,9 @@ use crate::types::{
 
 // RubyUI::TabsList·탭 링크. Rails 토큰(muted·background·foreground·ring)은 SPA 토큰으로 옮겼고,
 // 터치 기기는 44px, 마우스는 Rails와 같은 높이(h-9 목록 안 28px)다. 탭이 7개라 좁은 화면에서는 줄을 바꾼다.
-const TABS_LIST: &str = "inline-flex flex-wrap items-center justify-center rounded-lg bg-surface-muted p-1 text-content-secondary";
+const LAYOUT: &str = "max-w-2xl mx-auto py-12 px-4 sm:px-6";
+const LAYOUT_TWO_COLUMNS: &str = "max-w-2xl mx-auto py-12 px-4 sm:px-6 lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-8 lg:px-0 lg:py-2";
+const TABS_LIST: &str = "inline-flex flex-wrap items-center justify-center lg:justify-start rounded-lg bg-surface-muted p-1 text-content-secondary";
 const TAB: &str = "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all pointer-fine:min-h-7 data-[state=active]:bg-app data-[state=active]:text-content data-[state=active]:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
 /// `/@:username`(글 탭)과 `/@:username/:tab`. 경로표 맨 끝의 `/:handle/:tab?`가 1~2단 주소를 모두 받으므로,
@@ -70,8 +72,17 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
     let card_failed = Memo::new(move |_| matches!(card.get(), Some(Err(_))));
     let failed = i18n.t("error.generic");
     let retry = i18n.t("retry");
+    // 1024px 이상은 Stitch 시안(#1329)대로 왼쪽 탭·목록, 오른쪽 20rem 카드. DOM은 카드가 먼저라 읽기 순서는 프로필 → 목록이다.
+    // 카드가 실패하면(없는 사용자 등) 안내만 남으므로 나누지 않는다.
+    let layout = move || {
+        if card_failed.get() {
+            LAYOUT
+        } else {
+            LAYOUT_TWO_COLUMNS
+        }
+    };
     view! {
-        <div class="max-w-2xl mx-auto py-12 px-4 sm:px-6">
+        <div class=layout>
             {move || match card.get() {
                 None => view! { <LoadingStatus /> }.into_any(),
                 Some(Err(ApiError::NotFound)) => view! { <NotFound /> }.into_any(),
@@ -85,7 +96,7 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
             {move || (!card_failed.get()).then(|| {
                 let username = username.clone();
                 view! {
-                    <div class="mt-6 block">
+                    <div class="mt-6 block min-w-0 lg:mt-0 lg:col-start-1 lg:row-start-1">
                         // 탭은 본인 여부(own)가 필요해 카드 응답 뒤에 그린다.
                         {move || card.get().and_then(Result::ok).map(|ProfileResponse { user }| {
                             view! { <ActivityTabs username=user.username own=user.own active=tab.get() /> }
@@ -126,7 +137,7 @@ fn ActivityTabs(username: String, own: bool, active: ProfileTab) -> impl IntoVie
         })
         .collect_view();
     view! {
-        <nav aria-label=i18n.t("profiles.activity_tabs.aria_label") class="flex justify-center">
+        <nav aria-label=i18n.t("profiles.activity_tabs.aria_label") class="flex justify-center lg:justify-start">
             <div class=TABS_LIST>{tabs}</div>
         </nav>
     }

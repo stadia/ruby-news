@@ -77,16 +77,6 @@ ko:
     rate_limited: 요청이 너무 많습니다. 잠시 후 다시 시도해 주세요.
   errors:
     format: "%{attribute} %{message}"
-  fedipub_layout:
-    brand_subtitle: 소셜
-    menu: 메뉴
-    nav:
-      feed: 피드
-      home: "← 홈"
-      lookup: 팔로우 검색
-      my_profile: 내 프로필
-    nav_aria_label: Fediverse 네비게이션
-    title: Ruby-News || 루비 AI 뉴스
   followings:
     follow_actions:
       accept: 수락
@@ -103,7 +93,6 @@ ko:
     placeholder:
       actor:
         account: user@domain.tld
-        account_or_username: user@domain.tld 또는 username
       comment:
         body: 댓글을 입력하세요...
         reply_body: 답글을 입력하세요...

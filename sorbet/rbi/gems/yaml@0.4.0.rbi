@@ -5,10 +5,5 @@
 # Please instead update this file by running `bin/tapioca gem yaml`.
 
 
-# pkg:gem/yaml#lib/yaml.rb:20
-module Psych
-  extend ::Bootsnap::CompileCache::YAML::Psych4::Patch
-end
-
 # pkg:gem/yaml#lib/yaml.rb:69
-Psych::LOADER_VERSION = T.let(T.unsafe(nil), String)
+YAML::LOADER_VERSION = T.let(T.unsafe(nil), String)

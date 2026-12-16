@@ -229,12 +229,12 @@ async fn site_header_collapses_menu_behind_toggle_on_mobile() {
         .query_selector("#site-menu")
         .unwrap()
         .expect("menu");
-    assert!(has_class(&toggle, "md:hidden"));
+    assert!(has_class(&toggle, "lg:hidden"));
     assert_eq!(
         toggle.get_attribute("aria-expanded").as_deref(),
         Some("false")
     );
-    assert!(has_class(&menu, "hidden") && has_class(&menu, "md:flex"));
+    assert!(has_class(&menu, "hidden") && has_class(&menu, "lg:flex"));
 
     toggle.click();
     leptos::task::tick().await;
@@ -1319,6 +1319,29 @@ async fn site_header_uses_spa_session_meta_while_loading_account() {
     );
 }
 
+/// 라우터의 `search`에는 `?`가 없으므로, 쿼리가 있는 화면의 로그인 링크가 `?`를 잃지 않는지 확인한다.
+#[wasm_bindgen_test]
+async fn site_header_login_link_keeps_query_in_return_to() {
+    set_url("/articles?q=ruby");
+    let _fetch =
+        mock_fetch_status(&[("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into())]);
+
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+
+    wait_until(|| has(&container, r#"a[href*="/login"]"#)).await;
+    assert!(has(
+        &container,
+        r#"a[href="/login?return_to=%2Farticles%3Fq%3Druby"]"#
+    ));
+    set_url("/");
+}
+
 #[wasm_bindgen_test]
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);
@@ -1479,6 +1502,32 @@ fn article_summary_keeps_speakable_id_escapes_text_and_hides_empty_key_box() {
     assert!(all_text.contains("<script>alert(1)</script>"));
     assert!(all_text.contains("<b>결론</b>"));
     assert_eq!(text(&container, "h2"), "성능 향상");
+}
+
+/// Stitch 시안: 기사 상세는 바깥 `main`의 1400px을 다 쓰고 본문 prose만 56rem(`max-w-4xl`)으로 묶는다.
+#[wasm_bindgen_test]
+async fn article_show_uses_full_width_and_limits_only_body_prose() {
+    let _fetch = mock_fetch(&[(
+        "/api/v1/articles/ruby-3-4-features",
+        include_str!("../contract/article_show.json").to_string(),
+    )]);
+    let container = render_app("/articles/ruby-3-4-features");
+    wait_until(|| exists(&container, "article")).await;
+
+    let wrapper = container
+        .query_selector("article")
+        .unwrap()
+        .unwrap()
+        .parent_element()
+        .expect("상세 래퍼");
+    assert!(has_class(&wrapper, "space-y-6"));
+    assert!(!has_class(&wrapper, "max-w-6xl") && !has_class(&wrapper, "mx-auto"));
+
+    let body = container
+        .query_selector("#article-detail-body > .prose")
+        .unwrap()
+        .expect("본문");
+    assert!(has_class(&body, "max-w-4xl") && !has_class(&body, "max-w-none"));
 }
 
 fn home_feed() -> HomeFeed {
@@ -1721,9 +1770,10 @@ fn render_home(feed: HomeFeed, sidebar: Option<Sidebar>) -> web_sys::HtmlElement
     })
 }
 
-/// 서버 순서: h1, 대표, 모바일 활동 블록, 최신 뉴스, 더 보기 / 데스크톱 사이드바(블로그, 댓글, 태그).
+/// 순서: h1, 대표, 최신 뉴스, 더 보기, 모바일 활동 블록 / 데스크톱 사이드바(블로그, 댓글, 태그).
+/// 모바일에서 뉴스를 끊김 없이 먼저 읽도록 활동 블록을 더 보기 뒤에 둔다(Stitch 시안 2026-12-14).
 #[wasm_bindgen_test]
-fn home_orders_sections_like_rails() {
+fn home_orders_sections() {
     let container = render_home(home_feed(), Some(sidebar_fixture()));
     assert_heading_order(&container);
     let html = container.inner_html();
@@ -1731,10 +1781,11 @@ fn home_orders_sections_like_rails() {
         html.find(needle)
             .unwrap_or_else(|| panic!("{needle} missing"))
     };
-    let mobile = at("mb-6 space-y-6 lg:hidden");
     let latest = at("id=\"articlesList\"");
+    let more = at("지난 글 더 보기");
+    let mobile = at("mt-8 space-y-6 lg:hidden");
     let desktop = at("hidden w-72 shrink-0 space-y-6 lg:block");
-    assert!(mobile < latest && latest < desktop);
+    assert!(latest < more && more < mobile && mobile < desktop);
     let h1 = container.query_selector("h1").unwrap().unwrap();
     assert!(has_class(&h1, "sr-only"));
     assert_eq!(
@@ -1775,7 +1826,7 @@ fn home_mobile_block_shows_one_blog_and_one_comment() {
     assert!(home_feed().recent_comments.len() >= 2);
     let container = render_home(home_feed(), Some(sidebar));
     let mobile = container
-        .query_selector("div.lg\\:hidden.mb-6")
+        .query_selector("div.lg\\:hidden.mt-8")
         .unwrap()
         .expect("mobile block");
     assert_eq!(mobile.query_selector_all("h2").unwrap().length(), 2);
@@ -1801,6 +1852,13 @@ fn home_hides_more_link_without_articles() {
             .is_none()
     );
     assert!(container.query_selector("#articlesList").unwrap().is_some());
+    // 더 보기 링크가 빠져도 그 뒤의 모바일 활동 블록은 남는다.
+    assert!(
+        container
+            .query_selector("div.lg\\:hidden.mt-8 time")
+            .unwrap()
+            .is_some()
+    );
 }
 
 #[wasm_bindgen_test]
@@ -1815,6 +1873,13 @@ fn home_renders_body_when_sidebar_fails() {
     );
     // 댓글은 /home 응답이라 사이드바 실패와 무관하게 남는다. 태그는 /sidebar에서만 온다.
     assert!(container.query_selector("time").unwrap().is_some());
+    // 데스크톱 사이드바만이 아니라 모바일 활동 블록에도 댓글이 남아야 한다.
+    assert!(
+        container
+            .query_selector("div.lg\\:hidden.mt-8 time")
+            .unwrap()
+            .is_some()
+    );
     assert!(!container.inner_html().contains("태그"));
 }
 
@@ -4075,6 +4140,119 @@ async fn profile_renders_card_then_tabs_then_list() {
     assert!(precedes(&container, FIRST_POST, next));
 }
 
+#[track_caller]
+fn assert_classes(element: &web_sys::Element, classes: &[&str]) {
+    for class in classes {
+        assert!(
+            has_class(element, class),
+            "{class}: {:?}",
+            element.get_attribute("class")
+        );
+    }
+}
+
+/// Stitch 시안(#1329): 1024px 이상은 왼쪽 탭·목록, 오른쪽 20rem 프로필 카드(상단 고정, 세로 가운데 정렬).
+/// DOM은 카드가 먼저라 읽기 순서는 프로필 → 목록 그대로다. 1024px 미만은 기존 한 단.
+#[wasm_bindgen_test]
+async fn profile_uses_two_columns_on_large_screens() {
+    let container = rendered_profile(false).await;
+
+    let card = container
+        .query_selector("h1")
+        .unwrap()
+        .unwrap()
+        .closest(".rounded-2xl")
+        .unwrap()
+        .unwrap();
+    let layout = card.parent_element().unwrap();
+    assert_classes(
+        &layout,
+        &[
+            "max-w-2xl",
+            "mx-auto",
+            "py-12",
+            "lg:grid",
+            "lg:max-w-none",
+            "lg:grid-cols-[minmax(0,1fr)_20rem]",
+            "lg:items-start",
+            "lg:gap-8",
+            "lg:px-0",
+            "lg:py-2",
+        ],
+    );
+    assert!(
+        layout
+            .first_element_child()
+            .unwrap()
+            .is_same_node(Some(&card))
+    );
+    assert_classes(
+        &card,
+        &[
+            "lg:col-start-2",
+            "lg:row-start-1",
+            // 창이 카드(본인 약 415px)+상단 88px보다 낮으면 고정하지 않아 카드 아래가 잘린 채 붙어 있지 않는다.
+            "lg:[@media(min-height:36rem)]:sticky",
+            "lg:top-22",
+            "lg:shadow-sm",
+            "lg:border-border-strong",
+        ],
+    );
+    let header = card.query_selector(".-mt-12").unwrap().unwrap();
+    assert_classes(&header, &["sm:flex-row", "lg:flex-col", "lg:items-center"]);
+    let names = container
+        .query_selector("h1")
+        .unwrap()
+        .unwrap()
+        .parent_element()
+        .unwrap();
+    assert_classes(&names, &["sm:text-left", "lg:text-center", "max-w-full"]);
+    // 20rem 칸에서 공백 없는 긴 이름·핸들(이름 50자, username 30자)이 잘리지 않고 줄바꿈된다.
+    let h1 = container.query_selector("h1").unwrap().unwrap();
+    assert_classes(&h1, &["wrap-anywhere"]);
+    assert_classes(
+        &names.query_selector("p.font-mono").unwrap().unwrap(),
+        &["wrap-anywhere"],
+    );
+    assert_classes(
+        &container
+            .query_selector("[data-fediverse] span.font-mono")
+            .unwrap()
+            .unwrap(),
+        &["wrap-anywhere"],
+    );
+    // text-center는 flex 행을 옮기지 않으므로 카운트 행도 가운데로.
+    let counts = container
+        .query_selector("[data-profile-counts]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&counts, &["lg:justify-center", "flex-wrap"]);
+    let fediverse = container
+        .query_selector("[data-fediverse]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&fediverse, &["lg:flex-col", "lg:items-center"]);
+
+    let main = layout.last_element_child().unwrap();
+    assert_classes(
+        &main,
+        &[
+            "mt-6",
+            "lg:mt-0",
+            "lg:col-start-1",
+            "lg:row-start-1",
+            "min-w-0",
+        ],
+    );
+    let tabs = container
+        .query_selector("nav[aria-label=\"활동 탭\"]")
+        .unwrap()
+        .unwrap();
+    assert_classes(&tabs, &["justify-center", "lg:justify-start"]);
+    let tab_list = tabs.first_element_child().unwrap();
+    assert_classes(&tab_list, &["justify-center", "lg:justify-start"]);
+}
+
 #[wasm_bindgen_test]
 async fn profile_own_links_only_for_owner() {
     let other = rendered_profile(false).await;
@@ -4248,6 +4426,25 @@ async fn profile_unknown_user_shows_not_found() {
             .length(),
         1
     );
+    assert!(!exists(&container, "a[data-state]"));
+    // 카드가 없으면 2단으로 나누지 않아 안내 문구가 오른쪽 칸에 몰리지 않는다.
+    assert!(!exists(&container, ".lg\\:grid"));
+}
+
+/// 404가 아닌 카드 실패도 안내·다시 시도만 남으므로 2단으로 나누지 않는다.
+#[wasm_bindgen_test]
+async fn profile_card_error_keeps_one_column() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/users/john", 500, "{}".to_string()),
+        (
+            "/api/v1/users/john/posts?page=1",
+            200,
+            posts_page_json(1, 2),
+        ),
+    ]);
+    let container = render_app("/@john");
+    wait_until(|| exists(&container, "p[role=alert]")).await;
+    assert!(!exists(&container, ".lg\\:grid"));
     assert!(!exists(&container, "a[data-state]"));
 }
 
@@ -5097,6 +5294,138 @@ async fn feed_renders_cards_in_order() {
     assert!(has_class(&list, "space-y-4"));
 }
 
+fn feed_sidebar_json(tags: &[&str]) -> String {
+    let mut value: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/sidebar.json")).unwrap();
+    value["tags"] = tags.iter().map(|t| serde_json::Value::from(*t)).collect();
+    value.to_string()
+}
+
+/// Stitch 시안(#1330): 1024px 이상 본문 + 20rem 사이드바(상단 고정), 미만은 `max-w-2xl` 한 단.
+#[wasm_bindgen_test]
+async fn feed_sidebar_shows_my_card_and_popular_tags() {
+    let _fetch = mock_fetch(&[
+        ("/api/v1/feed?page=1", feed_json(&[1], None)),
+        (
+            "/api/v1/account",
+            include_str!("../contract/account.json").to_string(),
+        ),
+        (
+            "/api/v1/sidebar",
+            feed_sidebar_json(&["ruby", "rails", "루비 온 레일즈", "a", "b", "c"]),
+        ),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "aside a[href^='/tag/']")).await;
+    wait_until(|| exists(&container, "aside a[href='/@john']")).await;
+
+    let layout = container.query_selector(".max-w-2xl").unwrap().unwrap();
+    for class in [
+        "lg:grid",
+        "lg:max-w-none",
+        "lg:grid-cols-[minmax(0,1fr)_20rem]",
+        "lg:items-start",
+        "lg:gap-8",
+    ] {
+        assert!(has_class(&layout, class), "{class}");
+    }
+    let aside = container
+        .query_selector("aside[aria-label='피드 사이드바']")
+        .unwrap()
+        .expect("사이드바");
+    for class in ["hidden", "lg:block", "lg:sticky", "lg:top-22"] {
+        assert!(has_class(&aside, class), "{class}");
+    }
+    let text = aside.text_content().unwrap();
+    assert!(text.contains("존 도") && text.contains("@john"));
+    let profile = aside.query_selector("a[href='/@john']").unwrap().unwrap();
+    assert_eq!(profile.text_content().as_deref(), Some("내 프로필"));
+    let new_article = aside
+        .query_selector("a[href='/articles/new']")
+        .unwrap()
+        .unwrap();
+    assert_eq!(new_article.text_content().as_deref(), Some("글 등록"));
+    assert!(aside.text_content().unwrap().contains("인기 해시태그"));
+
+    // 피드는 태그 필터가 없어 기사 태그 목록으로 보낸다. 시안처럼 5개까지.
+    let tags = aside.query_selector_all("a[href^='/tag/']").unwrap();
+    let hrefs: Vec<String> = (0..tags.length())
+        .map(|i| {
+            tags.item(i)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+                .get_attribute("href")
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        hrefs,
+        [
+            "/tag/ruby",
+            "/tag/rails",
+            "/tag/%EB%A3%A8%EB%B9%84%20%EC%98%A8%20%EB%A0%88%EC%9D%BC%EC%A6%88",
+            "/tag/a",
+            "/tag/b"
+        ]
+    );
+    let first = tags.item(0).unwrap().unchecked_into::<web_sys::Element>();
+    assert_eq!(first.text_content().as_deref(), Some("#ruby"));
+    for class in [
+        "min-h-11",
+        "min-w-11",
+        "justify-center",
+        "hover:text-content",
+    ] {
+        assert!(has_class(&first, class), "{class}");
+    }
+    // 라이트 테마 surface-muted 위 accent-text는 4.08:1로 AA 미달이다.
+    assert!(!has_class(&first, "hover:text-accent-text"));
+}
+
+/// 한쪽 조회만 실패하면 그 카드만 빠지고 다른 카드는 남는다.
+#[wasm_bindgen_test]
+async fn feed_sidebar_hides_only_the_failed_card() {
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/feed?page=1", 200, feed_json(&[1], None)),
+            ("/api/v1/account", 401, "{}".to_string()),
+            ("/api/v1/sidebar", 200, feed_sidebar_json(&["ruby"])),
+        ]);
+        let (container, _observer) = render_feed(FeedState::new(), false);
+        wait_until(|| exists(&container, "aside a[href='/tag/ruby']")).await;
+        assert!(!exists(&container, "aside a[href='/articles/new']"));
+    }
+    {
+        let _fetch = mock_fetch_status(&[
+            ("/api/v1/feed?page=1", 200, feed_json(&[1], None)),
+            (
+                "/api/v1/account",
+                200,
+                include_str!("../contract/account.json").to_string(),
+            ),
+            ("/api/v1/sidebar", 500, "{}".to_string()),
+        ]);
+        let (container, _observer) = render_feed(FeedState::new(), false);
+        wait_until(|| exists(&container, "aside a[href='/@john']")).await;
+        assert!(!exists(&container, "aside a[href^='/tag/']"));
+    }
+}
+
+#[wasm_bindgen_test]
+async fn feed_sidebar_failure_keeps_the_feed() {
+    let _fetch = mock_fetch_status(&[
+        ("/api/v1/feed?page=1", 200, feed_json(&[2, 1], None)),
+        ("/api/v1/account", 500, "{}".to_string()),
+        ("/api/v1/sidebar", 500, "{}".to_string()),
+    ]);
+    let (container, _observer) = render_feed(FeedState::new(), false);
+    wait_until(|| exists(&container, "#post_1")).await;
+    // 실패한 사이드바 카드는 그리지 않는다(시간 안에 링크가 생기지 않아야 한다).
+    assert!(!wait_for(|| exists(&container, "aside a")).await);
+    assert_eq!(feed_ids(&container), ["post_2", "post_1"]);
+    assert!(!exists(&container, "#feed-retry"));
+}
+
 #[wasm_bindgen_test]
 async fn feed_empty_state() {
     let _fetch = mock_fetch(&[("/api/v1/feed?page=1", feed_json(&[], None))]);
@@ -5209,7 +5538,8 @@ async fn feed_restores_state_on_back() {
     leptos::task::tick().await;
     leptos::task::tick().await;
 
-    assert!(logged(&fetch).is_empty());
+    // 사이드바(`/account`·`/sidebar`)는 화면마다 받는다. 목록만 다시 받지 않는다.
+    assert!(!logged(&fetch).iter().any(|p| p.starts_with("/api/v1/feed")));
     assert_eq!(
         feed_ids(&container),
         ["post_5", "post_4", "post_3", "post_2", "post_1"]
@@ -5865,6 +6195,63 @@ async fn article_list_headings_do_not_skip_levels() {
     .await;
 
     assert_heading_order(&container);
+}
+
+/// 1024px 미만의 태그 블록은 목록 뒤에 둔다. CSS `order`가 아니라 DOM 순서라 읽는 순서도 같다(#1328).
+#[wasm_bindgen_test]
+async fn article_list_puts_mobile_tags_after_the_list() {
+    let _fetch = mock_fetch(&[
+        (
+            "/api/v1/articles",
+            include_str!("../contract/articles_index.json").to_string(),
+        ),
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").to_string(),
+        ),
+    ]);
+    let container = render_app("/articles");
+    wait_until(|| exists(&container, "li article") && exists(&container, "div.lg\\:hidden aside"))
+        .await;
+
+    let html = container.inner_html();
+    let mobile = html.find("mt-8 lg:hidden").expect("mobile tags block");
+    let last_card = html.rfind("<article").unwrap();
+    assert!(last_card < mobile, "태그 블록이 목록보다 앞에 있다");
+}
+
+#[wasm_bindgen_test]
+async fn article_show_links_back_to_the_list_before_the_article() {
+    let (container, _fetch) =
+        rendered_article_show(include_str!("../contract/article_posts.json")).await;
+
+    let back = container
+        .query_selector(r#"a[href="/articles"]"#)
+        .unwrap()
+        .expect("back link");
+    assert_eq!(back.text_content().unwrap().trim(), "지난 글 목록으로");
+    assert!(has_class(&back, "min-h-11"));
+    let html = container.inner_html();
+    assert!(html.find(r#"href="/articles""#).unwrap() < html.find("<article").unwrap());
+}
+
+/// 768px 미만은 좋아요·부스트·복사를 메타 정보 아래 한 줄로 묶고, 768px 이상은 묶음을 풀어 기존 배치를 유지한다.
+#[wasm_bindgen_test]
+async fn article_show_groups_actions_on_their_own_row_below_md() {
+    let (container, _fetch) =
+        rendered_article_show(include_str!("../contract/article_posts.json")).await;
+
+    let group = container
+        .query_selector("header div.basis-full.md\\:contents")
+        .unwrap()
+        .expect("actions row");
+    assert!(has_class(&group, "flex"));
+    let buttons = group.query_selector_all("button").unwrap().length();
+    assert!(
+        buttons >= 3,
+        "좋아요·부스트·복사 버튼이 묶음 안에 없다: {buttons}"
+    );
+    assert!(group.query_selector("time").unwrap().is_none());
 }
 
 /// 반환한 FetchMock을 호출부가 쥐고 있어야 이후 요청도 mock으로 간다.

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_101500) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_054624) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
@@ -172,11 +172,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_101500) do
   create_table "ra_news.fedipub_blocks", force: :cascade do |t|
     t.bigint "actor_id", null: false
     t.datetime "created_at", null: false
-    t.bigint "target_actor_id", null: false
+    t.bigint "blocked_actor_id", null: false
     t.datetime "updated_at", null: false
-    t.index ["actor_id", "target_actor_id"], name: "index_fedipub_blocks_on_actor_id_and_target_actor_id", unique: true
+    t.index ["actor_id", "blocked_actor_id"], name: "index_fedipub_blocks_on_actor_id_and_blocked_actor_id", unique: true
     t.index ["actor_id"], name: "index_fedipub_blocks_on_actor_id"
-    t.index ["target_actor_id"], name: "index_fedipub_blocks_on_target_actor_id"
+    t.index ["blocked_actor_id"], name: "index_fedipub_blocks_on_blocked_actor_id"
   end
 
   create_table "ra_news.fedipub_featured_items", force: :cascade do |t|
@@ -630,7 +630,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_101500) do
   add_foreign_key "ra_news.fedipub_activities", "ra_news.fedipub_actors", column: "actor_id"
   add_foreign_key "ra_news.fedipub_approval_stamps", "ra_news.fedipub_actors"
   add_foreign_key "ra_news.fedipub_blocks", "ra_news.fedipub_actors", column: "actor_id"
-  add_foreign_key "ra_news.fedipub_blocks", "ra_news.fedipub_actors", column: "target_actor_id"
+  add_foreign_key "ra_news.fedipub_blocks", "ra_news.fedipub_actors", column: "blocked_actor_id"
   add_foreign_key "ra_news.fedipub_followings", "ra_news.fedipub_actors", column: "actor_id"
   add_foreign_key "ra_news.fedipub_followings", "ra_news.fedipub_actors", column: "target_actor_id"
   add_foreign_key "ra_news.likes", "ra_news.fedipub_actors", column: "actor_id"

@@ -1,8 +1,8 @@
 GIT
   remote: https://github.com/stadia/federails.git
-  revision: 4329c9ea90a85cc1d9884b8960452406598c78f4
+  revision: 8ec2f636c1ddbd47d5757376f39ed80e7ebcab73
   specs:
-    fedipub (0.11.2)
+    fedipub (0.12.1)
       alba (~> 4.0)
       faraday
       faraday-follow_redirects
@@ -18,7 +18,7 @@ GIT
 GEM
   remote: https://rubygems.org/
   specs:
-    action_text-trix (2.1.20)
+    action_text-trix (2.1.21)
       railties
     actioncable (8.1.4.1)
       actionpack (= 8.1.4.1)
@@ -108,8 +108,8 @@ GEM
     awesome_nested_set (3.9.0)
       activerecord (>= 4.0.0, < 8.2)
     aws-eventstream (1.4.1)
-    aws-partitions (1.1317.0)
-    aws-sdk-core (3.275.0)
+    aws-partitions (1.1320.0)
+    aws-sdk-core (3.276.0)
       aws-eventstream (~> 1, >= 1.4.1)
       aws-partitions (~> 1, >= 1.992.0)
       aws-sigv4 (~> 1.9)
@@ -118,11 +118,11 @@ GEM
       jmespath (~> 1, >= 1.6.1)
       logger
       rexml (~> 3.4, >= 3.4.2)
-    aws-sdk-kms (1.146.0)
-      aws-sdk-core (~> 3, >= 3.274.0)
+    aws-sdk-kms (1.147.0)
+      aws-sdk-core (~> 3, >= 3.276.0)
       aws-sigv4 (~> 1.5)
-    aws-sdk-s3 (1.247.0)
-      aws-sdk-core (~> 3, >= 3.274.0)
+    aws-sdk-s3 (1.248.0)
+      aws-sdk-core (~> 3, >= 3.276.0)
       aws-sdk-kms (~> 1)
       aws-sigv4 (~> 1.5)
     aws-sigv4 (1.12.1)
@@ -131,10 +131,10 @@ GEM
     bcp47_spec (0.2.1)
     bcrypt (3.1.22)
     benchmark (0.5.0)
-    bigdecimal (4.1.3)
+    bigdecimal (4.1.4)
     bindata (3.0.1)
     bindex (0.8.1)
-    bootsnap (1.26.2)
+    bootsnap (1.27.0)
       msgpack (~> 1.5)
     brakeman (8.1.1)
       racc
@@ -158,17 +158,17 @@ GEM
     concurrent-ruby (1.3.8)
     connection_pool (3.0.3)
     constant_resolver (0.3.0)
-    crass (1.0.9)
+    crass (1.0.10)
     cruise (0.3.0)
     cruise (0.3.0-aarch64-linux-gnu)
     cruise (0.3.0-arm64-darwin)
     cruise (0.3.0-x86_64-linux-gnu)
     csv (3.3.7)
-    date (3.6.0)
-    debug (1.11.1)
+    date (3.7.0)
+    debug (1.11.2)
       irb (~> 1.10)
       reline (>= 0.3.8)
-    deepl-rb (4.0.1)
+    deepl-rb (4.1.0)
     devise (5.0.4)
       bcrypt (~> 3.0)
       orm_adapter (~> 0.1)
@@ -209,13 +209,13 @@ GEM
     dry-operation (1.2.0)
       dry-monads (~> 1.10)
       zeitwerk (~> 2.6)
-    erb (6.0.7)
+    erb (6.1.0)
     erubi (1.13.1)
     et-orbi (1.4.2)
       tzinfo
     faker (3.8.0)
       i18n (>= 1.8.11, < 2)
-    faraday (2.15.1)
+    faraday (2.16.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
       logger
@@ -246,17 +246,11 @@ GEM
       raabro (~> 1.4)
     globalid (1.5.0)
       activesupport (>= 6.1)
-    google-protobuf (4.36.2)
-      bigdecimal
+    google-protobuf (4.37.0-aarch64-linux-gnu)
       rake (~> 13.3)
-    google-protobuf (4.36.2-aarch64-linux-gnu)
-      bigdecimal
+    google-protobuf (4.37.0-arm64-darwin)
       rake (~> 13.3)
-    google-protobuf (4.36.2-arm64-darwin)
-      bigdecimal
-      rake (~> 13.3)
-    google-protobuf (4.36.2-x86_64-linux-gnu)
-      bigdecimal
+    google-protobuf (4.37.0-x86_64-linux-gnu)
       rake (~> 13.3)
     googleapis-common-protos-types (1.25.0)
       google-protobuf (~> 4.26)
@@ -306,7 +300,7 @@ GEM
     inkmark (0.3.1-aarch64-linux)
     inkmark (0.3.1-arm64-darwin)
     inkmark (0.3.1-x86_64-linux)
-    io-console (0.9.5)
+    io-console (0.9.6)
     irb (1.19.0)
       pp (>= 0.6.0)
       prism (>= 1.3.0)
@@ -315,7 +309,7 @@ GEM
     jbuilder (2.15.1)
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
-    jmespath (1.6.2)
+    jmespath (1.7.0)
     json (2.21.2)
     json-canonicalization (1.0.0)
     json-jwt (1.17.2)
@@ -380,7 +374,7 @@ GEM
     mime-types (3.7.1)
       logger
       mime-types-data (~> 3.2025, >= 3.2025.0507)
-    mime-types-data (3.2026.1202)
+    mime-types-data (3.2026.1209)
     mini_mime (1.1.5)
     minitest (6.1.0)
       drb (~> 2.0)
@@ -401,15 +395,15 @@ GEM
     multi_xml (0.9.1)
       bigdecimal (>= 3.1, < 5)
     multipart-post (2.4.1)
-    mxc (0.4.1-aarch64-linux)
-    mxc (0.4.1-arm64-darwin)
-    mxc (0.4.1-x86_64-linux)
+    mxc (0.5.0-aarch64-linux)
+    mxc (0.5.0-arm64-darwin)
+    mxc (0.5.0-x86_64-linux)
     neighbor (1.2.0)
       activerecord (>= 7.2)
     net-http (0.10.0)
       net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
-    net-imap (0.6.8)
+    net-imap (0.6.9)
       date
       net-protocol
     net-pop (0.1.2)
@@ -440,7 +434,7 @@ GEM
       version_gem (~> 1.1, >= 1.1.17)
     oj (3.17.8)
       bigdecimal (>= 3.0)
-    omniauth (2.4.2)
+    omniauth (2.4.3)
       hashie (>= 3.5.2)
       logger
       rack (>= 2.2.8)
@@ -462,8 +456,8 @@ GEM
     omniauth-rails_csrf_protection (2.0.1)
       actionpack (>= 4.2)
       omniauth (~> 2.0)
-    openssl (4.0.2)
-    opentelemetry-api (1.11.1)
+    openssl (4.1.0)
+    opentelemetry-api (1.12.0)
       logger
     opentelemetry-common (0.25.2)
       opentelemetry-api (~> 1.0)
@@ -475,7 +469,7 @@ GEM
       opentelemetry-exporter-otlp-common (~> 0.3)
       opentelemetry-sdk (~> 1.10)
       opentelemetry-semantic_conventions
-    opentelemetry-exporter-otlp-common (0.4.1)
+    opentelemetry-exporter-otlp-common (0.5.0)
       google-protobuf (>= 3.18)
       googleapis-common-protos-types (~> 1.3)
       opentelemetry-api (~> 1.1)
@@ -525,7 +519,7 @@ GEM
       opentelemetry-instrumentation-base (~> 0.25)
     opentelemetry-instrumentation-net_http (0.30.0)
       opentelemetry-instrumentation-base (~> 0.25)
-    opentelemetry-instrumentation-pg (0.37.1)
+    opentelemetry-instrumentation-pg (0.37.2)
       opentelemetry-helpers-sql
       opentelemetry-helpers-sql-processor (>= 0.5.1, < 1.0)
       opentelemetry-instrumentation-base (~> 0.25)
@@ -555,7 +549,7 @@ GEM
       opentelemetry-api (~> 1.0)
     opentelemetry-registry (0.6.3)
       opentelemetry-api (~> 1.1)
-    opentelemetry-sdk (1.13.1)
+    opentelemetry-sdk (1.14.0)
       logger
       opentelemetry-api (~> 1.1)
       opentelemetry-common (~> 0.20)
@@ -588,7 +582,8 @@ GEM
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
-    path_expander (2.0.1)
+    path_expander (2.0.2)
+    pg (1.7.1)
     pg (1.7.1-aarch64-linux)
     pg (1.7.1-arm64-darwin)
     pg (1.7.1-x86_64-linux)
@@ -614,11 +609,11 @@ GEM
       actionpack (>= 7.0.0)
       activesupport (>= 7.0.0)
       rack
-    prosopite (2.5.0)
+    prosopite (2.6.0)
       activerecord (>= 6.1)
       railties (>= 6.1)
     public_suffix (7.1.0)
-    puma (8.1.4)
+    puma (8.2.0)
       nio4r (~> 2.0)
     pundit (2.5.2)
       activesupport (>= 3.0.0)
@@ -681,7 +676,7 @@ GEM
     rbi (0.5.0)
       prism (~> 1.0)
       rbs (>= 4.0.1)
-    rbs (4.2.0)
+    rbs (4.3.0)
       logger
       prism (>= 1.6.0)
       tsort
@@ -705,10 +700,10 @@ GEM
       prism
       zeitwerk
     regexp_parser (2.13.4)
-    reline (0.7.0)
-      io-console (~> 0.5)
+    reline (0.8.0)
+      io-console (~> 0.9)
     require-hooks (0.5.1)
-    resend (1.23.0)
+    resend (1.24.0)
       base64
       httparty (>= 0.22.0)
     responders (3.2.1)
@@ -719,7 +714,7 @@ GEM
       http-cookie (>= 1.0.2, < 2.0)
       mime-types (>= 1.16, < 4.0)
       netrc (~> 0.8)
-    rexml (3.4.6)
+    rexml (3.4.8)
     rspec-core (3.13.7)
       rspec-support (~> 3.13.0)
     rspec-expectations (3.13.6)
@@ -737,7 +732,7 @@ GEM
       rspec-mocks (>= 3.13.0, < 5.0.0)
       rspec-support (>= 3.13.0, < 5.0.0)
     rspec-support (3.13.8)
-    rss (0.3.3)
+    rss (0.3.4)
       rexml
     rswag-api (2.17.0)
       activesupport (>= 5.2, < 8.2)
@@ -841,7 +836,7 @@ GEM
       validated_object (~> 2.3.4)
     schematist (1.1.0)
     securerandom (0.4.1)
-    selenium-webdriver (4.54.0)
+    selenium-webdriver (4.55.0)
       base64 (~> 0.2)
       logger (~> 1.4)
       rubyzip (>= 1.2.2, < 4.0)
@@ -879,15 +874,15 @@ GEM
       fugit (~> 1.11)
       railties (>= 7.1)
       thor (>= 1.3.1)
-    sorbet (0.6.13744)
-      sorbet-static (= 0.6.13744)
-    sorbet-runtime (0.6.13744)
-    sorbet-static (0.6.13744-aarch64-linux)
-    sorbet-static (0.6.13744-universal-darwin)
-    sorbet-static (0.6.13744-x86_64-linux)
-    sorbet-static-and-runtime (0.6.13744)
-      sorbet (= 0.6.13744)
-      sorbet-runtime (= 0.6.13744)
+    sorbet (0.6.13759)
+      sorbet-static (= 0.6.13759)
+    sorbet-runtime (0.6.13759)
+    sorbet-static (0.6.13759-aarch64-linux)
+    sorbet-static (0.6.13759-universal-darwin)
+    sorbet-static (0.6.13759-x86_64-linux)
+    sorbet-static-and-runtime (0.6.13759)
+      sorbet (= 0.6.13759)
+      sorbet-runtime (= 0.6.13759)
     spoom (1.8.14)
       erubi (>= 1.10.0)
       prism (>= 0.28.0)
@@ -908,6 +903,7 @@ GEM
     tailwindcss-rails (4.7.0)
       railties (>= 7.0.0)
       tailwindcss-ruby (~> 4.0)
+    tailwindcss-ruby (4.3.5)
     tailwindcss-ruby (4.3.5-aarch64-linux-gnu)
     tailwindcss-ruby (4.3.5-arm64-darwin)
     tailwindcss-ruby (4.3.5-x86_64-linux-gnu)
@@ -938,7 +934,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
-    uri (1.1.2)
+    uri (1.1.3)
     useragent (0.16.11)
     validated_object (2.3.5)
       activemodel (>= 3.2.21)
@@ -1021,7 +1017,7 @@ DEPENDENCIES
   minitest (~> 6.0)
   minitest-mock
   mission_control-jobs
-  mxc (~> 0.4.1)
+  mxc (~> 0.5.0)
   neighbor
   newrelic_rpm
   oauth2 (~> 2.0)
