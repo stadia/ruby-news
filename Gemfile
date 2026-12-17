@@ -100,7 +100,9 @@ end
 
 group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
-  gem "capybara"
+  # Chrome 158+가 Storage.clearDataForOrigin(origin: "*")을 거부하는 문제를 수정한
+  # Capybara #2868 병합 커밋을 고정한다. 3.40.0 이후 릴리스가 나오면 RubyGems 버전으로 되돌린다(#1281).
+  gem "capybara", github: "teamcapybara/capybara", ref: "2171fc39b83c8711bd7d9db84785e729f4c5f466"
   gem "climate_control"
   gem "selenium-webdriver"
 end
