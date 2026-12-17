@@ -19,7 +19,7 @@ module Articles
       #
       # LIKE 분기는 content 컬럼 detoast + bigm 인덱스 recheck 비용이 커서
       # (production 측정 시 150~250ms) term 에 가나가 포함된 경우에만 활성화한다.
-      # 영/한 term 은 tsvector 분기만 타서 ts_rank GIN 으로 빠르게 종결.
+      # 영/한 term 은 tsvector 분기만 탄 뒤 일치 문서를 기사별 최고 ts_rank 로 집계한다.
       # LIKE 는 gin_bigm_ops 인덱스를 타지만 ILIKE 는 타지 않으므로 LIKE 를 사용한다.
       scope :full_text_search_for, ->(term, ranked_ids: []) do
         term = term.to_s.strip
@@ -51,7 +51,7 @@ module Articles
         )
         if ranked_ids.any?
           # 전문 검색의 인덱스 조건과 문서가 없는 벡터 후보를 분리해 UNION ALL로 합친다.
-          head = where(id: ranked_ids).reselect("articles.id AS article_id, NULL::real AS score")
+          head = where(id: ranked_ids).reorder(nil).reselect("articles.id AS article_id, NULL::real AS score")
           hits = [ head, hits.where.not(searchable_id: ranked_ids) ]
         end
         scope = with(search_hits: hits).joins(:search_hits)
