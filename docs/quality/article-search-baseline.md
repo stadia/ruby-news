@@ -12,8 +12,8 @@
 --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
 Solid Cable | 정상 | cable | objects, queue | cable | objects, cable, queue, latency, speed, tuning, rails, c, sharp, browser | cable, objects, queue, latency, speed, tuning, rails, c, sharp, browser | cable, objects, queue, latency | 1/1 | 1.000 | 0.100 | 1.000
 Solid Cable | 장애 | cable | objects, queue | cable | — | cable | cable | 1/1 | 1.000 | 0.100 | 1.000
-SolidCable | 정상 | cable | objects, queue | — | objects, cable, queue, latency, speed, tuning, rails, c, sharp, browser | objects, cable, queue, latency, speed, tuning, rails, c, sharp, browser | objects, cable, queue | 1/1 | 1.000 | 0.100 | 0.631
-SolidCable | 장애 | cable | objects, queue | — | — | — | — | 0/1 | 0.000 | 0.000 | 0.000
+SolidCable | 정상 | cable | objects, queue | cable | objects, cable, queue, latency, speed, tuning, rails, c, sharp, browser | cable, objects, queue, latency, speed, tuning, rails, c, sharp, browser | cable, objects, queue | 1/1 | 1.000 | 0.100 | 1.000
+SolidCable | 장애 | cable | objects, queue | cable | — | cable | cable | 1/1 | 1.000 | 0.100 | 1.000
 성능 | 정상 | speed, tuning | rails | speed, tuning | speed, tuning, rails, queue, cable, objects, browser, display, latency, cpp | speed, tuning, rails, queue, cable, objects, browser, display, latency, cpp | speed, tuning, rails, queue | 2/2 | 1.000 | 0.200 | 1.000
 성능 | 장애 | speed, tuning | rails | speed, tuning | — | speed, tuning | speed, tuning | 2/2 | 1.000 | 0.200 | 1.000
 Rails 성능 개선 | 정상 | speed, tuning | rails | speed | speed, tuning, rails, queue, cable, objects, browser, display, latency, cpp | speed, tuning, rails, queue, cable, objects, browser, display, latency, cpp | speed, tuning, rails, queue | 2/2 | 1.000 | 0.200 | 1.000

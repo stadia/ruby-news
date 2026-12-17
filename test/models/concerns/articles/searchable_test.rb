@@ -68,6 +68,71 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @browser_only.id ], Article.full_text_search_for("C++ programming").ids
   end
 
+  test "기술명 그룹의 모든 표기로 다른 표기의 문서도 검색한다" do
+    groups = [ [ "Solid Cable", "SolidCable" ], [ "Active Record", "ActiveRecord" ],
+               [ "Node.js", "NodeJS", "Node JS" ], %w[Ruby 루비], [ "Rails", "레일즈", "Ruby on Rails", "RoR" ],
+               %w[PostgreSQL Postgres 포스트그레스], %w[JavaScript JS 자바스크립트] ]
+    groups.each do |names|
+      PgSearch::Document.delete_all
+      records = [ @both, @browser_only, @interaction_only, @english ].first(names.size)
+      records.zip(names).each { |article, name| index_article(article, "(#{name}) 소개") }
+
+      names.each do |name|
+        assert_equal records.map(&:id).sort, Article.full_text_search_for(name.upcase).ids.sort, name
+      end
+    end
+  end
+
+  test "다단어 기술명은 하나의 개념이며 다른 단어와 AND로 묶인다" do
+    index_article(@both, "NodeJS 성능")
+    index_article(@browser_only, "Node server and JS 성능")
+    index_article(@interaction_only, "Node.js 설치")
+    index_article(@english, "NodeXjs 성능")
+
+    assert_equal [ @both.id ], Article.full_text_search_for("Node　 JS 성능").ids
+    assert_equal [ @both.id ], Article.full_text_search_for("Node.js NodeJS 성능").ids
+    assert_equal Articles::SearchAliases.concepts([ "Rails" ]), Articles::SearchAliases.concepts(%w[Ruby on Rails RoR Rails])
+  end
+
+  test "두 기술명의 별칭은 각각 OR로 확장하고 개념 사이는 AND로 유지한다" do
+    index_article(@both, "레일즈 Postgres")
+    index_article(@browser_only, "Rails only")
+    index_article(@interaction_only, "PostgreSQL only")
+    index_article(@english, "RoR 포스트그레스")
+
+    assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("Ruby on Rails PostgreSQL").ids.sort
+    assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("포스트그레스 RoR 레일즈").ids.sort
+  end
+
+  test "약어는 단어 중간이나 다른 기술명의 일부와 일치하지 않는다" do
+    index_article(@both, "error JSON jsdom Node.js Node   JS")
+    index_article(@browser_only, "JS와 도구")
+    index_article(@interaction_only, "RoR 개발")
+    index_article(@english, "Grails")
+
+    assert_equal [ @browser_only.id ], Article.full_text_search_for("JS").ids
+    assert_equal [ @interaction_only.id ], Article.full_text_search_for("RoR").ids
+  end
+
+  test "별칭은 인용 구문·OR·제외 검색을 확장하지 않는다" do
+    index_article(@both, "Solid Cable")
+    index_article(@browser_only, "SolidCable")
+    index_article(@english, "Solid Objects and Cable")
+
+    assert_equal [ @both.id, @browser_only.id ].sort, Article.full_text_search_for("Solid Cable").ids.sort
+    assert_equal [ @both.id ], Article.full_text_search_for('"Solid Cable"').ids
+    assert_equal [ @browser_only.id ], Article.full_text_search_for("SolidCable OR unknownprobe").ids
+    assert_equal [ @browser_only.id ], Article.full_text_search_for("SolidCable -Objects").ids
+  end
+
+  test "문서 없는 기사의 기술명 태그에도 같은 별칭을 적용한다" do
+    PgSearch::Document.delete_all
+    @both.tags << ActsAsTaggableOn::Tag.create!(name: "Active Record")
+
+    assert_equal [ @both.id ], Article.full_text_search_for("ActiveRecord").ids
+    assert_equal [ @both.id ], Article.full_text_search_for("ActiveRecord active record").ids
+  end
+
   test "한영 부분 일치는 대소문자와 어절 안쪽을 처리하고 단어별 AND를 지킨다" do
     index_article(@both, "ActiveRecord 데이터베이스")
     index_article(@english, "ActiveRecord")
