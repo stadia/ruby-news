@@ -445,7 +445,7 @@ pub struct ActivityPage {
     pub count: u64,
 }
 
-/// 프로필 탭(공개 탭 넷 → 본인 전용 탭 셋).
+/// 프로필 탭(공개 탭 최대 넷 → 본인 전용 탭 셋; `config.features`에 따라 일부 비활성).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProfileTab {
     Posts,
@@ -519,7 +519,7 @@ impl ProfileTab {
         }
     }
 
-    /// 피드가 꺼지면 글·부스트 탭을, 블로그가 꺼지면 블로그 탭을 끞다.
+    /// 피드가 꺼지면 글·부스트 탭을, 블로그가 꺼지면 블로그 탭을 끈다.
     pub fn is_enabled(self, features: Features) -> bool {
         match self {
             Self::Posts | Self::Boosts => features.feed,
@@ -687,6 +687,15 @@ mod tests {
             ..ALL_ON
         };
         assert_eq!(ProfileTab::default_for(no_feed), ProfileTab::Comments);
+        for feed in [true, false] {
+            for blog in [true, false] {
+                let features = Features { feed, blog };
+                assert!(
+                    ProfileTab::default_for(features).is_enabled(features),
+                    "default tab must be enabled for {features:?}"
+                );
+            }
+        }
     }
 
     #[test]

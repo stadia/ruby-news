@@ -32,8 +32,8 @@ use news_spa::pages::article_new::ArticleNew;
 use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
-use news_spa::pages::blog_editor::AutosaveInterval;
 use news_spa::pages::blog_editor::page::reset_leave_saves_for_tests;
+use news_spa::pages::blog_editor::{AutosaveInterval, LeaveSaveWaitLimit};
 use news_spa::pages::feed::{FeedPage, FeedState};
 use news_spa::pages::home::HomeBody;
 use news_spa::pages::post_show::{BlogPostShow, PostShow};
@@ -4050,6 +4050,7 @@ async fn post_reply_keeps_thread_and_draft_when_refetch_also_fails() {
 
 /// 셸과 같은 경로표(`AppRoutes`)를 `path`에서 그린다. 기사 등록 화면이 쓰는 Flash 문맥도 셸처럼 둔다.
 fn render_app(path: &str) -> web_sys::HtmlElement {
+    reset_leave_saves_for_tests();
     set_url(path);
     render(|| {
         view! {
@@ -4328,6 +4329,7 @@ async fn profile_tab_switch_via_router_navigate_keeps_card() {
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
+                <FlashMessages />
                 <button id="go-comments" on:click=|_| leptos_router::hooks::use_navigate()("/@john/comments", Default::default())>"comments"</button>
                 <AppRoutes />
             </leptos_router::components::Router>
@@ -4608,6 +4610,7 @@ async fn profile_route_hands_server_paths_to_the_server() {
         provide_context(ServerNavigate(replaced));
         view! {
             <leptos_router::components::Router>
+                <FlashMessages />
                 <button id="go-likes" on:click=|_| leptos_router::hooks::use_navigate()("/@john/unknown", Default::default())>"unknown"</button>
                 <AppRoutes />
             </leptos_router::components::Router>
@@ -9732,27 +9735,53 @@ fn not_found_shown(container: &web_sys::HtmlElement) -> bool {
 #[wasm_bindgen_test]
 async fn feed_off_turns_feed_routes_into_not_found() {
     let _features = set_features(false, true);
-    let _fetch = mock_fetch(&[]);
+    let post_thread = include_str!("../contract/post_thread.json").to_string();
+    let feed = include_str!("../contract/feed.json").to_string();
     for path in ["/feed", "/posts/short-post"] {
+        // 200 응답이 준비돼 있어도 게이트가 API를 호출하지 않고 즉시 NotFound를 그려야 한다.
+        let fetch = mock_fetch(&[
+            ("/api/v1/feed", feed.clone()),
+            ("/api/v1/posts/short-post", post_thread.clone()),
+        ]);
         let container = render_app(path);
         wait_until(|| not_found_shown(&container)).await;
+        pause().await;
         assert!(!exists(&container, "#post_form"), "{path}");
+        assert!(
+            logged(&fetch).is_empty(),
+            "{path}에서 게이트가 API 호출을 막지 못했습니다: {:?}",
+            logged(&fetch)
+        );
     }
 }
 
 #[wasm_bindgen_test]
 async fn blog_off_turns_blog_routes_into_not_found() {
     let _features = set_features(true, false);
-    let _fetch = mock_fetch(&[]);
     for path in [
         "/account/blog",
         "/blog_posts/new",
         "/blog_posts/d1/edit",
         "/@john/blog/lf-published",
     ] {
+        // 200 응답이 준비돼 있어도 게이트가 API를 호출하지 않고 즉시 NotFound를 그려야 한다.
+        let fetch = mock_fetch(&[
+            (BLOG_POSTS_API, blog_posts_json()),
+            ("/api/v1/blog_posts/d1", editor_json()),
+            (
+                "/api/v1/users/john/blog/lf-published",
+                blog_thread_json(false),
+            ),
+        ]);
         let container = render_app(path);
         wait_until(|| not_found_shown(&container)).await;
+        pause().await;
         assert!(!exists(&container, "lexxy-editor"), "{path}");
+        assert!(
+            logged(&fetch).is_empty(),
+            "{path}에서 게이트가 API 호출을 막지 못했습니다: {:?}",
+            logged(&fetch)
+        );
     }
 }
 
@@ -9861,7 +9890,8 @@ async fn blog_off_account_edit_hides_blog_link() {
     assert!(!exists(&container, r#"a[href="/account/blog"]"#));
 }
 
-/// 피드만 끈 서비스: 블로그 상세·편집기의 뒤로 링크는 꺼진 `/feed` 대신 블로그 쪽으로 간다.
+/// 피드만 끈 서비스: 블로그 상세·편집기의 뒤로 링크는 꺼진 `/feed` 대신 블로그 쪽으로 간다(ko·ja).
+/// `author_username`이 없는 비정상 응답에서는 라벨과 목적지가 어긋나지 않도록 링크를 숨긴다.
 #[wasm_bindgen_test]
 async fn feed_off_blog_pages_link_back_to_blog() {
     let _features = set_features(false, true);
@@ -9869,21 +9899,45 @@ async fn feed_off_blog_pages_link_back_to_blog() {
         "/api/v1/users/john/blog/lf-published",
         blog_thread_json(false),
     )]);
+    for (locale, blog_label, manage_label) in [
+        (Locale::Ko, "블로그로 돌아가기", "블로그 글 관리로 돌아가기"),
+        (Locale::Ja, "ブログに戻る", "ブログ記事の管理に戻る"),
+    ] {
+        let (container, _mounted) =
+            mount_routes("/@john/blog/lf-published", NO_AUTOSAVE, move || {
+                provide_context(Arc::new(I18n::new(locale)));
+            });
+        wait_until(|| exists(&container, "article h1")).await;
+        assert!(!exists(&container, r#"a[href="/feed"]"#));
+        assert_eq!(
+            text(&container, r#"a[href="/@john/blog"]"#),
+            blog_label,
+            "locale={locale:?}"
+        );
+
+        let (editor, _mounted) = mount_routes("/blog_posts/new", NO_AUTOSAVE, move || {
+            provide_context(Arc::new(I18n::new(locale)));
+        });
+        wait_until(|| exists(&editor, "lexxy-editor")).await;
+        assert!(!exists(&editor, r#"a[href="/feed"]"#));
+        assert_eq!(
+            text(&editor, r#"a[href="/account/blog"]"#),
+            manage_label,
+            "locale={locale:?}"
+        );
+    }
+
+    let mut missing_author: serde_json::Value =
+        serde_json::from_str(&blog_thread_json(false)).unwrap();
+    missing_author["root"]["author_username"] = serde_json::Value::Null;
+    let _fetch = mock_fetch(&[(
+        "/api/v1/users/john/blog/lf-published",
+        missing_author.to_string(),
+    )]);
     let container = render_post_show("/@john/blog/lf-published");
     wait_until(|| exists(&container, "article h1")).await;
+    assert!(!exists(&container, r#"a[href="/"]"#));
     assert!(!exists(&container, r#"a[href="/feed"]"#));
-    assert_eq!(
-        text(&container, r#"a[href="/@john/blog"]"#),
-        "블로그로 돌아가기"
-    );
-
-    let (editor, _mounted) = render_editor("/blog_posts/new", 20);
-    wait_until(|| exists(&editor, "lexxy-editor")).await;
-    assert!(!exists(&editor, r#"a[href="/feed"]"#));
-    assert_eq!(
-        text(&editor, r#"a[href="/account/blog"]"#),
-        "블로그 글 관리로 돌아가기"
-    );
 }
 
 /// 피드 비활성 시 편집기에서 관리 목록으로 돌아가면, 떠날 때의 저장(PATCH)이 끝난 뒤에 목록을 조회한다.
@@ -10011,4 +10065,173 @@ fn blog_off_post_card_hides_blog_permalink_links() {
     assert!(!exists(&container, r#"a[href="/@john/blog/lf-published"]"#));
     assert!(exists(&container, "h2"));
     assert!(exists(&container, "time"));
+}
+
+/// 새 글 생성 자동저장이 진행 중일 때 추가 입력 후 관리 목록으로 떠나면(`Leave::Unsavable`),
+/// 경고를 띄우면서도 진행 중인 생성(POST)이 끝난 뒤에 관리 목록을 조회한다.
+#[wasm_bindgen_test]
+async fn leave_unsavable_still_waits_for_in_flight_create_before_manage_list() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch_status(&[
+        ("POST /api/v1/blog_posts", 201, SAVED_D1.into()),
+        ("GET /api/v1/blog_posts", 200, blog_posts_json()),
+    ]);
+    let (container, _mounted) = render_editor("/blog_posts/new", 20);
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    hold_fetch("POST /api/v1/blog_posts");
+    input_text(&title_input(&container), "첫 제목");
+    wait_until(|| requests_with_prefix("POST /api/v1/blog_posts ") == 1).await;
+    // 생성 요청이 진행 중일 때 추가 입력을 해 Leave::Unsavable 경로를 태운다.
+    input_text(&title_input(&container), "첫 제목 + 추가");
+
+    pop_to("/account/blog");
+    wait_until(|| exists(&container, "[role=alert]")).await;
+    pause().await;
+    let list_gets = || {
+        fetch_requests()
+            .iter()
+            .filter(|req| *req == "GET /api/v1/blog_posts ")
+            .count()
+    };
+    assert_eq!(
+        list_gets(),
+        0,
+        "진행 중 생성이 끝나기 전에 관리 목록을 조회했습니다: {:?}",
+        fetch_requests()
+    );
+
+    release_fetch();
+    wait_until(|| exists(&container, "h2")).await;
+    assert!(list_gets() >= 1, "{:?}", fetch_requests());
+}
+
+/// 편집기 이탈 저장이 상한 시간을 넘겨도 블로그 관리 목록이 무한 로딩에 묶이지 않고 조회를 진행한다.
+#[wasm_bindgen_test]
+async fn blog_manage_proceeds_when_leave_save_exceeds_wait_limit() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch_status(&[
+        ("GET /api/v1/blog_posts/d1", 200, editor_json()),
+        ("PATCH /api/v1/blog_posts/d1", 200, SAVED_D1.into()),
+        ("GET /api/v1/blog_posts", 200, blog_posts_json()),
+    ]);
+    let (container, _mounted) = mount_routes(EDITOR_D1, NO_AUTOSAVE, || {
+        provide_context(LeaveSaveWaitLimit(100));
+    });
+    wait_until(|| exists(&container, "lexxy-editor")).await;
+    input_text(&title_input(&container), "느린 저장");
+    hold_fetch("PATCH /api/v1/blog_posts/d1");
+
+    pop_to("/account/blog");
+    wait_until(|| requests_with_prefix("PATCH /api/v1/blog_posts/d1 ") == 1).await;
+    // PATCH 응답을 풀지 않아도 대기 상한(100ms)을 넘기면 관리 목록을 불러와야 한다.
+    wait_until(|| exists(&container, "h2")).await;
+    assert!(
+        fetch_requests()
+            .iter()
+            .any(|req| req == "GET /api/v1/blog_posts "),
+        "{:?}",
+        fetch_requests()
+    );
+    release_fetch();
+}
+
+/// 꺼진 프로필 탭으로 클라이언트 이동해도 서버 전체 새로고침(`ServerFallback`) 없이 즉시 NotFound를 그린다.
+#[wasm_bindgen_test]
+async fn disabled_profile_tabs_render_not_found_without_server_fallback() {
+    for (feed, blog, target) in [
+        (false, true, "/@john/posts"),
+        (false, true, "/@john/boosts"),
+        (true, false, "/@john/blog"),
+    ] {
+        let _features = set_features(feed, blog);
+        let fetch = mock_fetch(&[
+            ("/api/v1/users/john", profile_json(false)),
+            ("/api/v1/users/john/posts?page=1", EMPTY_ACTIVITY.into()),
+            ("/api/v1/users/john/boosts?page=1", EMPTY_ACTIVITY.into()),
+            ("/api/v1/users/john/blog?page=1", EMPTY_ACTIVITY.into()),
+        ]);
+        set_url("/about");
+        let navigated = RwSignal::new(None::<String>);
+        // 초기 경로는 `/about`으로 두고 `use_navigate`로 클라이언트 이동해
+        // ServerFallback이 실행되면 반드시 `ServerNavigate`가 기록되게 한다.
+        let container = render(move || {
+            provide_context(ServerNavigate(navigated));
+            view! {
+                <leptos_router::components::Router>
+                    <FlashMessages />
+                    <button id="go-disabled" on:click=move |_| leptos_router::hooks::use_navigate()(target, Default::default())>"go"</button>
+                    <AppRoutes />
+                </leptos_router::components::Router>
+            }
+        });
+        click(&container, "#go-disabled");
+        wait_until(|| not_found_shown(&container)).await;
+        pause().await;
+        assert_eq!(
+            navigated.get_untracked(),
+            None,
+            "{target}이 ServerFallback으로 새었습니다"
+        );
+        assert!(
+            logged(&fetch).is_empty(),
+            "{target}에서 프로필 API가 호출되었습니다: {:?}",
+            logged(&fetch)
+        );
+    }
+}
+
+/// `feed`·`blog` 둘 다 꺼진 조합에서도 프로필 댓글 탭은 동작하고 두 기능 라우트는 모두 NotFound다.
+#[wasm_bindgen_test]
+async fn both_features_off_keeps_comments_tab_and_blocks_feed_and_blog() {
+    let _features = set_features(false, false);
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(false)),
+        ("/api/v1/users/john/comments?page=1", EMPTY_ACTIVITY.into()),
+    ]);
+    let container = render_app("/@john");
+    wait_until(|| exists(&container, "a[data-state]")).await;
+    let tabs: Vec<String> = profile_tabs(&container)
+        .into_iter()
+        .map(|(label, _, _)| label)
+        .collect();
+    assert_eq!(tabs, ["댓글"]);
+    assert_eq!(text(&container, "a[data-state=active]"), "댓글");
+
+    for path in ["/feed", "/account/blog", "/@john/posts", "/@john/blog"] {
+        let fetch = mock_fetch(&[]);
+        let blocked = render_app(path);
+        wait_until(|| not_found_shown(&blocked)).await;
+        pause().await;
+        assert!(logged(&fetch).is_empty(), "{path}: {:?}", logged(&fetch));
+    }
+}
+
+/// `TEST_FEATURES` 우회 없이 셸 `meta[name=spa-config]`에 실린 `features`가 실제 `App` 부팅에 적용된다.
+#[wasm_bindgen_test]
+async fn inline_config_features_apply_without_test_override() {
+    let _meta = InlineConfig::install(
+        r#"{"service_name":"Blogless","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"feed":false,"blog":false}}"#,
+    );
+    set_url("/feed");
+    let fetch = mock_fetch(&[
+        ("/spa-assets/config.json", INLINE_CONFIG.to_string()),
+        ("/api/v1/account", ACCOUNT_JSON.into()),
+        ("/api/v1/feed", include_str!("../contract/feed.json").into()),
+    ]);
+    let container: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&container).unwrap();
+    // `App` 안의 `track_history_navigation`이 전역 window 리스너를 등록하므로 `mount_app`과 같이 forget한다.
+    leptos::mount::mount_to(container.clone(), App).forget();
+    wait_until(|| not_found_shown(&container)).await;
+    pause().await;
+    assert!(!requested_config_json(&fetch), "{:?}", logged(&fetch));
+    assert!(!exists(&container, r#"header a[href="/feed"]"#));
+    assert!(
+        !logged(&fetch).iter().any(|path| path == "/api/v1/feed"),
+        "{:?}",
+        logged(&fetch)
+    );
 }

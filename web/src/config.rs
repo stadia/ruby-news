@@ -28,14 +28,13 @@ pub struct Config {
     pub features: Features,
 }
 
-/// 켜고 끄는 기능. 둘은 독립이다(피드를 끄고 블로그만 켤 수 있다).
-/// 꺼진 기능의 화면은 NotFound를 그리고, 다른 화면의 진입점(링크·탭·버튼·사이드바)은 숨긴다.
+/// 켜고 끄는 기능. 둘은 독립이며 꺼진 기능의 화면·진입점은 비활성화한다(세부 동작은 `web/README.md` 참고).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct Features {
-    /// 피드(`/feed`), 짧은 글 상세(`/posts/:slug`), 프로필 글·부스트 탭, 헤더 피드 링크.
+    /// 피드·짧은 글 상세 기능.
     pub feed: bool,
-    /// 블로그 상세·편집기·관리, 프로필 블로그 탭, 최근 블로그 글 사이드바, 작성창의 블로그 버튼.
+    /// 블로그 상세·편집기·관리 기능.
     pub blog: bool,
 }
 
@@ -190,6 +189,16 @@ mod tests {
         .unwrap();
         assert!(!config.features.feed);
         assert!(config.features.blog);
+    }
+
+    #[test]
+    fn rejects_invalid_feature_value_types() {
+        for bad in [
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"feed":null}}"#,
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"blog":"false"}}"#,
+        ] {
+            assert!(Config::parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

@@ -171,7 +171,7 @@ pub fn AppRoutes() -> impl IntoView {
     }
 }
 
-/// 꺼진 기능(`config.features`)의 화면은 NotFound다. 경로표는 그대로 두어 프로필(`/:handle/:tab?`)이 대신 맞지 않게 한다.
+/// 꺼진 기능(`config.features`)의 화면은 NotFound다. 경로표는 그대로 두어 프로필(`/:handle/:tab?`)이나 `ServerFallback`으로 새지 않게 한다.
 fn gated<V: IntoView + 'static>(enabled: bool, page: impl FnOnce() -> V) -> AnyView {
     if enabled {
         page().into_any()

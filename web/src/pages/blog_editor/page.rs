@@ -28,7 +28,13 @@ use crate::types::{BlogDraftBody, BlogPostEditor, BlogPostPublished, BlogPostSav
 #[derive(Clone, Copy)]
 pub struct AutosaveInterval(pub u32);
 
+/// 블로그 관리 목록이 편집기 이탈 저장을 기다리는 최대 시간(ms). 기본 5초, 테스트는 짧은 값을 문맥으로 넣는다.
+#[derive(Clone, Copy)]
+pub struct LeaveSaveWaitLimit(pub u32);
+
 const DEFAULT_INTERVAL_MS: u32 = 30_000;
+const DEFAULT_LEAVE_SAVE_WAIT_LIMIT_MS: u32 = 5_000;
+const LEAVE_SAVE_POLL_MS: u32 = 50;
 
 // RubyUI::Button(md) 공통 클래스에 터치 영역(min-h-11)을 더했다. Rails 토큰(secondary·ring)은 SPA 토큰으로 옮겼다.
 const BUTTON: &str = "whitespace-nowrap inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand px-4 py-2 h-9 min-h-11 text-sm";
@@ -81,14 +87,26 @@ async fn wait_for_leave_save(id: &str) {
     }
 }
 
-/// 편집기를 떠나며 진행 중인 저장(기존 글 수정·새 글 생성·발행)이 모두 끝나길 기다린다.
-/// 블로그 관리 목록(`/account/blog`)이 저장 커밋 전에 옛 목록을 받지 않도록 호출한다.
-pub async fn wait_for_any_leave_save() {
+/// 편집기를 떠나며 진행 중인 저장(기존 글 수정·새 글 생성·발행)이 끝나길 최대 `limit_ms`까지 기다린다.
+/// 블로그 관리 목록(`/account/blog`)이 저장 커밋 전에 옛 목록을 받지 않도록 호출하되, 느린 요청이 목록 전체를
+/// 끝없이 막지 않도록 상한을 넘기면 경고를 남기고 그대로 진행한다.
+pub async fn wait_for_any_leave_save(limit_ms: Option<u32>) {
     // 라우트 전환 시 새 화면의 LocalResource가 이전 화면(BlogEditor)의 on_cleanup보다 먼저 첫 poll을
     // 실행하므로, 한 틱 양보해 on_cleanup이 LeavingGuard를 등록한 뒤에 확인한다.
+    // 회귀 근거: `web/tests/web.rs`의 `feed_off_blog_editor_back_to_manage_waits_for_leave_save`,
+    // `blog_editor_new_draft_back_to_manage_waits_for_leave_save`.
     leptos::task::tick().await;
+    let limit = limit_ms.unwrap_or(DEFAULT_LEAVE_SAVE_WAIT_LIMIT_MS);
+    let mut waited = 0_u32;
     while LEAVING.with_borrow(|ids| !ids.is_empty()) {
-        sleep(50).await;
+        if waited >= limit {
+            leptos::logging::warn!(
+                "편집기 이탈 저장 대기가 {limit}ms 상한을 넘어 블로그 관리 목록을 먼저 조회합니다."
+            );
+            break;
+        }
+        sleep(LEAVE_SAVE_POLL_MS as i32).await;
+        waited = waited.saturating_add(LEAVE_SAVE_POLL_MS);
     }
 }
 
@@ -305,7 +323,7 @@ impl Editor {
             (a.id().map(str::to_owned), request, false)
         })?;
         if unsavable {
-            return Some(Leave::Unsavable);
+            return Some(Leave::Unsavable { in_flight });
         }
         if request.is_none() && !in_flight.load(Ordering::Relaxed) {
             return Some(Leave::Nothing);
@@ -338,7 +356,10 @@ impl Editor {
 enum Leave {
     Nothing,
     /// 생성이 진행 중이거나 불확실해 보내지 못한 입력이 있다.
-    Unsavable,
+    /// 진행 중인 생성(`in_flight`)은 관리 목록 조회가 커밋을 기다릴 수 있도록 추적한다.
+    Unsavable {
+        in_flight: Arc<AtomicBool>,
+    },
     /// 진행 중인 요청(자동저장·발행)이 끝나길 기다린 뒤 `save`가 있으면 보낸다.
     /// 그동안 같은 글(`id`)을 다시 열면 불러오기가 기다린다.
     Save {
@@ -467,9 +488,18 @@ fn BlogEditor(draft: Draft) -> impl IntoView {
         };
         let (id, save, api_base, in_flight) = match plan {
             Leave::Nothing => return,
-            Leave::Unsavable => {
+            Leave::Unsavable { in_flight } => {
                 if let Some(flash) = flash {
                     flash.push("alert", leave_unsavable);
+                }
+                if in_flight.load(Ordering::Relaxed) {
+                    let guard = LeavingGuard::new(None);
+                    leptos::task::spawn_local(async move {
+                        let _guard = guard;
+                        while in_flight.load(Ordering::Relaxed) {
+                            sleep(LEAVE_SAVE_POLL_MS as i32).await;
+                        }
+                    });
                 }
                 return;
             }

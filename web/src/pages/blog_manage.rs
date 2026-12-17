@@ -13,7 +13,7 @@ use crate::components::flash_messages::Flash;
 use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
-use crate::pages::blog_editor::wait_for_any_leave_save;
+use crate::pages::blog_editor::{LeaveSaveWaitLimit, wait_for_any_leave_save};
 use crate::types::{BlogPostItem, BlogPostList};
 
 // Phlex 행 버튼 모양에 터치 영역(min-h-11, 음수 여백으로 행 높이 유지)과 focus ring을 더한다.
@@ -73,11 +73,12 @@ pub fn BlogManagePage() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let api_base = config.api_base.clone();
+    let leave_wait_limit = use_context::<LeaveSaveWaitLimit>().map(|limit| limit.0);
     let list = LocalResource::new(move || {
         let api_base = api_base.clone();
         async move {
-            // 편집기를 떠나며 시작한 저장이 있으면 커밋 완료 뒤에 목록을 받는다.
-            wait_for_any_leave_save().await;
+            // 편집기를 떠나며 시작한 저장이 있으면 커밋 완료 뒤에 목록을 받는다(상한 초과 시 바로 진행).
+            wait_for_any_leave_save(leave_wait_limit).await;
             api::get::<BlogPostList>(&api_base, BLOG_POSTS_PATH).await
         }
     });
@@ -168,7 +169,7 @@ fn BlogSection(section: Section, items: Vec<BlogPostItem>) -> impl IntoView {
 fn BlogRow(item: BlogPostItem, section: Section) -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
-    let flash = use_context::<Flash>();
+    let flash = expect_context::<Flash>();
     let manage = expect_context::<Manage>();
     let api_base = config.api_base.clone();
     let slug = item.id.clone();
@@ -186,9 +187,7 @@ fn BlogRow(item: BlogPostItem, section: Section) -> impl IntoView {
     Effect::new(move |_| match action.value().get() {
         Some((op, Ok(_))) => {
             open.set(false);
-            if let Some(flash) = flash {
-                flash.push("notice", i18n_effect.t(op.notice_key()));
-            }
+            flash.push("notice", i18n_effect.t(op.notice_key()));
             manage.reload.run(());
         }
         Some((_, Err(ApiError::Unauthorized))) => api::redirect_to_login(&login_url),

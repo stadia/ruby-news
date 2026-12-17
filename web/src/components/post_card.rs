@@ -34,13 +34,16 @@ fn media_url(attachment: &MediaAttachment) -> Option<String> {
         .filter(|url| is_http_url(url) || url.starts_with('/'))
 }
 
+const POST_PERMALINK_PREFIX: &str = "/posts/";
+
 /// 기능 토글(`config.features`)에 따라 글 퍼머링크가 열린 라우트인지 판정한다.
-/// `/posts/...`는 `feed`, 블로그 상세(`/@user/blog/...`)는 `blog`가 켜져 있을 때만 링크로 둔다.
+/// 블로그 글은 `blog`가 꺼지면 경로와 무관하게 닫고, `/posts/...` 경로는 `feed`가 켜져 있을 때만 링크로 둔다.
 pub fn permalink_enabled(post: &Post, features: Features) -> bool {
-    if post.permalink.starts_with("/posts/") {
+    if post.is_blog() && !features.blog {
+        return false;
+    }
+    if post.permalink.starts_with(POST_PERMALINK_PREFIX) {
         features.feed
-    } else if post.is_blog() {
-        features.blog
     } else {
         true
     }
@@ -320,5 +323,7 @@ mod tests {
         assert!(!permalink_enabled(&blog, feed_only));
 
         assert!(!permalink_enabled(&fallback_blog, blog_only));
+        assert!(!permalink_enabled(&fallback_blog, feed_only));
+        assert!(permalink_enabled(&fallback_blog, both));
     }
 }
