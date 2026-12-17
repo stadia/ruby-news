@@ -36,6 +36,19 @@ class Api::V1::ArticlesControllerTest < ActionDispatch::IntegrationTest
     assert_kind_of Array, body["articles"]
   end
 
+  test "GET search returns a directly tagged article for a Korean technology alias" do
+    article = articles(:ruby_article)
+    article.tag_list.add("solid_cable")
+    article.save!
+
+    RubyLLM.stub(:embed, ->(*) { raise StandardError, "api down" }) do
+      get search_api_v1_articles_url(q: "솔리드 케이블")
+    end
+
+    assert_response :success
+    assert_equal article.slug, response.parsed_body.fetch("articles").first.fetch("slug")
+  end
+
   test "GET tag filters by keyword" do
     article = articles(:ruby_article)
     article.tag_list.add("ruby")

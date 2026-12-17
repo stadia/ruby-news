@@ -24,26 +24,60 @@ module Articles
     EMBED_MODEL = "gemini-embedding-2"
     EMBED_DIMENSIONS = 3072
 
+    Technology = Data.define(:term, :tag, :title_pattern)
+    SOLID_CABLE = Technology.new(
+      term: "Solid Cable",
+      tag: "solid_cable",
+      title_pattern: /(?<![a-z0-9])solid[[:space:]_-]*cable(?![a-z0-9])|솔리드[[:space:]]*케이블|ソリッド[[:space:]]*ケーブル/i
+    )
+    TECHNOLOGY_ALIASES = {
+      "solidcable" => SOLID_CABLE,
+      "솔리드케이블" => SOLID_CABLE,
+      "ソリッドケーブル" => SOLID_CABLE
+    }.freeze
+
     class << self
       #: (query: String, ?limit: Integer, ?mmr: bool) -> Array[Integer]
       def run(query:, limit: 20, mmr: false)
         term = query.to_s.strip
         return [] if term.blank?
 
+        # 기사 찾기에만 별칭을 적용한다. 관련 기사 도구(MMR)와 문장 검색은 기존 순서를 유지한다.
+        technology = TECHNOLOGY_ALIASES[term.unicode_normalize(:nfkc).downcase.gsub(/[[:space:]_-]+/, "")] unless mmr
+        ranked = hybrid_ids(technology&.term || term, limit:, mmr:)
+        ranked = prioritize_technology(ranked, technology, limit:) if technology
+        ranked.first(limit)
+      end
+
+      private
+
+      #: (String term, limit: Integer, mmr: bool) -> Array[Integer]
+      def hybrid_ids(term, limit:, mmr:)
         qvec = query_embedding(term)
         vector_ids = qvec ? vector_search(qvec) : []
         fts_ids = fts_search(term)
 
         fused = Articles::Search.fuse([ vector_ids, fts_ids ], k: RRF_K)
-        return fused.first(limit) if fused.empty? || qvec.nil?
+        return fused if fused.empty? || qvec.nil?
 
         vectors = candidate_vectors(fused)
         kept = threshold_filter(fused, vectors, qvec, fts_ids)
-        ranked = mmr ? rerank(kept, vectors, qvec, limit) : kept
-        ranked.first(limit)
+        mmr ? rerank(kept, vectors, qvec, limit) : kept
       end
 
-      private
+      #: (Array[Integer] ranked, Technology technology, limit: Integer) -> Array[Integer]
+      def prioritize_technology(ranked, technology, limit:)
+        # 태그 후보는 전문검색·임베딩 후보에 없어도 검색할 수 있어야 한다.
+        tagged_ids = Article.joins(:tags).where(tags: { name: technology.tag }).select(:id)
+        tagged = Article.kept.confirmed.where(id: tagged_ids)
+                        .order(published_at: :desc, id: :desc).limit(limit).pluck(:id)
+        title_matches = Article.where(id: ranked).pluck(:id, :title, :title_ko, :title_ja).filter_map do |id, *titles|
+          id if titles.any? { |title| technology.title_pattern.match?(title.to_s) }
+        end
+        direct = (tagged + title_matches).to_set
+        matching, other = ranked.partition { |id| direct.include?(id) }
+        (matching | tagged) + other
+      end
 
       #: (String term) -> Array[Float]?
       def query_embedding(term)

@@ -60,6 +60,69 @@ class Articles::HybridSearchTest < ActiveSupport::TestCase
     end
   end
 
+  test "standalone Solid Cable aliases retrieve a directly tagged article ahead of a vector-only match" do
+    direct = articles(:ruby_article)
+    direct.tag_list.add("solid_cable")
+    direct.save!
+    related = articles(:similar_article)
+    qvec = Array.new(Articles::HybridSearch::EMBED_DIMENSIONS, 0.0)
+    qvec[0] = 1.0
+    related.update_columns(title_ko: "Solid Objects 소개", embedding: qvec)
+
+    stub_embed(qvec) do
+      [ "Solid Cable", "SolidCable", "솔리드 케이블", "ソリッドケーブル" ].each do |term|
+        assert_equal [ direct.id, related.id ], Articles::HybridSearch.run(query: term, limit: 2), term
+      end
+    end
+  end
+
+  test "a direct title match outranks a more similar vector result without a technology tag" do
+    direct = articles(:ruby_article)
+    related = articles(:similar_article)
+    qvec = Array.new(Articles::HybridSearch::EMBED_DIMENSIONS, 0.0)
+    qvec[0] = 1.0
+    direct_vec = qvec.dup
+    direct_vec[0] = 0.8
+    direct_vec[1] = 0.6
+    direct.update_columns(title: "A deep dive into SolidCable", embedding: direct_vec)
+    related.update_columns(title_ko: "Solid Objects 소개", embedding: qvec)
+
+    stub_embed(qvec) do
+      assert_equal [ direct.id ], Articles::HybridSearch.run(query: "Solid Cable", limit: 1)
+    end
+  end
+
+  test "a technology alias falls back to published tagged articles when embeddings fail" do
+    direct = articles(:ruby_article)
+    discarded = articles(:korean_content_article)
+    unconfirmed = articles(:youtube_ruby_talk)
+    [ direct, discarded, unconfirmed ].each do |article|
+      article.tag_list.add("solid_cable")
+      article.save!
+    end
+    discarded.update_column(:deleted_at, Time.current)
+    unconfirmed.update_column(:title_ko, nil)
+
+    RubyLLM.stub(:embed, ->(*) { raise StandardError, "api down" }) do
+      assert_equal [ direct.id ], Articles::HybridSearch.run(query: "솔리드 케이블")
+    end
+  end
+
+  test "natural language and MMR searches do not promote technology tags" do
+    direct = articles(:ruby_article)
+    direct.tag_list.add("solid_cable")
+    direct.save!
+    related = articles(:similar_article)
+    qvec = Array.new(Articles::HybridSearch::EMBED_DIMENSIONS, 0.0)
+    qvec[0] = 1.0
+    related.update_columns(title_ko: "Solid Objects 소개", embedding: qvec)
+
+    stub_embed(qvec) do
+      assert_equal [ related.id ], Articles::HybridSearch.run(query: "솔리드 케이블 설치 문제")
+      assert_equal [ related.id ], Articles::HybridSearch.run(query: "솔리드 케이블", mmr: true)
+    end
+  end
+
   test "caches the query embedding across calls" do
     Rails.cache.clear
     calls = 0
