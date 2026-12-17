@@ -20,7 +20,7 @@ Rails 성능 개선 | 정상 | speed, tuning | rails | speed | speed, tuning, ra
 Rails 성능 개선 | 장애 | speed, tuning | rails | speed | — | speed | speed | 1/2 | 0.500 | 0.100 | 0.613
 ブラウザ インタラクション | 정상 | browser | display | browser | browser, display, rails, tuning, cpp, speed, sharp, queue, c, cable | browser, display, rails, tuning, cpp, speed, sharp, queue, c, cable | browser, display, rails | 1/1 | 1.000 | 0.100 | 1.000
 ブラウザ インタラクション | 장애 | browser | display | browser | — | browser | browser | 1/1 | 1.000 | 0.100 | 1.000
-C++ | 정상 | cpp | sharp, c | c, sharp, cpp | cpp, sharp, c, display, browser, latency, rails, tuning, objects, cable | cpp, c, sharp, display, browser, latency, rails, tuning, objects, cable | cpp, c, sharp, display | 1/1 | 1.000 | 0.100 | 1.000
-C++ | 장애 | cpp | sharp, c | c, sharp, cpp | — | c, sharp, cpp | c, sharp, cpp | 1/1 | 1.000 | 0.100 | 0.500
+C++ | 정상 | cpp | sharp, c | cpp | cpp, sharp, c, display, browser, latency, rails, tuning, objects, cable | cpp, sharp, c, display, browser, latency, rails, tuning, objects, cable | cpp, sharp, c, display | 1/1 | 1.000 | 0.100 | 1.000
+C++ | 장애 | cpp | sharp, c | cpp | — | cpp | cpp | 1/1 | 1.000 | 0.100 | 1.000
 데이터베이스 응답 시간을 줄이려면? | 정상 | latency | rails | — | latency, objects, cable, c, sharp, queue, cpp, speed, tuning, rails | latency, objects, cable, c, sharp, queue, cpp, speed, tuning, rails | latency, objects, cable | 1/1 | 1.000 | 0.100 | 1.000
 데이터베이스 응답 시간을 줄이려면? | 장애 | latency | rails | — | — | — | — | 0/1 | 0.000 | 0.000 | 0.000
