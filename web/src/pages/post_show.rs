@@ -209,6 +209,18 @@ fn ThreadView(
         }
     });
     let reply_button = move || can_write.get().then_some(on_reply);
+    // 피드가 꺼진 서비스에서는 블로그 글만 열리므로(짧은 글 상세는 NotFound) 작성자의 블로그로 돌아간다.
+    // author_username이 없는 비정상 응답이면 목적지와 라벨이 어긋나지 않도록 링크를 숨긴다.
+    let back_link = if config.features.feed {
+        Some(("/feed".to_string(), "posts.show.back_to_feed"))
+    } else {
+        thread.with_untracked(|found| {
+            found
+                .as_ref()
+                .and_then(|found| found.root.author_username.as_ref())
+                .map(|username| (format!("/@{username}/blog"), "posts.blog.back_to_blog"))
+        })
+    };
     let width = if thread
         .with_untracked(|found| found.as_ref().is_some_and(|found| found.root.is_blog()))
     {
@@ -274,12 +286,16 @@ fn ThreadView(
 
     view! {
         <div node_ref=container class=format!("{width} mx-auto space-y-4")>
-            <div class="mb-2">
-                <a href="/feed" class="inline-flex min-h-11 items-center gap-1.5 text-sm text-content-muted hover:text-content transition-colors">
-                    <Icon path=ARROW_LEFT />
-                    {i18n.t("posts.show.back_to_feed")}
-                </a>
-            </div>
+            {back_link.map(|(href, label)| {
+                view! {
+                    <div class="mb-2">
+                        <a href=href class="inline-flex min-h-11 items-center gap-1.5 text-sm text-content-muted hover:text-content transition-colors">
+                            <Icon path=ARROW_LEFT />
+                            {i18n.t(label)}
+                        </a>
+                    </div>
+                }
+            })}
             <div class="space-y-4">
                 {root_view}
                 {composer}
@@ -403,11 +419,18 @@ fn OwnerControls(post: Post) -> impl IntoView {
                 .await
         }
     });
-    // 로컬 블로그 작성자는 항상 username이 있어 `/@{username}/blog` SPA 경로로 이동한다. `/feed`는 비정상 응답 방어 폴백이다.
-    let blog_index = post.author_username.as_ref().map_or_else(
-        || "/feed".to_string(),
-        |username| format!("/@{username}/blog"),
-    );
+    // 로컬 블로그 작성자는 항상 username이 있어 `/@{username}/blog` SPA 경로로 이동한다.
+    // 블로그가 꺼졌거나 author_username이 없는 비정상 응답이면 피드 활성 시 `/feed`, 비활성 시 `/`로 폴백한다.
+    let feed_enabled = config.features.feed;
+    let blog_enabled = config.features.blog;
+    let blog_index = post
+        .author_username
+        .as_ref()
+        .filter(|_| blog_enabled)
+        .map_or_else(
+            || if feed_enabled { "/feed" } else { "/" }.to_string(),
+            |username| format!("/@{username}/blog"),
+        );
     let login_url = config.login_url.clone();
     let flash = expect_context::<Flash>();
     let deleted_notice = i18n.t("posts.blog.deleted");
@@ -431,9 +454,13 @@ fn OwnerControls(post: Post) -> impl IntoView {
 
     view! {
         <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-border-muted">
-            <a href=format!("/blog_posts/{}/edit", encode_component(&post.slug)) class=format!("{OWNER_LINK} hover:text-content")>
-                {i18n.t("posts.blog.edit")}
-            </a>
+            {blog_enabled.then(|| {
+                view! {
+                    <a href=format!("/blog_posts/{}/edit", encode_component(&post.slug)) class=format!("{OWNER_LINK} hover:text-content")>
+                        {i18n.t("posts.blog.edit")}
+                    </a>
+                }
+            })}
             <button
                 id="blog-delete"
                 type="button"

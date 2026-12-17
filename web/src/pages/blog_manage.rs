@@ -13,6 +13,7 @@ use crate::components::flash_messages::Flash;
 use crate::components::ui::LoadingStatus;
 use crate::config::Config;
 use crate::i18n::I18n;
+use crate::pages::blog_editor::{LeaveSaveWaitLimit, wait_for_any_leave_save};
 use crate::types::{BlogPostItem, BlogPostList};
 
 // Phlex 행 버튼 모양에 터치 영역(min-h-11, 음수 여백으로 행 높이 유지)과 focus ring을 더한다.
@@ -72,9 +73,14 @@ pub fn BlogManagePage() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
     let api_base = config.api_base.clone();
+    let leave_wait_limit = use_context::<LeaveSaveWaitLimit>().map(|limit| limit.0);
     let list = LocalResource::new(move || {
         let api_base = api_base.clone();
-        async move { api::get::<BlogPostList>(&api_base, BLOG_POSTS_PATH).await }
+        async move {
+            // 편집기를 떠나며 시작한 저장이 있으면 커밋 완료 뒤에 목록을 받는다(상한 초과 시 바로 진행).
+            wait_for_any_leave_save(leave_wait_limit).await;
+            api::get::<BlogPostList>(&api_base, BLOG_POSTS_PATH).await
+        }
     });
     let failed_key = RwSignal::new(None::<&'static str>);
     provide_context(Manage {
@@ -93,8 +99,14 @@ pub fn BlogManagePage() -> impl IntoView {
 
     view! {
         <div class="max-w-2xl mx-auto py-10 px-4 sm:px-6">
-            <div class="mb-6 px-1">
+            <div class="mb-6 px-1 flex flex-wrap items-center justify-between gap-3">
                 <h1 class="scroll-m-20 lg:text-4xl text-2xl font-bold text-content tracking-tight">{i18n.t("posts.blog.manage_heading")}</h1>
+                <a
+                    href="/blog_posts/new"
+                    class="inline-flex min-h-11 items-center justify-center whitespace-nowrap rounded-md bg-brand-solid px-4 py-2 text-sm font-medium text-brand-foreground transition-colors hover:bg-brand-solid-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app"
+                >
+                    {i18n.t("posts.blog.new_post")}
+                </a>
             </div>
             <p role="alert" class="mb-4 px-1 text-sm text-danger-text empty:hidden">
                 {move || failed_key.get().map(|key| i18n_error.t(key))}

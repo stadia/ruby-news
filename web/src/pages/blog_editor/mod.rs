@@ -3,4 +3,4 @@
 pub mod autosave;
 pub mod page;
 
-pub use page::{AutosaveInterval, BlogEditorPage};
+pub use page::{AutosaveInterval, BlogEditorPage, LeaveSaveWaitLimit, wait_for_any_leave_save};

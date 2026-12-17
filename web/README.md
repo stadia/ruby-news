@@ -73,6 +73,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 | `login_url`, `api_base` | 로그인 이동처, API 접두사(기본 `/api/v1`) |
 | `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 없으면 기본 토큰만 쓴다 |
 | `footer` | `social_links`·`legal_links`·`copyright_year`. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss` |
+| `features` | `feed`·`blog` 기능 켜기/끄기. 키가 없으면 켜진다(아래 "기능 토글") |
 
 읽는 순서:
 
@@ -80,6 +81,23 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 2. 없으면 `/spa-assets/config.json`을 요청한다
 
 키를 바꾸면 `Config`도 함께 바꾼다. 어긋나면 SPA가 조용히 config.json 요청으로 되돌아간다.
+
+#### 기능 토글 (`features`)
+
+```json
+"features": { "feed": false, "blog": true }
+```
+
+두 토글은 독립이다. 피드를 끄고 블로그만 켜도 된다. 꺼진 기능의 화면은 "찾을 수 없는 페이지"를 그리고, 다른 화면의 진입점은 숨긴다.
+
+| 토글 | 꺼지면 NotFound | 꺼지면 숨거나 바뀌는 것 |
+|---|---|---|
+| `feed` | `/feed`, `/posts/:slug`, `/@:username/{posts,boosts}` | 헤더 피드 링크, 프로필 글·부스트 탭(`/@:username`은 댓글 탭으로 열린다), 카드의 `/posts/...` 시간 퍼머링크는 평문 `<time>`으로 바뀐다. 블로그 상세·편집기의 "피드로 돌아가기"는 작성자 블로그·블로그 관리로 바뀐다 |
+| `blog` | `/account/blog`, `/blog_posts/new`, `/blog_posts/:id/edit`, `/@:username/blog`, `/@:username/blog/:slug` | 프로필 블로그 탭, 최근 블로그 글 사이드바, 작성창의 "블로그" 버튼, 계정 편집의 블로그 글 관리 링크, 카드의 블로그 제목·"원문 읽기"·시간 퍼머링크(평문 표시) 및 소유자 수정 링크 |
+
+토글은 SPA 화면만 다룬다. 백엔드의 API·라우트와 서버가 내려 주는 데이터(기사 부스트 버튼 등)는 그대로이며, 카드에 섞여 내려온 비활성 라우트 퍼머링크만 링크 대신 평문으로 그린다. 기능을 끈 서비스는 백엔드에서도 해당 API를 막거나 두지 않는다.
+
+참고로 블로그 관리 화면(`/account/blog`)의 "새 블로그 글 작성" 링크와 편집기를 떠날 때 진행 중인 저장 완료를 기다린 뒤 목록을 불러오는 동작(최대 5초 대기 후 진행)은 `features` 설정과 무관하게 모든 배포에 적용된다.
 
 ### 2. 설정 밖에서 맞춰야 하는 것
 

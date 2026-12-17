@@ -23,6 +23,28 @@ pub struct Config {
     /// 푸터 링크·저작권 연도. 없으면 저작권 줄과 테마 토글만 그린다.
     #[serde(default)]
     pub footer: FooterConfig,
+    /// 서비스마다 켜고 끄는 기능. 키가 없으면 켜진다.
+    #[serde(default)]
+    pub features: Features,
+}
+
+/// 켜고 끄는 기능. 둘은 독립이며 꺼진 기능의 화면·진입점은 비활성화한다(세부 동작은 `web/README.md` 참고).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(default)]
+pub struct Features {
+    /// 피드·짧은 글 상세 기능.
+    pub feed: bool,
+    /// 블로그 상세·편집기·관리 기능.
+    pub blog: bool,
+}
+
+impl Default for Features {
+    fn default() -> Self {
+        Self {
+            feed: true,
+            blog: true,
+        }
+    }
 }
 
 /// 로케일 코드 → 문구.
@@ -141,6 +163,42 @@ mod tests {
         )
         .unwrap();
         assert_eq!(config.footer, FooterConfig::default());
+    }
+
+    #[test]
+    fn features_default_to_enabled() {
+        let config = Config::parse(
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            config.features,
+            Features {
+                feed: true,
+                blog: true
+            }
+        );
+    }
+
+    #[test]
+    fn features_turn_off_one_by_one() {
+        let config = Config::parse(
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1",
+                "features":{"feed":false}}"#,
+        )
+        .unwrap();
+        assert!(!config.features.feed);
+        assert!(config.features.blog);
+    }
+
+    #[test]
+    fn rejects_invalid_feature_value_types() {
+        for bad in [
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"feed":null}}"#,
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"blog":"false"}}"#,
+        ] {
+            assert!(Config::parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

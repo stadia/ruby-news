@@ -14,6 +14,7 @@ use crate::components::like_boost_buttons::{
     Reaction, ReactionTarget, Reactions, is_http_url, visible_count,
 };
 use crate::components::ui::{Badge, BadgeSize, UserAvatar};
+use crate::config::{Config, Features};
 use crate::i18n::I18n;
 use crate::types::{MediaAttachment, Post, PostArticle, ReactionState};
 
@@ -33,6 +34,21 @@ fn media_url(attachment: &MediaAttachment) -> Option<String> {
         .filter(|url| is_http_url(url) || url.starts_with('/'))
 }
 
+const POST_PERMALINK_PREFIX: &str = "/posts/";
+
+/// 기능 토글(`config.features`)에 따라 글 퍼머링크가 열린 라우트인지 판정한다.
+/// 블로그 글은 `blog`가 꺼지면 경로와 무관하게 닫고, `/posts/...` 경로는 `feed`가 켜져 있을 때만 링크로 둔다.
+pub fn permalink_enabled(post: &Post, features: Features) -> bool {
+    if post.is_blog() && !features.blog {
+        return false;
+    }
+    if post.permalink.starts_with(POST_PERMALINK_PREFIX) {
+        features.feed
+    } else {
+        true
+    }
+}
+
 #[component]
 pub fn PostCard(
     post: Post,
@@ -47,6 +63,8 @@ pub fn PostCard(
     show_reply_badge: bool,
 ) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let features = expect_context::<Arc<Config>>().features;
+    let has_permalink = permalink_enabled(&post, features);
     let elapsed = seconds_since(&post.created_at)
         .map(|seconds| i18n.time_ago(seconds))
         .unwrap_or_else(|| post.created_at.clone());
@@ -58,15 +76,34 @@ pub fn PostCard(
         .into_any(),
         None => view! { <span class="font-semibold text-content text-sm">{name.clone()}</span> }.into_any(),
     };
+    let timestamp = if has_permalink {
+        view! {
+            <a href=post.permalink.clone() class="inline-flex min-h-11 min-w-11 items-center text-xs text-content-muted hover:text-content transition-colors">
+                <time datetime=post.created_at.clone()>{elapsed}</time>
+            </a>
+        }
+        .into_any()
+    } else {
+        view! {
+            <time datetime=post.created_at.clone() class="inline-flex items-center text-xs text-content-muted">{elapsed}</time>
+        }
+        .into_any()
+    };
     let body = if post.is_blog() {
-        let read_more = i18n.t("posts.blog.read_more");
+        let title = if has_permalink {
+            view! { <a href=post.permalink.clone() class="hover:text-accent-text transition-colors">{post.title.clone()}</a> }
+                .into_any()
+        } else {
+            post.title.clone().into_any()
+        };
+        let read_more = has_permalink.then(|| {
+            view! { <a href=post.permalink.clone() class="text-sm font-medium text-accent-text hover:underline">{i18n.t("posts.blog.read_more")}</a> }
+        });
         view! {
             <div class="space-y-2">
-                <h2 class="text-xl font-semibold text-content">
-                    <a href=post.permalink.clone() class="hover:text-accent-text transition-colors">{post.title.clone()}</a>
-                </h2>
+                <h2 class="text-xl font-semibold text-content">{title}</h2>
                 <p class="text-sm leading-relaxed text-content-secondary wrap-break-word">{post.summary.clone()}</p>
-                <a href=post.permalink.clone() class="text-sm font-medium text-accent-text hover:underline">{read_more}</a>
+                {read_more}
             </div>
         }
         .into_any()
@@ -166,9 +203,7 @@ pub fn PostCard(
                         <UserAvatar name=name.clone() src=post.author_avatar_url.clone() size="size-8 sm:size-10" />
                         <div class="flex-1 min-w-0 flex flex-wrap items-center gap-x-2">
                             {author}
-                            <a href=post.permalink.clone() class="inline-flex min-h-11 min-w-11 items-center text-xs text-content-muted hover:text-content transition-colors">
-                                <time datetime=post.created_at.clone()>{elapsed}</time>
-                            </a>
+                            {timestamp}
                         </div>
                     </div>
                     {body}
@@ -251,5 +286,44 @@ mod tests {
         assert!(media_url(&at("https://a.example/x.png")).is_some());
         assert!(media_url(&at("/rails/active_storage/x")).is_some());
         assert!(media_url(&at("javascript:alert(1)")).is_none());
+    }
+
+    #[test]
+    fn permalink_enabled_follows_feature_toggles() {
+        let mut short = post(Some("jane"), None);
+        short.post_type = "comment".into();
+        short.permalink = "/posts/123".into();
+
+        let mut blog = post(Some("jane"), None);
+        blog.post_type = "blog".into();
+        blog.permalink = "/@jane/blog/hello".into();
+
+        let mut fallback_blog = blog.clone();
+        fallback_blog.permalink = "/posts/456".into();
+
+        let both = Features {
+            feed: true,
+            blog: true,
+        };
+        let blog_only = Features {
+            feed: false,
+            blog: true,
+        };
+        let feed_only = Features {
+            feed: true,
+            blog: false,
+        };
+
+        assert!(permalink_enabled(&short, both));
+        assert!(!permalink_enabled(&short, blog_only));
+        assert!(permalink_enabled(&short, feed_only));
+
+        assert!(permalink_enabled(&blog, both));
+        assert!(permalink_enabled(&blog, blog_only));
+        assert!(!permalink_enabled(&blog, feed_only));
+
+        assert!(!permalink_enabled(&fallback_blog, blog_only));
+        assert!(!permalink_enabled(&fallback_blog, feed_only));
+        assert!(permalink_enabled(&fallback_blog, both));
     }
 }

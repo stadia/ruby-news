@@ -7,6 +7,7 @@ use leptos::prelude::*;
 use crate::api::encode_component;
 use crate::components::icon::{CLOCK, Icon, PENCIL_SQUARE, TAG};
 use crate::components::ui::UserAvatar;
+use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::SidebarBlogPost;
 
@@ -60,7 +61,8 @@ pub fn TagsSidebar(tags: Vec<String>, current_tag: Option<String>) -> impl IntoV
 #[component]
 pub fn RecentBlogPostsSidebar(posts: Vec<SidebarBlogPost>) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
-    if posts.is_empty() {
+    // 블로그가 꺼진 서비스는 서버가 글을 내려도 그리지 않는다(상세 링크가 NotFound다).
+    if posts.is_empty() || !expect_context::<Arc<Config>>().features.blog {
         return ().into_any();
     }
     let cards = posts

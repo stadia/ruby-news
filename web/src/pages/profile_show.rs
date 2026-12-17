@@ -31,29 +31,50 @@ const LAYOUT_TWO_COLUMNS: &str = "max-w-2xl mx-auto py-12 px-4 sm:px-6 lg:grid l
 const TABS_LIST: &str = "inline-flex flex-wrap items-center justify-center lg:justify-start rounded-lg bg-surface-muted p-1 text-content-secondary";
 const TAB: &str = "inline-flex min-h-11 min-w-11 items-center justify-center whitespace-nowrap rounded-md px-3 py-1 text-sm font-medium transition-all pointer-fine:min-h-7 data-[state=active]:bg-app data-[state=active]:text-content data-[state=active]:shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2";
 
-/// `/@:username`(글 탭)과 `/@:username/:tab`. 경로표 맨 끝의 `/:handle/:tab?`가 1~2단 주소를 모두 받으므로,
-/// handle이 `@username` 꼴이 아니거나 아는 탭이 아니면 `ServerFallback`으로 서버 화면에 넘긴다(첫 로드면 요청 없이 NotFound).
+#[derive(Clone, PartialEq, Eq)]
+enum ProfileRoute {
+    Profile(String),
+    DisabledTab,
+    Server,
+}
+
+/// `/@:username`(기본 탭)과 `/@:username/:tab`. 경로표 맨 끝의 `/:handle/:tab?`가 1~2단 주소를 모두 받으므로,
+/// handle이 `@username` 꼴이 아니거나 모르는 탭이면 `ServerFallback`으로 서버 화면에 넘긴다(첫 로드면 요청 없이 NotFound).
+/// 알고 있는 탭이지만 `config.features`로 꺼진 탭은 서버 왕복 없이 바로 NotFound를 그린다.
 #[component]
 pub fn ProfileShow() -> impl IntoView {
     let params = use_params_map();
     let query = use_query_map();
-    let tab = Memo::new(move |_| match params.read().get("tab") {
-        None => Some(ProfileTab::Posts),
-        Some(segment) => ProfileTab::from_segment(&segment),
+    let features = expect_context::<Arc<Config>>().features;
+    let default_tab = ProfileTab::default_for(features);
+    let parsed_tab = Memo::new(move |_| match params.read().get("tab") {
+        None => Some((default_tab, true)),
+        Some(segment) => {
+            ProfileTab::from_segment(&segment).map(|tab| (tab, tab.is_enabled(features)))
+        }
     });
-    // 탭·페이지만 바뀌면 같은 값이라 카드를 다시 만들지 않는다.
-    let username = Memo::new(move |_| {
-        params
+    // 활성 탭·페이지만 바뀌면 같은 `ProfileRoute::Profile(username)`이라 카드를 다시 만들지 않는다.
+    let route = Memo::new(move |_| {
+        let Some(username) = params
             .read()
             .get("handle")
             .and_then(|handle| handle.strip_prefix('@').map(str::to_string))
-            .filter(|username| !username.is_empty() && tab.get().is_some())
+            .filter(|username| !username.is_empty())
+        else {
+            return ProfileRoute::Server;
+        };
+        match parsed_tab.get() {
+            Some((_, true)) => ProfileRoute::Profile(username),
+            Some((_, false)) => ProfileRoute::DisabledTab,
+            None => ProfileRoute::Server,
+        }
     });
-    let tab = Memo::new(move |_| tab.get().unwrap_or(ProfileTab::Posts));
+    let tab = Memo::new(move |_| parsed_tab.get().map_or(default_tab, |(tab, _)| tab));
     let page = Memo::new(move |_| parse_page(query.read().get("page").as_deref()));
-    move || match username.get() {
-        Some(username) => view! { <ProfileView username tab page /> }.into_any(),
-        None => view! { <ServerFallback /> }.into_any(),
+    move || match route.get() {
+        ProfileRoute::Profile(username) => view! { <ProfileView username tab page /> }.into_any(),
+        ProfileRoute::DisabledTab => view! { <NotFound /> }.into_any(),
+        ProfileRoute::Server => view! { <ServerFallback /> }.into_any(),
     }
 }
 
@@ -115,13 +136,14 @@ fn ProfileView(username: String, tab: Memo<ProfileTab>, page: Memo<u32>) -> impl
     }
 }
 
-/// Rails `Components::Profiles::ActivityTabs`: 공개 탭 넷, 본인이면 팔로워·팔로잉·좋아요까지. 모두 클라이언트 이동이다.
+/// Rails `Components::Profiles::ActivityTabs`: 공개 탭(`config.features`로 꺼진 탭 제외), 본인이면 팔로워·팔로잉·좋아요까지. 모두 클라이언트 이동이다.
 #[component]
 fn ActivityTabs(username: String, own: bool, active: ProfileTab) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let features = expect_context::<Arc<Config>>().features;
     let tabs = ProfileTab::ALL
         .into_iter()
-        .filter(|tab| own || !tab.is_own_only())
+        .filter(|tab| tab.is_enabled(features) && (own || !tab.is_own_only()))
         .map(|tab| {
             let current = tab == active;
             view! {

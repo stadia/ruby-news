@@ -2,6 +2,8 @@
 
 use serde::Deserialize;
 
+use crate::config::Features;
+
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 pub struct Article {
     pub slug: String,
@@ -443,7 +445,7 @@ pub struct ActivityPage {
     pub count: u64,
 }
 
-/// 프로필 탭(공개 탭 넷 → 본인 전용 탭 셋).
+/// 프로필 탭(공개 탭 최대 넷 → 본인 전용 탭 셋; `config.features`에 따라 일부 비활성).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum ProfileTab {
     Posts,
@@ -514,6 +516,24 @@ impl ProfileTab {
         match self {
             Self::Posts | Self::Comments | Self::Blog | Self::Boosts => false,
             Self::Followers | Self::Following | Self::Likes => true,
+        }
+    }
+
+    /// 피드가 꺼지면 글·부스트 탭을, 블로그가 꺼지면 블로그 탭을 끈다.
+    pub fn is_enabled(self, features: Features) -> bool {
+        match self {
+            Self::Posts | Self::Boosts => features.feed,
+            Self::Blog => features.blog,
+            Self::Comments | Self::Followers | Self::Following | Self::Likes => true,
+        }
+    }
+
+    /// `/@:username`(탭 없음)이 여는 탭. 피드가 꺼지면 글 탭 대신 댓글 탭이다.
+    pub fn default_for(features: Features) -> Self {
+        if features.feed {
+            Self::Posts
+        } else {
+            Self::Comments
         }
     }
 
@@ -631,6 +651,52 @@ pub struct FollowingResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ALL_ON: Features = Features {
+        feed: true,
+        blog: true,
+    };
+
+    #[test]
+    fn profile_tabs_follow_features() {
+        assert!(ProfileTab::ALL.iter().all(|tab| tab.is_enabled(ALL_ON)));
+        let no_feed = Features {
+            feed: false,
+            ..ALL_ON
+        };
+        assert!(!ProfileTab::Posts.is_enabled(no_feed));
+        assert!(!ProfileTab::Boosts.is_enabled(no_feed));
+        assert!(ProfileTab::Blog.is_enabled(no_feed));
+        let no_blog = Features {
+            blog: false,
+            ..ALL_ON
+        };
+        assert!(!ProfileTab::Blog.is_enabled(no_blog));
+        assert!(ProfileTab::Posts.is_enabled(no_blog));
+        assert!(ProfileTab::Comments.is_enabled(Features {
+            feed: false,
+            blog: false
+        }));
+    }
+
+    #[test]
+    fn default_profile_tab_skips_disabled_feed() {
+        assert_eq!(ProfileTab::default_for(ALL_ON), ProfileTab::Posts);
+        let no_feed = Features {
+            feed: false,
+            ..ALL_ON
+        };
+        assert_eq!(ProfileTab::default_for(no_feed), ProfileTab::Comments);
+        for feed in [true, false] {
+            for blog in [true, false] {
+                let features = Features { feed, blog };
+                assert!(
+                    ProfileTab::default_for(features).is_enabled(features),
+                    "default tab must be enabled for {features:?}"
+                );
+            }
+        }
+    }
 
     #[test]
     fn blog_posts_contract_deserializes() {
