@@ -103,13 +103,13 @@ RSpec.describe 'API V1 Meta', type: :request do
 
   describe 'GET /api/v1/meta 추가 케이스' do
     it '/articles 는 검색어가 있어도 제목만 주고 검색을 돌리지 않는다' do
-      allow(Articles::HybridSearch).to receive(:run)
+      allow(Articles::HybridSearch).to receive(:semantic_ids)
 
       get '/api/v1/meta', params: { path: '/articles?search=ruby', search: 'ruby' }
 
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.slice('title', 'json_ld')).to eq('title' => I18n.t('articles.index.title'), 'json_ld' => [])
-      expect(Articles::HybridSearch).not_to have_received(:run)
+      expect(Articles::HybridSearch).not_to have_received(:semantic_ids)
     end
 
     it '/articles/new 는 비로그인이어도 제목만 준다' do

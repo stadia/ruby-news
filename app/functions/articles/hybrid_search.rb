@@ -43,6 +43,17 @@ module Articles
         ranked.first(limit)
       end
 
+      # 기사 목록은 RRF로 키워드 순위를 바꾸지 않고 임계값을 넘은 벡터 후보만 덧붙인다.
+      #: (query: String) -> Array[Integer]
+      def semantic_ids(query:)
+        qvec = query_embedding(query)
+        return [] unless qvec
+
+        # neighbor의 cosine threshold는 최대 거리다. 3072차원 벡터를 Ruby로 가져오지 않는다.
+        Article.kept.confirmed.nearest_neighbors(:embedding, qvec, distance: "cosine", threshold: 1.0 - COSINE_THRESHOLD)
+               .order(id: :desc).limit(CANDIDATE_POOL).pluck(:id)
+      end
+
       private
 
       #: (String term) -> Array[Float]?

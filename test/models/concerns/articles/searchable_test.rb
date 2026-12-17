@@ -187,7 +187,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     [ @both, @browser_only, @interaction_only ].each { |article| article.tags << tag }
 
     assert_equal [ @both.id ], Article.kept.confirmed.full_text_search_for(term).ids
-    assert_equal [ @both.id ], Article.kept.confirmed.full_text_search_for(term, ranked_ids: [ @both.id ]).ids
+    assert_equal [ @both.id ], Article.kept.confirmed.tiered_search_for(term, semantic_ids: [ @both.id ]).ids
   end
 
   test "빈 검색어는 결과를 반환하지 않는다" do
@@ -216,8 +216,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id, @browser_only.id ].sort, Article.full_text_search_for(([ "ブラウザ" ] * 10).join(" ")).pluck(:id).sort
     assert_empty Article.full_text_search_for((words + [ "ブラウザ" ]).join(" "))
     assert_empty Article.full_text_search_for((words + [ "ネットワーク" ]).join(" "))
-    assert_equal [ @browser_only.id, @both.id ],
-                 Article.full_text_search_for((words + [ "ブラウザ" ]).join(" "), ranked_ids: [ @browser_only.id, @both.id ]).pluck(:id)
+    assert_empty Article.tiered_search_for((words + [ "ブラウザ" ]).join(" "), semantic_ids: [ @browser_only.id, @both.id ])
   end
 
   test "복수 문서 기사는 MAX(ts_rank)로 꼬리 점수를 집계하고 앞선 order와 함께 호출돼도 동작한다" do
@@ -240,9 +239,10 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     PgSearch::Document.where(searchable_type: "Article")
                       .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
-    assert_equal [ @english.id, @both.id, @browser_only.id, @interaction_only.id ],
-                 Article.full_text_search_for(term, ranked_ids: [ @english.id ]).pluck(:id)
-    assert_equal 4, Article.order(created_at: :desc).full_text_search_for(term, ranked_ids: [ @english.id ]).count(:all)
+    assert_equal [ @both.id, @browser_only.id, @interaction_only.id ], Article.full_text_search_for(term).ids
+    assert_equal [ @both.id, @browser_only.id, @interaction_only.id, @english.id ],
+                 Article.tiered_search_for(term, semantic_ids: [ @english.id ]).pluck(:id)
+    assert_equal 4, Article.order(created_at: :desc).tiered_search_for(term, semantic_ids: [ @english.id ]).count(:all)
   end
 
   private

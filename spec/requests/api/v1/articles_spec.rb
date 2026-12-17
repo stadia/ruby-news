@@ -214,7 +214,7 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[articles count page pages suggestions]
 
         let(:q) { 'ruby' }
-        before { allow(Articles::HybridSearch).to receive(:run).and_return([ articles(:ruby_article).id ]) }
+        before { allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([ articles(:ruby_article).id ]) }
 
         run_test! do |response|
           body = response.parsed_body
@@ -719,12 +719,12 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
     end
 
-    it 'HybridSearch 순서를 그대로 따른다' do
+    it '벡터 전용 후보의 순서를 그대로 따른다' do
       a, b, c = articles(:ruby_article), articles(:korean_content_article), articles(:youtube_ruby_talk)
       c.update_columns(title_ko: '루비콘프 키노트') # 검색 후보는 확인된(title_ko 있는) 기사만이다.
-      allow(Articles::HybridSearch).to receive(:run).and_return([ c.id, a.id, b.id ])
+      allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([ c.id, a.id, b.id ])
 
-      get '/api/v1/articles/search', params: { q: 'ruby' }
+      get '/api/v1/articles/search', params: { q: 'vectoronlyprobe' }
 
       expect(response.parsed_body['articles'].pluck('slug')).to eq([ c.slug, a.slug, b.slug ])
     end
@@ -732,11 +732,11 @@ RSpec.describe 'API V1 Articles', type: :request do
     context '후보가 20개일 때' do
       before do
         fill_home_with_recent_articles(count: 20)
-        allow(Articles::HybridSearch).to receive(:run).and_return(Article.where(host: HomeRecentArticles::HOST).order(:id).ids)
+        allow(Articles::HybridSearch).to receive(:semantic_ids).and_return(Article.where(host: HomeRecentArticles::HOST).order(:id).ids)
       end
 
       it '2페이지에 5건을 준다' do
-        get '/api/v1/articles/search', params: { q: 'ruby', page: 2 }
+        get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: 2 }
         body = response.parsed_body
         expect(body['articles'].size).to eq(5)
         expect(body.slice('count', 'page', 'pages')).to eq('count' => 20, 'page' => 2, 'pages' => 2)
@@ -745,7 +745,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       it '범위를 넘는 페이지는 빈 articles와 실제 pages를 주고 suggestions는 비운다' do
         allow(Articles::Search).to receive(:suggest)
 
-        get '/api/v1/articles/search', params: { q: 'ruby', page: 999 }
+        get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: 999 }
         expect(response).to have_http_status(:ok)
         expect(response.parsed_body['articles']).to eq([])
         expect(response.parsed_body['pages']).to eq(2)
@@ -755,7 +755,7 @@ RSpec.describe 'API V1 Articles', type: :request do
 
       it '0이나 숫자가 아닌 page는 1페이지다' do
         %w[0 abc].each do |page|
-          get '/api/v1/articles/search', params: { q: 'ruby', page: }
+          get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: }
           expect(response.parsed_body['page']).to eq(1)
           expect(response.parsed_body['articles'].size).to eq(15)
         end
@@ -763,7 +763,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '결과가 없으면 suggest 값을 suggestions로 준다' do
-      allow(Articles::HybridSearch).to receive(:run).and_return([])
+      allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([])
       allow(Articles::Search).to receive(:suggest).and_return([ '루비 3.4' ])
 
       get '/api/v1/articles/search', params: { q: 'rubby' }
@@ -772,7 +772,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '비로그인 응답의 liked와 boosted는 false다' do
-      allow(Articles::HybridSearch).to receive(:run).and_return([ articles(:ruby_article).id ])
+      allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([ articles(:ruby_article).id ])
 
       get '/api/v1/articles/search', params: { q: 'ruby' }
 

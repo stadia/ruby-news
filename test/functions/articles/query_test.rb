@@ -3,11 +3,49 @@
 require "test_helper"
 
 class Articles::QueryTest < ActiveSupport::TestCase
-  test "search branch returns articles in hybrid rank order" do
+  test "1~6개 개념은 전체 일치부터 절반 올림까지 노출하고 중복 별칭을 한 번만 센다" do
+    words = %w[SolidCable auroraprobe bronzeprobe cometprobe deltaprobe emberprobe]
+    PgSearch::Document.delete_all
+    ids = [ articles(:ruby_article), articles(:similar_article), articles(:korean_content_article),
+            articles(:site_only_article), articles(:youtube_ruby_talk), articles(:unnormalized_url_article) ].map(&:id)
+    Article.where(id: ids).update_all(title_ko: "공개", deleted_at: nil)
+    ids.each_with_index do |id, index|
+      Article.where(id: id).update_all(slug: "tier-#{index}")
+      PgSearch::Document.create!(searchable_type: "Article", searchable_id: id, content: words.first(index + 1).join(" "))
+    end
+    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
+    RubyLLM.stub(:embed, ->(*) { raise StandardError, "offline" }) do
+      [ 1, 1, 2, 2, 3, 3 ].each_with_index do |minimum, index|
+        term = words.first(index + 1).join(" ")
+        result = Articles::Query.index_html(term).pluck(:id)
+
+        assert_equal ids.drop(minimum - 1).sort, result.sort, term
+        assert_equal ids.drop(index).sort, result.first(ids.size - index).sort, term
+        assert_equal result, Articles::Query.index_html("Solid Cable #{term}").pluck(:id)
+      end
+    end
+  end
+
+  test "명시적 연산자는 임베딩을 호출하거나 일부 일치로 완화하지 않는다" do
+    PgSearch::Document.delete_all
+    a, b = articles(:ruby_article), articles(:korean_content_article)
+    PgSearch::Document.create!(searchable: a, content: "alpha beta")
+    PgSearch::Document.create!(searchable: b, content: "alpha gamma beta")
+    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
+    RubyLLM.stub(:embed, ->(*) { flunk "연산자가 있는 질의는 벡터 검색 금지" }) do
+      [ '"alpha beta"', "alpha -gamma", '"alpha beta" OR absentprobe' ].each do |term|
+        assert_equal [ a.id ], Articles::Query.index_html(term).pluck(:id), term
+      end
+    end
+  end
+
+  test "벡터에만 있는 기사는 유사도 순서를 유지한다" do
     a = articles(:ruby_article)
     b = articles(:korean_content_article)
-    Articles::HybridSearch.stub(:run, [ b.id, a.id ]) do
-      result = Articles::Query.index_html("Ruby")
+    Articles::HybridSearch.stub(:semantic_ids, [ b.id, a.id ]) do
+      result = Articles::Query.index_html("vectoronlyprobe")
 
       assert_equal [ b.id, a.id ], result.map(&:id)
     end
@@ -23,13 +61,13 @@ class Articles::QueryTest < ActiveSupport::TestCase
     end)
     PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
-    results = Article.kept.confirmed.full_text_search_for(term, ranked_ids: [ vector.id ])
+    results = Article.kept.confirmed.tiered_search_for(term, semantic_ids: [ vector.id, tail.id ])
 
-    assert_equal [ vector.id, tail.id ], results.pluck(:id)
+    assert_equal [ tail.id, vector.id ], results.pluck(:id)
     assert_equal 2, results.count(:all)
   end
 
-  test "결합 후보가 pool 미만이면 단축 경로를 쓰고 pool 이상이면 벡터 머리와 전문 꼬리를 합쳐 페이지네이션한다" do
+  test "벡터 풀을 넘는 키워드 결과도 전체·일부·의미 순서로 페이지 경계를 지킨다" do
     pool = Articles::HybridSearch::CANDIDATE_POOL
     term = "poolboundaryprobe"
     now = Time.current
@@ -45,24 +83,24 @@ class Articles::QueryTest < ActiveSupport::TestCase
     PgSearch::Document.insert_all!(fts_ids.map { |id| { searchable_type: "Article", searchable_id: id, content: term } })
     PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
-    short_ids = ids.first(pool - 1)
+    full_id = fts_ids.first
+    Article.find(full_id).tags << ActsAsTaggableOn::Tag.create!(name: "ExtraProbe")
+    query = "#{term} ExtraProbe"
+    keywords = [ full_id, *fts_ids.drop(1).sort.reverse ]
 
-    Articles::HybridSearch.stub(:run, short_ids) do
-      assert_equal short_ids, Articles::Query.index_html(term).pluck(:id)
-    end
-
-    head_ids = [ vector_only_id, *fts_ids.first(pool - 1) ]
-    tail_ids = fts_ids.drop(pool - 1).sort.reverse
-    Articles::HybridSearch.stub(:run, head_ids) do
-      scope = Articles::Query.index_html(term)
+    Articles::HybridSearch.stub(:semantic_ids, [ vector_only_id, fts_ids[1], full_id ]) do
+      scope = Articles::Query.index_html(query)
 
       assert_equal pool + 2, scope.count(:all)
-      assert_equal head_ids + tail_ids, scope.pluck(:id)
-      assert_equal tail_ids, scope.offset(pool).limit(5).pluck(:id)
+      assert_equal keywords + [ vector_only_id ], scope.pluck(:id)
+      assert_equal [ keywords.last, vector_only_id ], scope.offset(pool).limit(5).pluck(:id)
+    end
+    RubyLLM.stub(:embed, ->(*) { raise StandardError, "offline" }) do
+      assert_equal keywords, Articles::Query.index_html(query).pluck(:id)
     end
   end
 
-  test "폐기되거나 미확인인 기사는 ranked_ids와 전문 꼬리 모두에서 제외된다" do
+  test "폐기되거나 미확인인 기사는 벡터와 키워드 양쪽에서 제외된다" do
     term = "visibilityprobe"
     kept = articles(:ruby_article)
     discarded = articles(:similar_article)
@@ -74,19 +112,13 @@ class Articles::QueryTest < ActiveSupport::TestCase
     end)
     PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
-    # head(ranked_ids)에 폐기·미확인 기사가 섞여도 제외된다.
-    head_filtered = Article.kept.confirmed.full_text_search_for(term, ranked_ids: [ discarded.id, unconfirmed.id ])
+    scope = Article.kept.confirmed.tiered_search_for(term, semantic_ids: [ discarded.id, unconfirmed.id ])
 
-    assert_equal [ kept.id ], head_filtered.pluck(:id)
-
-    # tail(전문 검색)에 폐기·미확인 기사가 있어도 제외된다.
-    tail_filtered = Article.kept.confirmed.full_text_search_for(term, ranked_ids: [ kept.id ])
-
-    assert_equal [ kept.id ], tail_filtered.pluck(:id)
+    assert_equal [ kept.id ], scope.pluck(:id)
   end
 
   test "search branch with empty hybrid result is an empty relation" do
-    Articles::HybridSearch.stub(:run, []) do
+    Articles::HybridSearch.stub(:semantic_ids, []) do
       assert_empty Articles::Query.index_html("nope").to_a
     end
   end

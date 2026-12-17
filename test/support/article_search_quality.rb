@@ -74,32 +74,29 @@ module ArticleSearchQuality
 
       RubyLLM::Embedding.new(vectors: vector(degrees), model:)
     end
-    # 실제 검색 한 번에서 RRF 입력과 출력을 함께 기록한다.
-    fuse = Articles::Search.method(:fuse)
-    stages = []
-    capture = lambda do |lists, **options|
-      vector_ids, text_ids = lists
-      fused = fuse.call(lists, **options)
-      stages.push(text_ids, vector_ids, fused)
-      fused
-    end
-    Rails.stub(:cache, ActiveSupport::Cache::NullStore.new) do
+    # 실제 목록 쿼리에서 개념 일치 수를 함께 읽고 임계값을 통과한 벡터 후보도 기록한다.
+    semantic = Articles::HybridSearch.method(:semantic_ids)
+    calls = []
+    capture = ->(**options) { semantic.call(**options).tap { |ids| calls << ids } }
+    rows = Rails.stub(:cache, ActiveSupport::Cache::NullStore.new) do
       RubyLLM.stub(:embed, embed) do
-        Articles::Search.stub(:fuse, capture) { stages << Articles::Query.index_html(query).pluck(:id) }
+        Articles::HybridSearch.stub(:semantic_ids, capture) do
+          Articles::Query.index_html(query).except(:includes).pluck(:id, "search_hits.matched")
+        end
       end
     end
 
-    assert_equal 4, stages.size, "Articles::Search.fuse는 검색 1회당 한 번만 호출돼야 합니다"
-    text, vectors, fused, final = stages.map { |ids| ids.map { |id| @keys.fetch(id) } }
+    assert_equal 1, calls.size
+    size = Articles::SearchAliases.concepts(query.split).size
+    full = rows.filter_map { |id, count| @keys.fetch(id) if count == size }
+    partial = rows.filter_map { |id, count| @keys.fetch(id) if count.between?(1, size - 1) }
+    vectors = calls.first.map { |id| @keys.fetch(id) }
+    final = rows.map { |id, _| @keys.fetch(id) }
 
     assert_equal final.uniq, final
-    if degrees
-      assert_not_empty vectors
-    else
-      assert_empty vectors
-      assert_equal text, final
-    end
-    [ text, vectors, fused, final ]
+    assert_equal full + partial + (vectors - full - partial), final
+    degrees ? assert_not_empty(vectors) : assert_empty(vectors)
+    [ full, partial, vectors, final ]
   end
 
   def quality_report
@@ -115,13 +112,13 @@ module ArticleSearchQuality
 
       - 고정 기사 #{CORPUS.size}개, PostgreSQL 한국어 사전(`textsearch_ko`, `ra-pg` 이미지 기준), 각도 기반 합성 벡터, 테스트 후보 풀 #{Articles::HybridSearch::CANDIDATE_POOL}개. 운영 순위나 Gemini 품질을 추정하는 수치가 아니다.
       - 기사 키와 질의별 정답은 `test/support/article_search_quality.rb`에 있다. `cable`은 Solid Cable 내부 구조 기사, `objects`는 Solid Objects 기사에 대응한다. 각 질의의 정답은 해당 평가 범주(예: 한국어 성능 기사 2건, 자연어 의미 검색 대상 1건)만 포함하며 그 외는 비관련으로 둔다. 오답 열은 특히 구분할 사례다.
-      - 각 목록은 왼쪽부터 1위이며 `RRF`는 유사도 필터 적용 전이다. `Solid Cable`(0°)과 `latency`(307°), 자연어 질의(310°)와 `cable`(3°)은 각도 차 53°(cos≈0.602)로 코사인 임계값(`#{Articles::HybridSearch::COSINE_THRESHOLD}`) 바로 위의 경계 사례다.
+      - 각 목록은 왼쪽부터 1위다. 벡터 열은 유사도 필터 적용 후 후보이며, 최종 결과에서는 전체·일부 일치와 겹치는 벡터 후보를 제외한다. `Solid Cable`(0°)과 `latency`(307°), 자연어 질의(310°)와 `cable`(3°)은 각도 차 53°(cos≈0.602)로 코사인 임계값(`#{Articles::HybridSearch::COSINE_THRESHOLD}`) 바로 위의 경계 사례다.
       - 지표는 최종 결과의 `상위 5`(정답 수/전체 정답 수), `R@50`(상위 50개 정답 수/전체 정답 수; 테스트 후보 풀 #{Articles::HybridSearch::CANDIDATE_POOL}개·고정 기사 #{CORPUS.size}개 환경에서는 최종 목록 전체 재현율과 같다), `P@10`(상위 10개 정답 수/10), `NDCG@10`(1위부터 정답에 1/log₂(순위+1)을 부여한 합을 이상적인 상위 10개 합으로 나눈 값)을 기록한다.
-      - 정답이 1개인 질의가 많아 지표 열은 이산적으로 포화하므로, 실제 회귀 판별은 단계별 목록(`전문`·`벡터`·`RRF`·`최종`)의 정확 일치를 함께 본다.
+      - 정답이 1개인 질의가 많아 지표 열은 이산적으로 포화하므로, 실제 회귀 판별은 단계별 목록(`전체`·`일부`·`벡터`·`최종`)의 정확 일치를 함께 본다.
 
       `bin/rails test test/functions/articles/search_quality_test.rb`로 비교한다. 의도한 변화만 `ARTICLE_SEARCH_BASELINE_WRITE=1`로 재생성하고 diff를 검토한다.
 
-      질의 | 임베딩 | 정답 | 오답 | 전문 | 벡터 | RRF | 최종 | 상위 5 | R@50 | P@10 | NDCG@10
+      질의 | 임베딩 | 정답 | 오답 | 전체 | 일부 | 벡터 | 최종 | 상위 5 | R@50 | P@10 | NDCG@10
       --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | ---
       #{rows.join("\n")}
     MARKDOWN

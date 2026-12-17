@@ -37,15 +37,10 @@ module Articles
       end
 
       def html_candidate_scope(search)
-        # RRF 대상만 두 후보 풀 크기로 제한한다. 전체 건수와 페이지 경계는 DB가 결정한다.
-        pool = Articles::HybridSearch::CANDIDATE_POOL
-        ids = Articles::HybridSearch.run(query: search, limit: 2 * pool)
-        # 전문 후보는 필터에서 탈락하지 않아 ids.size < pool이면 전문 풀이 차지 않았음이 보장된다.
-        # 역은 성립하지 않는다(벡터 후보만으로 pool 이상이면 꼬리가 비어도 아래 경로를 탄다).
         scope = base_scope.includes(*DEFAULT_INCLUDES).without_toast
-        return scope.in_order_of(:id, ids) if ids.size < pool
+        return scope.full_text_search_for(search) if search.match?(Articles::Searchable::WEBSEARCH_SYNTAX)
 
-        scope.full_text_search_for(search, ranked_ids: ids)
+        scope.tiered_search_for(search, semantic_ids: Articles::HybridSearch.semantic_ids(query: search))
       end
 
       def excluded_related_article_ids(scope)

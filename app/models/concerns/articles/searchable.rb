@@ -12,13 +12,36 @@ module Articles
     TECH_NAME = /\A(?:c(?:\+\+|#)?|java)\z/i
 
     included do
-      scope :full_text_search_for, ->(term, ranked_ids: []) do
+      scope :tiered_search_for, ->(term, semantic_ids: []) do
+        words = term.split(/[[:space:]]+/).reject(&:empty?)
+        next none if words.empty? || (term.match?(JAPANESE_KANA_REGEX) && words.size > JAPANESE_SEARCH_MAX_TERMS)
+
+        concepts = Articles::SearchAliases.concepts(words)
+        sources = Articles::Searchable.concept_sources(concepts, term)
+        if semantic_ids.any?
+          sources << where(id: semantic_ids).reorder(nil).reselect(
+            "articles.id AS article_id, NULL::real AS score, NULL::integer AS concept"
+          )
+        end
+        hits = Articles::Searchable.tier_hits(concepts.size)
+        scope = with(search_sources: sources, search_hits: hits).joins(:search_hits)
+                .order("search_hits.matched DESC", Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.score END DESC"))
+        if semantic_ids.any?
+          # 벡터 순위는 의미 전용 기사에만 적용한다. 키워드 동점도 임베딩 유무와 무관하다.
+          vector_id = Arel.sql("CASE WHEN search_hits.matched = 0 THEN articles.id END")
+          scope = scope.in_order_of(vector_id, semantic_ids, filter: false)
+        end
+        scope.order(created_at: :desc, id: :desc)
+      end
+
+      # 명시적 연산자, 관리 화면과 AI 관련 기사 도구는 일부 일치로 확장하지 않는다.
+      scope :full_text_search_for, ->(term) do
         term = term.to_s.strip
         next none if term.blank?
 
         words = term.split(/[[:space:]]+/).reject(&:empty?)
         kana = term.match?(JAPANESE_KANA_REGEX)
-        next in_order_of(:id, ranked_ids) if kana && words.size > JAPANESE_SEARCH_MAX_TERMS
+        next none if kana && words.size > JAPANESE_SEARCH_MAX_TERMS
 
         # 명시적 websearch 문법은 원문 그대로 넘긴다. 일반 검색은 순위 계산에도 개념당 대표 표기 하나만 쓴다.
         explicit = !kana && term.match?(WEBSEARCH_SYNTAX)
@@ -35,18 +58,43 @@ module Articles
 
         sources = [ matches.select("searchable_id AS article_id", "ts_rank(tsvector_content_tsearch, #{tsquery}) AS score") ]
         sources << Articles::Searchable.tag_hits(tag_names) if tag_names
-        if ranked_ids.any?
-          sources << where(id: ranked_ids).reorder(nil).reselect("articles.id AS article_id, NULL::real AS score")
-        end
-        # 검색 문서·태그·벡터 후보의 UNION ALL을 기사당 한 행으로 집계한 뒤 페이지를 나눈다.
+        # 여러 문서와 태그가 겹쳐도 기사당 한 행으로 집계한다.
         hits = Article.unscoped.from("search_sources").group(:article_id).select("article_id, MAX(score) AS score")
-        scope = with(search_sources: sources, search_hits: hits).joins(:search_hits)
-        scope = scope.in_order_of(:id, ranked_ids, filter: false) if ranked_ids.any?
-        scope.order("search_hits.score DESC", created_at: :desc, id: :desc)
+        with(search_sources: sources, search_hits: hits).joins(:search_hits)
+          .order("search_hits.score DESC", created_at: :desc, id: :desc)
       end
     end
 
     class << self
+      # 한 기사에서 같은 개념이 문서와 태그에 모두 나타나도 COUNT(DISTINCT)로 한 번만 센다.
+      # 개념 번호는 1부터, 0은 질의 전체와 일치한 태그, NULL은 벡터 후보를 뜻한다.
+      #: (Array[Array[String]] concepts, String term) -> Array[ActiveRecord::Relation]
+      def concept_sources(concepts, term)
+        documents = PgSearch::Document.where(searchable_type: "Article")
+        query = Article.connection.quote(concepts.map(&:first).join(" "))
+        score = "ts_rank(tsvector_content_tsearch, websearch_to_tsquery('korean', #{query})) AS score"
+        sources = concepts.each_with_index.flat_map do |names, index|
+          number = "#{index + 1} AS concept"
+          [ match_concept(documents, names).select("searchable_id AS article_id", score, number),
+            tag_hits(names).select(number) ]
+        end
+        sources << tag_hits([ term.downcase ]).select("0 AS concept") if concepts.size > 1
+        sources
+      end
+
+      #: (Integer size) -> ActiveRecord::Relation
+      def tier_hits(size)
+        minimum = (size + 1) / 2
+        matched = Arel.sql(
+          "CASE WHEN BOOL_OR(concept = 0) THEN ? " \
+          "WHEN COUNT(DISTINCT concept) >= ? THEN COUNT(DISTINCT concept) ELSE 0 END AS matched",
+          size, minimum
+        )
+        Article.unscoped.from("search_sources").group(:article_id)
+               .having("BOOL_OR(concept IS NULL OR concept = 0) OR COUNT(DISTINCT concept) >= ?", minimum)
+               .select("article_id, MAX(score) AS score", matched)
+      end
+
       #: (ActiveRecord::Relation documents, Array[String] names) -> ActiveRecord::Relation
       def match_concept(documents, names)
         return match_word(documents, names.fetch(0)) if names.one?
