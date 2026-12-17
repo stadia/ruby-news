@@ -14,7 +14,7 @@
 
 - **스택 PR**: PR1 `feat/spa-articles-api`(Task 1–2, base `main`) → PR2 `feat/spa-articles-search`(Task 3–5, base PR1) → PR3 `feat/spa-articles-new`(Task 6–7, base PR2) → PR4 `chore/remove-phlex-articles`(Task 8, base PR3). 각 PR은 초록 상태여야 한다. 앞 PR이 squash 머지되면 뒤 브랜치는 `git rebase --onto`로 옮긴다.
 - 새 worktree는 `.env*`·`tmp/local_secret.txt`·`public/spa-assets`를 메인 체크아웃에서 복사한다. Ruby 명령은 `mise exec --`로 실행한다.
-- 검색 후보와 순서는 `Articles::Search.index_html`(→ `Articles::Query.index_html` → `html_candidate_scope`)을 그대로 쓴다. 후보 수 계산(`Pagy::DEFAULT[:items] || 10` × `PAGE_FACTOR`)과 페이지당 건수(`Pagy::OPTIONS[:limit]` = 15)를 바꾸지 않는다.
+- 검색 후보와 순서는 `Articles::Search.index_html`(→ `Articles::Query.index_html` → `html_candidate_scope`)을 그대로 쓴다. 후보 수 계산(`Pagy::DEFAULT[:items] || 10` × `PAGE_FACTOR`)과 페이지당 건수(`Pagy::OPTIONS[:limit]` = 15)를 바꾸지 않는다. *(이력 문서: 후보 수 50건 제한은 `#1355`로 대체됨)*
 - 검색어 정규화: `strip` 후 100자(`SEARCH_TERM_MAX_LENGTH`)로 자르고, 비면 nil. Rails와 API가 같은 함수를 쓴다.
 - Google CSE 엔진 id는 `119e8b7b7b2f64488`, 스크립트 URL은 `https://cse.google.com/cse.js?cx=<engine>`, 로드 타임아웃은 10초.
 - 등록 레이트리밋: 회원별 시간당 5건, 전체 시간당 30건(`GLOBAL_CREATE_LIMIT`), `rate_limit_key`·`rate_limit_exempt?`(관리자 면제)는 `RateLimiting` concern 것을 쓴다.

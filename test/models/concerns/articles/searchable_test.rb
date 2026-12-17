@@ -82,6 +82,33 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id, @browser_only.id ].sort, Article.full_text_search_for(([ "ブラウザ" ] * 10).join(" ")).pluck(:id).sort
     assert_empty Article.full_text_search_for((words + [ "ブラウザ" ]).join(" "))
     assert_empty Article.full_text_search_for((words + [ "ネットワーク" ]).join(" "))
+    assert_equal [ @browser_only.id, @both.id ],
+                 Article.full_text_search_for((words + [ "ブラウザ" ]).join(" "), ranked_ids: [ @browser_only.id, @both.id ]).pluck(:id)
+  end
+
+  test "복수 문서 기사는 MAX(ts_rank)로 꼬리 점수를 집계하고 앞선 order와 함께 호출돼도 동작한다" do
+    term = "maxrankprobe"
+    # created_at은 의도적으로 점수 역순으로 두어 동률 폴백이 아니라 실제 MAX(ts_rank)로 정렬됨을 확인한다.
+    @both.update_columns(created_at: 3.days.ago)
+    @browser_only.update_columns(created_at: 2.days.ago)
+    @interaction_only.update_columns(created_at: 1.day.ago)
+    PgSearch::Document.delete_all
+    PgSearch::Document.insert_all!([
+      # 첫 문서는 낮은 점수, 두 번째 문서는 가장 높은 점수 → 첫 행 기준이 아니라 MAX라면 1위.
+      { searchable_type: "Article", searchable_id: @both.id, content: "#{term} filler1 filler2 filler3 filler4 filler5" },
+      { searchable_type: "Article", searchable_id: @both.id, content: "#{term} #{term} #{term} #{term}" },
+      # 단일 문서 중간 점수.
+      { searchable_type: "Article", searchable_id: @browser_only.id, content: "#{term} #{term}" },
+      # 낮은 점수 문서 2개 → SUM이라면 @browser_only를 넘길 수 있지만 MAX라면 최하위.
+      { searchable_type: "Article", searchable_id: @interaction_only.id, content: "#{term} noise1 noise2 noise3" },
+      { searchable_type: "Article", searchable_id: @interaction_only.id, content: "#{term} noise4 noise5 noise6" }
+    ])
+    PgSearch::Document.where(searchable_type: "Article")
+                      .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
+    assert_equal [ @english.id, @both.id, @browser_only.id, @interaction_only.id ],
+                 Article.full_text_search_for(term, ranked_ids: [ @english.id ]).pluck(:id)
+    assert_equal 4, Article.order(created_at: :desc).full_text_search_for(term, ranked_ids: [ @english.id ]).count(:all)
   end
 
   private

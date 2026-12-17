@@ -38,7 +38,7 @@
 - 검색어는 앞뒤 공백을 지우고 100자에서 자른다(`SEARCH_TERM_MAX_LENGTH`). 비면 검색이 아니다.
 - `source=google`이면 Google 탭이다. 그 밖의 값이나 값이 없으면 Ruby-News 탭이다.
 - **Ruby-News 탭**
-  - `Articles::Search.index_html` → `Articles::Query.html_candidate_scope`. `Articles::HybridSearch.run(query:, limit: page_size * PAGE_FACTOR)`가 고른 id 순서(`in_order_of`)대로 정렬한다. 지금 `page_size`는 `Pagy::DEFAULT[:items] || 10`이다.
+  - `Articles::Search.index_html` → `Articles::Query.html_candidate_scope`. `Articles::HybridSearch.run(query:, limit: page_size * PAGE_FACTOR)`가 고른 id 순서(`in_order_of`)대로 정렬한다. 지금 `page_size`는 `Pagy::DEFAULT[:items] || 10`이다. *(이력 문서: 후보 수 50건 제한은 `#1355`로 대체됨)*
   - offset 페이지네이션, 페이지당 `Pagy::OPTIONS[:limit]`(15)건.
   - 결과가 없고 검색어가 있으면 `Articles::Search.suggest`(pg_bigm 유사도, 최대 5개, 로케일별 제목)로 추천어를 만든다.
   - 화면: h1(`articles.index.heading`) → 탭(`SearchTabs`) → 건수(`articles.index.count` + 검색어) → 모바일 태그 → (결과 없음 + 추천어 상자) → 기사 카드 → 페이지 이동 / 데스크톱 사이드바(최근 블로그 글, 태그).
