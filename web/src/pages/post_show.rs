@@ -420,13 +420,17 @@ fn OwnerControls(post: Post) -> impl IntoView {
         }
     });
     // 로컬 블로그 작성자는 항상 username이 있어 `/@{username}/blog` SPA 경로로 이동한다.
-    // author_username이 없는 비정상 응답이면 피드 활성 시 `/feed`, 비활성 시 `/`로 폴백한다.
+    // 블로그가 꺼졌거나 author_username이 없는 비정상 응답이면 피드 활성 시 `/feed`, 비활성 시 `/`로 폴백한다.
     let feed_enabled = config.features.feed;
     let blog_enabled = config.features.blog;
-    let blog_index = post.author_username.as_ref().map_or_else(
-        || if feed_enabled { "/feed" } else { "/" }.to_string(),
-        |username| format!("/@{username}/blog"),
-    );
+    let blog_index = post
+        .author_username
+        .as_ref()
+        .filter(|_| blog_enabled)
+        .map_or_else(
+            || if feed_enabled { "/feed" } else { "/" }.to_string(),
+            |username| format!("/@{username}/blog"),
+        );
     let login_url = config.login_url.clone();
     let flash = expect_context::<Flash>();
     let deleted_notice = i18n.t("posts.blog.deleted");

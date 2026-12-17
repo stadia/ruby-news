@@ -32,7 +32,9 @@ use news_spa::pages::article_new::ArticleNew;
 use news_spa::pages::article_search::ArticleSearch;
 use news_spa::pages::article_show::SimilarCard;
 use news_spa::pages::articles_index::ArticlesIndex;
-use news_spa::pages::blog_editor::page::reset_leave_saves_for_tests;
+use news_spa::pages::blog_editor::page::{
+    leave_saves_pending_for_tests, reset_leave_saves_for_tests,
+};
 use news_spa::pages::blog_editor::{AutosaveInterval, LeaveSaveWaitLimit};
 use news_spa::pages::feed::{FeedPage, FeedState};
 use news_spa::pages::home::HomeBody;
@@ -3396,6 +3398,33 @@ async fn blog_delete_confirms_then_moves_to_the_blog() {
         .count();
     assert_eq!(delete_notice_count, 1);
 
+    assert_eq!(writes(), [format!("DELETE /api/v1/posts/{BLOG_ID} ")]);
+}
+
+/// 블로그가 꺼진 배포에서는 삭제 뒤 꺼진 블로그 탭(NotFound) 대신 피드로 이동한다.
+#[wasm_bindgen_test]
+async fn blog_delete_with_blog_disabled_moves_to_the_feed() {
+    let _features = set_features(true, false);
+    let _fetch = mock_fetch_status(&[
+        (
+            "/api/v1/users/john/blog/lf-published",
+            200,
+            blog_thread_json(true),
+        ),
+        (
+            &format!("/api/v1/posts/{BLOG_ID}"),
+            200,
+            format!(r#"{{"id":{BLOG_ID}}}"#),
+        ),
+    ]);
+    let container = render_post_show("/@john/blog/lf-published");
+    wait_until(|| container.query_selector("#blog-delete").unwrap().is_some()).await;
+
+    click(&container, "#blog-delete");
+    leptos::task::tick().await;
+    click(&container, "[role=alertdialog] button[data-dialog=confirm]");
+    let location = web_sys::window().unwrap().location();
+    wait_until(|| location.pathname().unwrap() == "/feed").await;
     assert_eq!(writes(), [format!("DELETE /api/v1/posts/{BLOG_ID} ")]);
 }
 
@@ -10133,6 +10162,8 @@ async fn blog_manage_proceeds_when_leave_save_exceeds_wait_limit() {
         fetch_requests()
     );
     release_fetch();
+    // 붙잡았던 저장이 가드를 풀 때까지 기다려 다음 테스트의 등록과 섞이지 않게 한다.
+    wait_until(|| !leave_saves_pending_for_tests()).await;
 }
 
 /// 꺼진 프로필 탭으로 클라이언트 이동해도 서버 전체 새로고침(`ServerFallback`) 없이 즉시 NotFound를 그린다.

@@ -1,7 +1,7 @@
 //! 블로그 편집기 화면(Rails `Views::BlogPosts::Edit` + `Components::Posts::BlogEditor`).
 //! 마크업·클래스는 Rails와 같고, form·`name`·`_method` 대신 JSON API로 저장한다.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -69,7 +69,9 @@ struct Draft {
 thread_local! {
     /// 떠난 편집기의 요청(떠날 때의 저장, 진행 중이던 자동저장·발행)이 아직 끝나지 않은 항목.
     /// 기존 글은 `Some(id)`, 아직 id가 없는 새 글은 `None`으로 기록한다. 같은 글을 연달아 떠나면 여러 번 들어간다.
-    static LEAVING: RefCell<Vec<Option<String>>> = const { RefCell::new(Vec::new()) };
+    /// 앞의 `u64`는 등록마다 다른 토큰이라, 가드는 키가 같은 남의 항목이 아니라 자기 항목만 지운다.
+    static LEAVING: RefCell<Vec<(u64, Option<String>)>> = const { RefCell::new(Vec::new()) };
+    static NEXT_LEAVING_TOKEN: Cell<u64> = const { Cell::new(0) };
 }
 
 /// 테스트 격리용: 끝나지 않은 떠날 때의 저장(붙잡힌 요청)을 잊는다.
@@ -78,11 +80,21 @@ pub fn reset_leave_saves_for_tests() {
     LEAVING.set(Vec::new());
 }
 
+/// 테스트 격리용: 떠날 때의 저장이 아직 남아 있는지 본다(테스트가 시작한 저장을 끝까지 기다릴 때 쓴다).
+#[doc(hidden)]
+pub fn leave_saves_pending_for_tests() -> bool {
+    LEAVING.with_borrow(|entries| !entries.is_empty())
+}
+
 /// 떠날 때의 저장이 끝나기 전에 같은 글을 다시 열면, 저장 전 내용을 받아 서로 덮어쓰지 않도록 끝나길 기다린다.
 /// 편집기는 불러온 뒤에야 생기므로 그 뒤의 저장도 이 순서를 따른다.
 /// shortcut: 상한이 없다. 앞 요청과 떠날 때의 저장이 각각 180초 안전망까지 걸리면 다시 열기가 그만큼 로딩에 묶인다.
 async fn wait_for_leave_save(id: &str) {
-    while LEAVING.with_borrow(|ids| ids.iter().any(|leaving| leaving.as_deref() == Some(id))) {
+    while LEAVING.with_borrow(|entries| {
+        entries
+            .iter()
+            .any(|(_, leaving)| leaving.as_deref() == Some(id))
+    }) {
         sleep(50).await;
     }
 }
@@ -97,16 +109,16 @@ pub async fn wait_for_any_leave_save(limit_ms: Option<u32>) {
     // `blog_editor_new_draft_back_to_manage_waits_for_leave_save`.
     leptos::task::tick().await;
     let limit = limit_ms.unwrap_or(DEFAULT_LEAVE_SAVE_WAIT_LIMIT_MS);
-    let mut waited = 0_u32;
-    while LEAVING.with_borrow(|ids| !ids.is_empty()) {
-        if waited >= limit {
+    // 타이머가 늦게 깨어나도 상한이 늘어나지 않도록 폴링 횟수가 아니라 실제 경과 시간으로 잰다.
+    let started = js_sys::Date::now();
+    while LEAVING.with_borrow(|entries| !entries.is_empty()) {
+        if js_sys::Date::now() - started >= f64::from(limit) {
             leptos::logging::warn!(
                 "편집기 이탈 저장 대기가 {limit}ms 상한을 넘어 블로그 관리 목록을 먼저 조회합니다."
             );
             break;
         }
         sleep(LEAVE_SAVE_POLL_MS as i32).await;
-        waited = waited.saturating_add(LEAVE_SAVE_POLL_MS);
     }
 }
 
@@ -371,22 +383,19 @@ enum Leave {
 }
 
 /// 떠난 편집기의 요청이 끝날 때까지 같은 글의 불러오기와 관리 목록 조회를 막는다. 사라질 때 푼다.
-struct LeavingGuard(Option<String>);
+struct LeavingGuard(u64);
 
 impl LeavingGuard {
     fn new(id: Option<String>) -> Self {
-        LEAVING.with_borrow_mut(|ids| ids.push(id.clone()));
-        Self(id)
+        let token = NEXT_LEAVING_TOKEN.replace(NEXT_LEAVING_TOKEN.get().wrapping_add(1));
+        LEAVING.with_borrow_mut(|entries| entries.push((token, id)));
+        Self(token)
     }
 }
 
 impl Drop for LeavingGuard {
     fn drop(&mut self) {
-        LEAVING.with_borrow_mut(|ids| {
-            if let Some(index) = ids.iter().position(|leaving| leaving == &self.0) {
-                ids.remove(index);
-            }
-        });
+        LEAVING.with_borrow_mut(|entries| entries.retain(|(token, _)| *token != self.0));
     }
 }
 
