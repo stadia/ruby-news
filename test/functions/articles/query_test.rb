@@ -13,6 +13,22 @@ class Articles::QueryTest < ActiveSupport::TestCase
     end
   end
 
+  test "벡터 전용 후보와 전문 검색의 나머지를 합쳐도 기사는 한 번씩만 나온다" do
+    term = "paginationtail"
+    vector = articles(:ruby_article)
+    tail = articles(:korean_content_article)
+    PgSearch::Document.where(searchable: vector).delete_all
+    PgSearch::Document.insert_all!(Array.new(2) do
+      { searchable_id: tail.id, searchable_type: "Article", content: term }
+    end)
+    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
+    results = Article.kept.confirmed.full_text_search_for(term, ranked_ids: [ vector.id ])
+
+    assert_equal [ vector.id, tail.id ], results.pluck(:id)
+    assert_equal 2, results.count(:all)
+  end
+
   test "search branch with empty hybrid result is an empty relation" do
     Articles::HybridSearch.stub(:run, []) do
       assert_empty Articles::Query.index_html("nope").to_a

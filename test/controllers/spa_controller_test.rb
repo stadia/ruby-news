@@ -140,6 +140,43 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_equal ids.map { article_url(Article.find(it)) }, item_list["itemListElement"].pluck("url")
   end
 
+  test "전문 검색 107건은 동점이어도 API와 검색 셸에서 같은 순서로 끝까지 탐색한다" do
+    ids = insert_search_candidates(count: 107)
+    term = "paginationprobe"
+    PgSearch::Document.insert_all!(ids.map { |id| { searchable_type: "Article", searchable_id: id, content: term } })
+    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
+    RubyLLM.stub(:embed, ->(*) { raise StandardError, "offline" }) do
+      seen = (1..8).flat_map do |page|
+        get "/api/v1/articles/search", params: { q: term, page: }
+        result = response.parsed_body
+        slugs = result["articles"].pluck("slug")
+
+        assert_response :success
+        assert_equal 107, result["count"]
+        assert_equal 8, result["pages"]
+        assert_equal page == 8 ? 2 : 15, slugs.size
+
+        get "/articles", params: { search: term, page: }
+
+        assert_equal slugs.map { |slug| article_url(slug) }, item_list_json_ld["itemListElement"].pluck("url")
+        slugs
+      end
+      expected = Article.where(id: ids).order(id: :desc).pluck(:slug)
+
+      assert_equal expected.values_at(50, 100), seen.values_at(50, 100)
+      assert_equal expected, seen
+
+      get "/api/v1/articles/search", params: { q: term, page: 9 }
+
+      assert_equal({ "count" => 107, "pages" => 8, "articles" => [] }, response.parsed_body.slice("count", "pages", "articles"))
+
+      get "/articles", params: { search: term, page: 9 }
+
+      assert_nil item_list_json_ld
+    end
+  end
+
   test "검색 셸의 ItemList는 page 매개변수의 페이지 기사다" do
     ids = insert_search_candidates(count: 20)
 

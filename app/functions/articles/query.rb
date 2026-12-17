@@ -36,15 +36,15 @@ module Articles
         base_scope.related.includes(*DEFAULT_INCLUDES).without_toast
       end
 
-      PAGE_FACTOR = 5
-
       def html_candidate_scope(search)
-        page_size = Pagy::DEFAULT[:items] || 10
-        ids = Articles::HybridSearch.run(query: search, limit: page_size * PAGE_FACTOR)
-        return base_scope.none if ids.empty?
+        # RRF 대상만 두 후보 풀 크기로 제한한다. 전체 건수와 페이지 경계는 DB가 결정한다.
+        pool = Articles::HybridSearch::CANDIDATE_POOL
+        ids = Articles::HybridSearch.run(query: search, limit: 2 * pool)
+        # 전문 후보는 필터에서 탈락하지 않는다. 풀보다 적으면 전문 검색을 다시 할 필요가 없다.
+        scope = base_scope.includes(*DEFAULT_INCLUDES).without_toast
+        return scope.in_order_of(:id, ids) if ids.size < pool
 
-        base_scope.where(id: ids).in_order_of(:id, ids)
-                  .includes(*DEFAULT_INCLUDES).without_toast
+        scope.full_text_search_for(search, ranked_ids: ids)
       end
 
       def excluded_related_article_ids(scope)
