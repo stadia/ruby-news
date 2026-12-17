@@ -2,32 +2,52 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
+# Article의 키워드 검색 스코프. 검색 문서(pg_search_documents)는 Article의 multisearchable이 만든다.
 module Articles
   module Searchable
     extend ActiveSupport::Concern
 
+    # 가나가 들어간 검색어는 korean 사전이 가나를 버리므로 단어별 tsearch/LIKE AND로 처리한다.
     JAPANESE_KANA_REGEX = /[\p{Hiragana}\p{Katakana}･-ﾟ]/
-    JAPANESE_SEARCH_MAX_TERMS = 10
+    # 중복 제거 전 입력 토큰 수를 제한해 긴 입력의 파싱과 SQL 조건 수를 제한한다.
+    SEARCH_MAX_TERMS = 10
     WEBSEARCH_SYNTAX = /"|(?:\A|[[:space:]])(?:-|or(?:[[:space:]]|\z))/i
     TECH_NAME = /\A(?:c(?:\+\+|#)?|java(?:script)?)\z/i
+    # 영숫자·한글·가나 등 어휘소 문자나 LIKE 리터럴 기호가 하나 이상 있어야 유효 검색어로 본다.
+    SEARCHABLE_TOKEN = /[[:alnum:]%_\\]/
+    SHORT_ASCII_TOKEN = /\A[A-Za-z0-9]{1,2}\z/
 
     included do
+      # 하이브리드 키워드 검색:
+      #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자 + 영문 어휘소
+      #   2) content / lower(content) LIKE(pg_bigm) — 가나 폴백과 3자 이상 영문·2자 이상 한글 부분 일치
+      #   3) taggings — 검색어 전체가 기사 태그와 일치하면 문서 없이도 후보 포함
+      #
+      # LIKE 분기는 content detoast + bigm recheck 비용이 크므로(개발 DB 3,746건 실측 140~285ms)
+      # ASCII 2자 이하(AI, Go, OS 등)와 비-가나 1자는 전문 검색만 쓰고, 운영 규모 최적화는 #1359에서 다룬다.
+      # LIKE는 gin_bigm_ops 인덱스를 타지만 ILIKE는 타지 않으므로 LIKE를 사용한다.
       scope :full_text_search_for, ->(term, ranked_ids: []) do
         term = term.to_s.strip
         next none if term.blank?
 
-        words = term.split(/[[:space:]]+/).reject(&:empty?)
         kana = term.match?(JAPANESE_KANA_REGEX)
-        next in_order_of(:id, ranked_ids) if kana && words.size > JAPANESE_SEARCH_MAX_TERMS
+        # 기존 가나 경로는 단어별 AND다. 그 외의 명시적 연산자(OR·제외·따옴표)는 websearch에만 맡긴다.
+        explicit = !kana && term.match?(WEBSEARCH_SYNTAX)
+        words = term.split(/[[:space:]]+/, SEARCH_MAX_TERMS + 2).reject(&:empty?) unless explicit
+        next in_order_of(:id, ranked_ids) if words && words.size > SEARCH_MAX_TERMS
 
         tsquery = "websearch_to_tsquery('korean', #{connection.quote(term)})"
         documents = PgSearch::Document.where(searchable_type: "Article")
-        # 기존 가나 경로는 단어별 AND다. 그 외의 명시적 연산자는 websearch에만 맡긴다.
-        explicit = !kana && term.match?(WEBSEARCH_SYNTAX)
         matches = if explicit
           documents.where("tsvector_content_tsearch @@ #{tsquery}")
         else
-          words.uniq.reduce(documents) { |scope, word| Articles::Searchable.match_word(scope, word) }
+          # `&`, `/` 같은 순수 구두점 토큰은 빈 tsquery로 전체를 0건 만들지 않도록 제외한다.
+          effective_words = words.select { |word| word.match?(SEARCHABLE_TOKEN) }.uniq
+          if effective_words.empty?
+            documents.none
+          else
+            effective_words.reduce(documents) { |scope, word| Articles::Searchable.match_word(scope, word) }
+          end
         end
 
         sources = [ matches.select("searchable_id AS article_id", "ts_rank(tsvector_content_tsearch, #{tsquery}) AS score") ]
@@ -61,6 +81,7 @@ module Articles
           return candidates.where("content ~* ?", "(^|[^a-z0-9_])#{Regexp.escape(word)}($|[^a-z0-9_+#])")
         end
         return partial if word.match?(/[%_\\]/)
+        return fts if word.match?(SHORT_ASCII_TOKEN)
         return fts if word.length == 1 && !word.match?(JAPANESE_KANA_REGEX)
 
         fts.or(partial)
@@ -69,6 +90,7 @@ module Articles
       #: (String term) -> ActiveRecord::Relation
       def tag_hits(term)
         # 검색 문서의 재색인 없이 태그명 변경과 연결 해제를 반영한다.
+        # Articles::Query.tagged와 일관되게 태그의 is_confirmed 여부는 거르지 않는다.
         tags = Tag.where("lower(name) = lower(?)", term)
         ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags", tag_id: tags.select(:id))
                                  .select("taggable_id AS article_id, 0::real AS score")
