@@ -2,7 +2,7 @@
 
 module ArticleSearchQuality
   # 같은 주제는 가까운 각도에 둔다. 거리 동률을 피하고 나머지 차원은 0으로 채운다.
-  # 키 => [제목, 본문, 각도(도)]
+  # 키 => [제목, 본문, 각도(도; nil이면 임베딩 없음), 태그]
   CORPUS = {
     cable: [ "A deep dive into Solid Cable", "Rails websocket adapter", 3 ],
     objects: [ "Solid Objects", "Durable objects for Rails", 0 ],
@@ -15,7 +15,14 @@ module ArticleSearchQuality
     cpp: [ "C++ templates", "Generic programming", 210 ],
     sharp: [ "C# patterns", "C# examples", 238 ],
     c: [ "C pointers", "C memory in C", 254 ],
-    latency: [ "Reducing database latency", "Index tuning for slow queries", 307 ]
+    latency: [ "Reducing database latency", "Index tuning for slow queries", 307 ],
+    # 구문·버전 회귀(#1369). 기존 질의의 벡터 목록을 바꾸지 않도록 임베딩을 두지 않는다.
+    rails8: [ "Rails 8 출시", "새 기능 정리", nil ],
+    steps: [ "코너센스의 8단계", "Rails 앱 운영 팁", nil, [ "rails" ] ],
+    ruby40: [ "Ruby 4.0.1 Released", "패치 릴리스", nil ],
+    ruby34: [ "Ruby 3.4.0 Released", "이전 버전", nil ],
+    claude: [ "Claude Code 실전", "에이전트 코딩", nil, [ "claude_code" ] ],
+    audit: [ "AI Code Audits", "보안 감사", nil, [ "claude" ] ]
   }.freeze
 
   # 질의, 각도, 정답 전체, 특히 구분해야 할 오답
@@ -26,7 +33,10 @@ module ArticleSearchQuality
     [ "Rails 성능 개선", 66, %i[speed tuning], %i[rails] ],
     [ "ブラウザ インタラクション", 139, %i[browser], %i[display] ],
     [ "C++", 212, %i[cpp], %i[sharp c] ],
-    [ "데이터베이스 응답 시간을 줄이려면?", 310, %i[latency], %i[rails] ]
+    [ "데이터베이스 응답 시간을 줄이려면?", 310, %i[latency], %i[rails] ],
+    [ "Rails 8", 95, %i[rails8], %i[steps] ],
+    [ "Ruby 4.0", 95, %i[ruby40], %i[ruby34] ],
+    [ "Claude Code", 95, %i[claude], %i[audit] ]
   ].freeze
 
   def vector(degrees)
@@ -37,15 +47,16 @@ module ArticleSearchQuality
   def seed_corpus
     Article.kept.update_all(deleted_at: Time.current)
     @keys = {}
-    CORPUS.each_with_index do |(key, (title, body, degrees)), index|
+    CORPUS.each_with_index do |(key, (title, body, degrees, tags)), index|
       url = "https://example.com/#{key}"
       date = Time.utc(2026, 1, 1) + index.days
       id = Article.insert!({ title:, title_ko: title, body:, slug: "quality-#{key}", url:, origin_url: url,
-                             created_at: date, published_at: date, embedding: vector(degrees) }).rows.first.first
+                             created_at: date, published_at: date, embedding: degrees && vector(degrees) }).rows.first.first
       @keys[id] = key
       article = Article.find(id)
       # 제목과 태그가 모두 맞아도 검색 후보에는 한 번만 들어가며, 후속 태그 가중치 평가(#1360)용 고정 데이터다.
       article.tags << ActsAsTaggableOn::Tag.find_or_create_by!(name: "Solid Cable") if key == :cable
+      Array(tags).each { |name| article.tags << ActsAsTaggableOn::Tag.find_or_create_by!(name:) }
       article.update_pg_search_document
     end
     # schema.rb에는 운영의 tsvector 갱신 트리거가 없다.
