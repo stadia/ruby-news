@@ -272,6 +272,16 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     assert_not_includes ids, common_pair
   end
 
+  test "IDF가 정확히 절반이면 일부 일치에 포함하고 그보다 적으면 제외한다" do
+    # N=8, 여섯 개념의 df=1. 세 개념 합은 부동소수점에서 전체 합의 절반보다 1 ULP 작다.
+    half = create_article(body: "quokka wombat alpaca")
+    create_article(body: "zebra raccoon")
+    create_article(body: "otter")
+    pad_search_corpus(5)
+
+    assert_equal [ half ], ranked("quokka wombat alpaca zebra raccoon otter").map(&:first)
+  end
+
   test "삭제·미확정 기사의 태그는 공개 검색의 IDF와 일부 일치 자격을 바꾸지 않는다" do
     pad_search_corpus
     tag_only = create_article(tags: [ "raretagprobe" ])

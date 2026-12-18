@@ -14,6 +14,8 @@ module Articles
     LIKE_LITERAL = /[%_\\]/
     # 일부 일치에 필요한 최소 정보량: 기사 20%에 나오는 단어 하나의 IDF. 운영 측정으로 정한 출발점이다(#1369).
     MIN_INFORMATION = Math.log(5).round(4)
+    # 서로 다른 순서로 합산한 float8의 정확한 절반은 반올림 오차로 조금 어긋날 수 있다.
+    IDF_HALF_TOLERANCE = 1e-9
 
     class << self
       #: (term: String, documents: ActiveRecord::Relation, connection: untyped) -> [ActiveRecord::Relation, String]
@@ -87,11 +89,11 @@ module Articles
       #: (Integer size, ?numeric: Array[Integer]) -> ActiveRecord::Relation
       def tier_hits(size, numeric: [])
         # 값은 모두 바인드로 넘긴다. SQL 조각에 남는 보간은 아래 상수 문자열뿐이다.
-        binds = { size:, minimum_information: MIN_INFORMATION, numeric: "{#{numeric.join(",")}}" }
+        binds = { size:, minimum_information: MIN_INFORMATION, half_tolerance: IDF_HALF_TOLERANCE, numeric: "{#{numeric.join(",")}}" }
         count = "COUNT(concept) FILTER (WHERE concept > 0)"
         idf = "COALESCE(SUM(idf), 0)"
         full = "(BOOL_OR(concept = 0) OR #{count} = :size)"
-        partial = "(#{idf} >= (SELECT COALESCE(SUM(idf), 0) FROM concept_idf) * 0.5 " \
+        partial = "(#{idf} >= (SELECT COALESCE(SUM(idf), 0) FROM concept_idf) * 0.5 - :half_tolerance " \
                   "AND #{idf} >= :minimum_information AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
         keyword = "(#{full} OR #{partial})"
         whole_tag = size == 1 ? "tagged AND concept IS NOT NULL" : "tagged AND concept = 0"
