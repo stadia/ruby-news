@@ -194,6 +194,23 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id ], Article.full_text_search_for("&", ranked_ids: [ @both.id ]).ids
   end
 
+  test "전문 검색만 쓰는 짧은 불용어는 AND 조건에서 빼고 불용어만 남으면 후보를 비운다" do
+    index_article(@english, "Ruby on Rails guide")
+
+    assert_equal [ @english.id ], Article.full_text_search_for("Ruby on Rails guide").ids
+    assert_equal [ @english.id ], Article.full_text_search_for("guide to Rails").ids
+    assert_empty Article.full_text_search_for("on")
+    assert_empty Article.full_text_search_for("to on")
+  end
+
+  test "괄호에 붙은 OR도 PostgreSQL websearch처럼 OR 연산자로 처리한다" do
+    expected = [ @both.id, @english.id ].sort
+
+    assert_equal expected, Article.full_text_search_for("Ruby OR(performance)").ids.sort
+    assert_equal expected, Article.full_text_search_for("Ruby(OR)performance").ids.sort
+    assert_equal [ @english.id ], Article.full_text_search_for("RUBY performance").ids
+  end
+
   test "비-가나 일반 질의도 중복 제거 전 열 단어 상한을 적용하고 부분 일치와 ranked_ids를 함께 유지한다" do
     words = %w[alpha beta gamma delta epsilon zeta eta theta iota kappa]
     index_article(@both, "#{words.join(" ")} ActiveRecord")
