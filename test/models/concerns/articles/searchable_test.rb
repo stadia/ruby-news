@@ -209,10 +209,9 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id ], Article.tiered_search_for("&", semantic_ids: [ @both.id ]).ids
     # 단계 검색에서도 `&`가 개념 수를 부풀리지 않고 앞뒤 공백을 다듬는다.
     assert_equal [ @english.id ], Article.tiered_search_for("  &  Hotwire  ").ids
-    # `&` 제외로 개념이 2개(Rails, Hotwire)이므로 최소 1개 이상 일치하는 @both도 일부 일치로 이어진다.
-    tiered = Article.tiered_search_for("  Rails & Hotwire  ").ids
+    # `&` 제외로 개념이 2개(Rails, Hotwire)다. @both는 Hotwire보다 흔한 Rails만 맞아 IDF 합 절반에 못 미친다(#1369).
 
-    assert_equal [ @english.id, @both.id ], tiered
+    assert_equal [ @english.id ], Article.tiered_search_for("  Rails & Hotwire  ").ids
   end
 
   test "전문 검색만 쓰는 짧은 불용어는 개념에서 빼고 불용어만 남으면 문서 후보를 비운다" do

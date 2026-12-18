@@ -48,7 +48,14 @@ module ArticleSearchProductionEval
 
     def meta(label)
       { label:, revision: `git rev-parse --short HEAD`.strip, measured_at: Time.current.iso8601,
-        articles: Article.kept.confirmed.count }
+        articles: Article.kept.confirmed.count, timing: api_timing? ? "api" : "relation" }
+    end
+
+    # API 경로(첫 페이지 + COUNT(*) OVER 한 쿼리 + 기사 로드)는 index_html이 page:를 받는 버전에서만 잰다.
+    # 그 전 버전(pagy: 필수)은 목록 쿼리와 count(:all)을 따로 잰다. 두 방식의 시간은 compare가 비교하지 않는다.
+    def api_timing?
+      defined?(Articles::Search) && Articles::Search.respond_to?(:index_html) &&
+        Articles::Search.method(:index_html).parameters.any? { |_, name| name == :page }
     end
 
     def stub_embeddings(cache)
@@ -71,8 +78,12 @@ module ArticleSearchProductionEval
       ids = relation.call.pluck(Arel.sql("articles.id"))
       times = Array.new(3) do
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        relation.call.limit(PAGE_SIZE).pluck(Arel.sql("articles.id"))
-        relation.call.count(:all)
+        if api_timing?
+          Articles::Search.index_html(search: query, page: 1)
+        else
+          relation.call.limit(PAGE_SIZE).pluck(Arel.sql("articles.id"))
+          relation.call.count(:all)
+        end
         (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
       end
       { category:, query:, count: ids.size, ids: ids.first(TOP), ms: times.sort[1].round(1),
@@ -104,6 +115,9 @@ module ArticleSearchProductionEval
     def compare(before_label, after_label)
       before = load(before_label)
       after = load(after_label)
+      # timing이 없는 결과는 이 구분 이전의 relation 측정이다.
+      timings = [ before, after ].map { |data| data[:meta].fetch("timing", "relation") }
+      same_timing = timings.uniq.one?
       lines = [ "#{before[:meta]["revision"]} → #{after[:meta]["revision"]} (기사 #{after[:meta]["articles"]}건, #{after[:meta]["measured_at"]})", "",
                 "질의 | 건수 | 상위 10 제목 적중 | 전체·일부·의미 | 최근접 10의 순위 | ms", "--- | --- | --- | --- | --- | ---" ]
       hits = [ 0, 0 ]
@@ -113,9 +127,10 @@ module ArticleSearchProductionEval
         hits = hits.zip(hit).map { |sum, value| sum + value.to_i } if hit.all?
         lines << [ row["query"], "#{old["count"]} → #{row["count"]}", hit.all? ? hit.join(" → ") : "—",
                    [ old, row ].map { |measured| tier_label(measured["tiers"]) }.join(" → "),
-                   ranks_label(row["nearest_ranks"]), "#{old["ms"]} → #{row["ms"]}" ].join(" | ")
+                   ranks_label(row["nearest_ranks"]), same_timing ? "#{old["ms"]} → #{row["ms"]}" : "—" ].join(" | ")
       end
       lines << "" << "제목 적중 합계: #{hits.join(" → ")}"
+      lines << "측정 방식이 달라(#{timings.join(" → ")}) 응답 시간은 비교하지 않았다." unless same_timing
       lines.join("\n")
     end
 

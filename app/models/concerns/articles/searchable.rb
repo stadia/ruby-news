@@ -16,7 +16,7 @@ module Articles
     SEARCHABLE_TOKEN = /[[:alnum:]%_\\]/
 
     included do
-      # 기사 검색 API와 SPA ItemList의 단계별 검색: 전체 일치 → ceil(n/2) 이상 일부 일치 → 의미 전용.
+      # 기사 검색 API와 SPA ItemList의 단계별 검색: 전체 일치 → IDF 기반 일부 일치 → 의미 전용.
       # 10단어를 초과한 일반 질의는 키워드 검색을 생략하고 semantic_ids(의미 전용)만 유지한다.
       scope :tiered_search_for, ->(term, semantic_ids: []) do
         term = term.to_s.strip
@@ -40,13 +40,16 @@ module Articles
         # 개념이 0개(순수 기호·불용어만 입력)여도 질의 전체 태그(concept=0)와 의미 전용(matched=0)은 유지한다.
         numeric = concepts.each_with_index.filter_map { |names, index| index + 1 if names.fetch(0).match?(Articles::SearchRanking::VERSION) }
         hits = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max, numeric:)
-        scope = with(search_sources: sources, concept_hits: best, search_hits: hits).joins(:search_hits)
-                .order("search_hits.matched DESC",
-                       Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.grade END DESC NULLS LAST"),
-                       Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.score END DESC NULLS LAST"))
+        idf = Articles::SearchMatcher.concept_idf(article_filter)
+        # 단계 → 일부 일치는 일치 IDF 합 → 등급 → 필드 점수. 전체 일치는 IDF 합이 모두 같아 등급부터 비교한다.
+        scope = with(search_sources: sources, concept_hits: best, concept_idf: idf, search_hits: hits).joins(:search_hits)
+                .order("search_hits.tier DESC",
+                       Arel.sql("CASE WHEN search_hits.tier = 1 THEN search_hits.idf END DESC NULLS LAST"),
+                       Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.grade END DESC NULLS LAST"),
+                       Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.score END DESC NULLS LAST"))
         if semantic_ids.any?
           # 벡터 순위는 의미 전용 기사에만 적용한다. 키워드 동점도 임베딩 유무와 무관하다.
-          vector_id = Arel.sql("CASE WHEN search_hits.matched = 0 THEN articles.id END")
+          vector_id = Arel.sql("CASE WHEN search_hits.tier = 0 THEN articles.id END")
           scope = scope.in_order_of(vector_id, semantic_ids, filter: false)
         end
         scope.order(Arel.sql("articles.published_at DESC NULLS LAST"), id: :desc)
