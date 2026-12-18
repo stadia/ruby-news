@@ -196,7 +196,7 @@ RSpec.describe 'API V1 Articles', type: :request do
   path '/api/v1/articles/search' do
     get '기사 검색' do
       tags 'Articles'
-      description '전체 일치·일부 일치·의미 전용 순으로 기사를 페이지 번호로 반환합니다. 검색어는 앞뒤 공백을 다듬고 100자로 자릅니다. 결과가 없을 때만 suggestions에 비슷한 기사 제목을 담습니다. 범위를 넘는 페이지는 빈 articles와 실제 pages를 반환합니다.'
+      description '전체 일치·일부 일치·의미 전용 순으로 기사를 페이지 번호로 반환합니다. 검색어는 앞뒤 공백을 다듬고 100자로 자릅니다. 결과가 없을 때만 suggestions에 비슷한 기사 제목과 태그를 담습니다. 범위를 넘는 페이지는 빈 articles와 실제 pages를 반환합니다.'
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       parameter name: :q, in: :query, schema: { type: :string }, required: true, description: '검색어'

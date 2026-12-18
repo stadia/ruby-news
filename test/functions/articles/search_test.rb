@@ -297,6 +297,26 @@ class Articles::SearchTest < ActiveSupport::TestCase
     end
   end
 
+  test "suggest는 오타 검색어에 비슷한 기사 제목을 제안한다" do
+    assert_includes Articles::Search.suggest("Ruby 3.4 새로운 기늉"), articles(:ruby_article).title_ko
+  end
+
+  test "suggest는 공개 기사에 붙은 태그를 밑줄 대신 공백으로 제안한다" do
+    article = articles(:ruby_article)
+    article.tag_list.add("turbo_native")
+    article.save!
+
+    assert_includes Articles::Search.suggest("turbo nativ"), "turbo native"
+  end
+
+  test "suggest는 삭제된 기사의 제목과 비슷하지 않은 검색어를 제안하지 않는다" do
+    article = articles(:ruby_article)
+    article.discard!
+
+    assert_not_includes Articles::Search.suggest("Ruby 3.4 새로운 기늉"), article.title_ko
+    assert_empty Articles::Search.suggest("zzqxv")
+  end
+
   test "결과가 있으면 suggest를 호출하지 않는다" do
     article = articles(:ruby_article)
     suggest_calls = []
