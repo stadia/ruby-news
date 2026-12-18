@@ -162,7 +162,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
         assert_equal slugs.map { |slug| article_url(slug) }, item_list_json_ld["itemListElement"].pluck("url")
         slugs
       end
-      expected = Article.where(id: ids).order(id: :desc).pluck(:slug)
+      expected = Article.where(id: ids).order(published_at: :desc, id: :desc).pluck(:slug)
 
       assert_equal expected.values_at(50, 100), seen.values_at(50, 100)
       assert_equal expected, seen

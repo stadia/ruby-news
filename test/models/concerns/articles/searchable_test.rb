@@ -219,12 +219,12 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_empty Article.tiered_search_for((words + [ "ブラウザ" ]).join(" "), semantic_ids: [ @browser_only.id, @both.id ])
   end
 
-  test "복수 문서 기사는 MAX(ts_rank)로 꼬리 점수를 집계하고 앞선 order와 함께 호출돼도 동작한다" do
+  test "복수 문서의 엄격한 검색은 MAX(ts_rank), 단계별 검색의 본문 동점은 발행일을 사용한다" do
     term = "maxrankprobe"
     # created_at은 의도적으로 점수 역순으로 두어 동률 폴백이 아니라 실제 MAX(ts_rank)로 정렬됨을 확인한다.
-    @both.update_columns(created_at: 3.days.ago)
-    @browser_only.update_columns(created_at: 2.days.ago)
-    @interaction_only.update_columns(created_at: 1.day.ago)
+    @both.update_columns(created_at: 3.days.ago, published_at: 2.days.ago)
+    @browser_only.update_columns(created_at: 2.days.ago, published_at: 1.day.ago)
+    @interaction_only.update_columns(created_at: 1.day.ago, published_at: 3.days.ago)
     PgSearch::Document.delete_all
     PgSearch::Document.insert_all!([
       # 첫 문서는 낮은 점수, 두 번째 문서는 가장 높은 점수 → 첫 행 기준이 아니라 MAX라면 1위.
@@ -240,7 +240,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
                       .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
     assert_equal [ @both.id, @browser_only.id, @interaction_only.id ], Article.full_text_search_for(term).ids
-    assert_equal [ @both.id, @browser_only.id, @interaction_only.id, @english.id ],
+    assert_equal [ @browser_only.id, @both.id, @interaction_only.id, @english.id ],
                  Article.tiered_search_for(term, semantic_ids: [ @english.id ]).pluck(:id)
     assert_equal 4, Article.order(created_at: :desc).tiered_search_for(term, semantic_ids: [ @english.id ]).count(:all)
   end
