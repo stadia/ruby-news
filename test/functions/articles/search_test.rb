@@ -196,6 +196,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
       assert_includes queries.first, "COUNT(*) OVER"
       # SQL 문자열에는 정렬용 점수 표현식이 남아 있어도 PostgreSQL 계획에서 제거되어야 한다.
       plan = Article.connection.exec_query("EXPLAIN (VERBOSE, COSTS OFF) #{queries.last}", "EXPLAIN", binds.last).rows.flatten.join("\n")
+
       assert_not_includes plan, "jsonb_path_query"
       assert_not_includes plan, "to_tsvector("
     end

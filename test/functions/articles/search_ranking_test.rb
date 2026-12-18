@@ -336,6 +336,7 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     # 탈락 기사에 점수 계산을 시도하면 PostgreSQL에서 0으로 나누기 오류가 난다.
     score = Arel.sql("CASE WHEN articles.id IN (?) THEN 1 / (articles.id - articles.id) ELSE 15 END",
                      [ rejected, semantic ])
+
     Articles::SearchRanking.stub(:field_score, score) do
       assert_equal [ [ full, 30 ], [ rare, 15 ], [ semantic, nil ] ],
                    ranked("quokka commonprobe", [ semantic ])

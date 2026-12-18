@@ -207,7 +207,7 @@ module ArticleSearchProductionEval
 
       def page_comparison(before, after)
         unless before[:meta]["page_size"] && before[:meta]["page_size"] == after[:meta]["page_size"]
-          return [ "", "페이지별 비교에는 같은 page_size의 새 측정 JSON 두 개가 필요합니다." ]
+          return [ "", "페이지별 비교: 동일 page_size의 새 측정 JSON 2개 필요" ]
         end
 
         pairs = after[:rows].filter_map do |row|
@@ -224,7 +224,11 @@ module ArticleSearchProductionEval
           end
           lines << ([ row["query"] ] + cells).join(" | ")
         end
-        lines += [ "", "페이지 | 비교 질의 수 | p50(ms) | p95(ms) | SQL 수 p50", "--- | --- | --- | --- | ---" ]
+        lines + page_summary(pairs)
+      end
+
+      def page_summary(pairs)
+        lines = [ "", "페이지 | 비교 질의 수 | p50(ms) | p95(ms) | SQL 수 p50", "--- | --- | --- | --- | ---" ]
         PAGE_CASES.each_key do |name|
           measurements = pairs.filter_map { |old, row| comparable_pages(old, row, name) }
           next if measurements.empty?

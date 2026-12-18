@@ -100,9 +100,9 @@ module Articles
       # PostgreSQL이 이 출력 표현식(요약 JSONB/제목 점수 포함)을 제거할 수 있다.
       #: (Array[Array[String]] concepts, String normalized_term) -> ActiveRecord::Relation
       def ranked_hits(concepts, normalized_term)
-        scores = concepts.map { |names| field_score(names, normalized_term) }
-        branches = scores.each_index.map { |index| "WHEN #{index + 1} THEN ?" }
-        document_score = scores.empty? ? Arel.sql("NULL::integer") : Arel.sql("CASE evidence.concept #{branches.join(" ")} END", *scores)
+        score_case = Arel::Nodes::Case.new(Arel.sql("evidence.concept"))
+        concepts.each_with_index { |names, index| score_case.when(index + 1, field_score(names, normalized_term)) }
+        document_score = concepts.empty? ? Arel.sql("NULL::integer") : score_case
         Article.unscoped.from("qualified_hits").select(
           "qualified_hits.article_id", "qualified_hits.tier", "qualified_hits.matched", "qualified_hits.idf", "qualified_hits.grade",
           Arel.sql(<<~SQL.squish, document_score)
