@@ -29,6 +29,13 @@ default: &default
     hnsw.ef_search: 100
     hnsw.iterative_scan: strict_order
 
+# Solid Cache는 primary와 같은 PostgreSQL 서버의 별도 DB를 쓴다. ra_news 스키마·pgvector 설정은 필요 없어 default를 상속하지 않는다.
+solid_cache: &solid_cache
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 3 } %>
+  migrations_paths: db/cache_migrate
+
 sqlite3: &sqlite3
   adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 3 } %>
@@ -38,10 +45,10 @@ development:
   primary:
     <<: *default
     url: <%= ENV.fetch("DATABASE_URL") { "postgres://localhost:5432/ra-news_development" } %>
+  # DATABASE_URL이 운영을 가리킬 때가 있어 개발 캐시는 그 값에서 파생하지 않는다.
   cache:
-    <<: *sqlite3
-    database: storage/development_cache.sqlite3
-    migrations_paths: db/cache_migrate
+    <<: *solid_cache
+    url: <%= ENV.fetch("CACHE_DATABASE_URL") { "postgres://localhost:5432/ra-news_development_cache" } %>
   queue:
     <<: *sqlite3
     database: storage/development_queue.sqlite3
@@ -81,10 +88,10 @@ test:
   primary:
     <<: *default
     url: <%= ENV.fetch("TEST_DATABASE_URL") { "postgres://localhost:5432/ra-news_test" } %>
+  # test는 null_store라 쓰지 않지만 db:create·스키마 로드 대상이다. TEST_DATABASE_URL마다 따로 둔다.
   cache:
-    <<: *sqlite3
-    database: storage/test_cache.sqlite3
-    migrations_paths: db/cache_migrate
+    <<: *solid_cache
+    url: <%= "#{ENV.fetch("TEST_DATABASE_URL") { "postgres://localhost:5432/ra-news_test" }}_cache" %>
 
 # As with config/credentials.yml, you never want to store sensitive information,
 # like your database password, in your source code. If your source code is
@@ -111,9 +118,8 @@ production:
     <<: *default
     url: <%= "#{ENV["DATABASE_URL"]}/ra-news_production" %>
   cache:
-    <<: *sqlite3
-    database: storage/production_cache.sqlite3
-    migrations_paths: db/cache_migrate
+    <<: *solid_cache
+    url: <%= "#{ENV["DATABASE_URL"]}/ra-news_production_cache" %>
   queue:
     <<: *sqlite3
     database: storage/production_queue.sqlite3
