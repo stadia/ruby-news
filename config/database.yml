@@ -24,6 +24,10 @@ default: &default
   # 검색의 큰 비용 추정이 JIT 컴파일을 불러 다단어 질의에 2.5초를 더했다(#1371). 짧은 OLTP 쿼리뿐이라 끈다.
   variables:
     jit: "off"
+    # 필터를 건 HNSW 조회는 ef_search(기본 40)개를 훑고 멈춰 운영 후보 100건 중 38건만 돌려줬다.
+    # ef_search는 config/hybrid_search.yml의 candidate_pool 이상, 모자라면 거리순을 지키며 더 훑는다.
+    hnsw.ef_search: 100
+    hnsw.iterative_scan: strict_order
 
 sqlite3: &sqlite3
   adapter: sqlite3
