@@ -32,25 +32,27 @@ module Articles
         [ matches, tsquery, tag_names ]
       end
 
-      # 개념별 문서·태그 후보를 UNION ALL로 모은다. tier_hits의 COUNT(DISTINCT concept)가 기사당 중복을 제거한다.
+      # 개념별 문서·태그 후보를 UNION ALL로 모은다. concept_hits가 (기사, 개념)당 최고점 1건만 남긴다.
       # concept 값: 1..n은 각 개념 일치, 0은 질의 전체와 일치한 태그(n >= 2 또는 n == 0), NULL은 호출부가 붙이는 벡터 후보.
-      #: (Array[Array[String]] concepts, String normalized_term, connection: untyped) -> Array[ActiveRecord::Relation]
-      def concept_sources(concepts, normalized_term, connection:)
-        return [ tag_hits([ normalized_term ]).select("0 AS concept") ] if concepts.empty?
+      #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
+      def concept_sources(concepts, normalized_term, articles:)
+        tag_score = "#{Articles::SearchRanking::TAG_SCORE} AS score"
+        return [ tag_hits([ normalized_term ]).select(tag_score, "0 AS concept") ] if concepts.empty?
 
         documents = PgSearch::Document.where(searchable_type: "Article")
-        # 일부 일치 단계에서도 문서 점수가 갈리고 별칭 전용 문서가 점수를 받도록 개념별 OR tsquery를 ||로 결합한다.
-        tsquery = concept_tsquery(concepts, connection, operator: "||")
-        score = "ts_rank(tsvector_content_tsearch, #{tsquery}) AS score"
+                                     .joins("INNER JOIN articles ON articles.id = pg_search_documents.searchable_id")
+                                     .merge(articles)
         sources = concepts.each_with_index.flat_map do |names, index|
           number = "#{index + 1} AS concept"
+          score = Articles::SearchRanking.field_score(names, normalized_term)
           [ match_concept(documents, names).select("searchable_id AS article_id", score, number),
-            tag_hits(names).select(number) ]
+            tag_hits(names).select(tag_score, number) ]
         end
-        sources << tag_hits([ normalized_term ]).select("0 AS concept") if concepts.size > 1
+        sources << tag_hits([ normalized_term ]).select(tag_score, "0 AS concept") if concepts.size > 1
         sources
       end
 
+      # concept_hits(기사·개념당 1행)에서 읽으므로 COUNT(DISTINCT concept) 대신 COUNT(concept)을 사용한다.
       # matched: 전체 일치(size, 또는 concept=0 질의 전체 태그), 일부 일치(ceil(size/2)..size-1),
       # 의미 전용(0: 벡터 후보만 존재하거나 키워드 일치 수가 ceil(size/2) 미만인 벡터 후보).
       #: (Integer size) -> ActiveRecord::Relation
@@ -58,12 +60,17 @@ module Articles
         minimum = (size + 1) / 2
         matched = Arel.sql(
           "CASE WHEN BOOL_OR(concept = 0) THEN ? " \
-          "WHEN COUNT(DISTINCT concept) >= ? THEN COUNT(DISTINCT concept) ELSE 0 END AS matched",
+          "WHEN COUNT(concept) >= ? THEN COUNT(concept) ELSE 0 END AS matched",
           size, minimum
         )
-        Article.unscoped.from("search_sources").group(:article_id)
-               .having("BOOL_OR(concept IS NULL OR concept = 0) OR COUNT(DISTINCT concept) >= ?", minimum)
-               .select("article_id, MAX(score) AS score", matched)
+        Article.unscoped.from("concept_hits").group(:article_id)
+               .having("BOOL_OR(concept IS NULL OR concept = 0) OR COUNT(concept) >= ?", minimum)
+               .select(:article_id, Articles::SearchRanking.total_score(size), matched)
+      end
+
+      #: (String word) -> String
+      def tech_pattern(word)
+        "(^|[^a-z0-9_])#{Regexp.escape(word)}($|[^a-z0-9_+#])"
       end
 
       #: (ActiveRecord::Relation documents, Array[String] names) -> ActiveRecord::Relation
@@ -106,7 +113,7 @@ module Articles
         if word.match?(TECH_NAME)
           # tsearch는 C, C#, C++를 같은 어휘로 만든다. 허용된 기술명만 정규식에 넣는다.
           candidates = word.length == 1 ? fts : partial
-          return candidates.where("content ~* ?", "(^|[^a-z0-9_])#{Regexp.escape(word)}($|[^a-z0-9_+#])")
+          return candidates.where("content ~* ?", tech_pattern(word))
         end
         return partial if word.match?(LIKE_LITERAL)
         return fts if fts_only?(word)
@@ -140,7 +147,7 @@ module Articles
         # Articles::Query.tagged와 일관되게 태그의 is_confirmed 여부는 거르지 않는다.
         tags = Tag.where("lower(name) IN (?)", names)
         ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags", tag_id: tags.select(:id))
-                                 .select("taggable_id AS article_id, 0::real AS score")
+                                 .select("taggable_id AS article_id")
       end
 
       private

@@ -26,22 +26,27 @@ module Articles
         next in_order_of(:id, semantic_ids) unless normalized
 
         concepts, normalized_term = normalized
-        sources = Articles::SearchMatcher.concept_sources(concepts, normalized_term, connection:)
+        # 호출자 스코프(예: kept.confirmed)의 WHERE 조건을 CTE 안의 articles 조인으로 내려 미확인·삭제 기사 채점을 건너뛴다.
+        article_filter = except(:order, :limit, :offset, :select, :distinct, :group, :having)
+        sources = Articles::SearchMatcher.concept_sources(concepts, normalized_term, articles: article_filter)
         if semantic_ids.any?
           sources << where(id: semantic_ids).reorder(nil).reselect(
-            "articles.id AS article_id, NULL::real AS score, NULL::integer AS concept"
+            "articles.id AS article_id, NULL::integer AS score, NULL::integer AS concept"
           )
         end
+        # 같은 개념이 여러 문서와 태그에 나타나면 가장 높은 점수 한 건만 남긴다(합산은 tier_hits).
+        best = Article.unscoped.from("search_sources").group(:article_id, :concept)
+                      .select("article_id, concept, MAX(score) AS score")
         # 개념이 0개(순수 기호·불용어만 입력)여도 질의 전체 태그(concept=0)와 의미 전용(matched=0)은 유지한다.
         hits = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max)
-        scope = with(search_sources: sources, search_hits: hits).joins(:search_hits)
+        scope = with(search_sources: sources, concept_hits: best, search_hits: hits).joins(:search_hits)
                 .order("search_hits.matched DESC", Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.score END DESC NULLS LAST"))
         if semantic_ids.any?
           # 벡터 순위는 의미 전용 기사에만 적용한다. 키워드 동점도 임베딩 유무와 무관하다.
           vector_id = Arel.sql("CASE WHEN search_hits.matched = 0 THEN articles.id END")
           scope = scope.in_order_of(vector_id, semantic_ids, filter: false)
         end
-        scope.order(created_at: :desc, id: :desc)
+        scope.order(Arel.sql("articles.published_at DESC NULLS LAST"), id: :desc)
       end
 
       # 명시적 연산자, 관리 화면, AI 관련 기사 도구는 일부 일치로 완화하지 않는 엄격한 AND 검색을 쓴다.
@@ -67,7 +72,7 @@ module Articles
         end
 
         sources = [ matches.select("searchable_id AS article_id", "ts_rank(tsvector_content_tsearch, #{tsquery}) AS score") ]
-        sources << Articles::SearchMatcher.tag_hits(tag_names) if tag_names
+        sources << Articles::SearchMatcher.tag_hits(tag_names).select("0::real AS score") if tag_names
         # 여러 문서와 태그가 겹쳐도 기사당 한 행으로 집계한다.
         hits = Article.unscoped.from("search_sources").group(:article_id).select("article_id, MAX(score) AS score")
         with(search_sources: sources, search_hits: hits).joins(:search_hits)

@@ -60,29 +60,29 @@ class Articles::QueryTest < ActiveSupport::TestCase
     [ full_tag, partial_high, partial_low, split_docs, semantic_only ].each do |article|
       article.update_columns(title_ko: "공개", deleted_at: nil)
     end
-    # full_tag는 문서 없이 질의 전체 태그("AlphaProbe BetaProbe")만으로 전체 일치(concept 0)다.
+    # full_tag는 문서 없이 질의 전체 태그("AlphaProbe BetaProbe")만으로 전체 일치(concept 0, 180점)다.
     full_tag.tags << ActsAsTaggableOn::Tag.create!(name: "AlphaProbe BetaProbe")
-    # split_docs는 서로 다른 두 문서에 각 개념이 흩어져 있어도 기사 단위로 전체 일치하고, 태그가 겹쳐도 한 건이다.
+    # split_docs는 서로 다른 두 문서에 각 개념이 흩어져 있어도 기사 단위로 전체 일치하고, 태그가 겹쳐도 한 건(105점)이다.
     PgSearch::Document.insert_all!([
       { searchable_type: "Article", searchable_id: split_docs.id, content: "AlphaProbe" },
       { searchable_type: "Article", searchable_id: split_docs.id, content: "BetaProbe" },
-      # partial_high가 오래됐지만 AlphaProbe 빈도가 높아 OR tsquery 기반 ts_rank에서 partial_low를 앞선다.
-      { searchable_type: "Article", searchable_id: partial_high.id, content: "AlphaProbe AlphaProbe AlphaProbe" },
-      { searchable_type: "Article", searchable_id: partial_low.id, content: "AlphaProbe x1 x2 x3 x4 x5" }
+      # partial_high가 오래됐지만 제목 일치(80점)로 본문만 일치한 partial_low(15점)를 앞선다.
+      { searchable_type: "Article", searchable_id: partial_high.id, content: "AlphaProbe" },
+      { searchable_type: "Article", searchable_id: partial_low.id, content: "AlphaProbe AlphaProbe AlphaProbe" }
     ])
     split_docs.tags << ActsAsTaggableOn::Tag.create!(name: "AlphaProbe")
     PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
-    full_tag.update_columns(created_at: 4.days.ago)
-    split_docs.update_columns(created_at: 3.days.ago)
-    partial_high.update_columns(created_at: 2.days.ago)
-    partial_low.update_columns(created_at: 1.day.ago)
+    full_tag.update_columns(published_at: 4.days.ago)
+    split_docs.update_columns(published_at: 3.days.ago)
+    partial_high.update_columns(title: "AlphaProbe 가이드", published_at: 2.days.ago)
+    partial_low.update_columns(title: "다른 제목", published_at: 1.day.ago)
 
     Articles::HybridSearch.stub(:semantic_ids, [ semantic_only.id ]) do
       # 전각·연속 공백이 섞여도 concept 0 태그가 정규화되어 전체 일치로 잡힌다.
       ids = Articles::Query.index_html("AlphaProbe　 BetaProbe").pluck(:id)
 
       assert_equal 5, ids.size
-      assert_equal [ split_docs.id, full_tag.id ], ids.first(2)
+      assert_equal [ full_tag.id, split_docs.id ], ids.first(2)
       assert_equal [ partial_high.id, partial_low.id, semantic_only.id ], ids.drop(2)
     end
   end
