@@ -21,6 +21,9 @@ default: &default
   checkout_timeout: 5
   reaping_frequency: 10
   schema_search_path: "ra_news,public"
+  # 검색의 큰 비용 추정이 JIT 컴파일을 불러 다단어 질의에 2.5초를 더했다(#1371). 짧은 OLTP 쿼리뿐이라 끈다.
+  variables:
+    jit: "off"
 
 sqlite3: &sqlite3
   adapter: sqlite3

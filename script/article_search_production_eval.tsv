@@ -1,0 +1,57 @@
+# 범주	질의	제목 적중 판정 표기(|로 구분, 소문자, 비면 판정 생략)
+tech	Solid Cable	solid cable|solidcable
+tech	SolidCable	solid cable|solidcable
+tech	Solid Queue	solid queue|solidqueue|solid_queue
+tech	solid_queue	solid queue|solidqueue|solid_queue
+tech	Hotwire Native	hotwire native
+tech	Claude Code	claude code|클로드 코드
+tech	ruby_llm	ruby_llm|rubyllm|ruby llm
+tech	RubyLLM	ruby_llm|rubyllm|ruby llm
+tech	Active Record	active record|activerecord|액티브 레코드
+tech	ActiveRecord	active record|activerecord
+tech	C++	c++
+tech	C#	c#
+tech	Node.js	node.js|nodejs|node js
+tech	YJIT	yjit
+tech	Ractor	ractor
+tech	Kamal	kamal|카말
+tech	PostgreSQL	postgres|포스트그레스
+tech	Postgres	postgres|포스트그레스
+tech	MCP	mcp
+tech	Rails 8	rails 8
+tech	Ruby 4.0	ruby 4.0
+hanen	레일즈	rails|레일즈|레일스
+hanen	루비	ruby|루비
+hanen	포스트그레스	postgres|포스트그레스
+hanen	자바스크립트	javascript|자바스크립트
+hanen	카말	
+hanen	클로드 코드	claude code|클로드 코드
+hanen	솔리드 큐	solid queue|solidqueue|솔리드 큐
+hanen	액티브 레코드	active record|activerecord|액티브 레코드
+ja	ブラウザ	ブラウザ|브라우저|browser
+ja	移行	
+ja	テスト	テスト|테스트|test
+ja	非同期処理	
+ja	パフォーマンス改善	
+multi	Rails 성능 개선	
+multi	Sidekiq Solid Queue 전환	
+multi	Rails 업그레이드	
+multi	AI 에이전트 보안	
+multi	N+1 쿼리	
+multi	데이터베이스 인덱스	
+multi	Rails 대량 삭제 타임아웃	
+ko	성능	성능|performance|パフォーマンス
+ko	테스트	テスト|테스트|test
+ko	배포	
+ko	보안	보안|security|セキュリティ
+ko	코드 리뷰	
+nl	데이터베이스 응답 시간을 줄이려면?	
+nl	백그라운드 작업 재시도는 어떻게 설정하나	
+nl	Rails 앱을 AI 에이전트가 관리하게 하는 방법	
+nl	루비로 로봇을 제어할 수 있을까	
+op	rails -hotwire	
+op	"Solid Queue"	
+op	sidekiq OR resque	
+short	ai	 ai|ai 
+short	js	
+short	rspec	

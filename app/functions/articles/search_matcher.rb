@@ -8,9 +8,10 @@ module Articles
     # 가나가 들어간 검색어는 korean 사전이 가나를 버리므로 단어별 tsearch/LIKE로 처리한다.
     JAPANESE_KANA_REGEX = /[\p{Hiragana}\p{Katakana}･-ﾟ]/
     TECH_NAME = /\A(?:c(?:\+\+|#)?|java)\z/i
-    SHORT_ASCII_TOKEN = /\A[A-Za-z0-9]{1,2}\z/
+    # 영문·한글 단어는 본문 LIKE를 쓰지 않는다. 다른 단어 내부(perspective의 rspec, 레코드의 코드)만 더하고
+    # 평균 2만 자 문서의 재확인에 단어당 0.4~1.5초가 들었다(#1371).
+    FTS_ONLY_TOKEN = /\A[A-Za-z0-9\p{Hangul}]+\z/
     LIKE_LITERAL = /[%_\\]/
-    KOREAN_REGEX = /[가-힣]/
 
     class << self
       #: (term: String, documents: ActiveRecord::Relation, connection: untyped) -> [ActiveRecord::Relation, String]
@@ -83,12 +84,6 @@ module Articles
         if plain.any?
           fts_query = Articles::SearchAliases.websearch_or_query(plain)
           branches << documents.where("tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?)", fts_query)
-          # 한국어 별칭은 형태소 분절 차이(예: 레일스 → 레일+스 vs 레+일스)를 content_bigm LIKE로 보완한다.
-          plain.each do |name|
-            next unless name.match?(KOREAN_REGEX)
-
-            branches << documents.where("content LIKE ?", "%#{Article.sanitize_sql_like(name)}%")
-          end
         end
         bounded.each do |name|
           pattern = Articles::SearchAliases.boundary_pattern(name)
@@ -121,12 +116,12 @@ module Articles
         fts.or(partial)
       end
 
-      # ASCII 2자 이하(AI, Go)와 비-가나 1자는 부분 일치 없이 전문 검색만 쓴다.
+      # 영문·한글 단어(Rails, 레일즈)와 비-가나 1자는 부분 일치 없이 전문 검색만 쓴다.
       #: (String word) -> bool
       def fts_only?(word)
         return false if word.match?(TECH_NAME) || word.match?(LIKE_LITERAL)
 
-        word.match?(SHORT_ASCII_TOKEN) || (word.length == 1 && !word.match?(JAPANESE_KANA_REGEX))
+        word.match?(FTS_ONLY_TOKEN) || (word.length == 1 && !word.match?(JAPANESE_KANA_REGEX))
       end
 
       # korean 설정이 불용어로 버리는 단어(on, to)는 빈 tsquery라 AND 조건이면 전체를 0건으로 만든다.

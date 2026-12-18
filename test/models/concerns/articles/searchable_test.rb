@@ -70,7 +70,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
 
   test "기술명 그룹의 모든 표기로 다른 표기의 문서도 검색한다" do
     groups = [ [ "Solid Cable", "SolidCable" ], [ "Active Record", "ActiveRecord" ],
-               [ "Node.js", "NodeJS", "Node JS" ], %w[Ruby 루비], [ "Rails", "레일즈", "레일스", "Ruby on Rails", "RoR" ],
+               [ "Node.js", "NodeJS", "Node JS" ], %w[Ruby 루비], [ "Rails", "레일즈", "Ruby on Rails", "RoR" ],
                %w[PostgreSQL Postgres 포스트그레스], %w[JavaScript JS 자바스크립트] ]
     groups.each do |names|
       PgSearch::Document.delete_all
@@ -111,8 +111,9 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     index_article(@english, "Grails")
 
     assert_equal [ @browser_only.id ], Article.full_text_search_for("JS").ids
-    # setup의 @korean("레일스 성능 개선과 테스트")는 Rails 그룹 별칭이라 함께 포함되고, error·Grails는 제외된다.
-    assert_equal [ @interaction_only.id, @korean.id ].sort, Article.full_text_search_for("RoR").ids.sort
+    # error·Grails는 제외된다. setup의 @korean("레일스 성능…")은 문장 안에서 레일+스로 분절돼
+    # 단독 질의 레일스(레+일스)와 맞지 않는다. 운영 데이터에서 이로 놓친 기사는 없었다(#1371).
+    assert_equal [ @interaction_only.id ], Article.full_text_search_for("RoR").ids
   end
 
   test "별칭은 인용 구문·OR·제외 검색을 확장하지 않는다" do
@@ -139,7 +140,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     index_article(@both, "RoR 개발 가이드")
     index_article(@browser_only, "RubyGems RailsConf 소개")
     index_article(@interaction_only, "Rails 기반 ブラウザ 테스트")
-    index_article(@english, "JavaScript 레일스 통합")
+    index_article(@english, "JavaScript 레일즈 통합")
     # @both는 오래됐지만 본문 RoR이 ts_rank > 0을 받아, 태그만 있는 최신 기사 @korean(score 0)보다 앞선다.
     @both.update_columns(created_at: 2.days.ago)
     @korean.update_columns(created_at: 1.hour.ago)
@@ -158,14 +159,26 @@ class Articles::SearchableTest < ActiveSupport::TestCase
                  Article.tiered_search_for("JS", semantic_ids: [ @browser_only.id ]).pluck(:id)
   end
 
-  test "한영 부분 일치는 대소문자와 어절 안쪽을 처리하고 단어별 AND를 지킨다" do
-    index_article(@both, "ActiveRecord 데이터베이스")
+  test "한국어와 영문 일반 단어는 어절 안쪽과 맞추지 않고 대소문자 무시 단어 일치와 단어별 AND를 지킨다" do
+    index_article(@both, "ActiveRecord 데이터베이스와 레코드")
     index_article(@english, "ActiveRecord")
 
-    assert_equal [ @both.id ], Article.full_text_search_for("이터베").ids
-    assert_equal [ @both.id ], Article.full_text_search_for("record 이터베").ids
-    assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("TIVEREC").ids.sort
-    assert_empty Article.full_text_search_for("record 없는용어")
+    assert_equal [ @both.id ], Article.full_text_search_for("ACTIVERECORD 데이터베이스").ids
+    assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("activerecord").ids.sort
+    assert_empty Article.full_text_search_for("이터베")
+    assert_empty Article.full_text_search_for("코드")
+    assert_empty Article.full_text_search_for("TIVEREC")
+    assert_empty Article.full_text_search_for("activerecord 없는용어")
+    assert_not_includes Article.full_text_search_for("데이터베이스").to_sql, "LIKE"
+  end
+
+  test "3자 이상 영문 일반 단어는 다른 단어 내부와 맞추지 않고 전문 검색만 쓴다" do
+    index_article(@both, "RSpec matchers")
+    index_article(@english, "a perspective on testing")
+
+    assert_equal [ @both.id ], Article.full_text_search_for("rspec").ids
+    assert_equal [ @both.id ], Article.tiered_search_for("rspec").pluck(:id)
+    assert_not_includes Article.full_text_search_for("rspec").to_sql, "LIKE"
   end
 
   test "영문 LIKE 와일드카드와 역슬래시는 그대로 검색한다" do
@@ -196,11 +209,10 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id ], Article.tiered_search_for("&", semantic_ids: [ @both.id ]).ids
     # 단계 검색에서도 `&`가 개념 수를 부풀리지 않고 앞뒤 공백을 다듬는다.
     assert_equal [ @english.id ], Article.tiered_search_for("  &  Hotwire  ").ids
-    # `&` 제외로 개념이 2개(Rails, Hotwire)이므로 최소 1개 이상 일치하는 @both·@korean도 일부 일치로 이어진다.
+    # `&` 제외로 개념이 2개(Rails, Hotwire)이므로 최소 1개 이상 일치하는 @both도 일부 일치로 이어진다.
     tiered = Article.tiered_search_for("  Rails & Hotwire  ").ids
 
-    assert_equal @english.id, tiered.first
-    assert_equal [ @both.id, @korean.id ].sort, tiered.drop(1).sort
+    assert_equal [ @english.id, @both.id ], tiered
   end
 
   test "전문 검색만 쓰는 짧은 불용어는 개념에서 빼고 불용어만 남으면 문서 후보를 비운다" do
@@ -212,6 +224,15 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_empty Article.full_text_search_for("to on")
     assert_empty Article.tiered_search_for("to on")
     assert_equal [ @both.id ], Article.tiered_search_for("to on", semantic_ids: [ @both.id ]).ids
+  end
+
+  test "3자 이상 영어 불용어도 개념에서 빼 일부 일치 기준을 채우지 않는다" do
+    index_article(@english, "Rails guide")
+    index_article(@both, "the quick fox and the rabbit")
+
+    assert_equal [ "rails" ], Articles::Searchable.normalize_concepts("the Rails and")&.first&.map(&:first)
+    assert_includes Article.tiered_search_for("the Rails and").pluck(:id), @english.id
+    assert_not_includes Article.tiered_search_for("the Rails and").pluck(:id), @both.id
   end
 
   test "괄호에 붙은 OR도 PostgreSQL websearch처럼 OR 연산자로 처리한다" do
@@ -233,7 +254,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @english.id ],
                  Article.tiered_search_for((words + [ "lambda" ]).join(" "), semantic_ids: [ @english.id ]).ids
     assert_equal [ @both.id, @english.id ],
-                 Article.tiered_search_for("tiverec", semantic_ids: [ @english.id ]).pluck(:id)
+                 Article.tiered_search_for("activerecord", semantic_ids: [ @english.id ]).pluck(:id)
   end
 
   test "따옴표나 OR 같은 명시적 websearch 문법은 websearch_to_tsquery에 그대로 위임한다" do
