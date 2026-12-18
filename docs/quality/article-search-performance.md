@@ -8,7 +8,7 @@
 - **SPA 검색 셸 (`Articles::Search.page_articles`)**: JSON-LD ItemList에는 전체 건수·추천·연관 선로딩이 필요 없으므로 `WindowAgg`나 범위 밖 폴백 COUNT 없이 해당 페이지의 `id`·`slug`만 조회한다.
 - **페이지 번호 계약**: API와 SPA 셸 모두 `Articles::Search::MAX_PAGE`(`4_294_967_295`) 이하의 양의 u32 정수만 허용하고 그 밖의 값은 1로 정규화한다.
 
-## 측정 조건과 한계
+## 당시 측정 조건과 한계 (#1359)
 
 - PostgreSQL 18.4 (`Postgres.app`, `shared_buffers 512MB`, `work_mem 16MB`). 로컬 단일 클라이언트, 동일 DB(`ra_news_search_bench_test`)에서 변경 전(`cdc4289c`) → 후 순서로 측정했다. 운영 트래픽·동시성·디스크 콜드 스타트·시간 흐름 교란(OS 캐시, autovacuum 등)을 통제한 측정이 아니다.
 - 공개 기사 6,000개와 검색 문서 6,000개. 본문은 32자 해시 12회 반복과 정해진 키워드 조합, 제목은 일부 한국어 일치. 태그 1개와 본문 검색과 겹치지 않는 연결 300개, 3,072차원 halfvec 256개. `VACUUM ANALYZE` 후 실행.
@@ -31,7 +31,7 @@
 | 결과 없음 | `empty` | `unfindableprobe` | 1 |
 | 깊은 페이지 | `deep` | `성능` | 90 |
 
-## 결과 (`cdc4289c` → 현재)
+## 당시 결과 (`cdc4289c` → #1359)
 
 각 칸은 변경 전 → 후, 시간 단위는 ms이다. 7개 질의 모두 전체 건수와 해당 페이지 ID·순서가 일치했다. 총 SQL 수는 15건 PK 조회 1회가 추가돼 `empty`(4→3) 외에는 동일하지만, 후보 CTE(`search_sources`) 실행이 모두 2회 → 1회로 줄었다.
 
@@ -48,7 +48,7 @@
 - 7개 질의 모두 p95가 내려갔고, 6개 질의에서 p50도 내려갔다. 특히 깊은 페이지(`deep`, 90페이지)는 좁은 행 정렬로 전환하면서 적중 p50 `26.57→20.37ms`, p95 `29.24→22.79ms`, 미적중 p50 `26.85→20.29ms`, p95 `33.84→23.14ms`로 개선됐다.
 - 일본어(`japanese`)는 DB 실행 시간 합계(`2.78→1.88ms`)와 p95(`27.98→21.85ms`)가 줄었으나 p50은 `13.64→17.07ms`로 소폭 높게 관측됐다. DB 시간이 2ms 미만인 짧은 질의라 15건 PK 조회 왕복과 소표본(n=40)·순차 실행 편차의 영향이 섞일 수 있어 원인 단정 없이 수치 그대로 기록한다.
 
-## PostgreSQL 실행 계획
+## 당시 PostgreSQL 실행 계획
 
 `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`의 단일 실행 시간과 루트 `Shared Hit Blocks`. 별도 벡터 조회·PK/연관 로드·계획 수립 시간은 제외했다. `Shared Read Blocks`와 `Temp Written Blocks`는 모두 0이었다.
 
@@ -68,43 +68,77 @@
   - 좁은 행(`id`만, width=16): `WindowAgg Storage: Memory Maximum Storage: 3945kB`, `Temp Written Blocks = 0`, `Execution Time: 20.84ms`.
   - 좁은 행 투영 덕분에 기본 `work_mem=4MB`에서도 10만 행까지 디스크 스필 없이 메모리 안에서 처리된다.
 
-## 재현
+## #1371 회귀 재현용 긴 문서 벤치마크
 
-전용 빈 테스트 DB(`ra_news_search_bench_test`, 스크립트가 DB 이름을 고정 검사)만 사용한다. 파괴적 단계(`db:schema:load:primary`)는 스크립트 안전장치 밖에서 실행되므로 반드시 `TEST_DATABASE_URL`과 DB 이름을 먼저 확인하고, 셸 환경 오염을 막기 위해 `export` 대신 명령마다 `env`를 사용한다.
+위 표는 **기존 짧은 합성 문서**에서 측정한 #1359의 역사적 결과다. #1371의 운영 검색 문서는 평균 20,862자였고, `Kamal`의 본문 LIKE가 3,395건의 후보를 반환해 Bitmap Heap Scan에서 약 1초를 소비했다. 혼합 자연어 질의는 API에서 7.1초까지 걸렸다. 이 글 아래의 새 코퍼스에서 얻은 수치를 위 표와 직접 비교하지 않는다.
+
+### 새 코퍼스 및 질의
+
+- 공개 기사·검색 문서 각각 6,000건, 본문 목표 평균 20,862자(약 15,862~25,862자), 검색 문서는 제목을 더해 약 2.1만 자. 서로 다른 문서·문단 식별자와 다국어 문장을 결정적으로 조합하여 동일한 입력으로 다시 생성할 수 있다. 단순 해시 반복만으로는 실제 본문의 TOAST 읽기·압축 비용 및 영문 바이그램 분포를 자극하기 어렵다.
+- 영문 정답 단어와 단어 내부 일치를 별도로 주입한다: `RSpec`/ `perspective`, `Native`/ `alternative`, `Rails`/ `guardrails`, `Code`/ `codebase`. `Kamal`은 300건에 넣고, 약 56%의 문서에는 `ka`, `am`, `ma`, `al`이 떨어져 있는 `Kafka example manual local`을 넣는다. 이는 LIKE 실제 일치가 아닌 **바이그램 인덱스 재확인에서 탈락할 후보**를 의도적으로 만든다.
+- 기존 태그·벡터·일본어·일반/희귀/빈 결과 질의는 유지한다. #1371의 주요 질의와 범위를 벗어난 페이지를 추가한다.
+
+| 라벨 | 질의 | 페이지 |
+|---|---|---:|
+| `kamal` | Kamal | 1 |
+| `rspec` | rspec | 1 |
+| `claude` | Claude Code | 1 |
+| `hotwire` | Hotwire Native | 1 |
+| `natural` | Rails 앱을 AI 에이전트가 관리하게 하는 방법 | 1 |
+| `outside` | 성능 | 1000 |
+
+`meta.json`에 코퍼스 버전, 검색 문서 수·고유 기사 수, 문자 길이 최소/평균/최대, 바이트 길이 및 저장 크기 평균, 실행 커밋·선택 질의·벡터 후보 풀, PostgreSQL 버전·shared_buffers·work_mem·JIT 설정을 저장한다. `search-bench-v2.example`으로 코퍼스를 구분하며 짧은 본문의 기존 DB나 불완전한 데이터는 자동 삭제/재사용하지 않고 중단한다.
+
+### 무엇을 측정하는가
+
+1. 실제 `Articles::Search.index_html` API 조합 경로: SQL 캐시를 끄고 3회 예열, 임베딩 캐시 적중·미적중 각각 `SAMPLES`회(기본 20)로 p50·p95(ms)를 기록한다. 같은 질의 반복의 전체 건수, 순서가 있는 페이지 ID, SQL 수, 임베딩 호출 수가 일치해야 한다. 임베딩은 로컬 대역이며 네트워크 호출은 하지 않는다.
+2. 원인 분리: `Kamal`, `rspec`, `native`, `code`, `rails`에 대해 동일한 검색 문서에서 FTS와 `lower(content) LIKE lower('%단어%')` 조건을 **독립적으로** 실행한다. 각각 3회 예열하고 교대로 `SAMPLES`회 조회해 p50·p95 및 고유 기사 수, 실제 LIKE에만 일치한 수(`like_only`), FTS에만 일치한 수(`fts_only`)를 저장한다. `like_only`는 정책 변경으로 제외될 수 있는 집합이지 전체가 오탐이라는 뜻은 아니다. 검색 코드 또는 JIT 설정을 수정하지 않는다.
+3. `EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)`: 실제 API의 후보/목록/COUNT/벡터 계획과 조건별 원본 계획을 저장하고, 모든 문서 Bitmap Heap Scan의 재확인 조건, 반환 행 수·재확인 탈락 행 수, exact/lossy heap blocks, shared hit/read blocks, 하위 Bitmap Index Scan 후보 행 수와 노드 실행 시간을 요약한다. 여러 루프의 행 수는 PostgreSQL이 표시한 루프당 평균×loops이므로 근사값이다. 노드 시간은 자식 실행을 포함한 `Actual Total Time × Actual Loops`이며 순수 recheck CPU 시간과 같지 않다. Bitmap Heap Scan이 선택되지 않으면 요약 배열이 비며 비용을 0ms로 간주하지 않는다. 계획을 강제하지 않는다.
+
+산출물은 `tmp/search-benchmark/`의 `meta.json`, 질의별 JSON과 원본 계획, `predicate-{term}.json` 및 `predicate-{term}-{fts,like}-plan.json`이다. `hit`, `miss`, 조건별 `ms`는 모두 [p50, p95] 순서다. 원본 계획은 1회 실행이며 그 시간이 반복 p95라는 뜻은 아니다.
+
+### 재현
+
+
+전용 **로컬** 빈 테스트 DB(`ra_news_search_bench_test`)만 사용한다. 스크립트는 Rails test 환경, 명시적인 `TEST_DATABASE_URL`, loopback 호스트, DB 이름을 연결 설정에서 검사하고 실제 DB 이름도 재확인한다. Rails 부팅과 schema load는 스크립트 검사 이전에 실행될 수 있으므로 아래처럼 URL을 명시하고 운영 `DATABASE_URL`을 제거한다. `db:schema:load:primary`는 파괴적인 작업이므로 이미 데이터가 있는 DB에서는 실행하지 않는다.
 
 ```sh
 TEST_DATABASE_URL="postgres://localhost:5432/ra_news_search_bench_test"
-: "${TEST_DATABASE_URL:?TEST_DATABASE_URL이 비어 있습니다}"
 case "$TEST_DATABASE_URL" in
-  */ra_news_search_bench_test) ;;
-  *) echo "전용 DB(ra_news_search_bench_test)만 허용합니다" >&2; exit 1 ;;
+  postgres://localhost:5432/ra_news_search_bench_test) ;;
+  *) echo "로컬 전용 DB만 허용합니다" >&2; exit 1 ;;
 esac
 
-# 최초 1회, 새 전용 DB에서만 실행 (기존 테이블을 force: :cascade로 재생성)
-env RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary
-
-# 비교 기준(머지 직전 베이스 브랜치 또는 기준 커밋) 워크트리 생성
-# (추적되지 않는 .env/credentials가 필요하면 새 워크트리에 복사)
-bench="$PWD/script/article_search_benchmark.rb"
-base_ref="$(git merge-base HEAD origin/main)" # 또는 비교할 기준 브랜치/커밋
-git worktree add --detach ../search-before "$base_ref"
-
-(cd ../search-before && env RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" SAMPLES=40 bin/rails runner "$bench")
-env RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" SAMPLES=40 bin/rails runner "$bench"
-
-# 두 워크트리 결과(count, ids, hit/miss) 일치 확인
-ruby -rjson -e '
-  %w[common rare tech multi japanese empty deep].each do |c|
-    b = JSON.parse(File.read("../search-before/tmp/search-benchmark/#{c}.json"))
-    a = JSON.parse(File.read("tmp/search-benchmark/#{c}.json"))
-    raise "#{c} mismatch" unless b.values_at("count", "ids") == a.values_at("count", "ids")
-    puts "#{c}: count=#{a["count"]} hit=#{b["hit"]}->#{a["hit"]} miss=#{b["miss"]}->#{a["miss"]}"
-  end
-'
-
-# 정리
-git worktree remove ../search-before
-env RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:drop:primary
+# 최초 1회, 새 전용 DB에서만 실행
+env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary
+env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" SAMPLES=40 bin/rails runner script/article_search_benchmark.rb
 ```
 
-각 워크트리의 `tmp/search-benchmark/`에 질의별 JSON(건수, ID, SQL 수, 적중·미적중 `[p50,p95]`)과 `*-vector.json`, `*-count.json`, `*-page.json` 또는 `*-window.json` 계획이 생긴다. 같은 DB를 사용하는 동안 다른 테스트나 데이터 변경을 실행하지 않는다. 검색 품질은 별도 테스트 DB에서 `bin/rails test test/functions/articles/search_quality_test.rb test/functions/articles/search_ranking_test.rb`로 확인한다.
+기본 실행은 현재 검색 정책과 별도 조건 probe를 함께 측정한다. API 질의만 선택하려면 `BENCH_CASES=kamal,rspec,natural`을 지정한다(독립 조건 probe는 항상 실행). `SAMPLES=1`은 동작 확인용이며 성능 비교에는 20~40회 이상을 사용한다. 이전 버전의 다단어 질의는 수 분 이상 걸릴 수 있다. #1371 도입 당시의 전체 API 지연까지 비교하려면 해당 커밋의 코드와 스키마를 사용한다.
+
+```sh
+bench="$PWD/script/article_search_benchmark.rb"
+git worktree add --detach ../search-before 64aa2e517b8fd8910e94cc03f86197d87003808c
+
+# 현재 측정을 마친 전용 벤치마크 DB만 정리한다. 현재 결과 JSON은 그대로 둔다.
+env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:drop:primary
+(cd ../search-before && env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary)
+(cd ../search-before && env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" SAMPLES=40 bin/rails runner "$bench")
+```
+
+이전 워크트리에는 그 버전의 의존성과 필요한 테스트용 환경 설정만 준비한다. 최신 스크립트의 절대 경로를 사용해 동일 코퍼스를 각 버전의 빈 DB에 시딩한다. 동일 스키마인 순수 성능 변경은 같은 전용 DB를 재사용해도 된다. #1371 전후는 검색 정책 자체가 달라졌기 때문에 결과 건수·순위가 달라질 수 있다. 동작을 보존하는 성능 패치에서는 건수와 순위도 일치해야 한다.
+
+```sh
+ruby -rjson -e '
+  %w[common rare tech multi japanese empty deep outside kamal rspec claude hotwire natural].each do |c|
+    b = JSON.parse(File.read("../search-before/tmp/search-benchmark/#{c}.json"))
+    a = JSON.parse(File.read("tmp/search-benchmark/#{c}.json"))
+    same = b.values_at("count", "ids") == a.values_at("count", "ids")
+    puts "#{c}: count=#{b["count"]}->#{a["count"]} same_results=#{same} hit=#{b["hit"]}->#{a["hit"]} miss=#{b["miss"]}->#{a["miss"]}"
+  end
+'
+```
+
+`predicate-kamal.json`의 LIKE와 FTS 후보/버퍼/시간 차이, `predicate-rspec.json`의 `like_only`, 그리고 `natural.json`의 API p95와 계획을 먼저 확인한다. 운영과 동일한 7.1초가 나오는지를 고정 시간 기준의 통과 조건으로 삼지는 않는다. 합성 문서의 어휘·압축률·필드 구성, DB 하드웨어·동시성·JIT 유무, 테스트 벡터 후보 풀(10), 작성자/사이트 선로딩이 운영과 다르므로 변경 전/후 상대 비교 및 계획 증거로 사용한다. 특히 #1371에서는 JIT와 여러 단어의 LIKE가 함께 영향을 줬고, 이후 커밋은 검색 정책과 인덱스도 달라졌다. 운영 DB나 운영 임베딩을 사용할 이유가 없다.
+
+검증은 별도 PostgreSQL 테스트 DB에서 `bin/rails test test/lib/article_search_benchmark_test.rb test/functions/articles/search_quality_test.rb test/functions/articles/search_ranking_test.rb`로 실행한다. 벤치마크 DB와 동시에 다른 테스트 또는 데이터 변경을 실행하지 않는다.
