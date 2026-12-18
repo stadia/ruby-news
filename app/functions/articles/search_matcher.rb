@@ -8,9 +8,10 @@ module Articles
     # 가나가 들어간 검색어는 korean 사전이 가나를 버리므로 단어별 tsearch/LIKE로 처리한다.
     JAPANESE_KANA_REGEX = /[\p{Hiragana}\p{Katakana}･-ﾟ]/
     TECH_NAME = /\A(?:c(?:\+\+|#)?|java)\z/i
-    SHORT_ASCII_TOKEN = /\A[A-Za-z0-9]{1,2}\z/
+    # 영문·한글 단어는 본문 LIKE를 쓰지 않는다. 다른 단어 내부(perspective의 rspec, 레코드의 코드)만 더하고
+    # 평균 2만 자 문서의 재확인에 단어당 0.4~1.5초가 들었다(#1371).
+    FTS_ONLY_TOKEN = /\A[A-Za-z0-9\p{Hangul}]+\z/
     LIKE_LITERAL = /[%_\\]/
-    KOREAN_REGEX = /[가-힣]/
 
     class << self
       #: (term: String, documents: ActiveRecord::Relation, connection: untyped) -> [ActiveRecord::Relation, String]
@@ -28,12 +29,12 @@ module Articles
 
         matches = concepts.reduce(documents) { |scope, names| match_concept(scope, names) }
         tsquery = concept_tsquery(concepts, connection, operator: "&&")
-        tag_names = concepts.one? ? concepts.first : [ normalized_term ]
+        tag_names = concepts.one? ? (concepts.fetch(0) | [ normalized_term ]) : [ normalized_term ]
         [ matches, tsquery, tag_names ]
       end
 
       # 개념별 문서·태그 후보를 UNION ALL로 모은다. concept_hits가 (기사, 개념)당 최고점 1건만 남긴다.
-      # concept 값: 1..n은 각 개념 일치, 0은 질의 전체와 일치한 태그(n >= 2 또는 n == 0), NULL은 호출부가 붙이는 벡터 후보.
+      # concept 값: 1..n은 각 개념 일치, 0은 별도로 조회한 질의 전체 태그, NULL은 호출부가 붙이는 벡터 후보.
       #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
       def concept_sources(concepts, normalized_term, articles:)
         tag_score = "#{Articles::SearchRanking::TAG_SCORE} AS score"
@@ -48,7 +49,9 @@ module Articles
           [ match_concept(documents, names).select("searchable_id AS article_id", score, number),
             tag_hits(names).select(tag_score, number) ]
         end
-        sources << tag_hits([ normalized_term ]).select(tag_score, "0 AS concept") if concepts.size > 1
+        unless concepts.one? && concepts.fetch(0).include?(normalized_term)
+          sources << tag_hits([ normalized_term ]).select(tag_score, "0 AS concept")
+        end
         sources
       end
 
@@ -83,12 +86,6 @@ module Articles
         if plain.any?
           fts_query = Articles::SearchAliases.websearch_or_query(plain)
           branches << documents.where("tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?)", fts_query)
-          # 한국어 별칭은 형태소 분절 차이(예: 레일스 → 레일+스 vs 레+일스)를 content_bigm LIKE로 보완한다.
-          plain.each do |name|
-            next unless name.match?(KOREAN_REGEX)
-
-            branches << documents.where("content LIKE ?", "%#{Article.sanitize_sql_like(name)}%")
-          end
         end
         bounded.each do |name|
           pattern = Articles::SearchAliases.boundary_pattern(name)
@@ -121,15 +118,15 @@ module Articles
         fts.or(partial)
       end
 
-      # ASCII 2자 이하(AI, Go)와 비-가나 1자는 부분 일치 없이 전문 검색만 쓴다.
+      # 영문·한글 단어(Rails, 레일즈)와 비-가나 1자는 부분 일치 없이 전문 검색만 쓴다.
       #: (String word) -> bool
       def fts_only?(word)
         return false if word.match?(TECH_NAME) || word.match?(LIKE_LITERAL)
 
-        word.match?(SHORT_ASCII_TOKEN) || (word.length == 1 && !word.match?(JAPANESE_KANA_REGEX))
+        word.match?(FTS_ONLY_TOKEN) || (word.length == 1 && !word.match?(JAPANESE_KANA_REGEX))
       end
 
-      # korean 설정이 불용어로 버리는 단어(on, to)는 빈 tsquery라 AND 조건이면 전체를 0건으로 만든다.
+      # korean 설정이 불용어로 버리는 단어(on, to, 그리고)는 빈 tsquery라 AND 조건이면 전체를 0건으로 만든다.
       # 전문 검색만 쓰는 단어가 있을 때만 사전 판정을 위해 한 번 조회한다.
       #: (Array[String] words) -> Array[String]
       def stopwords(words)
