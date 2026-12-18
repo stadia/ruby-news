@@ -39,7 +39,7 @@ end
 
 # Utility class to load formatters by type name
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:224
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:222
 class YoutubeRb::Formatters::FormatterLoader
   # Load a formatter by type name
   #
@@ -52,20 +52,20 @@ class YoutubeRb::Formatters::FormatterLoader
   #   formatter = loader.load("json")
   #   output = formatter.format_transcript(transcript)
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:255
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:253
   def load(formatter_type = T.unsafe(nil)); end
 end
 
 # Mapping of format names to formatter classes
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:226
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:224
 YoutubeRb::Formatters::FormatterLoader::TYPES = T.let(T.unsafe(nil), Hash)
 
 # Error raised when an unknown formatter type is requested
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:235
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:233
 class YoutubeRb::Formatters::FormatterLoader::UnknownFormatterType < ::StandardError
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:236
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:234
   def initialize(formatter_type); end
 end
 
@@ -126,17 +126,17 @@ end
 #   00:00:02,500 --> 00:00:05,000
 #   This is a test
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:180
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:178
 class YoutubeRb::Formatters::SRTFormatter < ::YoutubeRb::Formatters::TextBasedFormatter
   protected
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:183
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:181
   def format_timestamp(hours, mins, secs, ms); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:187
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:185
   def format_transcript_header(lines); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:191
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:189
   def format_transcript_helper(index, time_text, snippet); end
 end
 
@@ -229,17 +229,17 @@ end
 #   00:00:02.500 --> 00:00:05.000
 #   This is a test
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:207
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:205
 class YoutubeRb::Formatters::WebVTTFormatter < ::YoutubeRb::Formatters::TextBasedFormatter
   protected
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:210
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:208
   def format_timestamp(hours, mins, secs, ms); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:214
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:212
   def format_transcript_header(lines); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:218
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:216
   def format_transcript_helper(index, time_text, snippet); end
 end
 
@@ -252,14 +252,14 @@ module YoutubeRb::Transcript
     # @param preserve_formatting [Boolean] Whether to preserve HTML formatting
     # @return [FetchedTranscript] The fetched transcript
     #
-    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:19
+    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:20
     def fetch(video_id, languages: T.unsafe(nil), preserve_formatting: T.unsafe(nil)); end
 
     # Convenience method to list available transcripts
     # @param video_id [String] YouTube video ID
     # @return [TranscriptList] List of available transcripts
     #
-    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:27
+    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:28
     def list(video_id); end
   end
 end
@@ -350,7 +350,7 @@ class YoutubeRb::Transcript::FetchedTranscript
   # @yield [TranscriptSnippet] each snippet in the transcript
   #
   # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:95
-  def each(&_arg0); end
+  def each(&); end
 
   # Check if transcript was auto-generated
   # @return [Boolean]
@@ -550,7 +550,7 @@ class YoutubeRb::Transcript::TranscriptList
   # @return [Enumerator] if no block given
   #
   # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:72
-  def each(&_arg0); end
+  def each(&); end
 
   # Find an automatically generated transcript for the given language codes.
   #
@@ -661,7 +661,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @param video_id [String] the video ID
   # @raise [Various] depending on the playability status
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:105
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:104
   def assert_playability(playability_status_data, video_id); end
 
   # Create a consent cookie from the HTML
@@ -670,7 +670,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @param video_id [String] the video ID
   # @raise [FailedToCreateConsentCookie] if the cookie cannot be created
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:139
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:138
   def create_consent_cookie(html, video_id); end
 
   # Extract captions JSON from innertube data
@@ -680,7 +680,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @return [Hash] the captions JSON
   # @raise [TranscriptsDisabled] if no captions are available
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:91
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:90
   def extract_captions_json(innertube_data, video_id); end
 
   # Extract the INNERTUBE_API_KEY from the video page HTML
@@ -691,7 +691,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @raise [IpBlocked] if a CAPTCHA is detected
   # @raise [YouTubeDataUnparsable] if the key cannot be found
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:76
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:75
   def extract_innertube_api_key(html, video_id); end
 
   # Fetch captions JSON with retry support
@@ -708,7 +708,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @param video_id [String] the video ID
   # @return [String] the HTML content (unescaped)
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:169
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:168
   def fetch_html(video_id); end
 
   # Fetch data from the Innertube API
@@ -717,7 +717,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @param api_key [String] the API key
   # @return [Hash] the API response
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:189
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:188
   def fetch_innertube_data(video_id, api_key); end
 
   # Fetch the video HTML page
@@ -725,7 +725,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @param video_id [String] the video ID
   # @return [String] the HTML content
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:153
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:152
   def fetch_video_html(video_id); end
 
   # Raise appropriate errors for HTTP responses
@@ -735,7 +735,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @raise [IpBlocked] for 429 responses
   # @raise [YouTubeRequestFailed] for other error responses
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:210
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:211
   def raise_http_errors(response, video_id); end
 end
 
@@ -758,14 +758,15 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # @param preserve_formatting [Boolean] whether to preserve HTML formatting
   # @return [FetchedTranscript] the fetched transcript
   # @raise [PoTokenRequired] if a PO token is required
+  # @raise [YouTubeDataUnparsable] if the response is not a well-formed transcript document
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:167
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:168
   def fetch(preserve_formatting: T.unsafe(nil)); end
 
   # Check if transcript was auto-generated
   # @return [Boolean]
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:214
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:217
   def generated?; end
 
   # @return [Boolean] whether auto-generated
@@ -773,7 +774,7 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:138
   def is_generated; end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:190
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:193
   def is_translatable; end
 
   # @return [String] the language name
@@ -789,13 +790,13 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # String representation of the transcript
   # @return [String]
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:220
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:223
   def to_s; end
 
   # Check if this transcript can be translated
   # @return [Boolean]
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:187
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:190
   def translatable?; end
 
   # Translate this transcript to another language
@@ -804,7 +805,7 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # @raise [NotTranslatable] if the transcript cannot be translated
   # @raise [TranslationLanguageNotAvailable] if the language is not available
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:197
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:200
   def translate(language_code); end
 
   # @return [Array<TranslationLanguage>] available translation languages
@@ -819,7 +820,10 @@ class YoutubeRb::Transcript::TranscriptMetadata
 
   private
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:227
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:230
+  def fetch_response; end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:236
   def raise_http_errors(response); end
 end
 
@@ -835,8 +839,9 @@ class YoutubeRb::Transcript::TranscriptParser
   # Parse XML transcript data into TranscriptSnippet objects
   # @param raw_data [String] the raw XML data from YouTube
   # @return [Array<TranscriptSnippet>] parsed transcript snippets
+  # @raise [Nokogiri::XML::SyntaxError] if the data is not well-formed XML or its root is not <transcript>
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_parser.rb:33
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_parser.rb:34
   def parse(raw_data); end
 
   private
@@ -844,14 +849,14 @@ class YoutubeRb::Transcript::TranscriptParser
   # Build regex for removing HTML tags
   # @return [Regexp]
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_parser.rb:58
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_parser.rb:61
   def build_html_regex; end
 
   # Process text by unescaping HTML entities and removing unwanted tags
   # @param text [String] the raw text
   # @return [String] processed text
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_parser.rb:73
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_parser.rb:76
   def process_text(text); end
 end
 
