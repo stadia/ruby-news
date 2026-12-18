@@ -134,7 +134,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id ], Article.full_text_search_for("ActiveRecord active record").ids
   end
 
-  test "교차 그룹 음성·결합형 파생어 경계·구두점·별칭 순위·가나 및 ranked_ids 조합을 지킨다" do
+  test "교차 그룹 음성·결합형 파생어 경계·구두점·별칭 순위·가나 및 semantic_ids 조합을 지킨다" do
     PgSearch::Document.delete_all
     index_article(@both, "RoR 개발 가이드")
     index_article(@browser_only, "RubyGems RailsConf 소개")
@@ -153,8 +153,9 @@ class Articles::SearchableTest < ActiveSupport::TestCase
                     Article.full_text_search_for("Rails").pluck(:id).index(@korean.id)
     assert_equal [ @english.id ], Article.full_text_search_for("Rails, & (JS)").ids
     assert_equal [ @interaction_only.id ], Article.full_text_search_for("레일스 ブラウザ").ids
-    assert_equal [ @browser_only.id, @english.id ],
-                 Article.full_text_search_for("JS", ranked_ids: [ @browser_only.id ]).pluck(:id)
+    # 단계 검색에서는 키워드 일치(@english)가 의미 전용(@browser_only)보다 앞선다.
+    assert_equal [ @english.id, @browser_only.id ],
+                 Article.tiered_search_for("JS", semantic_ids: [ @browser_only.id ]).pluck(:id)
   end
 
   test "한영 부분 일치는 대소문자와 어절 안쪽을 처리하고 단어별 AND를 지킨다" do
@@ -191,16 +192,26 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("Ruby & Rails").ids.sort
     assert_equal [ @english.id ], Article.full_text_search_for("Rails / Hotwire").ids
     assert_empty Article.full_text_search_for("&")
-    assert_equal [ @both.id ], Article.full_text_search_for("&", ranked_ids: [ @both.id ]).ids
+    assert_empty Article.tiered_search_for("&")
+    assert_equal [ @both.id ], Article.tiered_search_for("&", semantic_ids: [ @both.id ]).ids
+    # 단계 검색에서도 `&`가 개념 수를 부풀리지 않고 앞뒤 공백을 다듬는다.
+    assert_equal [ @english.id ], Article.tiered_search_for("  &  Hotwire  ").ids
+    # `&` 제외로 개념이 2개(Rails, Hotwire)이므로 최소 1개 이상 일치하는 @both·@korean도 일부 일치로 이어진다.
+    tiered = Article.tiered_search_for("  Rails & Hotwire  ").ids
+
+    assert_equal @english.id, tiered.first
+    assert_equal [ @both.id, @korean.id ].sort, tiered.drop(1).sort
   end
 
-  test "전문 검색만 쓰는 짧은 불용어는 AND 조건에서 빼고 불용어만 남으면 후보를 비운다" do
+  test "전문 검색만 쓰는 짧은 불용어는 개념에서 빼고 불용어만 남으면 문서 후보를 비운다" do
     index_article(@english, "Ruby on Rails guide")
 
     assert_equal [ @english.id ], Article.full_text_search_for("Ruby on Rails guide").ids
     assert_equal [ @english.id ], Article.full_text_search_for("guide to Rails").ids
     assert_empty Article.full_text_search_for("on")
     assert_empty Article.full_text_search_for("to on")
+    assert_empty Article.tiered_search_for("to on")
+    assert_equal [ @both.id ], Article.tiered_search_for("to on", semantic_ids: [ @both.id ]).ids
   end
 
   test "괄호에 붙은 OR도 PostgreSQL websearch처럼 OR 연산자로 처리한다" do
@@ -211,17 +222,18 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @english.id ], Article.full_text_search_for("RUBY performance").ids
   end
 
-  test "비-가나 일반 질의도 중복 제거 전 열 단어 상한을 적용하고 부분 일치와 ranked_ids를 함께 유지한다" do
+  test "비-가나 일반 질의도 중복 제거 전 열 단어 상한을 적용하고 초과 시 semantic_ids만 유지한다" do
     words = %w[alpha beta gamma delta epsilon zeta eta theta iota kappa]
     index_article(@both, "#{words.join(" ")} ActiveRecord")
     PgSearch::Document.where(searchable: @english).delete_all
 
     assert_equal [ @both.id ], Article.full_text_search_for(words.join(" ")).ids
     assert_empty Article.full_text_search_for((words + [ "lambda" ]).join(" "))
+    assert_empty Article.tiered_search_for((words + [ "lambda" ]).join(" "))
     assert_equal [ @english.id ],
-                 Article.full_text_search_for((words + [ "lambda" ]).join(" "), ranked_ids: [ @english.id ]).ids
-    assert_equal [ @english.id, @both.id ],
-                 Article.full_text_search_for("tiverec", ranked_ids: [ @english.id ]).pluck(:id)
+                 Article.tiered_search_for((words + [ "lambda" ]).join(" "), semantic_ids: [ @english.id ]).ids
+    assert_equal [ @both.id, @english.id ],
+                 Article.tiered_search_for("tiverec", semantic_ids: [ @english.id ]).pluck(:id)
   end
 
   test "따옴표나 OR 같은 명시적 websearch 문법은 websearch_to_tsquery에 그대로 위임한다" do
@@ -266,7 +278,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     [ @both, @browser_only, @interaction_only ].each { |article| article.tags << tag }
 
     assert_equal [ @both.id ], Article.kept.confirmed.full_text_search_for(term).ids
-    assert_equal [ @both.id ], Article.kept.confirmed.full_text_search_for(term, ranked_ids: [ @both.id ]).ids
+    assert_equal [ @both.id ], Article.kept.confirmed.tiered_search_for(term, semantic_ids: [ @both.id ]).ids
   end
 
   test "빈 검색어는 결과를 반환하지 않는다" do
@@ -287,7 +299,7 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_empty Article.full_text_search_for("ブラウザ '); SELECT 1; --")
   end
 
-  test "일본어 검색은 중복 제거 전 입력 토큰 열 개까지 허용한다" do
+  test "일본어 검색은 중복 제거 전 입력 토큰 열 개까지 허용하고 초과 시 semantic_ids만 유지한다" do
     words = %w[ブラウザ インタラクション テスト コード データ サーバー クライアント メモリ キャッシュ パフォーマンス]
     index_article(@both, words.reverse.join("・"))
 
@@ -295,8 +307,9 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_equal [ @both.id, @browser_only.id ].sort, Article.full_text_search_for(([ "ブラウザ" ] * 10).join(" ")).pluck(:id).sort
     assert_empty Article.full_text_search_for((words + [ "ブラウザ" ]).join(" "))
     assert_empty Article.full_text_search_for((words + [ "ネットワーク" ]).join(" "))
+    assert_empty Article.tiered_search_for((words + [ "ブラウザ" ]).join(" "))
     assert_equal [ @browser_only.id, @both.id ],
-                 Article.full_text_search_for((words + [ "ブラウザ" ]).join(" "), ranked_ids: [ @browser_only.id, @both.id ]).pluck(:id)
+                 Article.tiered_search_for((words + [ "ブラウザ" ]).join(" "), semantic_ids: [ @browser_only.id, @both.id ]).pluck(:id)
   end
 
   test "복수 문서 기사는 MAX(ts_rank)로 꼬리 점수를 집계하고 앞선 order와 함께 호출돼도 동작한다" do
@@ -319,9 +332,10 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     PgSearch::Document.where(searchable_type: "Article")
                       .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
-    assert_equal [ @english.id, @both.id, @browser_only.id, @interaction_only.id ],
-                 Article.full_text_search_for(term, ranked_ids: [ @english.id ]).pluck(:id)
-    assert_equal 4, Article.order(created_at: :desc).full_text_search_for(term, ranked_ids: [ @english.id ]).count(:all)
+    assert_equal [ @both.id, @browser_only.id, @interaction_only.id ], Article.full_text_search_for(term).ids
+    assert_equal [ @both.id, @browser_only.id, @interaction_only.id, @english.id ],
+                 Article.tiered_search_for(term, semantic_ids: [ @english.id ]).pluck(:id)
+    assert_equal 4, Article.order(created_at: :desc).tiered_search_for(term, semantic_ids: [ @english.id ]).count(:all)
   end
 
   private

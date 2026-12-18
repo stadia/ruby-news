@@ -117,7 +117,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "검색어가 있는 목록도 SPA 셸이 응답한다" do
-    Articles::HybridSearch.stub(:run, []) do
+    Articles::HybridSearch.stub(:semantic_ids, []) do
       get "/articles", params: { search: "ruby" }
     end
 
@@ -130,8 +130,8 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   test "검색 셸은 그 페이지 검색 결과로 ItemList JSON-LD를 낸다" do
     ids = [ articles(:korean_content_article).id, articles(:ruby_article).id ]
 
-    Articles::HybridSearch.stub(:run, ids) do
-      get "/articles", params: { search: "ruby" }
+    Articles::HybridSearch.stub(:semantic_ids, ids) do
+      get "/articles", params: { search: "itemlistprobe" }
     end
 
     item_list = item_list_json_ld
@@ -180,8 +180,8 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   test "검색 셸의 ItemList는 page 매개변수의 페이지 기사다" do
     ids = insert_search_candidates(count: 20)
 
-    Articles::HybridSearch.stub(:run, ids) do
-      # 스텁은 결합 순위만 대체한다. 실제 전문 검색 꼬리에 ruby_article_doc이 섞이지 않게 한다.
+    Articles::HybridSearch.stub(:semantic_ids, ids) do
+      # 벡터 전용 결과에 ruby_article_doc이 섞이지 않게 한다.
       get "/articles", params: { search: "itemlistprobe", page: 2 }
     end
 
@@ -191,7 +191,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   test "숫자가 아닌 page는 1페이지, 범위 밖 page는 ItemList가 없다" do
     ids = insert_search_candidates(count: 20)
 
-    Articles::HybridSearch.stub(:run, ids) do
+    Articles::HybridSearch.stub(:semantic_ids, ids) do
       # SPA parse_page와 같은 규칙이다: "2abc"·" 2"·"0"·u32를 넘는 수는 모두 1페이지다.
       [ "abc", "2abc", " 2", "0", "4294967296" ].each do |page|
         get "/articles", params: { search: "itemlistprobe", page: }
@@ -208,15 +208,15 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "Google 탭 검색 셸과 결과가 없는 검색 셸에는 ItemList가 없다" do
-    Articles::HybridSearch.stub(:run, ->(**) { flunk "Google 탭은 검색을 돌리지 않는다" }) do
+    Articles::HybridSearch.stub(:semantic_ids, ->(**) { flunk "Google 탭은 검색을 돌리지 않는다" }) do
       get "/articles", params: { search: "ruby", source: "google" }
     end
 
     assert_response :success
     assert_nil item_list_json_ld
 
-    Articles::HybridSearch.stub(:run, []) do
-      get "/articles", params: { search: "ruby" }
+    Articles::HybridSearch.stub(:semantic_ids, []) do
+      get "/articles", params: { search: "missingprobe" }
     end
 
     assert_response :success
@@ -224,7 +224,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "공백뿐인 검색어는 일반 목록 셸이다" do
-    Articles::HybridSearch.stub(:run, ->(**) { flunk "빈 검색어는 검색을 돌리지 않는다" }) do
+    Articles::HybridSearch.stub(:semantic_ids, ->(**) { flunk "빈 검색어는 검색을 돌리지 않는다" }) do
       [ "", "  " ].each do |search|
         get "/articles", params: { search: }
 
@@ -236,7 +236,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "배열 검색어는 검색어가 아니라 일반 목록 셸이다" do
-    Articles::HybridSearch.stub(:run, ->(**) { flunk "배열 검색어로 검색을 돌리지 않는다" }) do
+    Articles::HybridSearch.stub(:semantic_ids, ->(**) { flunk "배열 검색어로 검색을 돌리지 않는다" }) do
       get "/articles", params: { search: [ "ruby" ] }
     end
 
@@ -245,7 +245,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "검색이 DB 오류로 실패해도 ItemList 없는 셸을 내고 공개 캐시하지 않는다" do
-    Articles::HybridSearch.stub(:run, ->(**) { raise ActiveRecord::StatementInvalid, "canceling statement due to statement timeout" }) do
+    Articles::HybridSearch.stub(:semantic_ids, ->(**) { raise ActiveRecord::StatementInvalid, "canceling statement due to statement timeout" }) do
       get "/articles", params: { search: "ruby" }
     end
 
@@ -259,7 +259,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:john)
     delete user_registration_path
 
-    Articles::HybridSearch.stub(:run, []) do
+    Articles::HybridSearch.stub(:semantic_ids, []) do
       get "/articles", params: { search: "ruby" }
     end
 
@@ -268,7 +268,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "비로그인 검색 셸은 공개 캐시하고 로그인 검색 셸은 공개 캐시하지 않는다" do
-    Articles::HybridSearch.stub(:run, []) do
+    Articles::HybridSearch.stub(:semantic_ids, []) do
       get "/articles", params: { search: "ruby" }
 
       assert_includes response.body, "news-spa-test.js"
