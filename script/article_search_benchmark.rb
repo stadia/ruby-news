@@ -16,7 +16,11 @@ module ArticleSearchBenchmark
     def run
       abort "전용 테스트 DB에서만 실행하세요" unless Rails.env.test? && Article.connection.current_database == "ra_news_search_bench_test"
 
-      seed if Article.count.zero?
+      if [ Article, PgSearch::Document, Tag, ActsAsTaggableOn::Tagging ].all? { |model| model.count.zero? }
+        seed
+      elsif Article.count.zero?
+        abort "빈 DB가 아닙니다(pg_search_documents/tags/taggings 잔여 데이터 존재). 전용 DB를 새로 생성한 뒤 실행하세요"
+      end
       abort "고정 데이터가 필요합니다" unless Article.count == 6000 && Article.where(host: "search-bench.example").count == 6000
 
       OUTPUT.mkpath
@@ -99,7 +103,7 @@ module ArticleSearchBenchmark
       end
       ActiveSupport::Notifications.subscribed(record, "sql.active_record") do
         result = if Articles::Search.method(:index_html).parameters.include?([ :keyreq, :pagy ])
-          # #1367의 기존 Pagy offset 경로도 같은 스크립트로 측정한다.
+          # 이전 Pagy offset 경로도 같은 스크립트로 측정한다.
           Articles::Search.index_html(search: query, pagy: lambda do |relation|
             pagy = Pagy::Offset.new(count: relation.count(:all), page:, limit: Pagy::OPTIONS.fetch(:limit))
             [ pagy, pagy.records(relation) ]

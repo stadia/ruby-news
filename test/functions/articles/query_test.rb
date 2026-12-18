@@ -27,17 +27,63 @@ class Articles::QueryTest < ActiveSupport::TestCase
     end
   end
 
-  test "명시적 연산자는 임베딩을 호출하거나 일부 일치로 완화하지 않는다" do
+  test "명시적 연산자는 가나가 없는 질의에서만 임베딩을 건너뛰고 엄격한 검색을 쓴다" do
     PgSearch::Document.delete_all
     a, b = articles(:ruby_article), articles(:korean_content_article)
     PgSearch::Document.create!(searchable: a, content: "alpha beta")
     PgSearch::Document.create!(searchable: b, content: "alpha gamma beta")
     PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
-    RubyLLM.stub(:embed, ->(*) { flunk "연산자가 있는 질의는 벡터 검색 금지" }) do
+    RubyLLM.stub(:embed, ->(*) { flunk "연산자가 있는 비가나 질의는 벡터 검색 금지" }) do
       [ '"alpha beta"', "alpha -gamma", '"alpha beta" OR absentprobe' ].each do |term|
         assert_equal [ a.id ], Articles::Query.index_html(term).pluck(:id), term
       end
+    end
+
+    # 가나가 포함된 질의는 명시적 문법이 아니므로 단계 검색 경로를 탄다(Query와 Searchable 판별 일치).
+    assert_not Articles::Searchable.explicit_syntax?("ブラウザ OR インタラクション")
+    PgSearch::Document.create!(searchable: a, content: "ブラウザのテスト")
+    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
+    Articles::HybridSearch.stub(:semantic_ids, [ b.id ]) do
+      assert_equal [ a.id, b.id ], Articles::Query.index_html("ブラウザ OR インタラクション").pluck(:id)
+    end
+  end
+
+  test "질의 전체 태그 일치(concept 0)·일부 단계 점수 정렬·분산 문서와 중복 제거를 지킨다" do
+    PgSearch::Document.delete_all
+    full_tag = articles(:ruby_article)
+    partial_high = articles(:similar_article)
+    partial_low = articles(:korean_content_article)
+    split_docs = articles(:site_only_article)
+    semantic_only = articles(:youtube_ruby_talk)
+    [ full_tag, partial_high, partial_low, split_docs, semantic_only ].each do |article|
+      article.update_columns(title_ko: "공개", deleted_at: nil)
+    end
+    # full_tag는 문서 없이 질의 전체 태그("AlphaProbe BetaProbe")만으로 전체 일치(concept 0, 180점)다.
+    full_tag.tags << ActsAsTaggableOn::Tag.create!(name: "AlphaProbe BetaProbe")
+    # split_docs는 서로 다른 두 문서에 각 개념이 흩어져 있어도 기사 단위로 전체 일치하고, 태그가 겹쳐도 한 건(105점)이다.
+    PgSearch::Document.insert_all!([
+      { searchable_type: "Article", searchable_id: split_docs.id, content: "AlphaProbe" },
+      { searchable_type: "Article", searchable_id: split_docs.id, content: "BetaProbe" },
+      # partial_high가 오래됐지만 제목 일치(80점)로 본문만 일치한 partial_low(15점)를 앞선다.
+      { searchable_type: "Article", searchable_id: partial_high.id, content: "AlphaProbe" },
+      { searchable_type: "Article", searchable_id: partial_low.id, content: "AlphaProbe AlphaProbe AlphaProbe" }
+    ])
+    split_docs.tags << ActsAsTaggableOn::Tag.create!(name: "AlphaProbe")
+    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    full_tag.update_columns(published_at: 4.days.ago)
+    split_docs.update_columns(published_at: 3.days.ago)
+    partial_high.update_columns(title: "AlphaProbe 가이드", published_at: 2.days.ago)
+    partial_low.update_columns(title: "다른 제목", published_at: 1.day.ago)
+
+    Articles::HybridSearch.stub(:semantic_ids, [ semantic_only.id ]) do
+      # 전각·연속 공백이 섞여도 concept 0 태그가 정규화되어 전체 일치로 잡힌다.
+      ids = Articles::Query.index_html("AlphaProbe　 BetaProbe").pluck(:id)
+
+      assert_equal 5, ids.size
+      assert_equal [ full_tag.id, split_docs.id ], ids.first(2)
+      assert_equal [ partial_high.id, partial_low.id, semantic_only.id ], ids.drop(2)
     end
   end
 
@@ -117,7 +163,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
     assert_equal [ kept.id ], scope.pluck(:id)
   end
 
-  test "search branch with empty hybrid result is an empty relation" do
+  test "search branch with no matching articles is an empty relation" do
     Articles::HybridSearch.stub(:semantic_ids, []) do
       assert_empty Articles::Query.index_html("nope").to_a
     end

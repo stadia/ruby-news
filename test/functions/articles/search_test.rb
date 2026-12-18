@@ -150,34 +150,131 @@ class Articles::SearchTest < ActiveSupport::TestCase
     assert_equal %i[a z c], result
   end
 
-  # ── index_html ──────────────────────────────────────────────────
-  test "일반 검색은 전체 건수와 해당 페이지를 같은 후보 쿼리에서 읽는다" do
+  # ── index_html / page_articles / page_number ────────────────────
+  test "일반 검색은 다페이지 후보에서도 전체 건수와 해당 페이지를 후보 쿼리 1회로 읽는다" do
+    term = "multipagelimitprobe"
+    now = Time.current
+    user_id = articles(:ruby_article).user_id
+    # limit(15)의 정확히 2배(30건)를 넣어 윈도 집계가 LIMIT 앞에서 전체 건수를 세고 경계 페이지를 지키는지 확인한다.
+    ids = Article.insert_all!(Array.new(30) do |i|
+      url = "https://search-unit.example/#{i}"
+      { title: "Unit #{i}", title_ko: "유닛 #{i}", slug: "search-unit-#{i}", host: "search-unit.example",
+        url:, origin_url: url, user_id:, published_at: now - i.minutes, created_at: now, updated_at: now }
+    end).rows.flatten
+    PgSearch::Document.insert_all!(ids.map { |id| { searchable_type: "Article", searchable_id: id, content: term } })
+    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
     queries = []
     capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
-    result = Articles::HybridSearch.stub(:semantic_ids, []) do
-      ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
-        Articles::Search.index_html(search: "Ruby", page: "1")
+    Articles::HybridSearch.stub(:semantic_ids, []) do
+      page1 = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+        Articles::Search.index_html(search: term, page: "1")
       end
+
+      assert_equal 1, queries.size
+      assert_equal [ 15, 30, 2, Pagy::OPTIONS[:limit] ], [ page1.articles.size, page1.pagy.count, page1.pagy.pages, page1.pagy.limit ]
+
+      page2 = Articles::Search.index_html(search: term, page: "2")
+
+      assert_equal [ 15, 30, 2 ], [ page2.articles.size, page2.pagy.count, page2.pagy.pages ]
+      assert_empty(page1.articles.map(&:id) & page2.articles.map(&:id))
+
+      page3 = Articles::Search.index_html(search: term, page: "3")
+
+      assert_equal [ [], 30, 2, [] ], [ page3.articles, page3.pagy.count, page3.pagy.pages, page3.suggestions ]
+    end
+  end
+
+  test "명시적 websearch 문법 경로도 후보 쿼리 1회로 전체 건수와 페이지를 읽는다" do
+    index_search_document(articles(:ruby_article))
+    queries = []
+    capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
+    result = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+      Articles::Search.index_html(search: "Ruby OR Rails", page: 1)
     end
 
     assert_equal 1, queries.size
-    assert_includes result.articles.map(&:id), articles(:ruby_article).id
     assert_equal result.articles.size, result.pagy.count
-    assert_equal Pagy::OPTIONS[:limit], result.pagy.limit
-  end
-
-  test "페이지 범위를 넘으면 목록은 비어도 실제 건수와 페이지 수를 돌려준다" do
-    result = Articles::HybridSearch.stub(:semantic_ids, []) do
-      Articles::Search.index_html(search: "Ruby", page: "999")
-    end
-
-    assert_empty result.articles
     assert_predicate result.pagy.count, :positive?
-    assert_equal 1, result.pagy.pages
-    assert_empty result.suggestions
   end
 
-  test "index_html returns an IndexResult with empty suggestions when search is nil" do
+  test "페이지 범위를 넘으면 목록은 비어도 1페이지와 같은 실제 건수와 페이지 수를 돌려준다" do
+    index_search_document(articles(:ruby_article))
+    Articles::HybridSearch.stub(:semantic_ids, []) do
+      first_page = Articles::Search.index_html(search: "Ruby", page: 1)
+      overflow = Articles::Search.index_html(search: "Ruby", page: "999")
+
+      assert_empty overflow.articles
+      assert_equal first_page.pagy.count, overflow.pagy.count
+      assert_equal first_page.pagy.pages, overflow.pagy.pages
+      assert_empty overflow.suggestions
+    end
+  end
+
+  test "실제 결과가 0건인 검색은 범위 밖 페이지에서도 추천 검색어를 채운다" do
+    suggest_calls = []
+    Articles::Search.stub(:suggest, ->(query, **) {
+      suggest_calls << query
+      [ "추천 기사" ]
+    }) do
+      Articles::HybridSearch.stub(:semantic_ids, []) do
+        result = Articles::Search.index_html(search: "absolutelyunmatchedprobe999", page: "999")
+
+        assert_empty result.articles
+        assert_equal 0, result.pagy.count
+        assert_equal 1, result.pagy.pages
+        assert_equal [ "absolutelyunmatchedprobe999" ], suggest_calls
+        assert_equal [ "추천 기사" ], result.suggestions
+      end
+    end
+  end
+
+  test "page_number는 양의 u32 정수만 허용하고 그 밖의 입력은 1로 정규화한다" do
+    valid_cases = {
+      1 => 1,
+      2 => 2,
+      "2" => 2,
+      "+2" => 2,
+      "02" => 2,
+      4_294_967_295 => 4_294_967_295,
+      "4294967295" => 4_294_967_295
+    }
+    invalid_cases = [ nil, "", "0", 0, -1, "-1", "abc", "2abc", " 2", "2\n", "4294967296", 4_294_967_296, [ "2" ], { a: 2 } ]
+
+    Articles::Query.stub(:index_html, Article.none) do
+      valid_cases.each do |raw, expected|
+        assert_equal expected, Articles::Search.index_html(search: nil, page: raw).pagy.page, "raw=#{raw.inspect}"
+      end
+      invalid_cases.each do |raw|
+        assert_equal 1, Articles::Search.index_html(search: nil, page: raw).pagy.page, "raw=#{raw.inspect}"
+      end
+    end
+  end
+
+  test "page_articles는 윈도 집계나 범위 밖 COUNT 없이 해당 페이지 기사만 조회한다" do
+    index_search_document(articles(:ruby_article))
+    queries = []
+    capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
+    Articles::HybridSearch.stub(:semantic_ids, []) do
+      articles = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+        Articles::Search.page_articles(search: "Ruby", page: "1")
+      end
+
+      assert_equal 1, queries.size
+      assert_not_includes queries.first, "COUNT(*) OVER"
+      assert_includes articles.map(&:id), articles(:ruby_article).id
+
+      queries.clear
+      overflow = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+        Articles::Search.page_articles(search: "Ruby", page: "999")
+      end
+
+      assert_equal 1, queries.size
+      assert_empty overflow
+    end
+  end
+
+  test "빈 relation 스텁에서 search가 nil이면 빈 suggestions의 IndexResult를 반환한다" do
     result = Articles::Query.stub(:index_html, Article.none) { Articles::Search.index_html(search: nil, page: nil) }
 
     assert_instance_of Articles::Search::IndexResult, result
@@ -186,7 +283,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
     assert_equal [], result.suggestions
   end
 
-  test "index_html fills suggestions from suggest when articles empty and search present" do
+  test "빈 relation 스텁에서 search가 있으면 suggest 결과를 suggestions에 채운다" do
     suggest_calls = []
     Articles::Search.stub(:suggest, ->(query, **) {
       suggest_calls << query
@@ -200,7 +297,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
     end
   end
 
-  test "index_html skips suggest when articles present" do
+  test "결과가 있으면 suggest를 호출하지 않는다" do
     article = articles(:ruby_article)
     suggest_calls = []
     Articles::Search.stub(:suggest, ->(*) {
@@ -241,5 +338,13 @@ class Articles::SearchTest < ActiveSupport::TestCase
     result = Articles::Search.suggest("Ruby")
 
     assert_equal result.uniq, result
+  end
+
+  private
+
+  def index_search_document(article)
+    article.update_pg_search_document
+    PgSearch::Document.where(searchable: article)
+                      .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
   end
 end

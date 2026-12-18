@@ -115,7 +115,7 @@ module SpaMeta
     return meta if search.nil? || params[:source] == "google"
 
     articles = begin
-      Articles::Search.index_html(search:, page:).articles
+      Articles::Search.page_articles(search:, page:)
     rescue ActiveRecord::ActiveRecordError => e
       Rails.error.report(e, handled: true)
       @spa_meta_degraded = true

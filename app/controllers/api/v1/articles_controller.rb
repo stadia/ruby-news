@@ -19,7 +19,7 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     render json: serialize_collection(@articles, @pagy, scope)
   end
 
-  # 후보와 순서는 SPA 검색 셸의 ItemList(SpaMeta)와 같은 Articles::Search.index_html을 쓴다(관련도 순, 페이지 번호).
+  # 후보와 순서는 SPA 검색 셸의 ItemList(SpaMeta)와 같은 Articles::Search를 쓴다(단계별 일치 순, 양의 u32 페이지 번호, 그 밖은 1).
   # 범위 밖 page는 실제 count와 pages를 유지하고 목록만 비운다.
   def search
     term = Articles::SearchTerm.normalize(params[:q])

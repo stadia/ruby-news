@@ -62,7 +62,8 @@ module Articles
           RubyLLM.embed(term, model: EMBED_MODEL, dimensions: EMBED_DIMENSIONS).vectors.to_a
         end
       rescue StandardError => e
-        logger.warn "HybridSearch embedding failed for #{term.inspect}: #{e.message}"
+        logger.warn "HybridSearch embedding failed for #{term.inspect}: #{e.class}: #{e.message}"
+        Rails.error.report(e, handled: true)
         nil
       end
 

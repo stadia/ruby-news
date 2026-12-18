@@ -9,6 +9,7 @@ module Articles
     # 불변식: suggestions는 전체 검색 결과(pagy.count)가 0이고 search가 존재할 때만 비-빈이다.
     # 멤버 타입: sorbet/rbi/shims/data_definitions.rbi
     IndexResult = Data.define(:pagy, :articles, :suggestions)
+    MAX_PAGE = 4_294_967_295
 
     class << self
       #: (search: String?, page: untyped) -> IndexResult
@@ -16,13 +17,35 @@ module Articles
         page = page_number(page)
         limit = Pagy::OPTIONS.fetch(:limit)
         scope = Articles::Query.index_html(search)
-        # 후보 CTE를 COUNT와 목록에서 두 번 실행하지 않는다. 첫 페이지가 비면 전체도 0건이다.
-        articles = scope.select("COUNT(*) OVER () AS search_total").limit(limit).offset((page - 1) * limit).to_a
-        count = articles.first&.[](:search_total) || (page == 1 ? 0 : scope.count(:all))
+        # 좁은 행(articles.id)에서만 COUNT(*) OVER ()를 계산해 WindowAgg tuplestore 메모리·디스크 스필을 줄인다.
+        rows = scope.except(:includes, :preload).limit(limit).offset((page - 1) * limit)
+                    .pluck(Arel.sql("articles.id"), Arel.sql("COUNT(*) OVER ()"))
+        first_row = rows.first
+        if first_row.nil?
+          articles = []
+          count = page == 1 ? 0 : scope.count(:all)
+        else
+          ids = rows.map { |row| row.fetch(0) }
+          count = Integer(first_row.fetch(1))
+          articles = Article.where(id: ids).without_toast
+                            .includes(*Articles::Query::DEFAULT_INCLUDES)
+                            .in_order_of(:id, ids).to_a
+        end
         pagy = Pagy::Offset.new(count:, page:, limit:)
         suggestions = count.zero? && search.present? ? suggest(search) : []
 
         IndexResult.new(pagy:, articles:, suggestions:)
+      end
+
+      # SPA 검색 셸의 ItemList 전용: 전체 건수·추천·연관 선로딩 없이 해당 페이지 기사만 조회한다.
+      # 범위 밖 페이지에서 크롤러가 버려질 COUNT를 유발하거나 WindowAgg가 전체 후보를 버퍼링하지 않는다.
+      #: (search: String?, page: untyped) -> Array[Article]
+      def page_articles(search:, page:)
+        page = page_number(page)
+        limit = Pagy::OPTIONS.fetch(:limit)
+        Articles::Query.index_html(search)
+                       .except(:includes, :preload).reselect(:id, :slug)
+                       .limit(limit).offset((page - 1) * limit).to_a
       end
 
       # SPA parse_page와 같은 규칙으로 API와 셸 모두 양의 u32만 허용한다.
@@ -31,7 +54,7 @@ module Articles
         return 1 unless raw.is_a?(Integer) || (raw.is_a?(String) && raw.match?(/\A\+?\d+\z/))
 
         page = raw.to_i
-        page.between?(1, 4_294_967_295) ? page : 1
+        page.between?(1, MAX_PAGE) ? page : 1
       end
       private :page_number
 

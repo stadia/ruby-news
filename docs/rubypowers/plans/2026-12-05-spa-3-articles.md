@@ -64,7 +64,7 @@
 - [ ] **Step 2: 실행해 실패 확인** — `mise exec -- bundle exec rspec spec/requests/api/v1/articles_spec.rb`, `mise exec -- bin/rails test test/functions/articles/search_term_test.rb`
 - [ ] **Step 3: 구현**
   - `Articles::SearchTerm.normalize`: `ArticlesController#normalized_search_term`이 이를 쓰게 바꾼다(`SEARCH_TERM_MAX_LENGTH` 상수는 이 모듈의 `MAX_LENGTH`로 옮긴다).
-  - `Api::V1::ArticlesController#search`: 인증을 건너뛰는 목록에 추가한다. 정규화한 `q`가 nil이면 `ActionController::ParameterMissing.new(:q)`를 올린다. `Articles::Search.index_html(search:, pagy: ->(rel) { pagy(:offset, rel) })`(Pagy가 `params[:page]`를 읽는다). Pagy 43.8.9는 `raise_range_error`가 꺼져 있으면 범위 밖 페이지에 빈 결과를 준다. 이 기본값에 기대고 예외를 잡는 코드를 넣지 않는다. 응답의 `page`는 `pagy.page`, `pages`는 `pagy.pages`, `count`는 `pagy.count`다.
+  - `Api::V1::ArticlesController#search`: 인증을 건너뛰는 목록에 추가한다. 정규화한 `q`가 nil이면 `ActionController::ParameterMissing.new(:q)`를 올린다. `Articles::Search.index_html(search:, pagy: ->(rel) { pagy(:offset, rel) })`(Pagy가 `params[:page]`를 읽는다). Pagy 43.8.9는 `raise_range_error`가 꺼져 있으면 범위 밖 페이지에 빈 결과를 준다. 이 기본값에 기대고 예외를 잡는 코드를 넣지 않는다. 응답의 `page`는 `pagy.page`, `pages`는 `pagy.pages`, `count`는 `pagy.count`다. *(이력 문서: `pagy:` 람다는 `#1359`에서 `Articles::Search.index_html(search:, page:)`의 단일 쿼리 윈도 집계로 대체됨)*
   - 목록 API의 캐시 정책을 검색에도 같게 적용한다(목록 API에 정책이 없으면 붙이지 않는다).
   - `index`는 `Articles::Query.index_json`(인자 없음)만 쓴다.
 - [ ] **Step 4: swagger·fixture·Rust 타입**
@@ -129,7 +129,7 @@
 - [ ] **Step 3: 구현**
   - routes: `constraints(... search.blank? ...)` 블록을 풀어 `get "articles", to: "spa#show", ... spa_page: "index"`만 남긴다.
   - `SpaController#show`: `search = Articles::SearchTerm.normalize(params[:search])`. `spa_meta_for(request.path, search:, page: params[:page])`. 캐시 조건은 `home` 또는 (`index`이고 `search` 있음), 그리고 flash 없음.
-  - `SpaMeta`: `index` 분기에서 `search`가 있고 `params[:source] != "google"`이면 검색을 한 번 돌려 `extra_json_ld`에 `Articles::ItemListSchema.payload(name: t("articles.index.item_list_name"), urls:)`를 넣는다(결과 0건이면 넣지 않음). 페이지는 `pagy(:offset, rel, page:)`. 범위 밖 페이지는 ItemList 없음.
+  - `SpaMeta`: `index` 분기에서 `search`가 있고 `params[:source] != "google"`이면 검색을 한 번 돌려 `extra_json_ld`에 `Articles::ItemListSchema.payload(name: t("articles.index.item_list_name"), urls:)`를 넣는다(결과 0건이면 넣지 않음). 페이지는 `pagy(:offset, rel, page:)`. 범위 밖 페이지는 ItemList 없음. *(이력 문서: `#1359`에서 `Articles::Search.page_articles(search:, page:)`로 대체됨)*
 - [ ] **Step 4: 통과 확인** — `bin/rails test test/controllers/spa_controller_test.rb`, meta rspec, `srb tc`
 - [ ] **Step 5: 커밋** — `feat(spa): 검색어가 있는 /articles도 SPA 셸이 응답한다`
 

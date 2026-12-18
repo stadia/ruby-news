@@ -142,6 +142,9 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
   test "전문 검색 107건은 동점이어도 API와 검색 셸에서 같은 순서로 끝까지 탐색한다" do
     ids = insert_search_candidates(count: 107)
+    # 동일 발행일(id 동점 정렬)과 발행일 NULL(NULLS LAST)을 섞어 페이지 경계 일치를 검증한다.
+    Article.where(id: ids.first(5)).update_all(published_at: Time.utc(2026, 1, 1))
+    Article.where(id: ids.last(3)).update_all(published_at: nil)
     term = "paginationprobe"
     PgSearch::Document.insert_all!(ids.map { |id| { searchable_type: "Article", searchable_id: id, content: term } })
     PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
@@ -162,7 +165,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
         assert_equal slugs.map { |slug| article_url(slug) }, item_list_json_ld["itemListElement"].pluck("url")
         slugs
       end
-      expected = Article.where(id: ids).order(published_at: :desc, id: :desc).pluck(:slug)
+      expected = Article.where(id: ids).order(Arel.sql("published_at DESC NULLS LAST"), id: :desc).pluck(:slug)
 
       assert_equal expected.values_at(50, 100), seen.values_at(50, 100)
       assert_equal expected, seen
