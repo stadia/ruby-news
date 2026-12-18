@@ -149,11 +149,7 @@ module Articles
       def suggest(query, limit: 5)
         return [] if query.blank?
 
-        needle = query.downcase
-        candidates = ApplicationRecord.transaction(requires_new: true) do
-          title_suggestions(needle, limit) + tag_suggestions(needle, limit)
-        end
-        candidates.sort_by { |_label, similarity| -similarity }.map(&:first).uniq(&:downcase).first(limit)
+        ApplicationRecord.transaction(requires_new: true) { ranked_suggestions(query.downcase, limit) }
       rescue ActiveRecord::StatementInvalid => e
         # 제안은 부가 기능이라 검색 화면을 깨뜨리지 않되, 확장 누락 같은 고장이 숨지 않게 보고한다.
         Rails.error.report(e, handled: true)
@@ -162,28 +158,44 @@ module Articles
 
       private
 
-      #: (String needle, Integer limit) -> Array[[String, Float]]
-      def title_suggestions(needle, limit)
+      # 제목·태그 후보를 합친 뒤 대소문자를 무시한 라벨마다 최고 점수 행 하나만 남기고 상한을 적용한다.
+      # 중복을 상한 뒤에 빼면 같은 제목 여러 건이 자리를 채워 다음 고유 후보가 빠진다.
+      # 동점은 라벨 순으로 고정해 상한 경계와 제안 순서가 요청마다 바뀌지 않게 한다.
+      #: (String needle, Integer limit) -> Array[String]
+      def ranked_suggestions(needle, limit)
+        candidates = "(#{title_candidates(needle).to_sql}) UNION ALL (#{tag_candidates(needle).to_sql})"
+        best = "SELECT DISTINCT ON (lower(label)) label, similarity FROM (#{candidates}) candidates " \
+               "WHERE similarity >= :min AND btrim(label) <> '' ORDER BY lower(label), similarity DESC, label"
+        sql = ActiveRecord::Base.sanitize_sql_array([
+          "SELECT label FROM (#{best}) best ORDER BY similarity DESC, lower(label), label LIMIT :limit",
+          { min: SUGGEST_MIN_SIMILARITY, limit: Integer(limit) }
+        ])
+        ApplicationRecord.connection.select_values(sql)
+      end
+
+      # 라벨은 SPA가 보여 주는 display_title과 같은 규칙을 따른다(ja: title_ja → title_ko → title, 그 외: title_ko → title).
+      #: (String needle) -> ActiveRecord::Relation
+      def title_candidates(needle)
+        label = if I18n.locale == :ja
+          "COALESCE(NULLIF(articles.title_ja, ''), NULLIF(articles.title_ko, ''), articles.title)"
+        else
+          "COALESCE(NULLIF(articles.title_ko, ''), articles.title)"
+        end
         similarity = ActiveRecord::Base.sanitize_sql_array([
           "GREATEST(bigm_similarity(lower(articles.title), :q), bigm_similarity(lower(articles.title_ko), :q), " \
           "bigm_similarity(lower(articles.title_ja), :q))", { q: needle }
         ])
-        scored = Article.kept.confirmed.select(:title_ko, :title, "#{similarity} AS similarity")
-        Article.unscoped.from(scored, :articles).where("similarity >= ?", SUGGEST_MIN_SIMILARITY)
-               .order(similarity: :desc).limit(limit).pluck(:title_ko, :title, :similarity)
-               .map { |title_ko, title, score| [ I18n.locale == :ko ? (title_ko.presence || title) : (title.presence || title_ko), score ] }
+        Article.kept.confirmed.reselect("#{label} AS label", "#{similarity} AS similarity")
       end
 
       # 태그는 밑줄로 저장되지만(turbo_native) 검색은 공백 표기도 찾으므로 공백으로 바꿔 비교·제안한다.
-      #: (String needle, Integer limit) -> Array[[String, Float]]
-      def tag_suggestions(needle, limit)
+      #: (String needle) -> ActiveRecord::Relation
+      def tag_candidates(needle)
         label = "replace(tags.name, '_', ' ')"
         similarity = ActiveRecord::Base.sanitize_sql_array([ "bigm_similarity(lower(#{label}), ?)", needle ])
         taggings = ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags",
                                                    taggable_id: Article.kept.confirmed.select(:id))
-        scored = Tag.where(id: taggings.select(:tag_id)).select("#{label} AS label", "#{similarity} AS similarity")
-        Tag.unscoped.from(scored, :tags).where("similarity >= ?", SUGGEST_MIN_SIMILARITY)
-           .order(similarity: :desc).limit(limit).pluck(:label, :similarity)
+        Tag.where(id: taggings.select(:tag_id)).select("#{label} AS label", "#{similarity} AS similarity")
       end
 
       #: (Array[Float] query_vector, Array[Hash[Symbol, untyped]] candidates) -> Hash[untyped, Float]

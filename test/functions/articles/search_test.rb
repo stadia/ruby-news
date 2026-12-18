@@ -317,6 +317,38 @@ class Articles::SearchTest < ActiveSupport::TestCase
     assert_empty Articles::Search.suggest("zzqxv")
   end
 
+  test "suggest는 일본어 화면에서 일본어 제목으로 일치한 기사의 일본어 제목을 제안한다" do
+    article = articles(:ruby_article)
+    article.update_columns(title_ja: "ジャパニーズタイトルの検索テスト")
+
+    suggestions = I18n.with_locale(:ja) { Articles::Search.suggest("ジャパニーズタイトルの検索テス") }
+
+    assert_includes suggestions, "ジャパニーズタイトルの検索テスト"
+  end
+
+  test "suggest는 같은 제목이 상한을 채워도 그다음 고유 후보를 제안한다" do
+    insert_suggest_articles(Array.new(5, "중복된 제안 제목입니다") + [ "중복된 제안 제목입니당" ])
+
+    assert_equal [ "중복된 제안 제목입니다", "중복된 제안 제목입니당" ], Articles::Search.suggest("중복된 제안 제목입니다")
+  end
+
+  test "suggest는 유사도가 같으면 라벨 순으로 정렬해 상한을 적용한다" do
+    labels = %w[바 마 라 다 나 가].map { |suffix| "동점 후보 #{suffix}" }
+    insert_suggest_articles(labels)
+
+    assert_equal labels.reverse.first(5), Articles::Search.suggest("동점 후보")
+  end
+
+  test "suggest는 쿼리 오류를 보고하고 빈 제안을 돌려준다" do
+    error = ActiveRecord::StatementInvalid.new("bigm_similarity does not exist")
+
+    Articles::Search.stub(:ranked_suggestions, ->(*) { raise error }) do
+      assert_error_reported(ActiveRecord::StatementInvalid) do
+        assert_equal [], Articles::Search.suggest("ruby")
+      end
+    end
+  end
+
   test "결과가 있으면 suggest를 호출하지 않는다" do
     article = articles(:ruby_article)
     suggest_calls = []
@@ -366,5 +398,15 @@ class Articles::SearchTest < ActiveSupport::TestCase
     article.update_pg_search_document
     PgSearch::Document.where(searchable: article)
                       .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+  end
+
+  def insert_suggest_articles(titles_ko)
+    now = Time.current
+    user_id = articles(:ruby_article).user_id
+    Article.insert_all!(titles_ko.each_with_index.map do |title_ko, i|
+      url = "https://suggest-unit.example/#{i}"
+      { title: "Suggest unit #{i}", title_ko:, slug: "suggest-unit-#{i}", host: "suggest-unit.example",
+        url:, origin_url: url, user_id:, published_at: now, created_at: now, updated_at: now }
+    end)
   end
 end
