@@ -18,6 +18,7 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require_relative "support/test_database_guard"
 require_relative "support/oklch_contrast"
+require_relative "support/search_corpus_padding"
 TestDatabaseGuard.acquire!(ActiveRecord::Base.configurations.configs_for(env_name: "test", name: "primary").configuration_hash)
 require "rails/test_help"
 require "minitest/mock"

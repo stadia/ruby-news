@@ -12,6 +12,8 @@ module Articles
     # 평균 2만 자 문서의 재확인에 단어당 0.4~1.5초가 들었다(#1371).
     FTS_ONLY_TOKEN = /\A[A-Za-z0-9\p{Hangul}]+\z/
     LIKE_LITERAL = /[%_\\]/
+    # 일부 일치에 필요한 최소 정보량: 기사 20%에 나오는 단어 하나의 IDF. 운영 측정으로 정한 출발점이다(#1369).
+    MIN_INFORMATION = Math.log(5).round(4)
 
     class << self
       #: (term: String, documents: ActiveRecord::Relation, connection: untyped) -> [ActiveRecord::Relation, String]
@@ -40,7 +42,7 @@ module Articles
       #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
       def concept_sources(concepts, normalized_term, articles:)
         size = [ concepts.size, 1 ].max
-        whole_tag = tag_hits(query_tag_names(normalized_term))
+        whole_tag = tag_hits(query_tag_names(normalized_term), articles)
                     .select("#{Articles::SearchRanking::TAG_SCORE * size} AS score", "0 AS concept", "TRUE AS tagged", "FALSE AS titled")
         return [ whole_tag ] if concepts.empty?
 
@@ -51,7 +53,7 @@ module Articles
           number = "#{index + 1} AS concept"
           score = Articles::SearchRanking.field_score(names, normalized_term)
           [ match_concept(documents, names).select("searchable_id AS article_id", score, number, "FALSE AS tagged", "FALSE AS titled"),
-            tag_hits(names).select("#{Articles::SearchRanking::TAG_SCORE} AS score", number, "TRUE AS tagged", "FALSE AS titled") ]
+            tag_hits(names, articles).select("#{Articles::SearchRanking::TAG_SCORE} AS score", number, "TRUE AS tagged", "FALSE AS titled") ]
         end
         sources << title_hits(concepts, articles)
         # 한 개념이면 그 별칭 태그가 이미 후보다. 불용어 제거 전 표기·밑줄 저장 표기가 남을 때만 더한다.
@@ -76,24 +78,39 @@ module Articles
         [ normalized_term, normalized_term.gsub(/[[:space:].]+/, "_") ].uniq
       end
 
-      # concept_hits(기사·개념당 1행)에서 읽으므로 COUNT(DISTINCT concept) 대신 COUNT(concept)을 사용한다.
-      # matched: 전체 일치(size, 또는 concept=0 질의 전체 태그·제목 구문), 일부 일치(ceil(size/2)..size-1, 숫자·버전만 맞으면 제외),
-      # 의미 전용(0: 벡터 후보만 존재하거나 키워드 근거가 부족한 벡터 후보).
-      # grade: 제목 구문(2) + 질의 전체 태그(1). 같은 단계에서 점수보다 먼저 비교한다.
+      # concept_hits(기사·개념당 1행)와 concept_idf(개념별 IDF = ln(N/df))로 단계를 정한다(#1369).
+      # tier 2 전체 일치: 모든 개념, 또는 concept=0(질의 전체 태그·제목 구문).
+      # tier 1 일부 일치: 일치 IDF 합이 질의 IDF 합(df=0 개념 제외)의 절반 이상이고 MIN_INFORMATION 이상이며
+      #   숫자·버전이 아닌 개념이 하나 이상 맞은 경우. 흔한 단어 하나만 맞은 기사를 거른다.
+      # tier 0 의미 전용: 벡터 후보만 있거나 키워드 근거가 부족한 벡터 후보.
+      # matched는 일치 개념 수(전체 일치는 size), grade는 제목 구문(2) + 질의 전체 태그(1).
       #: (Integer size, ?numeric: Array[Integer]) -> ActiveRecord::Relation
       def tier_hits(size, numeric: [])
         # 값은 모두 바인드로 넘긴다. SQL 조각에 남는 보간은 아래 상수 문자열뿐이다.
-        binds = { size:, minimum: (size + 1) / 2, numeric: "{#{numeric.join(",")}}" }
-        partial = "COUNT(concept) = :size OR (COUNT(concept) >= :minimum " \
-                  "AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
-        keyword = "(BOOL_OR(concept = 0) OR #{partial})"
+        binds = { size:, minimum_information: MIN_INFORMATION, numeric: "{#{numeric.join(",")}}" }
+        count = "COUNT(concept) FILTER (WHERE concept > 0)"
+        idf = "COALESCE(SUM(idf), 0)"
+        full = "(BOOL_OR(concept = 0) OR #{count} = :size)"
+        partial = "(#{idf} >= (SELECT COALESCE(SUM(idf), 0) FROM concept_idf) * 0.5 " \
+                  "AND #{idf} >= :minimum_information AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
+        keyword = "(#{full} OR #{partial})"
         whole_tag = size == 1 ? "tagged AND concept IS NOT NULL" : "tagged AND concept = 0"
-        Article.unscoped.from("concept_hits").group(:article_id)
+        Article.unscoped.from("(SELECT * FROM concept_hits LEFT JOIN concept_idf USING (concept)) AS concept_hits")
+               .group(:article_id)
                .having("BOOL_OR(concept IS NULL) OR #{keyword}", binds)
                .select(:article_id, Arel.sql(Articles::SearchRanking.total_score(keyword), **binds),
-                       Arel.sql("CASE WHEN BOOL_OR(concept = 0) THEN :size WHEN #{partial} THEN COUNT(concept) ELSE 0 END AS matched",
-                                **binds),
+                       Arel.sql("CASE WHEN #{full} THEN 2 WHEN #{partial} THEN 1 ELSE 0 END AS tier", **binds),
+                       Arel.sql("CASE WHEN BOOL_OR(concept = 0) THEN :size WHEN #{keyword} THEN #{count} ELSE 0 END AS matched", **binds),
+                       "#{idf} AS idf",
                        "CASE WHEN BOOL_OR(titled) THEN 2 ELSE 0 END + CASE WHEN BOOL_OR(#{whole_tag}) THEN 1 ELSE 0 END AS grade")
+      end
+
+      # 개념별 IDF. N은 호출자 스코프(공개 기사)의 수, df는 개념이 맞은 고유 기사 수다(문서·태그·별칭은 concept_hits에서 한 행).
+      #: (ActiveRecord::Relation articles) -> ActiveRecord::Relation
+      def concept_idf(articles)
+        total = articles.reselect(Arel.sql("COUNT(*)")).to_sql
+        Article.unscoped.from("concept_hits").where("concept > 0").group(:concept)
+               .select("concept", "LN(GREATEST((#{total}), 1)::float / COUNT(*)) AS idf")
       end
 
       #: (String word) -> String
@@ -170,13 +187,15 @@ module Articles
         ]))
       end
 
-      #: (Array[String] names) -> ActiveRecord::Relation
-      def tag_hits(names)
+      #: (Array[String] names, ?ActiveRecord::Relation? articles) -> ActiveRecord::Relation
+      def tag_hits(names, articles = nil)
         # 검색 문서의 재색인 없이 태그명 변경과 연결 해제를 반영한다.
         # Articles::Query.tagged와 일관되게 태그의 is_confirmed 여부는 거르지 않는다.
         tags = Tag.where("lower(name) IN (?)", names)
-        ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags", tag_id: tags.select(:id))
-                                 .select("taggable_id AS article_id")
+        taggings = ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags", tag_id: tags.select(:id))
+        # 단계 검색은 호출자 스코프(공개 기사)로 좁혀 삭제·미확정 기사의 태그가 df·IDF에 들어가지 않게 한다.
+        taggings = taggings.where(taggable_id: articles.reselect(:id)) if articles
+        taggings.select("taggable_id AS article_id")
       end
 
       private

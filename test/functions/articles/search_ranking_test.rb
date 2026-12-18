@@ -3,6 +3,8 @@
 require "test_helper"
 
 class Articles::SearchRankingTest < ActiveSupport::TestCase
+  include SearchCorpusPadding
+
   setup do
     Article.kept.update_all(deleted_at: Time.current)
     @date = Time.utc(2026, 1, 1)
@@ -87,16 +89,20 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
   end
 
   test "전체 일치가 더 높은 점수의 일부 일치보다 앞서고 한 개념당 가장 강한 필드만 센다" do
+    pad_search_corpus
     full = create_article(body: "Postgres Rails")
     mixed = create_article(title: "Rails", title_ja: "RoR", summary_body_ja: "PostgreSQL", tags: [ "레일즈" ])
     partial = create_article(title: "PostgreSQL")
     semantic = create_article(title: "데이터 저장")
+    # Rails를 PostgreSQL보다 흔하게 둬 PostgreSQL만 맞은 partial이 IDF 합 절반을 넘게 한다. Rails만 맞은 기사는 탈락한다.
+    2.times { create_article(body: "Rails") }
 
     assert_equal [ [ mixed, 130 ], [ full, 30 ], [ partial, 100 ], [ semantic, nil ] ],
                  ranked("Rails PostgreSQL", [ semantic, partial, full ])
   end
 
   test "3개 개념은 3개 전체 일치가 고득점 2개 일부 일치보다 앞서고 1개 일치는 의미 전용으로만 남는다" do
+    pad_search_corpus
     full_low = create_article(body: "Rails PostgreSQL Hotwire")
     partial_high = create_article(title: "Rails PostgreSQL")
     below_threshold = create_article(title: "Hotwire")
@@ -187,6 +193,7 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
   end
 
   test "제목 구문은 버전 경계를 지켜 Rails8·Rails_8·Rails 8.1·Rails 8의는 인정하고 8단계·18은 인정하지 않는다" do
+    pad_search_corpus
     accepted = [ "Rails 8 출시", "Rails8 소개", "Rails_8 정리", "Rails 8.1 변경점", "Rails 8의 새 기능" ]
                  .map { |title| create_article(title:, published_at: @date - 1.day) }
     steps = create_article(title: "Rails 앱을 위한 8단계", tags: [ "rails" ])
@@ -196,8 +203,8 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
 
     assert_equal accepted.sort, ids.first(accepted.size).sort
     assert_operator ids.index(steps), :>, accepted.size - 1
-    # Rails 18은 rails 단독 일치라 일부 일치 단계에 남는다(일부 일치 자격은 IDF 단계에서 다룬다).
-    assert_operator ids.index(eighteen), :>, accepted.size - 1
+    # Rails 18은 8보다 흔한 rails만 맞아 IDF 합 절반에 못 미친다(#1369).
+    assert_not_includes ids, eighteen
   end
 
   test "제목 구문은 개념 사이에 구분자를 요구하고(이름+버전만 예외) 기술명 경계를 지킨다" do
@@ -241,6 +248,7 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
   end
 
   test "숫자·버전만 맞은 기사는 일부 일치로 인정하지 않는다" do
+    pad_search_corpus
     number_only = create_article(title: "8 tips for Hotwire")
     rails_only = create_article(title: "Rails guide")
 
@@ -248,6 +256,53 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
 
     assert_includes ids, rails_only
     assert_not_includes ids, number_only
+  end
+
+  test "일부 일치 자격과 순서는 일치 개념 수가 아니라 일치 IDF 합으로 정한다" do
+    # N=20. IDF: wolfram ln(20/2), xylophone ln(20/1), yarrow·zinnia ln(20/10). 질의 합 약 6.7, 절반 약 3.3.
+    two_rare = create_article(body: "wolfram xylophone")
+    three_mixed = create_article(body: "wolfram yarrow zinnia")
+    common_pair = create_article(body: "yarrow zinnia")
+    8.times { create_article(body: "yarrow zinnia filler") }
+    9.times { create_article(body: "neutral") }
+
+    ids = ranked("wolfram xylophone yarrow zinnia").map(&:first)
+
+    assert_equal [ two_rare, three_mixed ], ids
+    assert_not_includes ids, common_pair
+  end
+
+  test "삭제·미확정 기사의 태그는 공개 검색의 IDF와 일부 일치 자격을 바꾸지 않는다" do
+    pad_search_corpus
+    tag_only = create_article(tags: [ "raretagprobe" ])
+    10.times { create_article(body: "commonprobe") }
+    # 공개 df=1인 태그를 비공개 기사 40건에 붙여도 df>N이 되어 IDF가 음수로 뒤집히지 않아야 한다.
+    20.times { create_article(tags: [ "raretagprobe" ], deleted_at: Time.current) }
+    20.times { create_article(tags: [ "raretagprobe" ], title_ko: nil) }
+
+    ids = ranked("commonprobe raretagprobe").map(&:first)
+
+    assert_equal tag_only, ids.first
+  end
+
+  test "모든 단어가 흔하면 최소 정보량 ln(5)에 못 미쳐 일부 일치가 없다" do
+    # N=4, alpha·beta df=3: IDF ln(4/3)은 한 단어만 맞으면 ln(5)에 못 미친다.
+    both = create_article(body: "alpha beta")
+    other = create_article(body: "alpha beta neutral")
+    create_article(body: "alpha")
+    create_article(body: "beta")
+
+    assert_equal [ both, other ].sort, ranked("alpha beta").map(&:first).sort
+  end
+
+  test "문서가 없는 개념(df=0)은 IDF 합에서 빼고 전체 일치로 올리지 않는다" do
+    rare = create_article(body: "quokka")
+    9.times { create_article(body: "neutral") }
+
+    hits = Article.kept.confirmed.tiered_search_for("quokka zzqqxxunknown").pluck(:id, "search_hits.matched")
+
+    assert_equal [ [ rare, 1 ] ], hits
+    assert_empty ranked("zzqqxxunknown yyqqxxunknown")
   end
 
   private
