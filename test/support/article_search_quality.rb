@@ -44,7 +44,7 @@ module ArticleSearchQuality
                              created_at: date, published_at: date, embedding: vector(degrees) }).rows.first.first
       @keys[id] = key
       article = Article.find(id)
-      # 제목과 태그가 모두 맞아도 검색 후보에는 한 번만 들어간다.
+      # 제목과 태그가 모두 맞아도 검색 후보에는 한 번만 들어가며, 후속 태그 가중치 평가(#1360)용 고정 데이터다.
       article.tags << ActsAsTaggableOn::Tag.find_or_create_by!(name: "Solid Cable") if key == :cable
       article.update_pg_search_document
     end
