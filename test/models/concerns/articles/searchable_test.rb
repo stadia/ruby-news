@@ -331,6 +331,23 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     end
   end
 
+  # 원문 content LIKE는 운영에서 bigm 인덱스를 타지 않고 순차 스캔했다. 모든 부분 일치는 lower(content) 인덱스를 쓴다.
+  test "가나·기호 부분 일치도 lower(content) LIKE를 쓴다" do
+    [ "ブラウザ", "100%" ].each do |query|
+      sql = Article.full_text_search_for(query).to_sql
+
+      assert_includes sql, "lower(content) LIKE"
+      assert_no_match(/(?<!lower\()content LIKE/, sql)
+    end
+  end
+
+  # 영문 경로처럼 비라틴 대소문자(전각 영문 등)도 대소문자를 무시하고 맞춘다.
+  test "전각 영문 부분 일치는 대소문자를 무시한다" do
+    index_article(@browser_only, "ＲＵＢＹＧＥＭＳ ブラウザ")
+
+    assert_includes Article.full_text_search_for("ｒｕｂｙｇｅ").ids, @browser_only.id
+  end
+
   test "SQL 구문이 섞인 검색어는 결과 범위를 넓히지 않는다" do
     assert_empty Article.full_text_search_for("ブラウザ '); SELECT 1; --")
   end

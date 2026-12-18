@@ -144,12 +144,8 @@ module Articles
       def match_word(documents, word)
         fts = documents.where("tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?)", word)
         pattern = "%#{Article.sanitize_sql_like(word)}%"
-        # 원문과 lower(content)의 gin_bigm_ops 인덱스는 ILIKE가 아닌 LIKE를 지원한다.
-        partial = if word.match?(/[A-Za-z]/)
-          documents.where("lower(content) LIKE lower(?)", pattern)
-        else
-          documents.where("content LIKE ?", pattern)
-        end
+        # lower(content)의 gin_bigm_ops 인덱스는 ILIKE가 아닌 LIKE를 지원한다. 가나·한글은 lower로 바뀌지 않는다.
+        partial = documents.where("lower(content) LIKE lower(?)", pattern)
 
         if word.match?(Articles::SearchRanking::VERSION)
           # 4.0은 4.0.10과 맞고 3.4.0·4.05와는 맞지 않는다: 같은 어휘소 또는 "4.0." 접두 어휘소(GIN 인덱스 사용).
