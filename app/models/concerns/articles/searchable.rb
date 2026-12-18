@@ -2,61 +2,120 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# Article의 전문 검색 스코프. 검색 문서(pg_search_documents)는 Article의 multisearchable이 만든다.
+# Article의 키워드 검색 스코프. 검색 문서(pg_search_documents)는 Article의 multisearchable이 만든다.
 module Articles
   module Searchable
     extend ActiveSupport::Concern
 
-    # 가나가 들어간 검색어만 LIKE 분기를 탄다(아래 full_text_search_for).
+    # 가나가 들어간 검색어는 korean 사전이 가나를 버리므로 단어별 tsearch/LIKE AND로 처리한다.
     JAPANESE_KANA_REGEX = /[\p{Hiragana}\p{Katakana}･-ﾟ]/
     # 중복 제거 전 입력 토큰 수를 제한해 긴 입력의 파싱과 SQL 조건 수를 제한한다.
-    JAPANESE_SEARCH_MAX_TERMS = 10
+    SEARCH_MAX_TERMS = 10
+    # websearch_to_tsquery는 공백뿐 아니라 괄호에 붙은 or도 연산자로 읽는다(`Ruby OR(performance)`).
+    WEBSEARCH_SYNTAX = /"|(?:\A|[[:space:]])-|(?:\A|[[:space:]()])or(?:[[:space:]()]|\z)/i
+    TECH_NAME = /\A(?:c(?:\+\+|#)?|java(?:script)?)\z/i
+    # 영숫자·한글·가나 등 어휘소 문자나 LIKE 리터럴 기호가 하나 이상 있어야 유효 검색어로 본다.
+    SEARCHABLE_TOKEN = /[[:alnum:]%_\\]/
+    SHORT_ASCII_TOKEN = /\A[A-Za-z0-9]{1,2}\z/
+    LIKE_LITERAL = /[%_\\]/
 
     included do
-      # 하이브리드 전문 검색:
-      #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자
-      #   2) content LIKE(pg_bigm) — 한국어 사전이 못 잡는 일본어 가나(かな) 폴백
+      # 하이브리드 키워드 검색:
+      #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자 + 영문 어휘소
+      #   2) content / lower(content) LIKE(pg_bigm) — 가나 폴백과 3자 이상 영문·2자 이상 한글 부분 일치
+      #   3) taggings — 검색어 전체가 기사 태그와 일치하면 문서 없이도 후보 포함
       #
-      # LIKE 분기는 content 컬럼 detoast + bigm 인덱스 recheck 비용이 커서
-      # (production 측정 시 150~250ms) term 에 가나가 포함된 경우에만 활성화한다.
-      # 영/한 term 은 tsvector 분기만 탄 뒤 일치 문서를 기사별 최고 ts_rank 로 집계한다.
-      # LIKE 는 gin_bigm_ops 인덱스를 타지만 ILIKE 는 타지 않으므로 LIKE 를 사용한다.
+      # LIKE 분기는 content detoast + bigm recheck 비용이 크므로(개발 DB 3,746건 실측 140~285ms)
+      # ASCII 2자 이하(AI, Go, OS 등)와 비-가나 1자는 전문 검색만 쓰고, 운영 규모 최적화는 #1359에서 다룬다.
+      # LIKE는 gin_bigm_ops 인덱스를 타지만 ILIKE는 타지 않으므로 LIKE를 사용한다.
       scope :full_text_search_for, ->(term, ranked_ids: []) do
         term = term.to_s.strip
         next none if term.blank?
 
+        kana = term.match?(JAPANESE_KANA_REGEX)
+        # 기존 가나 경로는 단어별 AND다. 그 외의 명시적 연산자(OR·제외·따옴표)는 websearch에만 맡긴다.
+        explicit = !kana && term.match?(WEBSEARCH_SYNTAX)
+        words = term.split(/[[:space:]]+/, SEARCH_MAX_TERMS + 2).reject(&:empty?) unless explicit
+        next in_order_of(:id, ranked_ids) if words && words.size > SEARCH_MAX_TERMS
+
         tsquery = "websearch_to_tsquery('korean', #{connection.quote(term)})"
-        results = PgSearch::Document.where(searchable_type: "Article")
-        if term.match?(JAPANESE_KANA_REGEX)
-          # +2는 선행 전각 공백의 빈 요소와 상한 초과 감지용 토큰을 확보한다.
-          terms = term.split(/[[:space:]]+/, JAPANESE_SEARCH_MAX_TERMS + 2).reject(&:empty?)
-          next in_order_of(:id, ranked_ids) if terms.size > JAPANESE_SEARCH_MAX_TERMS
-
-          # korean 사전이 가나를 버리므로 전체 tsquery와 OR하면 혼합 검색이 일부 단어만으로 일치한다.
-          # 단어별 tsearch/LIKE를 AND로 연결한다. 가나 경로는 OR·제외·구문 검색 문법을 지원하지 않는다.
-          terms.uniq.each do |word|
-            results = results.where(
-              "pg_search_documents.tsvector_content_tsearch @@ websearch_to_tsquery('korean', :word) " \
-                "OR pg_search_documents.content LIKE :pattern",
-              word: word, pattern: "%#{sanitize_sql_like(word)}%"
-            )
-          end
+        documents = PgSearch::Document.where(searchable_type: "Article")
+        matches = if explicit
+          documents.where("tsvector_content_tsearch @@ #{tsquery}")
         else
-          results = results.where("pg_search_documents.tsvector_content_tsearch @@ #{tsquery}")
+          # `&`, `/` 같은 순수 구두점 토큰은 빈 tsquery로 전체를 0건 만들지 않도록 제외한다.
+          effective_words = words.select { |word| word.match?(SEARCHABLE_TOKEN) }.uniq
+          effective_words -= Articles::Searchable.stopwords(effective_words.select { |word| Articles::Searchable.fts_only?(word) })
+          if effective_words.empty?
+            documents.none
+          else
+            effective_words.reduce(documents) { |scope, word| Articles::Searchable.match_word(scope, word) }
+          end
         end
 
-        # 문서가 여러 개여도 기사당 한 행만 남겨 후보 수와 페이지 경계를 일치시킨다.
-        hits = results.group(:searchable_id).select(
-          "searchable_id AS article_id", "MAX(ts_rank(tsvector_content_tsearch, #{tsquery})) AS score"
-        )
+        sources = [ matches.select("searchable_id AS article_id", "ts_rank(tsvector_content_tsearch, #{tsquery}) AS score") ]
+        sources << Articles::Searchable.tag_hits(term) unless explicit
         if ranked_ids.any?
-          # 전문 검색의 인덱스 조건과 문서가 없는 벡터 후보를 분리해 UNION ALL로 합친다.
-          head = where(id: ranked_ids).reorder(nil).reselect("articles.id AS article_id, NULL::real AS score")
-          hits = [ head, hits.where.not(searchable_id: ranked_ids) ]
+          sources << where(id: ranked_ids).reorder(nil).reselect("articles.id AS article_id, NULL::real AS score")
         end
-        scope = with(search_hits: hits).joins(:search_hits)
+        # 검색 문서·태그·벡터 후보의 UNION ALL을 기사당 한 행으로 집계한 뒤 페이지를 나눈다.
+        hits = Article.unscoped.from("search_sources").group(:article_id).select("article_id, MAX(score) AS score")
+        scope = with(search_sources: sources, search_hits: hits).joins(:search_hits)
         scope = scope.in_order_of(:id, ranked_ids, filter: false) if ranked_ids.any?
         scope.order("search_hits.score DESC", created_at: :desc, id: :desc)
+      end
+    end
+
+    class << self
+      #: (ActiveRecord::Relation documents, String word) -> ActiveRecord::Relation
+      def match_word(documents, word)
+        fts = documents.where("tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?)", word)
+        pattern = "%#{Article.sanitize_sql_like(word)}%"
+        # 원문과 lower(content)의 gin_bigm_ops 인덱스는 ILIKE가 아닌 LIKE를 지원한다.
+        partial = if word.match?(/[A-Za-z]/)
+          documents.where("lower(content) LIKE lower(?)", pattern)
+        else
+          documents.where("content LIKE ?", pattern)
+        end
+
+        if word.match?(TECH_NAME)
+          # tsearch는 C, C#, C++를 같은 어휘로 만든다. 허용된 기술명만 정규식에 넣는다.
+          candidates = word.length == 1 ? fts : partial
+          return candidates.where("content ~* ?", "(^|[^a-z0-9_])#{Regexp.escape(word)}($|[^a-z0-9_+#])")
+        end
+        return partial if word.match?(LIKE_LITERAL)
+        return fts if fts_only?(word)
+
+        fts.or(partial)
+      end
+
+      # ASCII 2자 이하(AI, Go)와 비-가나 1자는 부분 일치 없이 전문 검색만 쓴다.
+      #: (String word) -> bool
+      def fts_only?(word)
+        return false if word.match?(TECH_NAME) || word.match?(LIKE_LITERAL)
+
+        word.match?(SHORT_ASCII_TOKEN) || (word.length == 1 && !word.match?(JAPANESE_KANA_REGEX))
+      end
+
+      # korean 설정이 불용어로 버리는 단어(on, to)는 빈 tsquery라 AND 조건이면 전체를 0건으로 만든다.
+      # 전문 검색만 쓰는 단어가 있을 때만 사전 판정을 위해 한 번 조회한다.
+      #: (Array[String] words) -> Array[String]
+      def stopwords(words)
+        return [] if words.empty?
+
+        Article.connection.select_values(Article.sanitize_sql_array([
+          "SELECT word FROM unnest(ARRAY[?]::text[]) AS word WHERE numnode(websearch_to_tsquery('korean', word)) = 0",
+          words
+        ]))
+      end
+
+      #: (String term) -> ActiveRecord::Relation
+      def tag_hits(term)
+        # 검색 문서의 재색인 없이 태그명 변경과 연결 해제를 반영한다.
+        # Articles::Query.tagged와 일관되게 태그의 is_confirmed 여부는 거르지 않는다.
+        tags = Tag.where("lower(name) = lower(?)", term)
+        ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags", tag_id: tags.select(:id))
+                                 .select("taggable_id AS article_id, 0::real AS score")
       end
     end
   end

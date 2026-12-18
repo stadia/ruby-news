@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-# Articles::Searchable의 full_text_search_for 스코프(하이브리드 tsvector + 가나 LIKE 폴백).
+# 기사 키워드 후보: 전문 검색, 부분 일치, 기술명 경계, 태그.
 class Articles::SearchableTest < ActiveSupport::TestCase
   setup do
     PgSearch::Document.delete_all
@@ -47,13 +47,137 @@ class Articles::SearchableTest < ActiveSupport::TestCase
   test "영어 검색은 대소문자와 기존 websearch OR 문법을 유지한다" do
     assert_equal [ @english.id ], Article.full_text_search_for("RUBY performance").pluck(:id)
     assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("Ruby OR performance").pluck(:id).sort
-    assert_not_includes Article.full_text_search_for("Ruby").to_sql, "LIKE"
+    assert_equal [ @both.id ], Article.full_text_search_for("Ruby -performance").ids
+    assert_empty Article.full_text_search_for('"Ruby testing"')
+    assert_not_includes Article.full_text_search_for("Ruby OR performance").to_sql, "LIKE"
   end
 
-  test "한국어 검색은 형태소 기반 다중 검색과 tsearch 전용 경로를 유지한다" do
+  test "한국어 검색은 형태소 기반 다중 검색을 유지한다" do
     assert_equal [ @korean.id ], Article.full_text_search_for("성능 테스트").pluck(:id)
     assert_empty Article.full_text_search_for("성능 데이터베이스")
-    assert_not_includes Article.full_text_search_for("성능 테스트").to_sql, "LIKE"
+  end
+
+  test "기술명 경계는 C 계열과 Java 계열을 구별한다" do
+    examples = { "C" => @both, "C++" => @browser_only, "C#" => @interaction_only,
+                 "Java" => @english, "JavaScript" => @korean }
+    examples.each { |name, article| index_article(article, "(#{name}) programming") }
+
+    examples.each do |name, article|
+      assert_equal [ article.id ], Article.full_text_search_for(name.downcase).ids, name
+    end
+    assert_equal [ @browser_only.id ], Article.full_text_search_for("C++ programming").ids
+  end
+
+  test "한영 부분 일치는 대소문자와 어절 안쪽을 처리하고 단어별 AND를 지킨다" do
+    index_article(@both, "ActiveRecord 데이터베이스")
+    index_article(@english, "ActiveRecord")
+
+    assert_equal [ @both.id ], Article.full_text_search_for("이터베").ids
+    assert_equal [ @both.id ], Article.full_text_search_for("record 이터베").ids
+    assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("TIVEREC").ids.sort
+    assert_empty Article.full_text_search_for("record 없는용어")
+  end
+
+  test "영문 LIKE 와일드카드와 역슬래시는 그대로 검색한다" do
+    index_article(@both, "Ruby RubyX")
+    [ "Ruby%", "Ruby_", "Ruby\\" ].each do |literal|
+      index_article(@english, literal)
+
+      assert_equal [ @english.id ], Article.full_text_search_for(literal).ids
+    end
+  end
+
+  test "ASCII 2자 이하 영숫자는 부분 일치를 넓히지 않아 소음 단어를 걸러낸다" do
+    index_article(@both, "Go language and AI tools")
+    index_article(@english, "google algorithm maintain available")
+
+    assert_equal [ @both.id ], Article.full_text_search_for("go").ids
+    assert_equal [ @both.id ], Article.full_text_search_for("ai").ids
+    assert_not_includes Article.full_text_search_for("ai").to_sql, "LIKE"
+  end
+
+  test "순수 기호 토큰은 건너뛰고 기호만 남으면 문서 후보를 비운다" do
+    index_article(@english, "Ruby and Rails Hotwire testing")
+
+    assert_equal [ @both.id, @english.id ].sort, Article.full_text_search_for("Ruby & Rails").ids.sort
+    assert_equal [ @english.id ], Article.full_text_search_for("Rails / Hotwire").ids
+    assert_empty Article.full_text_search_for("&")
+    assert_equal [ @both.id ], Article.full_text_search_for("&", ranked_ids: [ @both.id ]).ids
+  end
+
+  test "전문 검색만 쓰는 짧은 불용어는 AND 조건에서 빼고 불용어만 남으면 후보를 비운다" do
+    index_article(@english, "Ruby on Rails guide")
+
+    assert_equal [ @english.id ], Article.full_text_search_for("Ruby on Rails guide").ids
+    assert_equal [ @english.id ], Article.full_text_search_for("guide to Rails").ids
+    assert_empty Article.full_text_search_for("on")
+    assert_empty Article.full_text_search_for("to on")
+  end
+
+  test "괄호에 붙은 OR도 PostgreSQL websearch처럼 OR 연산자로 처리한다" do
+    expected = [ @both.id, @english.id ].sort
+
+    assert_equal expected, Article.full_text_search_for("Ruby OR(performance)").ids.sort
+    assert_equal expected, Article.full_text_search_for("Ruby(OR)performance").ids.sort
+    assert_equal [ @english.id ], Article.full_text_search_for("RUBY performance").ids
+  end
+
+  test "비-가나 일반 질의도 중복 제거 전 열 단어 상한을 적용하고 부분 일치와 ranked_ids를 함께 유지한다" do
+    words = %w[alpha beta gamma delta epsilon zeta eta theta iota kappa]
+    index_article(@both, "#{words.join(" ")} ActiveRecord")
+    PgSearch::Document.where(searchable: @english).delete_all
+
+    assert_equal [ @both.id ], Article.full_text_search_for(words.join(" ")).ids
+    assert_empty Article.full_text_search_for((words + [ "lambda" ]).join(" "))
+    assert_equal [ @english.id ],
+                 Article.full_text_search_for((words + [ "lambda" ]).join(" "), ranked_ids: [ @english.id ]).ids
+    assert_equal [ @english.id, @both.id ],
+                 Article.full_text_search_for("tiverec", ranked_ids: [ @english.id ]).pluck(:id)
+  end
+
+  test "따옴표나 OR 같은 명시적 websearch 문법은 websearch_to_tsquery에 그대로 위임한다" do
+    index_article(@both, "C programming")
+    index_article(@browser_only, "C++ templates")
+
+    assert_equal [ @both.id, @browser_only.id ].sort, Article.full_text_search_for('"C++"').ids.sort
+  end
+
+  test "검색 문서 없이도 태그 연결과 이름 변경 및 삭제를 바로 반영한다" do
+    PgSearch::Document.where(searchable: @both).delete_all
+    tag = ActsAsTaggableOn::Tag.create!(name: "SearchTagProbe")
+    @both.tags << tag
+
+    assert_equal [ @both.id ], Article.full_text_search_for("searchtagprobe").ids
+    assert_empty Article.full_text_search_for("searchtagprobe -excluded")
+    tag.update!(name: "RevisedTagProbe")
+
+    assert_empty Article.full_text_search_for("SearchTagProbe")
+    assert_equal [ @both.id ], Article.full_text_search_for("RevisedTagProbe").ids
+    @both.tags.delete(tag)
+
+    assert_empty Article.full_text_search_for("RevisedTagProbe")
+  end
+
+  test "다른 태그 문맥과 다른 모델의 연결은 기사 검색에 섞이지 않는다" do
+    tag = ActsAsTaggableOn::Tag.create!(name: "OtherTagContextProbe")
+    ActsAsTaggableOn::Tagging.insert_all!([
+      { tag_id: tag.id, taggable_id: @both.id, taggable_type: "Article", context: "topics" },
+      { tag_id: tag.id, taggable_id: @both.id, taggable_type: "Post", context: "tags" }
+    ])
+
+    assert_empty Article.full_text_search_for(tag.name)
+  end
+
+  test "본문과 태그가 겹쳐도 한 건이고 태그만 맞는 미확정·삭제 기사는 제외한다" do
+    term = "TagVisibilityProbe"
+    index_article(@both, term)
+    @browser_only.update_columns(title_ko: nil)
+    @interaction_only.update_columns(deleted_at: Time.current)
+    tag = ActsAsTaggableOn::Tag.create!(name: term)
+    [ @both, @browser_only, @interaction_only ].each { |article| article.tags << tag }
+
+    assert_equal [ @both.id ], Article.kept.confirmed.full_text_search_for(term).ids
+    assert_equal [ @both.id ], Article.kept.confirmed.full_text_search_for(term, ranked_ids: [ @both.id ]).ids
   end
 
   test "빈 검색어는 결과를 반환하지 않는다" do

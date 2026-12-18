@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_054624) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_000000) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
@@ -306,6 +306,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_14_054624) do
     t.string "searchable_type"
     t.tsvector "tsvector_content_tsearch"
     t.datetime "updated_at", null: false
+    t.index "lower(content) gin_bigm_ops", name: "index_pg_search_documents_on_lower_content_bigm", where: "((searchable_type)::text = 'Article'::text)", using: :gin
     t.index ["content"], name: "index_pg_search_documents_on_content_bigm", opclass: :gin_bigm_ops, using: :gin
     t.index ["searchable_type", "searchable_id", "created_at"], name: "idx_on_searchable_type_searchable_id_created_at_0108fa1d12"
     t.index ["searchable_type", "searchable_id"], name: "index_pg_search_documents_on_searchable"

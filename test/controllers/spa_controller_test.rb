@@ -181,7 +181,8 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     ids = insert_search_candidates(count: 20)
 
     Articles::HybridSearch.stub(:run, ids) do
-      get "/articles", params: { search: "ruby", page: 2 }
+      # 스텁은 결합 순위만 대체한다. 실제 전문 검색 꼬리에 ruby_article_doc이 섞이지 않게 한다.
+      get "/articles", params: { search: "itemlistprobe", page: 2 }
     end
 
     assert_equal ids.last(5).map { article_url(Article.find(it)) }, item_list_json_ld["itemListElement"].pluck("url")
@@ -193,13 +194,13 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     Articles::HybridSearch.stub(:run, ids) do
       # SPA parse_page와 같은 규칙이다: "2abc"·" 2"·"0"·u32를 넘는 수는 모두 1페이지다.
       [ "abc", "2abc", " 2", "0", "4294967296" ].each do |page|
-        get "/articles", params: { search: "ruby", page: }
+        get "/articles", params: { search: "itemlistprobe", page: }
 
         assert_response :success
         assert_equal ids.first(15).map { article_url(Article.find(it)) }, item_list_json_ld["itemListElement"].pluck("url"), page
       end
 
-      get "/articles", params: { search: "ruby", page: 999 }
+      get "/articles", params: { search: "itemlistprobe", page: 999 }
 
       assert_response :success
       assert_nil item_list_json_ld
