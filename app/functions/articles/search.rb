@@ -140,38 +140,63 @@ module Articles
         selected.map { |c| c[:id] }
       end
 
-      # ── suggest (pg_bigm similarity search suggestions) ─────────
-      # pg_bigm similarity를 활용해 검색 결과가 적을 때 유사 검색어를 제안한다.
-      # pg_search_documents.content 컬럼에서 % 연산자로 유사도 기반 매칭.
+      # ── suggest (pg_bigm 유사도 검색어 제안) ─────────
+      # 결과가 0건일 때 공개 기사의 제목과 태그 중 검색어와 bigram 유사도가 높은 것을 제안한다.
+      # 본문(평균 2만 자)과 짧은 검색어는 유사도가 0.1에도 못 미쳐 비교 대상을 짧은 문자열로 한정한다.
+      SUGGEST_MIN_SIMILARITY = 0.3
+
       #: (String query, ?limit: Integer) -> Array[String]
       def suggest(query, limit: 5)
         return [] if query.blank?
 
-        ApplicationRecord.transaction(requires_new: true) do
-          Article.joins(:pg_search_document)
-                 .kept.confirmed
-                 .where("pg_search_documents.content % ?", query)
-                 .order(Arel.sql(similarity_order(query)))
-                 .limit(limit)
-                 .pluck(:title_ko, :title)
-                 .map { |title_ko, title| I18n.locale == :ko ? (title_ko.presence || title) : (title.presence || title_ko) }
-                 .compact
-                 .uniq
-                 .first(limit)
-        end
-      rescue ActiveRecord::StatementInvalid
-        # pg_bigm 확장이 설치되지 않은 환경에서는 빈 배열 반환
+        ApplicationRecord.transaction(requires_new: true) { ranked_suggestions(query.downcase, limit) }
+      rescue ActiveRecord::StatementInvalid => e
+        # 제안은 부가 기능이라 검색 화면을 깨뜨리지 않되, 확장 누락 같은 고장이 숨지 않게 보고한다.
+        Rails.error.report(e, handled: true)
         []
       end
 
-      #: (String query) -> String
-      def similarity_order(query)
-        ActiveRecord::Base.sanitize_sql_array(
-          [ "similarity(pg_search_documents.content, ?) DESC", query ]
-        )
+      private
+
+      # 제목·태그 후보를 합친 뒤 대소문자를 무시한 라벨마다 최고 점수 행 하나만 남기고 상한을 적용한다.
+      # 중복을 상한 뒤에 빼면 같은 제목 여러 건이 자리를 채워 다음 고유 후보가 빠진다.
+      # 동점은 라벨 순으로 고정해 상한 경계와 제안 순서가 요청마다 바뀌지 않게 한다.
+      #: (String needle, Integer limit) -> Array[String]
+      def ranked_suggestions(needle, limit)
+        candidates = "(#{title_candidates(needle).to_sql}) UNION ALL (#{tag_candidates(needle).to_sql})"
+        best = "SELECT DISTINCT ON (lower(label)) label, similarity FROM (#{candidates}) candidates " \
+               "WHERE similarity >= :min AND btrim(label) <> '' ORDER BY lower(label), similarity DESC, label"
+        sql = ActiveRecord::Base.sanitize_sql_array([
+          "SELECT label FROM (#{best}) best ORDER BY similarity DESC, lower(label), label LIMIT :limit",
+          { min: SUGGEST_MIN_SIMILARITY, limit: Integer(limit) }
+        ])
+        ApplicationRecord.connection.select_values(sql)
       end
 
-      private
+      # 라벨은 SPA가 보여 주는 display_title과 같은 규칙을 따른다(ja: title_ja → title_ko → title, 그 외: title_ko → title).
+      #: (String needle) -> ActiveRecord::Relation
+      def title_candidates(needle)
+        label = if I18n.locale == :ja
+          "COALESCE(NULLIF(articles.title_ja, ''), NULLIF(articles.title_ko, ''), articles.title)"
+        else
+          "COALESCE(NULLIF(articles.title_ko, ''), articles.title)"
+        end
+        similarity = ActiveRecord::Base.sanitize_sql_array([
+          "GREATEST(bigm_similarity(lower(articles.title), :q), bigm_similarity(lower(articles.title_ko), :q), " \
+          "bigm_similarity(lower(articles.title_ja), :q))", { q: needle }
+        ])
+        Article.kept.confirmed.reselect("#{label} AS label", "#{similarity} AS similarity")
+      end
+
+      # 태그는 밑줄로 저장되지만(turbo_native) 검색은 공백 표기도 찾으므로 공백으로 바꿔 비교·제안한다.
+      #: (String needle) -> ActiveRecord::Relation
+      def tag_candidates(needle)
+        label = "replace(tags.name, '_', ' ')"
+        similarity = ActiveRecord::Base.sanitize_sql_array([ "bigm_similarity(lower(#{label}), ?)", needle ])
+        taggings = ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags",
+                                                   taggable_id: Article.kept.confirmed.select(:id))
+        Tag.where(id: taggings.select(:tag_id)).select("#{label} AS label", "#{similarity} AS similarity")
+      end
 
       #: (Array[Float] query_vector, Array[Hash[Symbol, untyped]] candidates) -> Hash[untyped, Float]
       def query_similarities(query_vector, candidates)
