@@ -13,6 +13,8 @@ Rails.application.configure do
   config.rails_semantic_logger.appenders do |appenders|
     # appenders.add(file_name: config.paths["log"].first, formatter: :default)
     appenders.add(io: $stdout, formatter: :json)
+    # Rails·Puma·Solid Queue 메트릭을 OTLP로 SigNoz에 보낸다. 주소·서비스 이름은 OTEL_* 환경변수를 읽는다.
+    appenders.add(metric: :otlp)
     # appenders.add_server(io: $stdout, formatter: :color)
     # appenders.add_console(io: $stderr, formatter: :color)
   end
@@ -61,6 +63,8 @@ Rails.application.configure do
 
   # Tag every log entry with the current request id.
   config.log_tags = { request_id: :request_id, ip: :remote_ip }
+  # Solid Queue 큐별 대기 잡 수·대기 시간 게이지. 수집 주기(60초)마다 감독 프로세스가 DB를 한 번 조회한다.
+  config.rails_semantic_logger.solid_queue_queue_depth = true
   $stdout.sync = true
   # Change to "debug" to log everything (including potentially personally-identifiable information!).
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info").downcase.strip.to_sym
