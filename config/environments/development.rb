@@ -5,6 +5,18 @@ Warning[:deprecated] = true
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # Where the logs go. Rails Semantic Logger creates exactly the appenders listed here, so change this
+  # block to send them elsewhere. Each line takes the arguments of SemanticLogger.add_appender (see
+  # https://logger.reidmorrison.com/appenders.html), and its method says when the appender is created:
+  #   add:         always
+  #   add_server:  only when serving requests: `rails server`, or Sidekiq in server mode
+  #   add_console: only inside `rails console`
+  config.rails_semantic_logger.appenders do |appenders|
+    appenders.add(file_name: config.paths["log"].first, formatter: :color)
+    appenders.add_server(io: $stdout, formatter: :color)
+    appenders.add_console(io: $stderr, formatter: :color)
+  end
+
   # Make code changes take effect immediately without server restart.
   config.enable_reloading = true
 
@@ -81,7 +93,6 @@ Rails.application.configure do
   Rails.application.routes.default_url_options = { host: "localhost", port: 3000 }
 
   config.colorize_logging = true
-  config.rails_semantic_logger.format = :color
   config.after_initialize do
     Prosopite.rails_logger = true
   end

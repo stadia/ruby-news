@@ -4,6 +4,19 @@ require_relative "../../lib/static_cache_control"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # Where the logs go. Rails Semantic Logger creates exactly the appenders listed here, so change this
+  # block to send them elsewhere. Each line takes the arguments of SemanticLogger.add_appender (see
+  # https://logger.reidmorrison.com/appenders.html), and its method says when the appender is created:
+  #   add:         always
+  #   add_server:  only when serving requests: `rails server`, or Sidekiq in server mode
+  #   add_console: only inside `rails console`
+  config.rails_semantic_logger.appenders do |appenders|
+    # appenders.add(file_name: config.paths["log"].first, formatter: :default)
+    appenders.add(io: $stdout, formatter: :json)
+    # appenders.add_server(io: $stdout, formatter: :color)
+    # appenders.add_console(io: $stderr, formatter: :color)
+  end
+
   # Code is not reloaded between requests.
   config.enable_reloading = false
 
@@ -46,11 +59,9 @@ Rails.application.configure do
   # Skip http-to-https redirect for the default health check endpoint.
   # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
-  # Log to STDOUT with the current request id as a default log tag.
+  # Tag every log entry with the current request id.
   config.log_tags = { request_id: :request_id, ip: :remote_ip }
   $stdout.sync = true
-  config.rails_semantic_logger.add_file_appender = false
-  config.semantic_logger.add_appender(io: $stdout, formatter: config.rails_semantic_logger.format)
   # Change to "debug" to log everything (including potentially personally-identifiable information!).
   config.log_level = ENV.fetch("RAILS_LOG_LEVEL", "info").downcase.strip.to_sym
 
