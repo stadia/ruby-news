@@ -27,23 +27,26 @@ module Articles
         next in_order_of(:id, semantic_ids) unless normalized
 
         concepts, normalized_term = normalized
-        # 호출자 스코프(예: kept.confirmed)의 WHERE 조건을 CTE 안의 articles 조인으로 내려 미확인·삭제 기사 채점을 건너뛴다.
+        # 호출자 스코프(예: kept.confirmed)의 WHERE 조건을 CTE 안으로 내려 미확인·삭제 기사를 제외한다.
         article_filter = except(:order, :limit, :offset, :select, :distinct, :group, :having)
         sources = Articles::SearchMatcher.concept_sources(concepts, normalized_term, articles: article_filter)
         if semantic_ids.any?
           sources << where(id: semantic_ids).reorder(nil).reselect(
-            "articles.id AS article_id, NULL::integer AS score, NULL::integer AS concept, FALSE AS tagged, FALSE AS titled"
+            "articles.id AS article_id, NULL::integer AS base_score, NULL::integer AS concept, " \
+            "FALSE AS tagged, FALSE AS titled, FALSE AS documented"
           )
         end
-        # 같은 개념이 여러 문서와 태그에 나타나면 가장 높은 점수 한 건만 남긴다(합산은 tier_hits).
+        # 같은 개념이 여러 문서와 태그에 나타나도 한 번만 집계한다. 필드 점수는 자격 판정 뒤에 계산한다.
         best = Article.unscoped.from("search_sources").group(:article_id, :concept)
-                      .select("article_id, concept, MAX(score) AS score, BOOL_OR(tagged) AS tagged, BOOL_OR(titled) AS titled")
+                      .select("article_id, concept, MAX(base_score) AS base_score, BOOL_OR(tagged) AS tagged, " \
+                              "BOOL_OR(titled) AS titled, BOOL_OR(documented) AS documented")
         # 개념이 0개(순수 기호·불용어만 입력)여도 질의 전체 태그(concept=0)와 의미 전용(matched=0)은 유지한다.
         numeric = concepts.each_with_index.filter_map { |names, index| index + 1 if names.fetch(0).match?(Articles::SearchRanking::VERSION) }
-        hits = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max, numeric:)
+        qualified = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max, numeric:)
         idf = Articles::SearchMatcher.concept_idf(article_filter)
+        hits = Articles::SearchRanking.ranked_hits(concepts, normalized_term)
         # 단계 → 일부 일치는 일치 IDF 합 → 등급 → 필드 점수. 전체 일치는 IDF 합이 모두 같아 등급부터 비교한다.
-        scope = with(search_sources: sources, concept_hits: best, concept_idf: idf, search_hits: hits).joins(:search_hits)
+        scope = with(search_sources: sources, concept_hits: best, concept_idf: idf, qualified_hits: qualified, search_hits: hits).joins(:search_hits)
                 .order("search_hits.tier DESC",
                        Arel.sql("CASE WHEN search_hits.tier = 1 THEN search_hits.idf END DESC NULLS LAST"),
                        Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.grade END DESC NULLS LAST"),

@@ -38,14 +38,14 @@ module Articles
         [ matches, tsquery, tag_names ]
       end
 
-      # 개념별 문서·태그 후보를 UNION ALL로 모은다. concept_hits가 (기사, 개념)당 최고점 1건만 남긴다.
+      # 개념별 문서·태그 후보를 UNION ALL로 모은다. concept_hits에는 필드 점수가 아닌 일치 근거만 남긴다.
       # concept 값: 1..n은 각 개념 일치, 0은 별도로 조회한 질의 전체 태그와 다중 개념 제목 구문, NULL은 호출부가 붙이는 벡터 후보.
-      # 열 순서: article_id, score, concept, tagged(태그 근거), titled(제목 구문 근거).
+      # 열 순서: article_id, base_score(태그·구문 상수), concept, tagged, titled, documented(문서 일치).
       #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
       def concept_sources(concepts, normalized_term, articles:)
         size = [ concepts.size, 1 ].max
         whole_tag = tag_hits(query_tag_names(normalized_term), articles)
-                    .select("#{Articles::SearchRanking::TAG_SCORE * size} AS score", "0 AS concept", "TRUE AS tagged", "FALSE AS titled")
+                    .select("#{Articles::SearchRanking::TAG_SCORE * size} AS base_score", "0 AS concept", "TRUE AS tagged", "FALSE AS titled", "FALSE AS documented")
         return [ whole_tag ] if concepts.empty?
 
         documents = PgSearch::Document.where(searchable_type: "Article")
@@ -53,9 +53,10 @@ module Articles
                                      .merge(articles)
         sources = concepts.each_with_index.flat_map do |names, index|
           number = "#{index + 1} AS concept"
-          score = Articles::SearchRanking.field_score(names, normalized_term)
-          [ match_concept(documents, names).select("searchable_id AS article_id", score, number, "FALSE AS tagged", "FALSE AS titled"),
-            tag_hits(names, articles).select("#{Articles::SearchRanking::TAG_SCORE} AS score", number, "TRUE AS tagged", "FALSE AS titled") ]
+          [ match_concept(documents, names).select("searchable_id AS article_id", "NULL::integer AS base_score", number,
+                                                  "FALSE AS tagged", "FALSE AS titled", "TRUE AS documented"),
+            tag_hits(names, articles).select("#{Articles::SearchRanking::TAG_SCORE} AS base_score", number,
+                                             "TRUE AS tagged", "FALSE AS titled", "FALSE AS documented") ]
         end
         sources << title_hits(concepts, articles)
         # 한 개념이면 그 별칭 태그가 이미 후보다. 불용어 제거 전 표기·밑줄 저장 표기가 남을 때만 더한다.
@@ -70,8 +71,8 @@ module Articles
         articles.where("concat_ws(chr(31), articles.title, articles.title_ko, articles.title_ja) ~* ?",
                        Articles::SearchRanking.phrase_pattern(concepts))
                 .reselect("articles.id AS article_id",
-                          Arel.sql("CAST(? AS integer) AS score", (Articles::SearchRanking::TITLE_SCORE * concepts.size if multi)),
-                          multi ? "0 AS concept" : "1 AS concept", "FALSE AS tagged", "TRUE AS titled")
+                          Arel.sql("CAST(? AS integer) AS base_score", (Articles::SearchRanking::TITLE_SCORE * concepts.size if multi)),
+                          multi ? "0 AS concept" : "1 AS concept", "FALSE AS tagged", "TRUE AS titled", "FALSE AS documented")
       end
 
       # 태그는 공백 표기와 밑줄 저장 표기(claude_code, ruby_4_0)를 함께 찾는다.
@@ -100,11 +101,14 @@ module Articles
         Article.unscoped.from("(SELECT * FROM concept_hits LEFT JOIN concept_idf USING (concept)) AS concept_hits")
                .group(:article_id)
                .having("BOOL_OR(concept IS NULL) OR #{keyword}", binds)
-               .select(:article_id, Arel.sql(Articles::SearchRanking.total_score(keyword), **binds),
+               .select(:article_id,
                        Arel.sql("CASE WHEN #{full} THEN 2 WHEN #{partial} THEN 1 ELSE 0 END AS tier", **binds),
                        Arel.sql("CASE WHEN BOOL_OR(concept = 0) THEN :size WHEN #{keyword} THEN #{count} ELSE 0 END AS matched", **binds),
                        "#{idf} AS idf",
-                       "CASE WHEN BOOL_OR(titled) THEN 2 ELSE 0 END + CASE WHEN BOOL_OR(#{whole_tag}) THEN 1 ELSE 0 END AS grade")
+                       "CASE WHEN BOOL_OR(titled) THEN 2 ELSE 0 END + CASE WHEN BOOL_OR(#{whole_tag}) THEN 1 ELSE 0 END AS grade",
+                       "ARRAY_AGG(concept ORDER BY concept) AS concepts",
+                       "ARRAY_AGG(base_score ORDER BY concept) AS base_scores",
+                       "ARRAY_AGG(documented ORDER BY concept) AS documented")
       end
 
       # 개념별 IDF. N은 호출자 스코프(공개 기사)의 수, df는 개념이 맞은 고유 기사 수다(문서·태그·별칭은 concept_hits에서 한 행).

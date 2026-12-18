@@ -91,16 +91,34 @@ module Articles
               (SELECT string_agg(v #>> '{}', chr(31)) FROM jsonb_path_query(articles.summary_detail_ja, '$.*') AS v))
               ~* :pattern THEN 30
             ELSE 15
-          END AS score
+          END
         SQL
       end
 
-      # 질의 전체와 일치한 태그·제목 구문(개념 0)은 각 개념의 점수 합과 비교하며 중복 가산하지 않는다.
-      # 키워드 근거가 부족해 의미 전용 단계에 내려간 기사는 점수를 NULL로 둔다.
-      #: (String keyword) -> String
-      def total_score(keyword)
-        "CASE WHEN #{keyword} THEN " \
-          "GREATEST(SUM(score) FILTER (WHERE concept > 0), MAX(score) FILTER (WHERE concept = 0)) END AS score"
+      # 자격을 통과한 기사만 점수화한다. 기사당 최대 개념 수+2개의 근거를 풀므로 concept_hits를
+      # 기사마다 다시 스캔하지 않는다. search_hits는 한 번만 참조되는 CTE라 count(:all)에서는
+      # PostgreSQL이 이 출력 표현식(요약 JSONB/제목 점수 포함)을 제거할 수 있다.
+      #: (Array[Array[String]] concepts, String normalized_term) -> ActiveRecord::Relation
+      def ranked_hits(concepts, normalized_term)
+        scores = concepts.map { |names| field_score(names, normalized_term) }
+        branches = scores.each_index.map { |index| "WHEN #{index + 1} THEN ?" }
+        document_score = scores.empty? ? Arel.sql("NULL::integer") : Arel.sql("CASE evidence.concept #{branches.join(" ")} END", *scores)
+        Article.unscoped.from("qualified_hits").select(
+          "qualified_hits.article_id", "qualified_hits.tier", "qualified_hits.matched", "qualified_hits.idf", "qualified_hits.grade",
+          Arel.sql(<<~SQL.squish, document_score)
+            CASE WHEN qualified_hits.tier > 0 THEN (
+              SELECT GREATEST(SUM(score) FILTER (WHERE concept > 0), MAX(score) FILTER (WHERE concept = 0))
+              FROM (
+                SELECT evidence.concept,
+                       GREATEST(evidence.base_score, CASE WHEN evidence.documented THEN ? END) AS score
+                FROM articles
+                CROSS JOIN unnest(qualified_hits.concepts, qualified_hits.base_scores, qualified_hits.documented)
+                  AS evidence(concept, base_score, documented)
+                WHERE articles.id = qualified_hits.article_id
+              ) AS scores
+            ) END AS score
+          SQL
+        )
       end
     end
   end
