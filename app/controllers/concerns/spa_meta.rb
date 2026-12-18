@@ -12,7 +12,6 @@ require "schema_dot_org/creative_work"
 # - meta 계약 API(Api::V1::MetaController)는 JSON으로 직렬화한다.
 # request·url helper·I18n이 필요해 함수 모듈이 아닌 컨트롤러 concern이다.
 module SpaMeta
-  include Pagy::Method
   include SpaPostMeta
   include SpaProfileMeta
 
@@ -27,8 +26,6 @@ module SpaMeta
   # 제목만 있는 셸의 I18n 키(description 없음; 로그인 전용 화면과 로그인·가입·재설정·확인·계정 편집 화면).
   TITLE_ONLY_PAGES = { "new" => "articles.new.title", "feed" => "activities.feed.title", "blog_manage" => "posts.blog.manage_title", "blog_new" => "posts.blog.edit_title", "blog_edit" => "posts.blog.edit_title",
                       "login" => "sessions.new.title", "signup" => "users.new.title", "password_new" => "passwords.new.heading", "password_edit" => "passwords.edit.heading", "confirmation_new" => "devise.confirmations.new.title", "account_edit" => "users.edit.title", "account_password" => "users.password.title", "oauth_signup" => "users.oauth_signup.heading" }.freeze
-  # SPA는 page를 u32로 읽는다.
-  SEARCH_PAGE_MAX = 4_294_967_295
 
   private
 
@@ -117,9 +114,8 @@ module SpaMeta
     meta = spa_listing_meta(t("articles.index.title"), description: t("articles.index.description"))
     return meta if search.nil? || params[:source] == "google"
 
-    page = spa_search_page(page)
     articles = begin
-      Articles::Search.index_html(search:, pagy: ->(rel) { pagy(:offset, rel, page:) }).articles
+      Articles::Search.page_articles(search:, page:)
     rescue ActiveRecord::ActiveRecordError => e
       Rails.error.report(e, handled: true)
       @spa_meta_degraded = true
@@ -128,14 +124,6 @@ module SpaMeta
     return meta if articles.empty?
 
     meta.with(extra_json_ld: [ Articles::ItemListSchema.payload(name: t("articles.index.item_list_name"), urls: articles.map { article_url(it) }).to_h ])
-  end
-
-  # SPA parse_page와 같은 규칙: u32 범위의 1 이상 10진 정수 문자열만 페이지로 읽고 나머지는 1이다.
-  # 두 쪽이 다르면 셸 ItemList와 화면이 서로 다른 페이지가 된다(예: "2abc").
-  #: (untyped raw) -> Integer
-  def spa_search_page(raw)
-    page = raw.is_a?(String) && raw.match?(/\A\+?\d+\z/) ? raw.to_i : 1
-    page.between?(1, SEARCH_PAGE_MAX) ? page : 1
   end
 
   # 홈 셸은 히어로 preload와 ItemList를 위해 응답할 때 홈 기사를 조회한다(/api/v1/home과 같은 HomeFeed).

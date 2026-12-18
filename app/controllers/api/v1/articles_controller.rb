@@ -19,13 +19,13 @@ class Api::V1::ArticlesController < Api::V1::BaseController
     render json: serialize_collection(@articles, @pagy, scope)
   end
 
-  # 후보와 순서는 SPA 검색 셸의 ItemList(SpaMeta)와 같은 Articles::Search.index_html을 쓴다(단계별 일치 순, 페이지 번호).
-  # Pagy는 범위 밖 page에 빈 결과를 준다(raise_range_error 기본값 꺼짐).
+  # 후보와 순서는 SPA 검색 셸의 ItemList(SpaMeta)와 같은 Articles::Search를 쓴다(단계별 일치 순, 양의 u32 페이지 번호, 그 밖은 1).
+  # 범위 밖 page는 실제 count와 pages를 유지하고 목록만 비운다.
   def search
     term = Articles::SearchTerm.normalize(params[:q])
     raise ActionController::ParameterMissing, :q if term.nil?
 
-    result = Articles::Search.index_html(search: term, pagy: ->(relation) { pagy(:offset, relation) })
+    result = Articles::Search.index_html(search: term, page: params[:page])
     articles = result.articles
     render json: {
       articles: serialize_articles(articles),

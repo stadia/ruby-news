@@ -200,7 +200,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       produces 'application/json'
       security [ { cookie_auth: [] }, { bearer_auth: [] }, {} ]
       parameter name: :q, in: :query, schema: { type: :string }, required: true, description: '검색어'
-      parameter name: :page, in: :query, schema: { type: :integer }, required: false, description: '페이지 번호(1부터, 없으면 1)'
+      parameter name: :page, in: :query, schema: { type: :integer, minimum: 1, maximum: 4_294_967_295 }, required: false, description: '페이지 번호(1~4294967295 양의 정수, 그 밖의 값은 1)'
 
       response '200', '검색 결과 반환 성공' do
         schema type: :object,
@@ -754,12 +754,20 @@ RSpec.describe 'API V1 Articles', type: :request do
         expect(Articles::Search).not_to have_received(:suggest)
       end
 
-      it '0이나 숫자가 아닌 page는 1페이지다' do
-        %w[0 abc].each do |page|
+      it '양의 u32 정수가 아닌 page는 1페이지다' do
+        [ '0', '-1', 'abc', '2abc', ' 2', '4294967296' ].each do |page|
           get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: }
           expect(response.parsed_body['page']).to eq(1)
           expect(response.parsed_body['articles'].size).to eq(15)
         end
+      end
+
+      it 'u32 최대 경계(4294967295)는 유효 페이지 번호로 처리해 범위 밖 응답을 준다' do
+        get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: '4294967295' }
+        expect(response.parsed_body['page']).to eq(4_294_967_295)
+        expect(response.parsed_body['articles']).to eq([])
+        expect(response.parsed_body['count']).to eq(20)
+        expect(response.parsed_body['pages']).to eq(2)
       end
     end
 
