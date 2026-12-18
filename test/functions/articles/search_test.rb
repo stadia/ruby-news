@@ -151,27 +151,48 @@ class Articles::SearchTest < ActiveSupport::TestCase
   end
 
   # ── index_html ──────────────────────────────────────────────────
-  # index_html은 pagy callable을 투명하게 호출해 결과를 그대로 전달만 한다.
-  # Pagy 9에서 Pagy는 deprecated shim이므로 실제 paginator인 Pagy::Offset 사용.
+  test "일반 검색은 전체 건수와 해당 페이지를 같은 후보 쿼리에서 읽는다" do
+    queries = []
+    capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
+    result = Articles::HybridSearch.stub(:semantic_ids, []) do
+      ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+        Articles::Search.index_html(search: "Ruby", page: "1")
+      end
+    end
+
+    assert_equal 1, queries.size
+    assert_includes result.articles.map(&:id), articles(:ruby_article).id
+    assert_equal result.articles.size, result.pagy.count
+    assert_equal Pagy::OPTIONS[:limit], result.pagy.limit
+  end
+
+  test "페이지 범위를 넘으면 목록은 비어도 실제 건수와 페이지 수를 돌려준다" do
+    result = Articles::HybridSearch.stub(:semantic_ids, []) do
+      Articles::Search.index_html(search: "Ruby", page: "999")
+    end
+
+    assert_empty result.articles
+    assert_predicate result.pagy.count, :positive?
+    assert_equal 1, result.pagy.pages
+    assert_empty result.suggestions
+  end
 
   test "index_html returns an IndexResult with empty suggestions when search is nil" do
-    pagy = Pagy::Offset.new(count: 0, page: 1)
-    result = Articles::Search.index_html(search: nil, pagy: ->(_relation) { [ pagy, [] ] })
+    result = Articles::Query.stub(:index_html, Article.none) { Articles::Search.index_html(search: nil, page: nil) }
 
     assert_instance_of Articles::Search::IndexResult, result
-    assert_equal pagy, result.pagy
+    assert_equal 0, result.pagy.count
     assert_equal [], result.articles
     assert_equal [], result.suggestions
   end
 
   test "index_html fills suggestions from suggest when articles empty and search present" do
-    pagy = Pagy::Offset.new(count: 0, page: 1)
     suggest_calls = []
     Articles::Search.stub(:suggest, ->(query, **) {
       suggest_calls << query
       [ "루비", "ruby on rails" ]
     }) do
-      result = Articles::Search.index_html(search: "루비", pagy: ->(_relation) { [ pagy, [] ] })
+      result = Articles::Query.stub(:index_html, Article.none) { Articles::Search.index_html(search: "루비", page: 1) }
 
       assert_equal [ "루비" ], suggest_calls
       assert_equal [ "루비", "ruby on rails" ], result.suggestions
@@ -180,14 +201,15 @@ class Articles::SearchTest < ActiveSupport::TestCase
   end
 
   test "index_html skips suggest when articles present" do
-    pagy = Pagy::Offset.new(count: 1, page: 1)
     article = articles(:ruby_article)
     suggest_calls = []
     Articles::Search.stub(:suggest, ->(*) {
       suggest_calls << :called
       []
     }) do
-      result = Articles::Search.index_html(search: "ruby", pagy: ->(_relation) { [ pagy, [ article ] ] })
+      result = Articles::Query.stub(:index_html, Article.where(id: article.id).without_toast) do
+        Articles::Search.index_html(search: "ruby", page: 1)
+      end
 
       assert_equal [], suggest_calls
       assert_equal [], result.suggestions

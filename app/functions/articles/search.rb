@@ -11,16 +11,29 @@ module Articles
     IndexResult = Data.define(:pagy, :articles, :suggestions)
 
     class << self
-      #: (search: String?, pagy: ^(ActiveRecord::Relation) -> [Pagy::Offset, Array[Article]]) -> IndexResult
-      def index_html(search:, pagy:)
-        pagy_result, articles = pagy.call(Articles::Query.index_html(search))
-        # to_a로 미리 로드: empty? 검사(COUNT)와 이후 map(&:id)·뷰 렌더링(SELECT)의
-        # 쿼리 중복을 없애고 RBS 선언(Array[Article])과 일치시킨다.
-        articles = articles.to_a
-        suggestions = pagy_result.count.zero? && search.present? ? suggest(search) : []
+      #: (search: String?, page: untyped) -> IndexResult
+      def index_html(search:, page:)
+        page = page_number(page)
+        limit = Pagy::OPTIONS.fetch(:limit)
+        scope = Articles::Query.index_html(search)
+        # 후보 CTE를 COUNT와 목록에서 두 번 실행하지 않는다. 첫 페이지가 비면 전체도 0건이다.
+        articles = scope.select("COUNT(*) OVER () AS search_total").limit(limit).offset((page - 1) * limit).to_a
+        count = articles.first&.[](:search_total) || (page == 1 ? 0 : scope.count(:all))
+        pagy = Pagy::Offset.new(count:, page:, limit:)
+        suggestions = count.zero? && search.present? ? suggest(search) : []
 
-        IndexResult.new(pagy: pagy_result, articles:, suggestions:)
+        IndexResult.new(pagy:, articles:, suggestions:)
       end
+
+      # SPA parse_page와 같은 규칙으로 API와 셸 모두 양의 u32만 허용한다.
+      #: (untyped raw) -> Integer
+      def page_number(raw)
+        return 1 unless raw.is_a?(Integer) || (raw.is_a?(String) && raw.match?(/\A\+?\d+\z/))
+
+        page = raw.to_i
+        page.between?(1, 4_294_967_295) ? page : 1
+      end
+      private :page_number
 
       # ── cosine_similarity ──────────────────────────────────────
       #: (Array[Float]? a, Array[Float]? b) -> Float
