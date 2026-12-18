@@ -31,16 +31,19 @@ module Articles
         sources = Articles::SearchMatcher.concept_sources(concepts, normalized_term, articles: article_filter)
         if semantic_ids.any?
           sources << where(id: semantic_ids).reorder(nil).reselect(
-            "articles.id AS article_id, NULL::integer AS score, NULL::integer AS concept"
+            "articles.id AS article_id, NULL::integer AS score, NULL::integer AS concept, FALSE AS tagged, FALSE AS titled"
           )
         end
         # 같은 개념이 여러 문서와 태그에 나타나면 가장 높은 점수 한 건만 남긴다(합산은 tier_hits).
         best = Article.unscoped.from("search_sources").group(:article_id, :concept)
-                      .select("article_id, concept, MAX(score) AS score")
+                      .select("article_id, concept, MAX(score) AS score, BOOL_OR(tagged) AS tagged, BOOL_OR(titled) AS titled")
         # 개념이 0개(순수 기호·불용어만 입력)여도 질의 전체 태그(concept=0)와 의미 전용(matched=0)은 유지한다.
-        hits = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max)
+        numeric = concepts.each_with_index.filter_map { |names, index| index + 1 if names.fetch(0).match?(Articles::SearchRanking::VERSION) }
+        hits = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max, numeric:)
         scope = with(search_sources: sources, concept_hits: best, search_hits: hits).joins(:search_hits)
-                .order("search_hits.matched DESC", Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.score END DESC NULLS LAST"))
+                .order("search_hits.matched DESC",
+                       Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.grade END DESC NULLS LAST"),
+                       Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.score END DESC NULLS LAST"))
         if semantic_ids.any?
           # 벡터 순위는 의미 전용 기사에만 적용한다. 키워드 동점도 임베딩 유무와 무관하다.
           vector_id = Arel.sql("CASE WHEN search_hits.matched = 0 THEN articles.id END")

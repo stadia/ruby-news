@@ -24,21 +24,25 @@ module Articles
       def and_query(concepts:, normalized_term:, term:, documents:, connection:)
         if concepts.empty?
           tsquery = "websearch_to_tsquery('korean', #{connection.quote(term)})"
-          return [ documents.none, tsquery, [ normalized_term ] ]
+          return [ documents.none, tsquery, query_tag_names(normalized_term) ]
         end
 
         matches = concepts.reduce(documents) { |scope, names| match_concept(scope, names) }
         tsquery = concept_tsquery(concepts, connection, operator: "&&")
-        tag_names = concepts.one? ? (concepts.fetch(0) | [ normalized_term ]) : [ normalized_term ]
+        whole = query_tag_names(normalized_term)
+        tag_names = concepts.one? ? (concepts.fetch(0) | whole) : whole
         [ matches, tsquery, tag_names ]
       end
 
       # 개념별 문서·태그 후보를 UNION ALL로 모은다. concept_hits가 (기사, 개념)당 최고점 1건만 남긴다.
-      # concept 값: 1..n은 각 개념 일치, 0은 별도로 조회한 질의 전체 태그, NULL은 호출부가 붙이는 벡터 후보.
+      # concept 값: 1..n은 각 개념 일치, 0은 별도로 조회한 질의 전체 태그와 다중 개념 제목 구문, NULL은 호출부가 붙이는 벡터 후보.
+      # 열 순서: article_id, score, concept, tagged(태그 근거), titled(제목 구문 근거).
       #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
       def concept_sources(concepts, normalized_term, articles:)
-        tag_score = "#{Articles::SearchRanking::TAG_SCORE} AS score"
-        return [ tag_hits([ normalized_term ]).select(tag_score, "0 AS concept") ] if concepts.empty?
+        size = [ concepts.size, 1 ].max
+        whole_tag = tag_hits(query_tag_names(normalized_term))
+                    .select("#{Articles::SearchRanking::TAG_SCORE * size} AS score", "0 AS concept", "TRUE AS tagged", "FALSE AS titled")
+        return [ whole_tag ] if concepts.empty?
 
         documents = PgSearch::Document.where(searchable_type: "Article")
                                      .joins("INNER JOIN articles ON articles.id = pg_search_documents.searchable_id")
@@ -46,29 +50,50 @@ module Articles
         sources = concepts.each_with_index.flat_map do |names, index|
           number = "#{index + 1} AS concept"
           score = Articles::SearchRanking.field_score(names, normalized_term)
-          [ match_concept(documents, names).select("searchable_id AS article_id", score, number),
-            tag_hits(names).select(tag_score, number) ]
+          [ match_concept(documents, names).select("searchable_id AS article_id", score, number, "FALSE AS tagged", "FALSE AS titled"),
+            tag_hits(names).select("#{Articles::SearchRanking::TAG_SCORE} AS score", number, "TRUE AS tagged", "FALSE AS titled") ]
         end
-        unless concepts.one? && concepts.fetch(0).include?(normalized_term)
-          sources << tag_hits([ normalized_term ]).select(tag_score, "0 AS concept")
-        end
+        sources << title_hits(concepts, articles)
+        # 한 개념이면 그 별칭 태그가 이미 후보다. 불용어 제거 전 표기·밑줄 저장 표기가 남을 때만 더한다.
+        sources << whole_tag if concepts.size > 1 || (query_tag_names(normalized_term) - concepts.fetch(0)).any?
         sources
       end
 
+      # 제목 구문 일치는 그 자체로 전체 일치 근거다(형태소가 하나로 붙는 Rails8도 후보가 된다). 제목은 짧아 정규식 비용이 작다.
+      #: (Array[Array[String]] concepts, ActiveRecord::Relation articles) -> ActiveRecord::Relation
+      def title_hits(concepts, articles)
+        multi = concepts.size > 1
+        articles.where("concat_ws(chr(31), articles.title, articles.title_ko, articles.title_ja) ~* ?",
+                       Articles::SearchRanking.phrase_pattern(concepts))
+                .reselect("articles.id AS article_id",
+                          Arel.sql("CAST(? AS integer) AS score", (Articles::SearchRanking::TITLE_SCORE * concepts.size if multi)),
+                          multi ? "0 AS concept" : "1 AS concept", "FALSE AS tagged", "TRUE AS titled")
+      end
+
+      # 태그는 공백 표기와 밑줄 저장 표기(claude_code, ruby_4_0)를 함께 찾는다.
+      #: (String normalized_term) -> Array[String]
+      def query_tag_names(normalized_term)
+        [ normalized_term, normalized_term.gsub(/[[:space:].]+/, "_") ].uniq
+      end
+
       # concept_hits(기사·개념당 1행)에서 읽으므로 COUNT(DISTINCT concept) 대신 COUNT(concept)을 사용한다.
-      # matched: 전체 일치(size, 또는 concept=0 질의 전체 태그), 일부 일치(ceil(size/2)..size-1),
-      # 의미 전용(0: 벡터 후보만 존재하거나 키워드 일치 수가 ceil(size/2) 미만인 벡터 후보).
-      #: (Integer size) -> ActiveRecord::Relation
-      def tier_hits(size)
-        minimum = (size + 1) / 2
-        matched = Arel.sql(
-          "CASE WHEN BOOL_OR(concept = 0) THEN ? " \
-          "WHEN COUNT(concept) >= ? THEN COUNT(concept) ELSE 0 END AS matched",
-          size, minimum
-        )
+      # matched: 전체 일치(size, 또는 concept=0 질의 전체 태그·제목 구문), 일부 일치(ceil(size/2)..size-1, 숫자·버전만 맞으면 제외),
+      # 의미 전용(0: 벡터 후보만 존재하거나 키워드 근거가 부족한 벡터 후보).
+      # grade: 제목 구문(2) + 질의 전체 태그(1). 같은 단계에서 점수보다 먼저 비교한다.
+      #: (Integer size, ?numeric: Array[Integer]) -> ActiveRecord::Relation
+      def tier_hits(size, numeric: [])
+        # 값은 모두 바인드로 넘긴다. SQL 조각에 남는 보간은 아래 상수 문자열뿐이다.
+        binds = { size:, minimum: (size + 1) / 2, numeric: "{#{numeric.join(",")}}" }
+        partial = "COUNT(concept) = :size OR (COUNT(concept) >= :minimum " \
+                  "AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
+        keyword = "(BOOL_OR(concept = 0) OR #{partial})"
+        whole_tag = size == 1 ? "tagged AND concept IS NOT NULL" : "tagged AND concept = 0"
         Article.unscoped.from("concept_hits").group(:article_id)
-               .having("BOOL_OR(concept IS NULL OR concept = 0) OR COUNT(concept) >= ?", minimum)
-               .select(:article_id, Articles::SearchRanking.total_score(size), matched)
+               .having("BOOL_OR(concept IS NULL) OR #{keyword}", binds)
+               .select(:article_id, Arel.sql(Articles::SearchRanking.total_score(keyword), **binds),
+                       Arel.sql("CASE WHEN BOOL_OR(concept = 0) THEN :size WHEN #{partial} THEN COUNT(concept) ELSE 0 END AS matched",
+                                **binds),
+                       "CASE WHEN BOOL_OR(titled) THEN 2 ELSE 0 END + CASE WHEN BOOL_OR(#{whole_tag}) THEN 1 ELSE 0 END AS grade")
       end
 
       #: (String word) -> String
@@ -107,6 +132,13 @@ module Articles
           documents.where("content LIKE ?", pattern)
         end
 
+        if word.match?(Articles::SearchRanking::VERSION)
+          # 4.0은 4.0.10과 맞고 3.4.0·4.05와는 맞지 않는다: 같은 어휘소 또는 "4.0." 접두 어휘소(GIN 인덱스 사용).
+          return documents.where(
+            "tsvector_content_tsearch @@ (CAST(quote_literal(?) AS tsquery) || CAST(quote_literal(?) || ':*' AS tsquery))",
+            word, "#{word}."
+          )
+        end
         if word.match?(TECH_NAME)
           # tsearch는 C, C#, C++를 같은 어휘로 만든다. 허용된 기술명만 정규식에 넣는다.
           candidates = word.length == 1 ? fts : partial
