@@ -14,6 +14,8 @@ Rails.application.configure do
     # appenders.add(file_name: config.paths["log"].first, formatter: :default)
     appenders.add(io: $stdout, formatter: :json)
     # Rails·Puma·Solid Queue 메트릭을 OTLP로 SigNoz에 보낸다. 주소·서비스 이름은 OTEL_* 환경변수를 읽는다.
+    # 카운터·게이지만 저장된다: histogram(*.duration)은 exponential로만 나가는데 SigNoz collector가
+    # 저장하지 않는다(exp_hist 0행). 요청·DB 지연은 trace 기반 APM(signoz_latency)으로 본다.
     appenders.add(metric: :otlp)
     # appenders.add_server(io: $stdout, formatter: :color)
     # appenders.add_console(io: $stderr, formatter: :color)
