@@ -86,12 +86,12 @@ module ArticleSearchQuality
       RubyLLM::Embedding.new(vectors: vector(degrees), model:)
     end
     # 실제 목록 쿼리에서 개념 일치 수를 함께 읽고 임계값을 통과한 벡터 후보도 기록한다.
-    semantic = Articles::HybridSearch.method(:semantic_ids)
+    neighbors = Articles::HybridSearch.method(:neighbors)
     calls = []
-    capture = ->(**options) { semantic.call(**options).tap { |ids| calls << ids } }
+    capture = ->(**options) { neighbors.call(**options).tap { |found| calls << found.semantic_ids } }
     rows = Rails.stub(:cache, ActiveSupport::Cache::NullStore.new) do
       RubyLLM.stub(:embed, embed) do
-        Articles::HybridSearch.stub(:semantic_ids, capture) do
+        Articles::HybridSearch.stub(:neighbors, capture) do
           Articles::Query.index_html(query).except(:includes).pluck(:id, "search_hits.matched")
         end
       end

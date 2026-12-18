@@ -315,6 +315,16 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     assert_empty ranked("zzqqxxunknown yyqqxxunknown")
   end
 
+  test "같은 단계·등급·점수면 HNSW 최근접 순위가 발행일보다 앞서고 순위 밖 기사는 그 뒤에 온다" do
+    older = create_article(body: "kamal", published_at: @date - 2.days)
+    newer = create_article(body: "kamal", published_at: @date)
+    newest_unranked = create_article(body: "kamal", published_at: @date + 1.day)
+    titled = create_article(title: "Kamal 배포", published_at: @date - 3.days)
+
+    assert_equal [ titled, newest_unranked, newer, older ], ranked("Kamal").map(&:first)
+    assert_equal [ titled, older, newer, newest_unranked ], ranked("Kamal", [], [ older, newer ]).map(&:first)
+  end
+
   private
 
   def create_article(tags: [], **fields)
@@ -333,7 +343,7 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     Article.kept.confirmed.tiered_search_for(term).where(id: article).pick("search_hits.grade").to_i
   end
 
-  def ranked(term, vectors = [])
-    Article.kept.confirmed.tiered_search_for(term, semantic_ids: vectors).pluck(:id, "search_hits.score")
+  def ranked(term, vectors = [], neighbors = [])
+    Article.kept.confirmed.tiered_search_for(term, semantic_ids: vectors, vector_ids: neighbors).pluck(:id, "search_hits.score")
   end
 end

@@ -112,7 +112,7 @@ class Articles::HybridSearchTest < ActiveSupport::TestCase
     end
   end
 
-  test "semantic_ids filters by cosine threshold, visibility, pool limit, and reports embedding failures" do
+  test "neighbors는 한 번의 HNSW 조회로 최근접 순위와 임계값 안의 의미 후보를 함께 돌려주고 임베딩 장애를 보고한다" do
     Rails.cache.clear
     Article.update_all(embedding: nil)
     qvec = Array.new(Articles::HybridSearch::EMBED_DIMENSIONS, 0.0)
@@ -134,9 +134,16 @@ class Articles::HybridSearchTest < ActiveSupport::TestCase
     discarded.update_columns(embedding: qvec, title_ko: "공개", deleted_at: Time.current)
     unconfirmed.update_columns(embedding: qvec, title_ko: nil, deleted_at: nil)
 
-    stub_embed(qvec) do
-      assert_equal [ exact.id, near.id ], Articles::HybridSearch.semantic_ids(query: "semanticprobe")
+    calls = 0
+    counting = ->(*, **) { calls += 1; RubyLLM::Embedding.new(vectors: qvec, model: Articles::HybridSearch::EMBED_MODEL) }
+    RubyLLM.stub(:embed, counting) do
+      neighbors = Articles::HybridSearch.neighbors(query: "semanticprobe")
+
+      # 임계값 밖의 far도 키워드 단계 동점 보정용 순위에는 남는다(#1369).
+      assert_equal [ exact.id, near.id ], neighbors.semantic_ids
+      assert_equal [ exact.id, near.id, far.id ], neighbors.ranked_ids
     end
+    assert_equal 1, calls
 
     # 풀 상한 검증: CANDIDATE_POOL + 2건이 임계값을 통과해도 CANDIDATE_POOL건만 반환한다.
     Rails.cache.clear
@@ -149,7 +156,7 @@ class Articles::HybridSearchTest < ActiveSupport::TestCase
     end)
 
     stub_embed(qvec) do
-      assert_equal pool, Articles::HybridSearch.semantic_ids(query: "semanticpoolprobe").size
+      assert_equal pool, Articles::HybridSearch.neighbors(query: "semanticpoolprobe").semantic_ids.size
     end
 
     # 임베딩 실패 시 빈 배열을 반환하고 Rails.error.report로 보고한다.
@@ -157,7 +164,10 @@ class Articles::HybridSearchTest < ActiveSupport::TestCase
     reported = []
     Rails.error.stub(:report, ->(error, **opts) { reported << [ error.class, opts[:handled] ] }) do
       RubyLLM.stub(:embed, ->(*) { raise StandardError, "quota exceeded" }) do
-        assert_equal [], Articles::HybridSearch.semantic_ids(query: "semanticfailprobe")
+        failed = Articles::HybridSearch.neighbors(query: "semanticfailprobe")
+
+        assert_equal Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: []), failed
+        assert failed.ranked_ids.frozen? && failed.semantic_ids.frozen?
       end
     end
 

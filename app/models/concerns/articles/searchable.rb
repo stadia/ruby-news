@@ -18,7 +18,8 @@ module Articles
     included do
       # 기사 검색 API와 SPA ItemList의 단계별 검색: 전체 일치 → IDF 기반 일부 일치 → 의미 전용.
       # 10단어를 초과한 일반 질의는 키워드 검색을 생략하고 semantic_ids(의미 전용)만 유지한다.
-      scope :tiered_search_for, ->(term, semantic_ids: []) do
+      # vector_ids: HNSW 최근접 순위. 단계·IDF·등급·점수가 같은 키워드 기사의 동점을 발행일보다 먼저 푼다.
+      scope :tiered_search_for, ->(term, semantic_ids: [], vector_ids: []) do
         term = term.to_s.strip
         next none if term.blank?
 
@@ -48,9 +49,14 @@ module Articles
                        Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.grade END DESC NULLS LAST"),
                        Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.score END DESC NULLS LAST"))
         if semantic_ids.any?
-          # 벡터 순위는 의미 전용 기사에만 적용한다. 키워드 동점도 임베딩 유무와 무관하다.
+          # 의미 전용 기사는 임계값 안 벡터 후보 순서(거리순)를 따른다.
           vector_id = Arel.sql("CASE WHEN search_hits.tier = 0 THEN articles.id END")
           scope = scope.in_order_of(vector_id, semantic_ids, filter: false)
+        end
+        if vector_ids.any?
+          # 키워드 기사의 동점은 최근접 순위가 먼저, 순위 밖 기사는 그 뒤(발행일순)다. 임베딩 장애면 생략된다.
+          keyword_id = Arel.sql("CASE WHEN search_hits.tier > 0 THEN articles.id END")
+          scope = scope.in_order_of(keyword_id, vector_ids, filter: false)
         end
         scope.order(Arel.sql("articles.published_at DESC NULLS LAST"), id: :desc)
       end
