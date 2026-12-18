@@ -13,21 +13,23 @@ module Articles
     SEARCH_MAX_TERMS = 10
     # websearch_to_tsquery는 공백뿐 아니라 괄호에 붙은 or도 연산자로 읽는다(`Ruby OR(performance)`).
     WEBSEARCH_SYNTAX = /"|(?:\A|[[:space:]])-|(?:\A|[[:space:]()])or(?:[[:space:]()]|\z)/i
-    TECH_NAME = /\A(?:c(?:\+\+|#)?|java(?:script)?)\z/i
+    TECH_NAME = /\A(?:c(?:\+\+|#)?|java)\z/i
     # 영숫자·한글·가나 등 어휘소 문자나 LIKE 리터럴 기호가 하나 이상 있어야 유효 검색어로 본다.
     SEARCHABLE_TOKEN = /[[:alnum:]%_\\]/
     SHORT_ASCII_TOKEN = /\A[A-Za-z0-9]{1,2}\z/
     LIKE_LITERAL = /[%_\\]/
+    KOREAN_REGEX = /[가-힣]/
 
     included do
       # 하이브리드 키워드 검색:
-      #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자 + 영문 어휘소
-      #   2) content / lower(content) LIKE(pg_bigm) — 가나 폴백과 3자 이상 영문·2자 이상 한글 부분 일치
-      #   3) taggings — 검색어 전체가 기사 태그와 일치하면 문서 없이도 후보 포함
+      #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자 + 영문 어휘소 + 별칭 그룹
+      #   2) content / lower(content) LIKE(pg_bigm) — 가나 폴백, 사전에 없는 3자 이상 영문·2자 이상 한글 부분 일치,
+      #      한국어 별칭 형태소 분절 보완
+      #   3) taggings — 검색어 전체(단일 개념이면 별칭 포함)가 기사 태그와 일치하면 문서 없이도 후보 포함
       #
       # LIKE 분기는 content detoast + bigm recheck 비용이 크므로(개발 DB 3,746건 실측 140~285ms)
-      # ASCII 2자 이하(AI, Go, OS 등)와 비-가나 1자는 전문 검색만 쓰고, 운영 규모 최적화는 #1359에서 다룬다.
-      # LIKE는 gin_bigm_ops 인덱스를 타지만 ILIKE는 타지 않으므로 LIKE를 사용한다.
+      # 사전에 등록된 별칭은 tsvector GIN을 우선 사용해 핵심어(ruby·rails·js·postgresql) 지연을 낮춘다.
+      # ASCII 2자 이하 일반 단어(AI, Go, OS 등)와 비-가나 1자는 전문 검색만 쓴다.
       scope :full_text_search_for, ->(term, ranked_ids: []) do
         term = term.to_s.strip
         next none if term.blank?
@@ -35,26 +37,13 @@ module Articles
         kana = term.match?(JAPANESE_KANA_REGEX)
         # 기존 가나 경로는 단어별 AND다. 그 외의 명시적 연산자(OR·제외·따옴표)는 websearch에만 맡긴다.
         explicit = !kana && term.match?(WEBSEARCH_SYNTAX)
-        words = term.split(/[[:space:]]+/, SEARCH_MAX_TERMS + 2).reject(&:empty?) unless explicit
-        next in_order_of(:id, ranked_ids) if words && words.size > SEARCH_MAX_TERMS
-
-        tsquery = "websearch_to_tsquery('korean', #{connection.quote(term)})"
         documents = PgSearch::Document.where(searchable_type: "Article")
-        matches = if explicit
-          documents.where("tsvector_content_tsearch @@ #{tsquery}")
-        else
-          # `&`, `/` 같은 순수 구두점 토큰은 빈 tsquery로 전체를 0건 만들지 않도록 제외한다.
-          effective_words = words.select { |word| word.match?(SEARCHABLE_TOKEN) }.uniq
-          effective_words -= Articles::Searchable.stopwords(effective_words.select { |word| Articles::Searchable.fts_only?(word) })
-          if effective_words.empty?
-            documents.none
-          else
-            effective_words.reduce(documents) { |scope, word| Articles::Searchable.match_word(scope, word) }
-          end
-        end
+        built = Articles::Searchable.keyword_query(term:, explicit:, documents:, connection:)
+        next in_order_of(:id, ranked_ids) unless built
 
+        matches, tsquery, tag_names = built
         sources = [ matches.select("searchable_id AS article_id", "ts_rank(tsvector_content_tsearch, #{tsquery}) AS score") ]
-        sources << Articles::Searchable.tag_hits(term) unless explicit
+        sources << Articles::Searchable.tag_hits(tag_names) if tag_names
         if ranked_ids.any?
           sources << where(id: ranked_ids).reorder(nil).reselect("articles.id AS article_id, NULL::real AS score")
         end
@@ -67,6 +56,63 @@ module Articles
     end
 
     class << self
+      # 일반 질의는 단어 수 상한·순수 기호 제외를 먼저 적용한 뒤 별칭 개념으로 묶는다.
+      # 상한을 넘으면 nil을 반환해 호출부가 ranked_ids만 유지하도록 한다.
+      #: (term: String, explicit: bool, documents: ActiveRecord::Relation, connection: untyped) -> [ActiveRecord::Relation, String, Array[String]?]?
+      def keyword_query(term:, explicit:, documents:, connection:)
+        if explicit
+          tsquery = "websearch_to_tsquery('korean', #{connection.quote(term)})"
+          return [ documents.where("tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?)", term), tsquery, nil ]
+        end
+
+        words = term.split(/[[:space:]]+/, SEARCH_MAX_TERMS + 2).reject(&:empty?)
+        return nil if words.size > SEARCH_MAX_TERMS
+
+        # `&`, `/` 같은 순수 구두점 토큰은 별칭 인식·매칭 전에 제외해 빈 tsquery AND로 0건이 되지 않게 한다.
+        effective_words = words.map { |word| Articles::SearchAliases.strip_punctuation(word) }
+                               .select { |word| word.match?(SEARCHABLE_TOKEN) }
+        concepts = Articles::SearchAliases.concepts(effective_words)
+        # 불용어(on, to)는 별칭 인식 뒤에 뺀다. 먼저 빼면 Ruby on Rails가 Ruby·Rails 두 개념이 된다.
+        singles = concepts.filter_map { |names| names.fetch(0) if names.one? && fts_only?(names.fetch(0)) }
+        dropped = stopwords(singles)
+        concepts = concepts.reject { |names| names.one? && dropped.include?(names.fetch(0)) }
+        if concepts.empty?
+          tsquery = "websearch_to_tsquery('korean', #{connection.quote(term)})"
+          return [ documents.none, tsquery, [ term.downcase ] ]
+        end
+
+        matches = concepts.reduce(documents) { |scope, names| match_concept(scope, names) }
+        tsquery = concept_tsquery(concepts, connection)
+        tag_names = concepts.one? ? concepts.first : [ term.downcase ]
+        [ matches, tsquery, tag_names ]
+      end
+
+      #: (ActiveRecord::Relation documents, Array[String] names) -> ActiveRecord::Relation
+      def match_concept(documents, names)
+        return match_word(documents, names.fetch(0)) if names.one?
+
+        active = Articles::SearchAliases.match_names(names)
+        bounded, plain = active.partition { |name| Articles::SearchAliases.boundary_pattern(name) }
+        branches = []
+        if plain.any?
+          fts_query = Articles::SearchAliases.websearch_or_query(plain)
+          branches << documents.where("tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?)", fts_query)
+          # 한국어 별칭은 형태소 분절 차이(예: 레일스 → 레일+스 vs 레+일스)를 content_bigm LIKE로 보완한다.
+          plain.each do |name|
+            next unless name.match?(KOREAN_REGEX)
+
+            branches << documents.where("content LIKE ?", "%#{Article.sanitize_sql_like(name)}%")
+          end
+        end
+        bounded.each do |name|
+          pattern = Articles::SearchAliases.boundary_pattern(name)
+          branches << documents.where(
+            "tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?) AND content ~* ?", name, pattern
+          )
+        end
+        branches.reduce(&:or)
+      end
+
       #: (ActiveRecord::Relation documents, String word) -> ActiveRecord::Relation
       def match_word(documents, word)
         fts = documents.where("tsvector_content_tsearch @@ websearch_to_tsquery('korean', ?)", word)
@@ -109,13 +155,25 @@ module Articles
         ]))
       end
 
-      #: (String term) -> ActiveRecord::Relation
-      def tag_hits(term)
+      #: (Array[String] names) -> ActiveRecord::Relation
+      def tag_hits(names)
         # 검색 문서의 재색인 없이 태그명 변경과 연결 해제를 반영한다.
         # Articles::Query.tagged와 일관되게 태그의 is_confirmed 여부는 거르지 않는다.
-        tags = Tag.where("lower(name) = lower(?)", term)
+        tags = Tag.where("lower(name) IN (?)", names)
         ActsAsTaggableOn::Tagging.where(taggable_type: "Article", context: "tags", tag_id: tags.select(:id))
                                  .select("taggable_id AS article_id, 0::real AS score")
+      end
+
+      private
+
+      # 별칭으로만 일치한 문서도 순위 점수를 받도록 개념별 OR tsquery를 AND(&&)로 결합한다.
+      #: (Array[Array[String]] concepts, untyped connection) -> String
+      def concept_tsquery(concepts, connection)
+        parts = concepts.map do |names|
+          query = names.one? ? names.fetch(0) : Articles::SearchAliases.websearch_or_query(Articles::SearchAliases.match_names(names))
+          "websearch_to_tsquery('korean', #{connection.quote(query)})"
+        end
+        parts.one? ? parts.fetch(0) : "(#{parts.join(' && ')})"
       end
     end
   end
