@@ -54,6 +54,5 @@ module RubyNews
     config.rails_semantic_logger.rendered = false
     config.rails_semantic_logger.quiet_assets = true
     config.colorize_logging = false
-    config.rails_semantic_logger.format = :json
   end
 end

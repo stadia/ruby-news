@@ -149,7 +149,7 @@ gem "phlex-rails", "~> 2.4"
 gem "prosopite"
 gem "rack-cors"
 
-gem "rails_semantic_logger"
+gem "rails_semantic_logger", "~> 6.0"
 gem "reactionview", "~> 0.6.2"
 # OpenAPI/Swagger documentation
 gem "discordrb-webhooks"
