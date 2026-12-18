@@ -49,7 +49,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
     # 공개 기사가 몇 건뿐이면 df=1인 ブラウザ도 최소 정보량 ln(5)에 못 미친다(#1369).
     pad_search_corpus
 
-    Articles::HybridSearch.stub(:semantic_ids, [ b.id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ b.id ])) do
       assert_equal [ a.id, b.id ], Articles::Query.index_html("ブラウザ OR インタラクション").pluck(:id)
     end
   end
@@ -85,7 +85,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
     partial_high.update_columns(title: "BetaProbe 가이드", published_at: 2.days.ago)
     partial_low.update_columns(title: "다른 제목", published_at: 1.day.ago)
 
-    Articles::HybridSearch.stub(:semantic_ids, [ semantic_only.id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ semantic_only.id ])) do
       # 전각·연속 공백이 섞여도 concept 0 태그가 정규화되어 전체 일치로 잡힌다.
       ids = Articles::Query.index_html("AlphaProbe　 BetaProbe").pluck(:id)
 
@@ -98,7 +98,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
   test "벡터에만 있는 기사는 유사도 순서를 유지한다" do
     a = articles(:ruby_article)
     b = articles(:korean_content_article)
-    Articles::HybridSearch.stub(:semantic_ids, [ b.id, a.id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ b.id, a.id ])) do
       result = Articles::Query.index_html("vectoronlyprobe")
 
       assert_equal [ b.id, a.id ], result.map(&:id)
@@ -148,7 +148,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
     query = "#{term} ExtraProbe"
     keywords = [ full_id, *fts_ids.drop(1).sort.reverse ]
 
-    Articles::HybridSearch.stub(:semantic_ids, [ vector_only_id, fts_ids[1], full_id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ vector_only_id, fts_ids[1], full_id ])) do
       scope = Articles::Query.index_html(query)
 
       assert_equal pool + 2, scope.count(:all)
@@ -178,7 +178,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
   end
 
   test "search branch with no matching articles is an empty relation" do
-    Articles::HybridSearch.stub(:semantic_ids, []) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
       assert_empty Articles::Query.index_html("nope").to_a
     end
   end

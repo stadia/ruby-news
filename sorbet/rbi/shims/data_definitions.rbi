@@ -57,6 +57,16 @@ module Articles
       def suggestions; end
     end
   end
+
+  module HybridSearch
+    class Neighbors
+      sig { returns(T::Array[Integer]) }
+      def ranked_ids; end
+
+      sig { returns(T::Array[Integer]) }
+      def semantic_ids; end
+    end
+  end
 end
 
 module HumanizeKoreanGoldenChecks

@@ -75,7 +75,10 @@ module ArticleSearchProductionEval
 
     def measure(category, query, needles, embeddings)
       relation = -> { Articles::Query.index_html(query).except(:includes, :preload) }
-      ids = relation.call.pluck(Arel.sql("articles.id"))
+      tiered = Article.respond_to?(:tiered_search_for) && !Articles::Searchable.explicit_syntax?(query)
+      concepts = Articles::Searchable.normalize_concepts(query)&.first&.size if tiered
+      ranked_tiers = tiers_by_id(relation.call, concepts) if tiered
+      ids = ranked_tiers ? ranked_tiers.keys : relation.call.pluck(Arel.sql("articles.id"))
       times = Array.new(3) do
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         if api_timing?
@@ -87,19 +90,25 @@ module ArticleSearchProductionEval
         (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
       end
       { category:, query:, count: ids.size, ids: ids.first(TOP), ms: times.sort[1].round(1),
-        title_hits: title_hits(ids, needles), tiers: tiers(query), nearest_ranks: nearest_ranks(query, ids, embeddings) }
+        title_hits: title_hits(ids, needles), tiers: tier_counts(ranked_tiers, concepts), nearest_ranks: nearest_ranks(query, ids, embeddings),
+        nearest: Nearest.detail(query, ids, ranked_tiers, embeddings), semantic_first_page: Nearest.semantic_first_page(ids, ranked_tiers) }
     end
 
-    # 단계 검색이 없는 이전 버전은 nil이다. matched: 개념 수와 같으면 전체, 1 이상이면 일부, 0이면 의미 전용.
-    def tiers(query)
-      return unless Article.respond_to?(:tiered_search_for) && !Articles::Searchable.explicit_syntax?(query)
+    # ID와 단계는 같은 정렬된 조회에서 얻는다. 측정 도중 기사가 폐기되어도 단계 집계와 순위가 어긋나지 않는다.
+    def tiers_by_id(relation, concepts)
+      # 개념 정규화를 생략한 긴 질의에는 search_hits가 없고 의미 후보만 남는다.
+      return relation.pluck(Arel.sql("articles.id")).index_with(0) if concepts.nil?
 
-      size = Articles::Searchable.normalize_concepts(query)&.first&.size.to_i
-      counts = Articles::Query.index_html(query).unscope(:order, :select).group("search_hits.matched").count
-      { concepts: size,
-        full: counts.sum { |matched, count| matched.positive? && matched >= size ? count : 0 },
-        partial: counts.sum { |matched, count| matched.positive? && matched < size ? count : 0 },
-        semantic: counts.fetch(0, 0) }
+      relation.pluck(Arel.sql("articles.id"), "search_hits.matched").to_h do |id, count|
+        [ id, if count.zero? then 0 elsif count >= concepts then 2 else 1 end ]
+      end
+    end
+
+    def tier_counts(ranked_tiers, concepts)
+      return unless ranked_tiers
+
+      counts = ranked_tiers.values.tally
+      { concepts: concepts.to_i, full: counts.fetch(2, 0), partial: counts.fetch(1, 0), semantic: counts.fetch(0, 0) }
     end
 
     # 의미상 가장 가까운 10개(임계값 없이 HNSW 최근접)가 최종 결과에서 몇 위인지. 결과에 없으면 nil.
@@ -131,8 +140,9 @@ module ArticleSearchProductionEval
       end
       lines << "" << "제목 적중 합계: #{hits.join(" → ")}"
       lines << "측정 방식이 달라(#{timings.join(" → ")}) 응답 시간은 비교하지 않았다." unless same_timing
-      lines.join("\n")
+      (lines + Nearest.moves(before[:rows], after[:rows])).join("\n")
     end
+
 
     def load(label)
       data = JSON.parse(OUTPUT.join("#{label}.json").read)
@@ -156,6 +166,61 @@ module ArticleSearchProductionEval
       ranks ? ranks.map { |rank| rank || "-" }.join(",") : "—"
     end
   end
+
+  # 최근접 후보의 단계 이동 기록과 비교(#1369). 같은 벡터면 두 버전의 최근접 후보 ID가 같다.
+  module Nearest
+    TIER_NAMES = { 2 => "전체", 1 => "일부", 0 => "의미" }.freeze
+
+    class << self
+      # 최근접 10개 각각의 단계, 단계 안 순위, 최종 순위(결과에 없으면 nil).
+      def detail(query, ids, tiers, embeddings)
+        vector = embeddings[query]
+        return unless vector
+
+        tier_ranks = {}
+        ids.group_by { |id| tiers[id] }.each_value { |group| group.each_with_index { |id, index| tier_ranks[id] = index + 1 } } if tiers
+        positions = ids.each_with_index.to_h
+        Article.kept.confirmed.nearest_neighbors(:embedding, vector, distance: "cosine").limit(10).pluck(:id).map do |id|
+          { id:, tier: tiers&.fetch(id, nil), tier_rank: tier_ranks[id], rank: positions[id]&.+(1) }
+        end
+      end
+
+      def semantic_first_page(ids, tiers)
+        tiers && ids.first(PAGE_SIZE).select { |id| tiers[id] == 0 }
+      end
+
+      # 단계·단계 안 순위·최종 순위가 바뀐 후보만, 의미 전용 첫 페이지는 바뀐 질의만 적는다.
+      def moves(before_rows, after_rows)
+        lines = [ "", "## 최근접 후보 이동 (단계 단계안순위 / 최종 순위)", "" ]
+        after_rows.each do |row|
+          old = before_rows.find { |candidate| candidate["query"] == row["query"] }
+          next unless old && old["nearest"] && row["nearest"]
+
+          changes = candidate_moves(old["nearest"], row["nearest"])
+          pages = [ old, row ].map { |measured| measured["semantic_first_page"] }
+          changes << "의미 전용 첫 페이지: #{pages.map { |page| page&.any? ? page.join(",") : "없음" }.join(" → ")}" if pages.uniq.size > 1
+          lines << "- #{row["query"]}: #{changes.join("; ")}" if changes.any?
+        end
+        lines
+      end
+
+      def candidate_moves(before, after)
+        previous = before.to_h { |item| [ item["id"], item ] }
+        after.filter_map do |item|
+          was = previous[item["id"]]
+          next if was.nil? || was.values_at("tier", "tier_rank", "rank") == item.values_at("tier", "tier_rank", "rank")
+
+          "#{item["id"]}: #{position_label(was)} → #{position_label(item)}"
+        end
+      end
+
+      def position_label(item)
+        return "결과 밖" unless item["rank"]
+
+        "#{TIER_NAMES.fetch(item["tier"], "—")} #{item["tier_rank"] || "-"}위 / #{item["rank"]}위"
+      end
+    end
+  end
 end
 
-ArticleSearchProductionEval.main
+ArticleSearchProductionEval.main if $PROGRAM_NAME == __FILE__

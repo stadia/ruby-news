@@ -166,7 +166,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
 
     queries = []
     capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
-    Articles::HybridSearch.stub(:semantic_ids, []) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
       page1 = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
         Articles::Search.index_html(search: term, page: "1")
       end
@@ -200,7 +200,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
 
   test "페이지 범위를 넘으면 목록은 비어도 1페이지와 같은 실제 건수와 페이지 수를 돌려준다" do
     index_search_document(articles(:ruby_article))
-    Articles::HybridSearch.stub(:semantic_ids, []) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
       first_page = Articles::Search.index_html(search: "Ruby", page: 1)
       overflow = Articles::Search.index_html(search: "Ruby", page: "999")
 
@@ -217,7 +217,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
       suggest_calls << query
       [ "추천 기사" ]
     }) do
-      Articles::HybridSearch.stub(:semantic_ids, []) do
+      Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
         result = Articles::Search.index_html(search: "absolutelyunmatchedprobe999", page: "999")
 
         assert_empty result.articles
@@ -255,7 +255,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
     index_search_document(articles(:ruby_article))
     queries = []
     capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
-    Articles::HybridSearch.stub(:semantic_ids, []) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
       articles = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
         Articles::Search.page_articles(search: "Ruby", page: "1")
       end

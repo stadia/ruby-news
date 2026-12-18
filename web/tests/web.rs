@@ -6521,6 +6521,10 @@ async fn blog_manage_failed_action_keeps_list() {
     ]);
     let container = render_app("/account/blog");
     wait_until(|| exists(&container, "h2")).await;
+    // 앞선 테스트의 앱은 해제되지 않는다. render_app이 떠날 때 저장 목록을 비우면 그 앱들의 목록 대기
+    // (50ms 폴링)가 풀려 이 mock으로 GET을 보낼 수 있으므로, 약 1초(wait_for 한도) 기다린 뒤의 수를 기준으로 삼는다.
+    wait_for(|| false).await;
+    let loaded = blog_get_count(&fetch);
 
     // 첫 "삭제"는 초안 행이다.
     button_with_text(&container, "삭제").click();
@@ -6534,7 +6538,11 @@ async fn blog_manage_failed_action_keeps_list() {
 
     assert!(!dialog_open(&container));
     assert!(exists(&container, r#"a[href="/blog_posts/lf-draft/edit"]"#));
-    assert_eq!(blog_get_count(&fetch), 1);
+    assert_eq!(
+        blog_get_count(&fetch),
+        loaded,
+        "실패한 동작은 목록을 다시 받지 않는다"
+    );
     assert!(!page_text(&container).contains("글을 삭제했습니다."));
 }
 

@@ -214,7 +214,7 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[articles count page pages suggestions]
 
         let(:q) { 'ruby' }
-        before { allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([ articles(:ruby_article).id ]) }
+        before { allow(Articles::HybridSearch).to receive(:neighbors).and_return(Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ articles(:ruby_article).id ])) }
 
         run_test! do |response|
           body = response.parsed_body
@@ -723,7 +723,7 @@ RSpec.describe 'API V1 Articles', type: :request do
       a, b, c = articles(:ruby_article), articles(:korean_content_article), articles(:youtube_ruby_talk)
       c.update_columns(title_ko: '루비콘프 키노트') # 검색 후보는 확인된(title_ko 있는) 기사만이다.
       # id DESC([c, a, b])와 의도적으로 다른 순서([b, c, a])로 지정해 in_order_of 적용을 검증한다.
-      allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([ b.id, c.id, a.id ])
+      allow(Articles::HybridSearch).to receive(:neighbors).and_return(Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ b.id, c.id, a.id ]))
 
       get '/api/v1/articles/search', params: { q: 'vectoronlyprobe' }
 
@@ -733,7 +733,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     context '후보가 20개일 때' do
       before do
         fill_home_with_recent_articles(count: 20)
-        allow(Articles::HybridSearch).to receive(:semantic_ids).and_return(Article.where(host: HomeRecentArticles::HOST).order(:id).ids)
+        allow(Articles::HybridSearch).to receive(:neighbors).and_return(Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: Article.where(host: HomeRecentArticles::HOST).order(:id).ids))
       end
 
       it '2페이지에 5건을 준다' do
@@ -772,7 +772,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '결과가 없으면 suggest 값을 suggestions로 준다' do
-      allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([])
+      allow(Articles::HybridSearch).to receive(:neighbors).and_return(Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: []))
       allow(Articles::Search).to receive(:suggest).and_return([ '루비 3.4' ])
 
       get '/api/v1/articles/search', params: { q: 'rubby' }
@@ -781,7 +781,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '비로그인 응답의 liked와 boosted는 false다' do
-      allow(Articles::HybridSearch).to receive(:semantic_ids).and_return([ articles(:ruby_article).id ])
+      allow(Articles::HybridSearch).to receive(:neighbors).and_return(Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ articles(:ruby_article).id ]))
 
       get '/api/v1/articles/search', params: { q: 'ruby' }
 
