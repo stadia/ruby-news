@@ -341,6 +341,13 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     end
   end
 
+  # 영문 경로처럼 비라틴 대소문자(전각 영문 등)도 대소문자를 무시하고 맞춘다.
+  test "전각 영문 부분 일치는 대소문자를 무시한다" do
+    index_article(@browser_only, "ＲＵＢＹＧＥＭＳ ブラウザ")
+
+    assert_includes Article.full_text_search_for("ｒｕｂｙｇｅ").ids, @browser_only.id
+  end
+
   test "SQL 구문이 섞인 검색어는 결과 범위를 넓히지 않는다" do
     assert_empty Article.full_text_search_for("ブラウザ '); SELECT 1; --")
   end
