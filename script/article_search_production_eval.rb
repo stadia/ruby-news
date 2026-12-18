@@ -16,15 +16,16 @@ module ArticleSearchProductionEval
   # 범주, 질의, 제목 적중 판정 표기(소문자, 별칭 포함; 비면 판정 생략)
   QUERIES = File.readlines(File.join(__dir__, "article_search_production_eval.tsv"), chomp: true)
                  .reject { |line| line.empty? || line.start_with?("#") }
-                 .map { |line| line.split("\t", -1).then { |category, query, needles| [ category, query, needles.split("|") ] } }
+                 .map { |line| line.split("\t", -1).then { |category, query, needles| [ category, query, needles.to_s.split("|") ] } }
                  .freeze
 
   class << self
     def main
-      read_only!
-      OUTPUT.mkpath
       case ENV.fetch("MODE")
-      when "run" then run(ENV.fetch("LABEL"))
+      when "run"
+        read_only!
+        OUTPUT.mkpath
+        run(ENV.fetch("LABEL"))
       when "compare" then puts compare(ENV.fetch("BEFORE"), ENV.fetch("AFTER"))
       else abort "MODE는 run 또는 compare"
       end
@@ -39,7 +40,7 @@ module ArticleSearchProductionEval
     def run(label)
       embeddings = EMBEDDINGS.exist? ? JSON.parse(EMBEDDINGS.read) : {}
       stub_embeddings(embeddings)
-      rows = ActiveRecord::Base.uncached { QUERIES.map { |category, query, _| measure(category, query, embeddings) } }
+      rows = ActiveRecord::Base.uncached { QUERIES.map { |category, query, needles| measure(category, query, needles, embeddings) } }
       OUTPUT.join("#{label}.json").write(JSON.pretty_generate(meta: meta(label), rows:))
       EMBEDDINGS.write(JSON.generate(embeddings))
       warn "#{label}: #{rows.size}개 질의 → #{OUTPUT.join("#{label}.json")}"
@@ -53,15 +54,19 @@ module ArticleSearchProductionEval
     def stub_embeddings(cache)
       Articles::HybridSearch.singleton_class.prepend(Module.new do
         define_method(:query_embedding) do |term|
-          next cache[term] if cache.key?(term)
-          raise "임베딩 캐시에 없는 질의: #{term}" if ENV["READONLY_EMB"] == "1"
+          cached = cache[term]
+          next cached if cached.is_a?(Array) && !cached.empty?
+          raise "임베딩 캐시에 유효한 벡터가 없는 질의: #{term}" if ENV["READONLY_EMB"] == "1"
 
-          cache[term] = super(term)
+          vector = super(term)
+          raise "질의 임베딩 생성 실패: #{term}" if vector.nil? || vector.empty?
+
+          cache[term] = vector
         end
       end)
     end
 
-    def measure(category, query, embeddings)
+    def measure(category, query, needles, embeddings)
       relation = -> { Articles::Query.index_html(query).except(:includes, :preload) }
       ids = relation.call.pluck(Arel.sql("articles.id"))
       times = Array.new(3) do
@@ -71,7 +76,7 @@ module ArticleSearchProductionEval
         (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
       end
       { category:, query:, count: ids.size, ids: ids.first(TOP), ms: times.sort[1].round(1),
-        tiers: tiers(query), nearest_ranks: nearest_ranks(query, ids, embeddings) }
+        title_hits: title_hits(ids, needles), tiers: tiers(query), nearest_ranks: nearest_ranks(query, ids, embeddings) }
     end
 
     # 단계 검색이 없는 이전 버전은 nil이다. matched: 개념 수와 같으면 전체, 1 이상이면 일부, 0이면 의미 전용.
@@ -99,14 +104,12 @@ module ArticleSearchProductionEval
     def compare(before_label, after_label)
       before = load(before_label)
       after = load(after_label)
-      titles = title_index((before[:rows] + after[:rows]).flat_map { |row| row["ids"].first(10) })
       lines = [ "#{before[:meta]["revision"]} → #{after[:meta]["revision"]} (기사 #{after[:meta]["articles"]}건, #{after[:meta]["measured_at"]})", "",
                 "질의 | 건수 | 상위 10 제목 적중 | 전체·일부·의미 | 최근접 10의 순위 | ms", "--- | --- | --- | --- | --- | ---" ]
       hits = [ 0, 0 ]
       after[:rows].each do |row|
         old = before[:rows].find { |candidate| candidate["query"] == row["query"] } or next
-        needles = QUERIES.find { |_, query, _| query == row["query"] }.last
-        hit = [ old, row ].map { |measured| title_hits(measured["ids"], needles, titles) }
+        hit = [ old, row ].map { |measured| measured.fetch("title_hits") { abort "제목 적중 기록이 없습니다. 두 버전에서 MODE=run을 다시 실행하세요." } }
         hits = hits.zip(hit).map { |sum, value| sum + value.to_i } if hit.all?
         lines << [ row["query"], "#{old["count"]} → #{row["count"]}", hit.all? ? hit.join(" → ") : "—",
                    [ old, row ].map { |measured| tier_label(measured["tiers"]) }.join(" → "),
@@ -121,15 +124,13 @@ module ArticleSearchProductionEval
       { meta: data.fetch("meta"), rows: data.fetch("rows") }
     end
 
-    def title_index(ids)
-      columns = %w[title title_ko title_ja]
-      Article.where(id: ids.uniq).pluck(:id, *columns).to_h { |id, *values| [ id, values.compact.join(" ").downcase ] }
-    end
-
-    def title_hits(ids, needles, titles)
+    def title_hits(ids, needles)
       return if needles.empty?
 
-      ids.first(10).count { |id| needles.any? { |needle| titles[id].to_s.include?(needle) } }
+      Article.where(id: ids.first(10)).pluck(:title, :title_ko, :title_ja).count do |titles|
+        text = titles.compact.join(" ").downcase
+        needles.any? { |needle| text.include?(needle) }
+      end
     end
 
     def tier_label(tiers)

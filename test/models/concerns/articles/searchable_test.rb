@@ -235,6 +235,13 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     assert_not_includes Article.tiered_search_for("the Rails and").pluck(:id), @both.id
   end
 
+  test "한글 불용어를 빼고 조사가 붙은 영문 단어는 전문 검색으로 찾는다" do
+    index_article(@browser_only, "RSpec으로 테스트")
+
+    assert_equal [ [ "rspec" ] ], Articles::Searchable.normalize_concepts("그리고 RSpec")&.first
+    assert_equal [ @browser_only.id ], Article.tiered_search_for("그리고 RSpec").ids
+  end
+
   test "괄호에 붙은 OR도 PostgreSQL websearch처럼 OR 연산자로 처리한다" do
     expected = [ @both.id, @english.id ].sort
 
@@ -278,6 +285,15 @@ class Articles::SearchableTest < ActiveSupport::TestCase
     @both.tags.delete(tag)
 
     assert_empty Article.full_text_search_for("RevisedTagProbe")
+  end
+
+  test "불용어를 뺀 뒤에도 질의 전체 태그로 문서가 없는 기사를 찾는다" do
+    term = "the Rails and"
+    PgSearch::Document.delete_by(searchable: @both)
+    @both.tags << ActsAsTaggableOn::Tag.create!(name: term)
+
+    assert_includes Article.full_text_search_for(term).ids, @both.id
+    assert_includes Article.tiered_search_for(term).ids, @both.id
   end
 
   test "다른 태그 문맥과 다른 모델의 연결은 기사 검색에 섞이지 않는다" do

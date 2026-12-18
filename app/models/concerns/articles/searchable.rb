@@ -51,7 +51,7 @@ module Articles
 
       # 명시적 연산자, 관리 화면, AI 관련 기사 도구는 일부 일치로 완화하지 않는 엄격한 AND 검색을 쓴다.
       #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자 + 영문 어휘소 + 별칭 그룹
-      #   2) content / lower(content) LIKE(pg_bigm) — 가나 폴백, 사전에 없는 3자 이상 영문·2자 이상 한글 부분 일치
+      #   2) content / lower(content) LIKE(pg_bigm) — 가나·한자 등 폴백, 기술명 경계 검사, LIKE 리터럴 검색
       #   3) taggings — 검색어 전체(단일 개념이면 별칭 포함)가 기사 태그와 일치하면 문서 없이도 후보 포함
       scope :full_text_search_for, ->(term) do
         term = term.to_s.strip

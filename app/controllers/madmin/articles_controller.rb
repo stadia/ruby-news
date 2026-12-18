@@ -71,7 +71,7 @@ module Madmin
 
     private
 
-    # Override: full_text_search_for 스코프(tsvector + bigm 인덱스)로
+    # Override: full_text_search_for 스코프(전문 검색과 필요한 경우에만 pg_bigm 폴백)로
     # Madmin 기본 LOWER(CAST(...)) LIKE 전체 스캔 검색을 대체한다.
     # 기본 검색은 body, summary_body 같은 TOAST 컬럼까지 포함해 416ms+ 소요.
     def scoped_resources

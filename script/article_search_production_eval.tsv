@@ -11,6 +11,7 @@ tech	Active Record	active record|activerecord|액티브 레코드
 tech	ActiveRecord	active record|activerecord
 tech	C++	c++
 tech	C#	c#
+tech	Java
 tech	Node.js	node.js|nodejs|node js
 tech	YJIT	yjit
 tech	Ractor	ractor
@@ -19,6 +20,7 @@ tech	PostgreSQL	postgres|포스트그레스
 tech	Postgres	postgres|포스트그레스
 tech	MCP	mcp
 tech	Rails 8	rails 8
+tech	Rails8
 tech	Ruby 4.0	ruby 4.0
 hanen	레일즈	rails|레일즈|레일스
 hanen	루비	ruby|루비

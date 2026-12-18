@@ -29,12 +29,12 @@ module Articles
 
         matches = concepts.reduce(documents) { |scope, names| match_concept(scope, names) }
         tsquery = concept_tsquery(concepts, connection, operator: "&&")
-        tag_names = concepts.one? ? concepts.first : [ normalized_term ]
+        tag_names = concepts.one? ? (concepts.fetch(0) | [ normalized_term ]) : [ normalized_term ]
         [ matches, tsquery, tag_names ]
       end
 
       # 개념별 문서·태그 후보를 UNION ALL로 모은다. concept_hits가 (기사, 개념)당 최고점 1건만 남긴다.
-      # concept 값: 1..n은 각 개념 일치, 0은 질의 전체와 일치한 태그(n >= 2 또는 n == 0), NULL은 호출부가 붙이는 벡터 후보.
+      # concept 값: 1..n은 각 개념 일치, 0은 별도로 조회한 질의 전체 태그, NULL은 호출부가 붙이는 벡터 후보.
       #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
       def concept_sources(concepts, normalized_term, articles:)
         tag_score = "#{Articles::SearchRanking::TAG_SCORE} AS score"
@@ -49,7 +49,9 @@ module Articles
           [ match_concept(documents, names).select("searchable_id AS article_id", score, number),
             tag_hits(names).select(tag_score, number) ]
         end
-        sources << tag_hits([ normalized_term ]).select(tag_score, "0 AS concept") if concepts.size > 1
+        unless concepts.one? && concepts.fetch(0).include?(normalized_term)
+          sources << tag_hits([ normalized_term ]).select(tag_score, "0 AS concept")
+        end
         sources
       end
 
@@ -124,7 +126,7 @@ module Articles
         word.match?(FTS_ONLY_TOKEN) || (word.length == 1 && !word.match?(JAPANESE_KANA_REGEX))
       end
 
-      # korean 설정이 불용어로 버리는 단어(on, to)는 빈 tsquery라 AND 조건이면 전체를 0건으로 만든다.
+      # korean 설정이 불용어로 버리는 단어(on, to, 그리고)는 빈 tsquery라 AND 조건이면 전체를 0건으로 만든다.
       # 전문 검색만 쓰는 단어가 있을 때만 사전 판정을 위해 한 번 조회한다.
       #: (Array[String] words) -> Array[String]
       def stopwords(words)
