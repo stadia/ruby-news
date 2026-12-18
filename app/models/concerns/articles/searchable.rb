@@ -11,11 +11,13 @@ module Articles
     JAPANESE_KANA_REGEX = /[\p{Hiragana}\p{Katakana}･-ﾟ]/
     # 중복 제거 전 입력 토큰 수를 제한해 긴 입력의 파싱과 SQL 조건 수를 제한한다.
     SEARCH_MAX_TERMS = 10
-    WEBSEARCH_SYNTAX = /"|(?:\A|[[:space:]])(?:-|or(?:[[:space:]]|\z))/i
+    # websearch_to_tsquery는 공백뿐 아니라 괄호에 붙은 or도 연산자로 읽는다(`Ruby OR(performance)`).
+    WEBSEARCH_SYNTAX = /"|(?:\A|[[:space:]])-|(?:\A|[[:space:]()])or(?:[[:space:]()]|\z)/i
     TECH_NAME = /\A(?:c(?:\+\+|#)?|java(?:script)?)\z/i
     # 영숫자·한글·가나 등 어휘소 문자나 LIKE 리터럴 기호가 하나 이상 있어야 유효 검색어로 본다.
     SEARCHABLE_TOKEN = /[[:alnum:]%_\\]/
     SHORT_ASCII_TOKEN = /\A[A-Za-z0-9]{1,2}\z/
+    LIKE_LITERAL = /[%_\\]/
 
     included do
       # 하이브리드 키워드 검색:
@@ -43,6 +45,7 @@ module Articles
         else
           # `&`, `/` 같은 순수 구두점 토큰은 빈 tsquery로 전체를 0건 만들지 않도록 제외한다.
           effective_words = words.select { |word| word.match?(SEARCHABLE_TOKEN) }.uniq
+          effective_words -= Articles::Searchable.stopwords(effective_words.select { |word| Articles::Searchable.fts_only?(word) })
           if effective_words.empty?
             documents.none
           else
@@ -80,11 +83,30 @@ module Articles
           candidates = word.length == 1 ? fts : partial
           return candidates.where("content ~* ?", "(^|[^a-z0-9_])#{Regexp.escape(word)}($|[^a-z0-9_+#])")
         end
-        return partial if word.match?(/[%_\\]/)
-        return fts if word.match?(SHORT_ASCII_TOKEN)
-        return fts if word.length == 1 && !word.match?(JAPANESE_KANA_REGEX)
+        return partial if word.match?(LIKE_LITERAL)
+        return fts if fts_only?(word)
 
         fts.or(partial)
+      end
+
+      # ASCII 2자 이하(AI, Go)와 비-가나 1자는 부분 일치 없이 전문 검색만 쓴다.
+      #: (String word) -> bool
+      def fts_only?(word)
+        return false if word.match?(TECH_NAME) || word.match?(LIKE_LITERAL)
+
+        word.match?(SHORT_ASCII_TOKEN) || (word.length == 1 && !word.match?(JAPANESE_KANA_REGEX))
+      end
+
+      # korean 설정이 불용어로 버리는 단어(on, to)는 빈 tsquery라 AND 조건이면 전체를 0건으로 만든다.
+      # 전문 검색만 쓰는 단어가 있을 때만 사전 판정을 위해 한 번 조회한다.
+      #: (Array[String] words) -> Array[String]
+      def stopwords(words)
+        return [] if words.empty?
+
+        Article.connection.select_values(Article.sanitize_sql_array([
+          "SELECT word FROM unnest(ARRAY[?]::text[]) AS word WHERE numnode(websearch_to_tsquery('korean', word)) = 0",
+          words
+        ]))
       end
 
       #: (String term) -> ActiveRecord::Relation
