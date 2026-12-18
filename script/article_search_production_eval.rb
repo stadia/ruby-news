@@ -75,7 +75,10 @@ module ArticleSearchProductionEval
 
     def measure(category, query, needles, embeddings)
       relation = -> { Articles::Query.index_html(query).except(:includes, :preload) }
-      ids = relation.call.pluck(Arel.sql("articles.id"))
+      tiered = Article.respond_to?(:tiered_search_for) && !Articles::Searchable.explicit_syntax?(query)
+      concepts = Articles::Searchable.normalize_concepts(query)&.first&.size if tiered
+      ranked_tiers = tiers_by_id(relation.call, concepts) if tiered
+      ids = ranked_tiers ? ranked_tiers.keys : relation.call.pluck(Arel.sql("articles.id"))
       times = Array.new(3) do
         started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
         if api_timing?
@@ -86,33 +89,26 @@ module ArticleSearchProductionEval
         end
         (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
       end
-      matched = matched_by_id(query, relation)
       { category:, query:, count: ids.size, ids: ids.first(TOP), ms: times.sort[1].round(1),
-        title_hits: title_hits(ids, needles), tiers: tiers(query), nearest_ranks: nearest_ranks(query, ids, embeddings),
-        nearest: Nearest.detail(query, ids, matched, embeddings), semantic_first_page: Nearest.semantic_first_page(ids, matched) }
+        title_hits: title_hits(ids, needles), tiers: tier_counts(ranked_tiers, concepts), nearest_ranks: nearest_ranks(query, ids, embeddings),
+        nearest: Nearest.detail(query, ids, ranked_tiers, embeddings), semantic_first_page: Nearest.semantic_first_page(ids, ranked_tiers) }
     end
 
-    # 단계 검색 버전에서만 기사별 일치 개념 수를 읽는다. 단계는 tiers와 같은 기준(전체 2·일부 1·의미 전용 0)으로 나눈다.
-    def matched_by_id(query, relation)
-      return unless Article.respond_to?(:tiered_search_for) && !Articles::Searchable.explicit_syntax?(query)
+    # ID와 단계는 같은 정렬된 조회에서 얻는다. 측정 도중 기사가 폐기되어도 단계 집계와 순위가 어긋나지 않는다.
+    def tiers_by_id(relation, concepts)
+      # 개념 정규화를 생략한 긴 질의에는 search_hits가 없고 의미 후보만 남는다.
+      return relation.pluck(Arel.sql("articles.id")).index_with(0) if concepts.nil?
 
-      size = Articles::Searchable.normalize_concepts(query)&.first&.size.to_i
-      relation.call.pluck(Arel.sql("articles.id"), "search_hits.matched").to_h do |id, count|
-        [ id, if count.to_i.zero? then 0 elsif count >= size then 2 else 1 end ]
+      relation.pluck(Arel.sql("articles.id"), "search_hits.matched").to_h do |id, count|
+        [ id, if count.zero? then 0 elsif count >= concepts then 2 else 1 end ]
       end
     end
 
+    def tier_counts(ranked_tiers, concepts)
+      return unless ranked_tiers
 
-    # 단계 검색이 없는 이전 버전은 nil이다. matched: 개념 수와 같으면 전체, 1 이상이면 일부, 0이면 의미 전용.
-    def tiers(query)
-      return unless Article.respond_to?(:tiered_search_for) && !Articles::Searchable.explicit_syntax?(query)
-
-      size = Articles::Searchable.normalize_concepts(query)&.first&.size.to_i
-      counts = Articles::Query.index_html(query).unscope(:order, :select).group("search_hits.matched").count
-      { concepts: size,
-        full: counts.sum { |matched, count| matched.positive? && matched >= size ? count : 0 },
-        partial: counts.sum { |matched, count| matched.positive? && matched < size ? count : 0 },
-        semantic: counts.fetch(0, 0) }
+      counts = ranked_tiers.values.tally
+      { concepts: concepts.to_i, full: counts.fetch(2, 0), partial: counts.fetch(1, 0), semantic: counts.fetch(0, 0) }
     end
 
     # 의미상 가장 가까운 10개(임계값 없이 HNSW 최근접)가 최종 결과에서 몇 위인지. 결과에 없으면 nil.
@@ -190,7 +186,7 @@ module ArticleSearchProductionEval
       end
 
       def semantic_first_page(ids, tiers)
-        tiers && ids.first(PAGE_SIZE).select { |id| tiers[id].zero? }
+        tiers && ids.first(PAGE_SIZE).select { |id| tiers[id] == 0 }
       end
 
       # 단계·단계 안 순위·최종 순위가 바뀐 후보만, 의미 전용 첫 페이지는 바뀐 질의만 적는다.
@@ -227,4 +223,4 @@ module ArticleSearchProductionEval
   end
 end
 
-ArticleSearchProductionEval.main
+ArticleSearchProductionEval.main if $PROGRAM_NAME == __FILE__
