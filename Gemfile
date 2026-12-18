@@ -134,7 +134,7 @@ gem "yt"
 # Use sqlite3 as the database for Active Record
 gem "dry-operation"
 gem "sqlite3", ">= 2.1"
-gem "youtube-transcript-rb", "~> 0.2.0"
+gem "youtube-transcript-rb", "~> 0.3.0"
 
 gem "amazing_print"
 gem "fedipub", github: "stadia/federails"
