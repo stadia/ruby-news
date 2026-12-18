@@ -5,8 +5,14 @@
 module Articles
   module SearchRanking
     TAG_SCORE = 90
+    TITLE_SCORE = 80
     ASCII_WORD = /\A[A-Za-z0-9]+\z/
     PURE_LEXEME = /\A[[:alnum:]]+\z/
+    VERSION = /\A[0-9]+(?:\.[0-9]+)*\z/
+    # 버전 뒤에는 하위 버전(.1)·구분자·조사만 허용한다. 8단계·8가지·18·80은 다른 말이다(#1369).
+    VERSION_END = "(?:\\.[0-9]+)*(?=$|[^0-9a-z_.가-힣]|\\.(?![0-9])|" \
+                  "(?:의|에서|에|은|는|이|가|을|를|으로|로|과|와|도|부터|까지)(?![가-힣]))"
+    WORD_START = "(?<![0-9a-z_.])"
 
     class << self
       # 등록 별칭 그룹·기술명(TECH_NAME)·기호 포함 단어는 형태소 분절로 경계가 무너지거나 오탐이 생기므로
@@ -14,16 +20,43 @@ module Articles
       #: (Array[String] names, String normalized_term) -> Arel::Nodes::BoundSqlLiteral
       def field_score(names, normalized_term)
         word = names.fetch(0)
-        if names.size > 1
-          pattern = names.map { |name| alias_pattern(name) }.join("|")
-        elsif word.match?(Articles::SearchMatcher::TECH_NAME)
-          pattern = Articles::SearchMatcher.tech_pattern(word)
-        else
-          pattern = word.match?(ASCII_WORD) ? word_boundary_pattern(word) : Regexp.escape(word)
-          stem = word if word.match?(PURE_LEXEME)
-        end
+        plain = names.one? && !word.match?(Articles::SearchMatcher::TECH_NAME) && !word.match?(VERSION)
+        stem = word if plain && word.match?(PURE_LEXEME)
         # 개별 개념뿐 아니라 정규화된 검색어 전체와 같은 제목도 정확 일치(100점)로 본다.
-        document_score(names | [ normalized_term ], pattern, stem)
+        document_score(names | [ normalized_term ], concept_pattern(names), stem)
+      end
+
+      #: (Array[String] names) -> String
+      def concept_pattern(names)
+        word = names.fetch(0)
+        return names.map { |name| alias_pattern(name) }.join("|") if names.size > 1
+        return Articles::SearchMatcher.tech_pattern(word) if word.match?(Articles::SearchMatcher::TECH_NAME)
+        return "#{WORD_START}#{Regexp.escape(word)}#{VERSION_END}" if word.match?(VERSION)
+
+        word.match?(ASCII_WORD) ? word_boundary_pattern(word) : Regexp.escape(word)
+      end
+
+      # 제목 구문: 모든 개념이 질의 순서대로 구분자(공백·_·-)를 두고 나온다(Rails 8, Rails_8, Rails 8.1).
+      # 구분자 생략은 이름+버전(Rails8)만 허용한다(HotwireNative·12를 Hotwire Native·1 2로 보지 않는다).
+      # 태그와 제목의 단어를 합쳐 구문으로 보지 않도록 제목 정규식 하나로 판정한다.
+      #: (Array[Array[String]] concepts) -> String
+      def phrase_pattern(concepts)
+        return concept_pattern(concepts.fetch(0)) if concepts.one?
+
+        versions = concepts.map { |names| names.fetch(0).match?(VERSION) }
+        cores = concepts.zip(versions).map do |names, version|
+          next "#{Regexp.escape(names.fetch(0))}(?:\\.[0-9]+)*" if version
+
+          "(?:#{names.map { |name| name.split.map { |part| Regexp.escape(part) }.join("[[:space:]_-]+") }.join("|")})"
+        end
+        joined = cores.each_with_index.map do |core, index|
+          next core if index.zero?
+
+          (versions.fetch(index) ^ versions.fetch(index - 1) ? "[[:space:]_-]*" : "[[:space:]_-]+") + core
+        end
+        # 끝 경계는 tech_pattern처럼 +·#도 막아 Modern C가 Modern C++에 붙지 않게 한다.
+        ending = versions.fetch(-1) ? VERSION_END : "(?![0-9a-z_+#])"
+        "#{WORD_START}#{joined.join}#{ending}"
       end
 
       #: (String name) -> String
@@ -62,17 +95,12 @@ module Articles
         SQL
       end
 
-      # 질의 전체와 일치한 태그(개념 0)는 각 개념의 점수 합과 비교하며 중복 가산하지 않는다.
-      # 키워드 임계(ceil(size/2)) 미만으로 의미 전용 단계에 내려간 기사는 점수를 NULL로 둔다.
-      #: (Integer size) -> Arel::Nodes::BoundSqlLiteral
-      def total_score(size)
-        minimum = (size + 1) / 2
-        Arel.sql(
-          "CASE WHEN BOOL_OR(concept = 0) OR COUNT(concept) >= ? THEN " \
-          "GREATEST(SUM(score) FILTER (WHERE concept > 0), CASE WHEN BOOL_OR(concept = 0) THEN CAST(? AS bigint) END) " \
-          "END AS score",
-          minimum, TAG_SCORE * size
-        )
+      # 질의 전체와 일치한 태그·제목 구문(개념 0)은 각 개념의 점수 합과 비교하며 중복 가산하지 않는다.
+      # 키워드 근거가 부족해 의미 전용 단계에 내려간 기사는 점수를 NULL로 둔다.
+      #: (String keyword) -> String
+      def total_score(keyword)
+        "CASE WHEN #{keyword} THEN " \
+          "GREATEST(SUM(score) FILTER (WHERE concept > 0), MAX(score) FILTER (WHERE concept = 0)) END AS score"
       end
     end
   end

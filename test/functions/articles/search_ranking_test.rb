@@ -3,13 +3,15 @@
 require "test_helper"
 
 class Articles::SearchRankingTest < ActiveSupport::TestCase
+  include SearchCorpusPadding
+
   setup do
     Article.kept.update_all(deleted_at: Time.current)
     @date = Time.utc(2026, 1, 1)
     @sequence = 0
   end
 
-  test "같은 단계에서 제목 정확·태그·제목 부분·형태소·핵심 요약·상세 요약·본문 순으로 정렬한다" do
+  test "같은 단계에서 제목 정확·제목 부분·태그·형태소·핵심 요약·상세 요약·본문 순으로 정렬한다" do
     exact = create_article(title: "RUNS")
     tag = create_article(tags: [ "runs" ])
     partial = create_article(title_ko: "Runs in Ruby")
@@ -22,7 +24,8 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     body = create_article(body: "runs " * 50)
 
     assert_equal [
-      [ exact, 100 ], [ tag, 90 ], [ partial, 80 ],
+      # 제목 구문 등급이 점수보다 먼저라 태그만 맞는 기사(90)는 제목 부분 일치(80) 뒤에 온다(#1369).
+      [ exact, 100 ], [ partial, 80 ], [ tag, 90 ],
       [ stem_ja, 70 ], [ stem_ko, 70 ],
       [ key_ko, 50 ], [ key_ja, 50 ],
       [ detail_ko, 30 ], [ detail_ja, 30 ],
@@ -56,7 +59,8 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     korean = create_article(title_ko: "Solid Cable")
     japanese = create_article(title_ja: "SolidCable")
     undated = create_article(title: "Solid Cable", published_at: nil)
-    expected = [ japanese, korean, repeated, undated ].map { |id| [ id, 100 ] }
+    # 제목과 태그가 모두 맞는 repeated가 제목만 맞는 기사보다 앞선다(#1369).
+    expected = [ repeated, japanese, korean, undated ].map { |id| [ id, 100 ] }
 
     assert_equal expected, ranked("Solid Cable")
     assert_equal expected, ranked("SolidCable Solid Cable")
@@ -85,16 +89,20 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
   end
 
   test "전체 일치가 더 높은 점수의 일부 일치보다 앞서고 한 개념당 가장 강한 필드만 센다" do
+    pad_search_corpus
     full = create_article(body: "Postgres Rails")
     mixed = create_article(title: "Rails", title_ja: "RoR", summary_body_ja: "PostgreSQL", tags: [ "레일즈" ])
     partial = create_article(title: "PostgreSQL")
     semantic = create_article(title: "데이터 저장")
+    # Rails를 PostgreSQL보다 흔하게 둬 PostgreSQL만 맞은 partial이 IDF 합 절반을 넘게 한다. Rails만 맞은 기사는 탈락한다.
+    2.times { create_article(body: "Rails") }
 
     assert_equal [ [ mixed, 130 ], [ full, 30 ], [ partial, 100 ], [ semantic, nil ] ],
                  ranked("Rails PostgreSQL", [ semantic, partial, full ])
   end
 
   test "3개 개념은 3개 전체 일치가 고득점 2개 일부 일치보다 앞서고 1개 일치는 의미 전용으로만 남는다" do
+    pad_search_corpus
     full_low = create_article(body: "Rails PostgreSQL Hotwire")
     partial_high = create_article(title: "Rails PostgreSQL")
     below_threshold = create_article(title: "Hotwire")
@@ -111,7 +119,8 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     full_tag_with_body = create_article(tags: [ "Rails PostgreSQL" ], body: "Rails PostgreSQL")
     partial = create_article(title: "Rails PostgreSQL guide")
 
-    expected = [ [ exact, 200 ], [ full_tag_only, 180 ], [ full_tag_with_body, 180 ], [ partial, 160 ] ]
+    # 제목 구문(partial의 "Rails PostgreSQL guide")이 태그만 맞는 기사보다 앞선다(#1369).
+    expected = [ [ exact, 200 ], [ partial, 160 ], [ full_tag_only, 180 ], [ full_tag_with_body, 180 ] ]
 
     assert_equal expected, ranked("Rails PostgreSQL")
     assert_equal expected, ranked("  Rails　  PostgreSQL  ")
@@ -158,6 +167,164 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     assert_equal [ [ title_literal, 80 ], [ title_number_only, 15 ] ], ranked("100%")
   end
 
+  test "같은 단계에서 제목 구문+전체 태그 → 제목 구문 → 전체 태그 → 분산 일치 순으로 등급을 먼저 비교한다" do
+    both = create_article(title: "Claude Code 실전", tags: [ "claude_code" ])
+    title = create_article(title_ko: "Claude Code 도입기")
+    tag = create_article(tags: [ "Claude Code" ], summary_key: [ "Claude", "Code" ])
+    underscore_tag = create_article(tags: [ "claude_code" ], published_at: @date - 1.day)
+    scattered = create_article(title: "AI Code Audits", tags: [ "claude" ])
+
+    assert_equal [ both, title, tag, underscore_tag, scattered ], ranked("Claude Code").map(&:first)
+  end
+
+  test "단일 개념도 제목 직접 일치가 태그만 맞는 최신 글보다 앞선다" do
+    tag_only = create_article(tags: [ "kamal" ], published_at: @date + 1.day)
+    titled = create_article(title: "Kamal 2 배포 가이드")
+
+    assert_equal [ titled, tag_only ], ranked("Kamal").map(&:first)
+  end
+
+  test "질의 전체 태그는 밑줄 저장 표기도 찾고 버전의 점을 밑줄로 본다" do
+    rails = create_article(tags: [ "rails_8" ])
+    ruby = create_article(tags: [ "ruby_4_0" ])
+
+    assert_equal [ rails ], ranked("Rails 8").map(&:first)
+    assert_equal [ ruby ], ranked("Ruby 4.0").map(&:first)
+  end
+
+  test "제목 구문은 버전 경계를 지켜 Rails8·Rails_8·Rails 8.1·Rails 8의는 인정하고 8단계·18은 인정하지 않는다" do
+    pad_search_corpus
+    accepted = [ "Rails 8 출시", "Rails8 소개", "Rails_8 정리", "Rails 8.1 변경점", "Rails 8의 새 기능" ]
+                 .map { |title| create_article(title:, published_at: @date - 1.day) }
+    steps = create_article(title: "Rails 앱을 위한 8단계", tags: [ "rails" ])
+    eighteen = create_article(title: "Rails 18 tips")
+
+    ids = ranked("Rails 8").map(&:first)
+
+    assert_equal accepted.sort, ids.first(accepted.size).sort
+    assert_operator ids.index(steps), :>, accepted.size - 1
+    # Rails 18은 8보다 흔한 rails만 맞아 IDF 합 절반에 못 미친다(#1369).
+    assert_not_includes ids, eighteen
+  end
+
+  test "제목 구문은 개념 사이에 구분자를 요구하고(이름+버전만 예외) 기술명 경계를 지킨다" do
+    modern_cpp = create_article(title: "Modern C++ guide")
+    joined = create_article(title: "Swift12 notes")
+    hotwire = create_article(title: "HotwireNative 팁", body: "Hotwire Native")
+
+    assert_equal 0, grade("Modern C", modern_cpp)
+    assert_equal 0, grade("Swift 1 2", joined)
+    assert_equal 0, grade("Hotwire Native", hotwire)
+    assert_equal 2, grade("Swift 12", joined)
+  end
+
+  test "질의 전체 태그는 한 개념이어도 밑줄 저장 표기를 찾는다" do
+    tagged = create_article(tags: [ "4_0" ])
+
+    assert_equal [ tagged ], Article.kept.confirmed.tiered_search_for("4.0").ids
+    assert_includes Article.full_text_search_for("4.0").ids, tagged
+  end
+
+  test "버전 개념은 하위 버전과 맞고 다른 버전의 일부·접두 숫자와는 맞지 않는다" do
+    patch = create_article(body: "Ruby 4.0.10 Released")
+    other = create_article(body: "Ruby 3.4.0 Released")
+    prefix = create_article(body: "4.05 beta")
+    minor = create_article(body: "Rails 8.1 출시")
+    eighty = create_article(body: "80 items")
+
+    assert_equal [ patch ], ranked("4.0").map(&:first)
+    assert_equal [ minor ], ranked("8").map(&:first)
+    assert_not_includes ranked("4.0").map(&:first), other
+    assert_not_includes ranked("4.0").map(&:first), prefix
+    assert_not_includes ranked("8").map(&:first), eighty
+  end
+
+  test "버전 제목 점수는 다른 버전의 일부나 8단계에 제목 점수를 주지 않는다" do
+    steps = create_article(title: "코너센스의 8단계", body: "8")
+    other = create_article(title: "Ruby 3.4.0 Released", body: "4.0")
+
+    assert_equal [ [ steps, 15 ] ], ranked("8")
+    assert_equal [ [ other, 15 ] ], ranked("4.0")
+  end
+
+  test "숫자·버전만 맞은 기사는 일부 일치로 인정하지 않는다" do
+    pad_search_corpus
+    number_only = create_article(title: "8 tips for Hotwire")
+    rails_only = create_article(title: "Rails guide")
+
+    ids = ranked("Rails 8").map(&:first)
+
+    assert_includes ids, rails_only
+    assert_not_includes ids, number_only
+  end
+
+  test "일부 일치 자격과 순서는 일치 개념 수가 아니라 일치 IDF 합으로 정한다" do
+    # N=20. IDF: wolfram ln(20/2), xylophone ln(20/1), yarrow·zinnia ln(20/10). 질의 합 약 6.7, 절반 약 3.3.
+    two_rare = create_article(body: "wolfram xylophone")
+    three_mixed = create_article(body: "wolfram yarrow zinnia")
+    common_pair = create_article(body: "yarrow zinnia")
+    8.times { create_article(body: "yarrow zinnia filler") }
+    9.times { create_article(body: "neutral") }
+
+    ids = ranked("wolfram xylophone yarrow zinnia").map(&:first)
+
+    assert_equal [ two_rare, three_mixed ], ids
+    assert_not_includes ids, common_pair
+  end
+
+  test "IDF가 정확히 절반이면 일부 일치에 포함하고 그보다 적으면 제외한다" do
+    # N=8, 여섯 개념의 df=1. 세 개념 합은 부동소수점에서 전체 합의 절반보다 1 ULP 작다.
+    half = create_article(body: "quokka wombat alpaca")
+    create_article(body: "zebra raccoon")
+    create_article(body: "otter")
+    pad_search_corpus(5)
+
+    assert_equal [ half ], ranked("quokka wombat alpaca zebra raccoon otter").map(&:first)
+  end
+
+  test "삭제·미확정 기사의 태그는 공개 검색의 IDF와 일부 일치 자격을 바꾸지 않는다" do
+    pad_search_corpus
+    tag_only = create_article(tags: [ "raretagprobe" ])
+    10.times { create_article(body: "commonprobe") }
+    # 공개 df=1인 태그를 비공개 기사 40건에 붙여도 df>N이 되어 IDF가 음수로 뒤집히지 않아야 한다.
+    20.times { create_article(tags: [ "raretagprobe" ], deleted_at: Time.current) }
+    20.times { create_article(tags: [ "raretagprobe" ], title_ko: nil) }
+
+    ids = ranked("commonprobe raretagprobe").map(&:first)
+
+    assert_equal tag_only, ids.first
+  end
+
+  test "모든 단어가 흔하면 최소 정보량 ln(5)에 못 미쳐 일부 일치가 없다" do
+    # N=4, alpha·beta df=3: IDF ln(4/3)은 한 단어만 맞으면 ln(5)에 못 미친다.
+    both = create_article(body: "alpha beta")
+    other = create_article(body: "alpha beta neutral")
+    create_article(body: "alpha")
+    create_article(body: "beta")
+
+    assert_equal [ both, other ].sort, ranked("alpha beta").map(&:first).sort
+  end
+
+  test "문서가 없는 개념(df=0)은 IDF 합에서 빼고 전체 일치로 올리지 않는다" do
+    rare = create_article(body: "quokka")
+    9.times { create_article(body: "neutral") }
+
+    hits = Article.kept.confirmed.tiered_search_for("quokka zzqqxxunknown").pluck(:id, "search_hits.matched")
+
+    assert_equal [ [ rare, 1 ] ], hits
+    assert_empty ranked("zzqqxxunknown yyqqxxunknown")
+  end
+
+  test "같은 단계·등급·점수면 HNSW 최근접 순위가 발행일보다 앞서고 순위 밖 기사는 그 뒤에 온다" do
+    older = create_article(body: "kamal", published_at: @date - 2.days)
+    newer = create_article(body: "kamal", published_at: @date)
+    newest_unranked = create_article(body: "kamal", published_at: @date + 1.day)
+    titled = create_article(title: "Kamal 배포", published_at: @date - 3.days)
+
+    assert_equal [ titled, newest_unranked, newer, older ], ranked("Kamal").map(&:first)
+    assert_equal [ titled, older, newer, newest_unranked ], ranked("Kamal", [], [ older, newer ]).map(&:first)
+  end
+
   private
 
   def create_article(tags: [], **fields)
@@ -172,7 +339,11 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     article.id
   end
 
-  def ranked(term, vectors = [])
-    Article.kept.confirmed.tiered_search_for(term, semantic_ids: vectors).pluck(:id, "search_hits.score")
+  def grade(term, article)
+    Article.kept.confirmed.tiered_search_for(term).where(id: article).pick("search_hits.grade").to_i
+  end
+
+  def ranked(term, vectors = [], neighbors = [])
+    Article.kept.confirmed.tiered_search_for(term, semantic_ids: vectors, vector_ids: neighbors).pluck(:id, "search_hits.score")
   end
 end

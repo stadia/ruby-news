@@ -3,7 +3,9 @@
 require "test_helper"
 
 class Articles::QueryTest < ActiveSupport::TestCase
-  test "1~6개 개념은 전체 일치부터 절반 올림까지 노출하고 중복 별칭을 한 번만 센다" do
+  include SearchCorpusPadding
+
+  test "1~6개 개념은 전체 일치를 먼저 노출하고 중복 별칭을 한 번만 센다" do
     words = %w[SolidCable auroraprobe bronzeprobe cometprobe deltaprobe emberprobe]
     PgSearch::Document.delete_all
     ids = [ articles(:ruby_article), articles(:similar_article), articles(:korean_content_article),
@@ -16,11 +18,11 @@ class Articles::QueryTest < ActiveSupport::TestCase
     PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
     RubyLLM.stub(:embed, ->(*) { raise StandardError, "offline" }) do
-      [ 1, 1, 2, 2, 3, 3 ].each_with_index do |minimum, index|
+      # 일부 일치 자격은 IDF 합으로 정하므로(search_ranking_test) 여기서는 전체 일치와 별칭 중복만 본다.
+      6.times do |index|
         term = words.first(index + 1).join(" ")
         result = Articles::Query.index_html(term).pluck(:id)
 
-        assert_equal ids.drop(minimum - 1).sort, result.sort, term
         assert_equal ids.drop(index).sort, result.first(ids.size - index).sort, term
         assert_equal result, Articles::Query.index_html("Solid Cable #{term}").pluck(:id)
       end
@@ -44,8 +46,10 @@ class Articles::QueryTest < ActiveSupport::TestCase
     assert_not Articles::Searchable.explicit_syntax?("ブラウザ OR インタラクション")
     PgSearch::Document.create!(searchable: a, content: "ブラウザのテスト")
     PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    # 공개 기사가 몇 건뿐이면 df=1인 ブラウザ도 최소 정보량 ln(5)에 못 미친다(#1369).
+    pad_search_corpus
 
-    Articles::HybridSearch.stub(:semantic_ids, [ b.id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ b.id ])) do
       assert_equal [ a.id, b.id ], Articles::Query.index_html("ブラウザ OR インタラクション").pluck(:id)
     end
   end
@@ -67,17 +71,21 @@ class Articles::QueryTest < ActiveSupport::TestCase
       { searchable_type: "Article", searchable_id: split_docs.id, content: "AlphaProbe" },
       { searchable_type: "Article", searchable_id: split_docs.id, content: "BetaProbe" },
       # partial_high가 오래됐지만 제목 일치(80점)로 본문만 일치한 partial_low(15점)를 앞선다.
-      { searchable_type: "Article", searchable_id: partial_high.id, content: "AlphaProbe" },
-      { searchable_type: "Article", searchable_id: partial_low.id, content: "AlphaProbe AlphaProbe AlphaProbe" }
+      { searchable_type: "Article", searchable_id: partial_high.id, content: "BetaProbe" },
+      { searchable_type: "Article", searchable_id: partial_low.id, content: "BetaProbe BetaProbe BetaProbe" }
     ])
+    # 일부 일치는 드문 쪽(IDF 합 절반 이상) 개념만 맞아도 된다(#1369). AlphaProbe를 흔하게 두고 N을 채운다.
+    pad_search_corpus.rows.flatten.first(4).each do |id|
+      PgSearch::Document.create!(searchable_type: "Article", searchable_id: id, content: "AlphaProbe")
+    end
     split_docs.tags << ActsAsTaggableOn::Tag.create!(name: "AlphaProbe")
     PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
     full_tag.update_columns(published_at: 4.days.ago)
     split_docs.update_columns(published_at: 3.days.ago)
-    partial_high.update_columns(title: "AlphaProbe 가이드", published_at: 2.days.ago)
+    partial_high.update_columns(title: "BetaProbe 가이드", published_at: 2.days.ago)
     partial_low.update_columns(title: "다른 제목", published_at: 1.day.ago)
 
-    Articles::HybridSearch.stub(:semantic_ids, [ semantic_only.id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ semantic_only.id ])) do
       # 전각·연속 공백이 섞여도 concept 0 태그가 정규화되어 전체 일치로 잡힌다.
       ids = Articles::Query.index_html("AlphaProbe　 BetaProbe").pluck(:id)
 
@@ -90,7 +98,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
   test "벡터에만 있는 기사는 유사도 순서를 유지한다" do
     a = articles(:ruby_article)
     b = articles(:korean_content_article)
-    Articles::HybridSearch.stub(:semantic_ids, [ b.id, a.id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ b.id, a.id ])) do
       result = Articles::Query.index_html("vectoronlyprobe")
 
       assert_equal [ b.id, a.id ], result.map(&:id)
@@ -131,10 +139,16 @@ class Articles::QueryTest < ActiveSupport::TestCase
 
     full_id = fts_ids.first
     Article.find(full_id).tags << ActsAsTaggableOn::Tag.create!(name: "ExtraProbe")
+    # 일부 일치(term만 맞음)가 IDF 합 절반과 ln(5)를 넘도록 ExtraProbe를 term보다 흔하게 두고 N을 채운다(#1369).
+    # ExtraProbe만 맞은 채움 기사는 IDF 합 절반에 못 미쳐 결과에 들지 않는다.
+    pad_search_corpus(50).rows.flatten.first(15).each do |id|
+      PgSearch::Document.create!(searchable_type: "Article", searchable_id: id, content: "ExtraProbe")
+    end
+    PgSearch::Document.where(content: "ExtraProbe").update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
     query = "#{term} ExtraProbe"
     keywords = [ full_id, *fts_ids.drop(1).sort.reverse ]
 
-    Articles::HybridSearch.stub(:semantic_ids, [ vector_only_id, fts_ids[1], full_id ]) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ vector_only_id, fts_ids[1], full_id ])) do
       scope = Articles::Query.index_html(query)
 
       assert_equal pool + 2, scope.count(:all)
@@ -164,7 +178,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
   end
 
   test "search branch with no matching articles is an empty relation" do
-    Articles::HybridSearch.stub(:semantic_ids, []) do
+    Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
       assert_empty Articles::Query.index_html("nope").to_a
     end
   end

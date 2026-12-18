@@ -16,9 +16,10 @@ module Articles
     SEARCHABLE_TOKEN = /[[:alnum:]%_\\]/
 
     included do
-      # 기사 검색 API와 SPA ItemList의 단계별 검색: 전체 일치 → ceil(n/2) 이상 일부 일치 → 의미 전용.
+      # 기사 검색 API와 SPA ItemList의 단계별 검색: 전체 일치 → IDF 기반 일부 일치 → 의미 전용.
       # 10단어를 초과한 일반 질의는 키워드 검색을 생략하고 semantic_ids(의미 전용)만 유지한다.
-      scope :tiered_search_for, ->(term, semantic_ids: []) do
+      # vector_ids: HNSW 최근접 순위. 단계·IDF·등급·점수가 같은 키워드 기사의 동점을 발행일보다 먼저 푼다.
+      scope :tiered_search_for, ->(term, semantic_ids: [], vector_ids: []) do
         term = term.to_s.strip
         next none if term.blank?
 
@@ -31,27 +32,38 @@ module Articles
         sources = Articles::SearchMatcher.concept_sources(concepts, normalized_term, articles: article_filter)
         if semantic_ids.any?
           sources << where(id: semantic_ids).reorder(nil).reselect(
-            "articles.id AS article_id, NULL::integer AS score, NULL::integer AS concept"
+            "articles.id AS article_id, NULL::integer AS score, NULL::integer AS concept, FALSE AS tagged, FALSE AS titled"
           )
         end
         # 같은 개념이 여러 문서와 태그에 나타나면 가장 높은 점수 한 건만 남긴다(합산은 tier_hits).
         best = Article.unscoped.from("search_sources").group(:article_id, :concept)
-                      .select("article_id, concept, MAX(score) AS score")
+                      .select("article_id, concept, MAX(score) AS score, BOOL_OR(tagged) AS tagged, BOOL_OR(titled) AS titled")
         # 개념이 0개(순수 기호·불용어만 입력)여도 질의 전체 태그(concept=0)와 의미 전용(matched=0)은 유지한다.
-        hits = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max)
-        scope = with(search_sources: sources, concept_hits: best, search_hits: hits).joins(:search_hits)
-                .order("search_hits.matched DESC", Arel.sql("CASE WHEN search_hits.matched > 0 THEN search_hits.score END DESC NULLS LAST"))
+        numeric = concepts.each_with_index.filter_map { |names, index| index + 1 if names.fetch(0).match?(Articles::SearchRanking::VERSION) }
+        hits = Articles::SearchMatcher.tier_hits([ concepts.size, 1 ].max, numeric:)
+        idf = Articles::SearchMatcher.concept_idf(article_filter)
+        # 단계 → 일부 일치는 일치 IDF 합 → 등급 → 필드 점수. 전체 일치는 IDF 합이 모두 같아 등급부터 비교한다.
+        scope = with(search_sources: sources, concept_hits: best, concept_idf: idf, search_hits: hits).joins(:search_hits)
+                .order("search_hits.tier DESC",
+                       Arel.sql("CASE WHEN search_hits.tier = 1 THEN search_hits.idf END DESC NULLS LAST"),
+                       Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.grade END DESC NULLS LAST"),
+                       Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.score END DESC NULLS LAST"))
         if semantic_ids.any?
-          # 벡터 순위는 의미 전용 기사에만 적용한다. 키워드 동점도 임베딩 유무와 무관하다.
-          vector_id = Arel.sql("CASE WHEN search_hits.matched = 0 THEN articles.id END")
+          # 의미 전용 기사는 임계값 안 벡터 후보 순서(거리순)를 따른다.
+          vector_id = Arel.sql("CASE WHEN search_hits.tier = 0 THEN articles.id END")
           scope = scope.in_order_of(vector_id, semantic_ids, filter: false)
+        end
+        if vector_ids.any?
+          # 키워드 기사의 동점은 최근접 순위가 먼저, 순위 밖 기사는 그 뒤(발행일순)다. 임베딩 장애면 생략된다.
+          keyword_id = Arel.sql("CASE WHEN search_hits.tier > 0 THEN articles.id END")
+          scope = scope.in_order_of(keyword_id, vector_ids, filter: false)
         end
         scope.order(Arel.sql("articles.published_at DESC NULLS LAST"), id: :desc)
       end
 
       # 명시적 연산자, 관리 화면, AI 관련 기사 도구는 일부 일치로 완화하지 않는 엄격한 AND 검색을 쓴다.
       #   1) tsvector_content_tsearch(textsearch_ko, 'korean') — 한국어 형태소 + 한자 + 영문 어휘소 + 별칭 그룹
-      #   2) content / lower(content) LIKE(pg_bigm) — 가나 폴백, 사전에 없는 3자 이상 영문·2자 이상 한글 부분 일치
+      #   2) content / lower(content) LIKE(pg_bigm) — 가나·한자 등 폴백, 기술명 경계 검사, LIKE 리터럴 검색
       #   3) taggings — 검색어 전체(단일 개념이면 별칭 포함)가 기사 태그와 일치하면 문서 없이도 후보 포함
       scope :full_text_search_for, ->(term) do
         term = term.to_s.strip

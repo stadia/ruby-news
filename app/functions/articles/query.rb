@@ -40,7 +40,8 @@ module Articles
         scope = base_scope.includes(*DEFAULT_INCLUDES).without_toast
         return scope.full_text_search_for(search) if Articles::Searchable.explicit_syntax?(search)
 
-        scope.tiered_search_for(search, semantic_ids: Articles::HybridSearch.semantic_ids(query: search))
+        neighbors = Articles::HybridSearch.neighbors(query: search)
+        scope.tiered_search_for(search, semantic_ids: neighbors.semantic_ids, vector_ids: neighbors.ranked_ids)
       end
 
       def excluded_related_article_ids(scope)

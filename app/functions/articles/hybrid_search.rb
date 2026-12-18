@@ -24,6 +24,11 @@ module Articles
     EMBED_MODEL = "gemini-embedding-2"
     EMBED_DIMENSIONS = 3072
 
+    # ranked_ids: HNSW 최근접 순(임계값 없음, 키워드 단계 동점 보정용). semantic_ids: 그중 cosine 임계값 안(의미 전용 단계 후보).
+    Neighbors = Data.define(:ranked_ids, :semantic_ids)
+    # 임베딩 장애 때마다 같은 객체를 돌려주므로 안쪽 배열까지 얼려 호출부가 바꾸지 못하게 한다.
+    NO_NEIGHBORS = Neighbors.new(ranked_ids: [].freeze, semantic_ids: [].freeze).freeze
+
     class << self
       #: (query: String, ?limit: Integer, ?mmr: bool) -> Array[Integer]
       def run(query:, limit: 20, mmr: false)
@@ -43,15 +48,19 @@ module Articles
         ranked.first(limit)
       end
 
-      # 기사 목록은 RRF로 키워드 순위를 바꾸지 않고 임계값을 넘은 벡터 후보만 덧붙인다.
-      #: (query: String) -> Array[Integer]
-      def semantic_ids(query:)
+      # 기사 목록은 RRF로 키워드 순위를 바꾸지 않는다. 임계값 안의 후보는 의미 전용 단계에 덧붙이고,
+      # 최근접 순위는 키워드 단계의 동점 보정에만 쓴다(#1369). 임베딩 요청과 HNSW 조회는 한 번이다.
+      #: (query: String) -> Neighbors
+      def neighbors(query:)
         qvec = query_embedding(query)
-        return [] unless qvec
+        return NO_NEIGHBORS unless qvec
 
-        # neighbor의 cosine threshold는 최대 거리다. 3072차원 벡터를 Ruby로 가져오지 않는다.
-        Article.kept.confirmed.nearest_neighbors(:embedding, qvec, distance: "cosine", threshold: 1.0 - COSINE_THRESHOLD)
-               .order(id: :desc).limit(CANDIDATE_POOL).pluck(:id)
+        # 3072차원 벡터를 Ruby로 가져오지 않고 id와 cosine 거리만 읽는다. 임계값 안 후보는 거리순 앞부분이다.
+        # select를 nearest_neighbors보다 먼저 둬야 neighbor가 전체 열(embedding 포함)을 읽지 않는다.
+        rows = Article.kept.confirmed.select(:id).nearest_neighbors(:embedding, qvec, distance: "cosine")
+                      .order(id: :desc).limit(CANDIDATE_POOL).map { |article| [ article.id, article[:neighbor_distance] ] }
+        Neighbors.new(ranked_ids: rows.map(&:first),
+                      semantic_ids: rows.filter_map { |id, distance| id if distance <= 1.0 - COSINE_THRESHOLD })
       end
 
       private
