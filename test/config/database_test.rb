@@ -18,6 +18,15 @@ class DatabaseConfigTest < ActiveSupport::TestCase
     assert_nil cache["schema_search_path"], "primary 전용 ra_news 스키마를 상속하면 안 된다"
   end
 
+  test "Solid Queue 스키마는 1.7.x 배치 테이블을 포함한다" do
+    # 2.0부터 필수다. 새 DB는 스키마로, 기존 DB는 db/queue_migrate의 add_batches_to_solid_queue로 맞춘다.
+    schema = Rails.root.join("db/queue_schema.rb").read
+
+    assert_includes schema, %(create_table "solid_queue_batches")
+    assert_includes schema, %(create_table "solid_queue_batch_executions")
+    assert_includes schema, %(name: "index_solid_queue_jobs_on_batch_id")
+  end
+
   private
 
   def production_database_config(database_url)
