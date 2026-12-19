@@ -56,7 +56,8 @@ class Api::V1::Auth::OauthSignupsController < Api::V1::BaseController
     session.delete(:oauth_signup)
     if user.active_for_authentication?
       sign_in(:user, user)
-      render_auth_redirect("/", I18n.t("devise.omniauth_callbacks.success", kind:), status: :created)
+      # 로그인 화면이 저장한 경로로 돌아간다. JSON 요청은 Devise가 지우지 않아 직접 꺼낸다(Sessions와 같다).
+      render_auth_redirect(session.delete("user_return_to") || "/", I18n.t("devise.omniauth_callbacks.success", kind:), status: :created)
     else
       render_auth_redirect("/login", I18n.t("devise.registrations.signed_up_but_unconfirmed"), status: :created)
     end

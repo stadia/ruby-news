@@ -61,7 +61,7 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
     post 'OAuth 가입 완료' do
       tags 'Authentication'
       description <<~DESC
-        세션의 OAuth 가입 정보와 입력한 username으로 계정을 만듭니다. 이메일이 확인된 계정은 세션 로그인 후 `/`로,
+        세션의 OAuth 가입 정보와 입력한 username으로 계정을 만듭니다. 이메일이 확인된 계정은 세션 로그인 후 로그인 전에 보던 화면(없으면 `/`)으로,
         확인이 필요한 계정은 로그인 없이 `/login`으로 보냅니다. 안내 문구는 flash로 남고 성공하면 가입 세션을 비웁니다.
       DESC
       consumes 'application/json'
@@ -85,6 +85,43 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
             expect(User.find_by!(username: 'oauthspa').oauth_accounts.pluck(:uid)).to eq([ 'google-new-spa-1' ])
             get api_v1_account_path, as: :json
             expect(response).to have_http_status(:ok)
+          end
+        end
+
+        context '이메일 확인됨, 로그인 전에 보던 화면이 있음' do
+          before do
+            get new_user_session_path, params: { return_to: '/articles?q=ruby' }
+            start_oauth_signup
+          end
+
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/articles?q=ruby')
+            expect(session[:user_return_to]).to be_nil
+          end
+        end
+
+        context '이메일 확인됨, 거부된 return_to' do
+          before do
+            get new_user_session_path, params: { return_to: '//evil.example/x' }
+            start_oauth_signup
+          end
+
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/')
+          end
+        end
+
+        context '이메일 확인 필요, 로그인 전에 보던 화면이 있음' do
+          let(:email_verified) { false }
+
+          before do
+            get new_user_session_path, params: { return_to: '/feed' }
+            start_oauth_signup
+          end
+
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/login')
+            expect(session[:user_return_to]).to eq('/feed')
           end
         end
 
