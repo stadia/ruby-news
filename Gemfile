@@ -47,6 +47,8 @@ gem "image_processing", "~> 2.3"
 gem "ruby-vips", "~> 2.0" # if using libvips
 
 group :development, :test do
+  # 운영 Solid Cache·Queue·Cable은 PostgreSQL을 쓰고, 개발·테스트만 SQLite를 쓴다.
+  gem "sqlite3", ">= 2.1"
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
 
@@ -112,6 +114,7 @@ gem "sorbet-runtime"
 gem "acts-as-taggable-on"
 gem "awesome_nested_set"
 gem "discard"
+gem "dry-operation"
 gem "hairtrigger"
 gem "inkmark"
 gem "madmin", "~> 3.4.2"
@@ -130,11 +133,8 @@ gem "rss"
 gem "ruby-readability"
 gem "schema_dot_org"
 gem "sitemap_generator"
-gem "yt"
-# Use sqlite3 as the database for Active Record
-gem "dry-operation"
-gem "sqlite3", ">= 2.1"
 gem "youtube-transcript-rb", "~> 0.3.0"
+gem "yt"
 
 gem "amazing_print"
 gem "fedipub", github: "stadia/federails"
