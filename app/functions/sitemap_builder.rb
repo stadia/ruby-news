@@ -2,6 +2,8 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
+require "tmpdir"
+
 module SitemapBuilder
   extend FunctionLogger
 
@@ -41,6 +43,15 @@ module SitemapBuilder
   BLOG_USERNAME_SEGMENT = %r{\A[^/]+\z}
   BLOG_SLUG_SEGMENT = %r{\A[^/.]+\z}
 
+  # 생성한 gzip 파일은 Solid Cache(PostgreSQL)에 둬 web·worker가 파일 시스템을 공유하지 않는다.
+  # 빌드는 평일 매시라 주말 공백(약 49시간)보다 길게 두고, 줄어든 샤드는 이 기한 뒤 사라진다.
+  CACHE_TTL = 1.week
+  CACHE_NAMESPACE = "sitemap_files"
+  INDEX_FILE = "sitemap.xml.gz"
+
+  # 캐시 쓰기 실패(Solid Cache failsafe는 DB 오류를 삼키고 false를 돌려준다)를 잡 재시도로 넘긴다.
+  CacheWriteError = Class.new(StandardError)
+
   class << self
     # Sorbet은 `include`에 상수 리터럴만 허용해 런타임에 만들어지는 라우트 헬퍼
     # 모듈을 직접 넘길 수 없다(srb.help/4002). `send`로 우회한다.
@@ -69,12 +80,58 @@ module SitemapBuilder
     # 공유돼, .jp 인덱스가 .dev 자식을 가리키는 크로스도메인 참조가 생겼고
     # GSC가 사이트맵 귀속을 하지 못했다(참조 페이지가 반대 도메인으로 잡힘).
     # Sitemaps.org 프로토콜의 "한 사이트맵의 URL은 단일 호스트" 원칙도 준수한다.
-    #: () -> void
-    def build
+    #: (?max_sitemap_links: Integer) -> void
+    def build(max_sitemap_links: MAX_SITEMAP_LINKS)
       # 기사·블로그를 각각 DB에서 한 번씩 순회해 모은 경량 배열을 ko/ja 빌드가 공유한다
       # (로케일마다 테이블을 다시 스캔하지 않는다).
       entries = collect_article_entries.concat(collect_blog_entries)
-      HREFLANG_HOSTS.each { |locale, host| build_locale(locale, host, entries) }
+      Dir.mktmpdir("sitemaps") do |directory|
+        HREFLANG_HOSTS.each { |locale, host| build_locale(locale, host, entries, public_path: directory, max_sitemap_links:) }
+        store(directory)
+      end
+    end
+
+    # 공개 경로(sitemaps/ko/sitemap.xml.gz)의 gzip 바이트. 캐시에 없으면 nil이다.
+    #: (String path) -> String?
+    def read(path)
+      Rails.cache.read(cache_key(path))
+    end
+
+    # 자식을 먼저, 인덱스를 마지막에 써서 인덱스가 아직 없는 자식을 가리키지 않게 한다.
+    # Solid Cache는 같은 키를 덮어써도 처음 행의 id·created_at을 유지해 max_age(2주) 축출 1순위가 된다.
+    # 지우고 다시 써서 새 행으로 만든다. 이미 gzip이라 캐시 압축은 끈다.
+    #: (String directory) -> void
+    def store(directory)
+      indexes, children = Dir.glob("sitemaps/*/*.xml.gz", base: directory).partition { |path| File.basename(path) == INDEX_FILE }
+      (children + indexes).each do |path|
+        key = cache_key(path)
+        Rails.cache.delete(key)
+        next if Rails.cache.write(key, File.binread(File.join(directory, path)), expires_in: CACHE_TTL, compress: false)
+
+        raise CacheWriteError, "사이트맵 캐시 쓰기 실패: #{path}"
+      end
+    end
+
+    # 캐시에 없는 사이트맵 요청이 재생성을 부를지 정한다. 인덱스이거나, 인덱스가 없거나 깨졌거나,
+    # 인덱스가 그 자식을 가리키는데 축출된 경우만 그렇다. 인덱스에 없는 자식은 404로 끝낸다.
+    #: (String locale, String file) -> bool
+    def rebuild_needed_for?(locale, file)
+      return true if file == INDEX_FILE
+
+      index = read("sitemaps/#{locale}/#{INDEX_FILE}")
+      return true unless index
+
+      path = "/sitemaps/#{locale}/#{file}"
+      Nokogiri::XML(ActiveSupport::Gzip.decompress(index))
+              .xpath("//*[local-name()='sitemap']/*[local-name()='loc']")
+              .any? { |loc| URI(loc.text.strip).path == path }
+    rescue Zlib::Error, URI::InvalidURIError
+      true
+    end
+
+    #: (String path) -> String
+    def cache_key(path)
+      "#{CACHE_NAMESPACE}/#{path}"
     end
 
     # 사이트맵에 등재할 기사를 DB에서 한 번만 순회해 경량 Entry 배열로 수집한다.
@@ -131,15 +188,16 @@ module SitemapBuilder
     end
 
     # 단일 로케일/호스트에 대한 자기 완결 사이트맵(인덱스 + 샤드)을 생성한다.
-    # 출력: public/sitemaps/<locale>/sitemap.xml.gz (+ sitemap1..N.xml.gz)
-    #: (String, String, Array[Entry]) -> void
-    def build_locale(locale, host, entries)
+    # 출력: <public_path>/sitemaps/<locale>/sitemap.xml.gz (+ sitemap1..N.xml.gz)
+    #: (String, String, Array[Entry], public_path: String, ?max_sitemap_links: Integer) -> void
+    def build_locale(locale, host, entries, public_path:, max_sitemap_links: MAX_SITEMAP_LINKS)
       link_set = SitemapGenerator::LinkSet.new(
         default_host: host,
+        public_path:,
         sitemaps_path: "sitemaps/#{locale}/",
         include_root: false,
         compress: true,
-        max_sitemap_links: MAX_SITEMAP_LINKS
+        max_sitemap_links:
       )
 
       # create 블록은 Interpreter 컨텍스트에서 instance_eval 되므로 self가 DSL

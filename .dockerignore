@@ -36,6 +36,9 @@
 !/app/assets/builds/.keep
 /public/assets
 
+# 예전 방식으로 만든 사이트맵이 이미지에 들어가면 정적 파일 서버가 SitemapsController보다 먼저 내준다.
+/public/sitemaps
+
 # Ignore CI service files.
 /.github
 
