@@ -1,34 +1,58 @@
 # frozen_string_literal: true
 
 # 실행 조건과 비교 방법: docs/quality/article-search-performance.md
+require "json"
 require "minitest/mock"
+require_relative "article_search_benchmark_support"
 
 module ArticleSearchBenchmark
   CASES = {
     common: [ "성능", 1 ], rare: [ "quasarprobe", 1 ], tech: [ "Solid Cable", 1 ],
     multi: [ "Rails 성능 개선", 1 ], japanese: [ "ブラウザ", 1 ], empty: [ "unfindableprobe", 1 ],
-    deep: [ "성능", 90 ]
+    deep: [ "성능", 90 ], outside: [ "성능", 1000 ],
+    kamal: [ "Kamal", 1 ], rspec: [ "rspec", 1 ], claude: [ "Claude Code", 1 ],
+    hotwire: [ "Hotwire Native", 1 ], natural: [ "Rails 앱을 AI 에이전트가 관리하게 하는 방법", 1 ]
   }.freeze
   SAMPLES = Integer(ENV.fetch("SAMPLES", "20"))
   OUTPUT = Rails.root.join("tmp/search-benchmark")
 
   class << self
     def run
-      abort "전용 테스트 DB에서만 실행하세요" unless Rails.env.test? && Article.connection.current_database == "ra_news_search_bench_test"
+      RunSetup.verify_database!
+      abort "SAMPLES는 양수여야 합니다" unless SAMPLES.positive?
+      cases = selected_cases
+      RunSetup.create_output!(OUTPUT)
 
       if [ Article, PgSearch::Document, Tag, ActsAsTaggableOn::Tagging ].all? { |model| model.count.zero? }
         seed
-      elsif Article.count.zero?
-        abort "빈 DB가 아닙니다(pg_search_documents/tags/taggings 잔여 데이터 존재). 전용 DB를 새로 생성한 뒤 실행하세요"
       end
-      abort "고정 데이터가 필요합니다" unless Article.count == 6000 && Article.where(host: "search-bench.example").count == 6000
-
-      OUTPUT.mkpath
+      Corpus.verify!
       ActiveRecord::Base.uncached do
-        CASES.each do |name, (query, page)|
+        metadata = {
+          corpus: Corpus::HOST, samples: SAMPLES, cases: cases.keys,
+          revision: `git rev-parse --short HEAD`.strip,
+          candidate_pool: Articles::HybridSearch::CANDIDATE_POOL, **Corpus.stats(Article.connection),
+          postgres: Article.connection.select_value("SHOW server_version"),
+          shared_buffers: Article.connection.select_value("SHOW shared_buffers"),
+          work_mem: Article.connection.select_value("SHOW work_mem"),
+          jit: Article.connection.select_value("SHOW jit")
+        }
+        OUTPUT.join("meta.json").write(JSON.pretty_generate(metadata))
+        puts metadata.to_json
+        cases.each do |name, (query, page)|
           benchmark(name, query, page)
         end
+        PredicateProbe.run(Article.connection, samples: SAMPLES, output: OUTPUT)
       end
+    end
+
+    def selected_cases
+      return CASES unless ENV["BENCH_CASES"]
+
+      names = ENV.fetch("BENCH_CASES").split(",").map(&:strip)
+      abort "BENCH_CASES는 #{CASES.keys.join(', ')} 중 하나 이상이어야 합니다" if names.empty? || (names - CASES.keys.map(&:to_s)).any?
+
+      CASES.slice(*names.map(&:to_sym))
     end
 
     def seed
@@ -37,14 +61,11 @@ module ArticleSearchBenchmark
         connection.execute(<<~SQL)
           INSERT INTO articles (title, title_ko, body, slug, host, url, origin_url, published_at, created_at, updated_at, embedding)
           SELECT 'Article ' || i, '기사 ' || i || CASE WHEN i % 12 = 0 THEN ' 성능' ELSE '' END,
-            concat_ws(' ', repeat(md5(i::text) || ' ', 12),
-              CASE WHEN i % 4 = 0 THEN '성능' END, CASE WHEN i % 5 = 0 THEN 'Rails' END,
-              CASE WHEN i % 8 = 0 THEN '개선' END, CASE WHEN i % 20 = 0 THEN 'Solid Cable' END,
-              CASE WHEN i % 30 = 0 THEN 'ブラウザ' END, CASE WHEN i % 1000 = 0 THEN 'interquasarprobefoo' END),
-            'bench-' || i, 'search-bench.example', 'https://search-bench.example/' || i, 'https://search-bench.example/' || i,
+            #{Corpus.body_sql},
+            'bench-' || i, '#{Corpus::HOST}', 'https://#{Corpus::HOST}/' || i, 'https://#{Corpus::HOST}/' || i,
             timestamp '2026-01-01' + i * interval '1 minute', now(), now(),
             CASE WHEN i <= 256 THEN (ARRAY[1::real, i::real / 100] || array_fill(0::real, ARRAY[3070]))::halfvec END
-          FROM generate_series(1, 6000) i;
+          FROM generate_series(1, #{Corpus::ROWS}) i;
           INSERT INTO pg_search_documents (searchable_id, searchable_type, content, tsvector_content_tsearch, created_at, updated_at)
           SELECT id, 'Article', content, to_tsvector('korean', content), now(), now()
           FROM (SELECT id, concat_ws(' ', title, title_ko, body) AS content FROM articles) docs;
@@ -71,7 +92,7 @@ module ArticleSearchBenchmark
           3.times { search(query, page) }
           statements = []
           expected = search(query, page, statements)
-          explain(name, statements)
+          plans = explain(name, statements)
           samples = { hit: [], miss: [] }
           SAMPLES.times do
             samples.each do |mode, times|
@@ -85,10 +106,9 @@ module ArticleSearchBenchmark
               raise "캐시 상태 불일치" unless calls - before == (mode == :miss ? 1 : 0)
             end
           end
-          summary = samples.transform_values do |times|
-            [ 0.5, 0.95 ].map { |p| times.sort.fetch((p * times.size).ceil - 1).round(2) }
-          end
-          data = { name:, samples: SAMPLES, count: expected.first, ids: expected.last, queries: statements.size, **summary }
+          summary = samples.transform_values { |times| Measurements.percentiles(times) }
+          data = { name:, query:, page:, samples: SAMPLES, count: expected.first, ids: expected.last,
+                   queries: statements.size, plans:, **summary }
           OUTPUT.join("#{name}.json").write(JSON.pretty_generate(data))
           puts data.to_json
           $stdout.flush
@@ -116,9 +136,10 @@ module ArticleSearchBenchmark
     end
 
     def explain(name, statements)
-      statements.each do |payload|
+      kinds = Hash.new(0)
+      statements.filter_map do |payload|
         sql = payload[:sql]
-        next unless sql.include?("search_sources") || sql.include?("<=>")
+        next unless sql.include?("search_sources") || sql.include?("concept_hits") || sql.include?("<=>")
 
         kind = if sql.include?("<=>") then "vector"
         elsif sql.match?(/COUNT\(\*\) OVER/i) then "window"
@@ -127,12 +148,15 @@ module ArticleSearchBenchmark
         end
         next unless sql.match?(/\A(?:WITH|SELECT)\b/i)
 
-        plan = Article.connection.explain(sql, payload[:binds], [ :analyze, :buffers, "FORMAT JSON" ])
-        # PostgreSQL 어댑터의 표 머리글과 행 수 표시를 제외한 JSON 배열만 저장한다.
-        OUTPUT.join("#{name}-#{kind}.json").write(JSON.pretty_generate(JSON.parse(plan[/\[.*\]/m])))
+        kinds[kind] += 1
+        suffix = kinds.fetch(kind) == 1 ? kind : "#{kind}-#{kinds.fetch(kind)}"
+        filename = "#{name}-#{suffix}.json"
+        plan = Plans.capture(Article.connection, sql, payload[:binds])
+        OUTPUT.join(filename).write(JSON.pretty_generate(plan))
+        { kind:, file: filename, **Plans.summary(plan) }
       end
     end
   end
 end
 
-ArticleSearchBenchmark.run
+ArticleSearchBenchmark.run if $PROGRAM_NAME == __FILE__
