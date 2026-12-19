@@ -3,6 +3,9 @@
 # rbs_inline: enabled
 
 class Article < ApplicationRecord
+  # 검색 SQL 전용 저장 열이다. 기사 로드·직렬화 때 요약을 중복 전송하지 않는다.
+  self.ignored_columns += %w[search_key_text search_detail_text]
+
   # ── Constants ────────────────────────────────────────────────────────
   TITLE_MAX_LENGTH = 200
   TITLE_OMISSION = "..."

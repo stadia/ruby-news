@@ -27,6 +27,15 @@ module IdempotentCreateSchemaDump
     end
 
     stream.print patched
+
+    # Rails는 생성 열은 덤프하지만 생성식이 참조하는 함수는 덤프하지 않는다.
+    # schema:load에서 articles를 만들기 전에 DB에 설치된 정의를 그대로 복원한다.
+    definition = @connection.select_value(<<~SQL)
+      SELECT pg_get_functiondef(to_regprocedure('ra_news.search_summary_text(jsonb,jsonb,jsonpath,text,text)'))
+    SQL
+    return unless definition
+
+    stream.puts "  execute <<~'SQL'", definition.indent(4), "  SQL", ""
   end
 end
 

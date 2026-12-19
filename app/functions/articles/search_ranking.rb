@@ -71,7 +71,7 @@ module Articles
       end
 
       # 후보로 좁힌 기사에만 적용한다. 번역·별칭·본문 반복 횟수가 아니라 가장 강한 필드 하나를 쓴다.
-      # jsonb 요약 필드는 jsonb_path_query + #>> '{}'로 원문 텍스트를 풀어 줄바꿈 경계가 유지되게 한다.
+      # 요약은 저장 시 원문과 필드 경계를 보존한 평문으로 만들어 둔다.
       #: (Array[String] names, String pattern, String? stem) -> Arel::Nodes::BoundSqlLiteral
       def document_score(names, pattern, stem)
         Arel.sql(<<~SQL.squish, names:, pattern:, stem:)
@@ -82,14 +82,8 @@ module Articles
             WHEN concat_ws(chr(31), articles.title, articles.title_ko, articles.title_ja) ~* :pattern THEN 80
             WHEN to_tsvector('korean', concat_ws(chr(31), articles.title, articles.title_ko, articles.title_ja))
               @@ websearch_to_tsquery('korean', :stem) THEN 70
-            WHEN concat_ws(chr(31),
-              (SELECT string_agg(v #>> '{}', chr(31)) FROM jsonb_path_query(articles.summary_key, '$[*]') AS v),
-              (SELECT string_agg(v #>> '{}', chr(31)) FROM jsonb_path_query(articles.summary_key_ja, '$[*]') AS v))
-              ~* :pattern THEN 50
-            WHEN concat_ws(chr(31), articles.summary_body, articles.summary_body_ja,
-              (SELECT string_agg(v #>> '{}', chr(31)) FROM jsonb_path_query(articles.summary_detail, '$.*') AS v),
-              (SELECT string_agg(v #>> '{}', chr(31)) FROM jsonb_path_query(articles.summary_detail_ja, '$.*') AS v))
-              ~* :pattern THEN 30
+            WHEN articles.search_key_text ~* :pattern THEN 50
+            WHEN articles.search_detail_text ~* :pattern THEN 30
             ELSE 15
           END AS score
         SQL
