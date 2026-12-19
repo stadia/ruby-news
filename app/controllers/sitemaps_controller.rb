@@ -6,14 +6,12 @@
 class SitemapsController < ApplicationController
   skip_before_action :authenticate_user!
 
-  INDEX_FILE = "sitemap.xml.gz"
-
   def show
     body = SitemapBuilder.read("sitemaps/#{params[:locale]}/#{params[:file]}")
     return send_sitemap(body) if body
-    return head(:not_found) unless params[:file] == INDEX_FILE
+    return head(:not_found) unless SitemapBuilder.rebuild_needed_for?(params[:locale], params[:file])
 
-    # 캐시가 비었으면(청소·첫 배포) 다시 만들고, 크롤러에게는 잠시 뒤 다시 오라고 답한다.
+    # 캐시가 비었거나(청소·첫 배포) 축출됐으면 다시 만들고, 크롤러에게는 잠시 뒤 다시 오라고 답한다.
     SitemapBuildJob.perform_later
     response.set_header("Retry-After", "600")
     head :service_unavailable

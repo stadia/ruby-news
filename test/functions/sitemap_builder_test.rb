@@ -166,6 +166,113 @@ class SitemapBuilderTest < ActiveSupport::TestCase
     end
   end
 
+  test "다중 샤드 빌드에서는 자식을 인덱스보다 먼저 compress: false로 저장하고 인덱스에서 모든 자식을 읽을 수 있다" do
+    writes = []
+    store = ActiveSupport::Cache::MemoryStore.new
+    recording_cache = Object.new
+    recording_cache.define_singleton_method(:delete) { |key| store.delete(key) }
+    recording_cache.define_singleton_method(:read) { |key| store.read(key) }
+    recording_cache.define_singleton_method(:write) do |key, value, **opts|
+      writes << [ key, opts ]
+      store.write(key, value, **opts)
+    end
+
+    with_cache(recording_cache) do
+      capture_io { SitemapBuilder.build(max_sitemap_links: 2) }
+
+      index_xml = gunzip(SitemapBuilder.read("sitemaps/ko/sitemap.xml.gz"))
+      child_locs = Nokogiri::XML(index_xml).xpath("//*[local-name()='sitemap']/*[local-name()='loc']").map(&:text)
+
+      assert_operator child_locs.size, :>=, 2, "다중 샤드 인덱스에 자식이 2개 이상 있어야 한다"
+      assert_operator cached_urls("sitemaps/ko/sitemap.xml.gz").size, :>=, 3
+
+      written_keys = writes.map(&:first)
+      %w[ko ja].each do |locale|
+        index_pos = written_keys.index(SitemapBuilder.cache_key("sitemaps/#{locale}/sitemap.xml.gz"))
+        child_positions = written_keys.each_index.select do |i|
+          written_keys[i].match?(%r{\A#{SitemapBuilder::CACHE_NAMESPACE}/sitemaps/#{locale}/sitemap\d+\.xml\.gz\z})
+        end
+
+        assert_not_nil index_pos
+        assert_not_empty child_positions
+        assert_operator child_positions.max, :<, index_pos, "#{locale} 자식을 인덱스보다 먼저 써야 한다"
+      end
+
+      assert writes.all? { |_key, opts| opts[:compress] == false }, "gzip 데이터는 캐시 재압축을 꺼야 한다"
+    end
+  end
+
+  test "store는 캐시 쓰기가 실패(nil 또는 false)하면 예외를 발생시킨다" do
+    Dir.mktmpdir("sitemaps-fail") do |directory|
+      FileUtils.mkdir_p(File.join(directory, "sitemaps/ko"))
+      File.binwrite(File.join(directory, "sitemaps/ko/sitemap.xml.gz"), ActiveSupport::Gzip.compress("<urlset/>"))
+
+      [ nil, false ].each do |failure_return|
+        failing_cache = Object.new
+        failing_cache.define_singleton_method(:delete) { |_key| false }
+        failing_cache.define_singleton_method(:write) { |_key, _value, **_opts| failure_return }
+
+        with_cache(failing_cache) do
+          assert_raises(SitemapBuilder::CacheWriteError) { SitemapBuilder.store(directory) }
+        end
+      end
+    end
+  end
+
+  test "Solid Cache에서 store를 다시 호출하면 새 행(id·created_at)으로 교체되어 max_age 축출을 피한다" do
+    namespace = "sitemap_test_#{Process.pid}_#{SecureRandom.hex(4)}"
+    solid_cache = SolidCache::Store.new(namespace:, expiry_method: :thread, max_age: 2.weeks.to_i)
+    path = "sitemaps/ko/sitemap.xml.gz"
+    raw_key = "#{namespace}:#{SitemapBuilder.cache_key(path)}"
+    key_hash = SolidCache::Entry.send(:key_hash_for, raw_key)
+
+    Dir.mktmpdir("sitemaps-solid") do |directory|
+      FileUtils.mkdir_p(File.join(directory, "sitemaps/ko"))
+      File.binwrite(File.join(directory, path), ActiveSupport::Gzip.compress("<urlset/>"))
+
+      with_cache(solid_cache) do
+        SitemapBuilder.store(directory)
+        first_entry = SolidCache::Entry.find_by!(key_hash:)
+        # 기존 행이 max_age(2주)보다 오래된 상태를 시뮬레이션한다.
+        first_entry.update_columns(created_at: 3.weeks.ago)
+
+        SitemapBuilder.store(directory)
+        second_entry = SolidCache::Entry.find_by!(key_hash:)
+
+        assert_operator second_entry.id, :>, first_entry.id, "재저장 시 기존 행을 덮어쓰지 않고 새 id를 받아야 한다"
+        assert_operator second_entry.created_at, :>, 1.minute.ago
+
+        SolidCache::Entry.expire(100, max_age: 2.weeks.to_i, max_entries: nil, max_size: nil)
+
+        assert_not_nil SitemapBuilder.read(path), "방금 갱신한 사이트맵 행은 max_age 축출로 지워지지 않아야 한다"
+      ensure
+        SolidCache::Entry.where(key_hash:).delete_all
+      end
+    end
+  end
+
+  test "rebuild_needed_for?는 인덱스, 미빌드 상태, 인덱스에 참조된 자식, 손상된 인덱스에서만 true를 돌려준다" do
+    with_memory_cache do
+      assert SitemapBuilder.rebuild_needed_for?("ko", "sitemap.xml.gz")
+      assert SitemapBuilder.rebuild_needed_for?("ko", "sitemap1.xml.gz"), "인덱스조차 없는 미빌드 상태면 재빌드해야 한다"
+
+      index_xml = <<~XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+          <sitemap><loc>https://ruby-news.dev/sitemaps/ko/sitemap1.xml.gz</loc></sitemap>
+        </sitemapindex>
+      XML
+      Rails.cache.write(SitemapBuilder.cache_key("sitemaps/ko/sitemap.xml.gz"), ActiveSupport::Gzip.compress(index_xml))
+
+      assert SitemapBuilder.rebuild_needed_for?("ko", "sitemap1.xml.gz"), "인덱스가 가리키는 자식이 없으면 재빌드해야 한다"
+      refute SitemapBuilder.rebuild_needed_for?("ko", "sitemap9.xml.gz"), "인덱스에 없는 자식은 재빌드하지 않는다"
+
+      Rails.cache.write(SitemapBuilder.cache_key("sitemaps/ko/sitemap.xml.gz"), "not-gzip")
+
+      assert SitemapBuilder.rebuild_needed_for?("ko", "sitemap1.xml.gz"), "인덱스가 손상되었으면 재빌드해야 한다"
+    end
+  end
+
   test "collect_blog_entries는 발행된 미삭제 글과 실제 작성자만 수집한다" do
     kept = posts(:blog_published)
     deleted = create_blog(slug: "deleted-blog")
@@ -272,9 +379,13 @@ class SitemapBuilderTest < ActiveSupport::TestCase
                  post_type: :blog, status: :published, published_at: 1.day.ago)
   end
 
-  def with_memory_cache
+  def with_memory_cache(&block)
+    with_cache(ActiveSupport::Cache::MemoryStore.new, &block)
+  end
+
+  def with_cache(cache)
     original = Rails.cache
-    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    Rails.cache = cache
     yield
   ensure
     Rails.cache = original
