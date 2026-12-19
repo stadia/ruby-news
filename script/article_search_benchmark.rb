@@ -15,20 +15,18 @@ module ArticleSearchBenchmark
   }.freeze
   SAMPLES = Integer(ENV.fetch("SAMPLES", "20"))
   OUTPUT = Rails.root.join("tmp/search-benchmark")
-  DATABASE = "ra_news_search_bench_test"
 
   class << self
     def run
-      verify_database!
+      RunSetup.verify_database!
       abort "SAMPLES는 양수여야 합니다" unless SAMPLES.positive?
       cases = selected_cases
+      RunSetup.create_output!(OUTPUT)
 
       if [ Article, PgSearch::Document, Tag, ActsAsTaggableOn::Tagging ].all? { |model| model.count.zero? }
         seed
       end
-      verify_corpus!
-
-      OUTPUT.mkpath
+      Corpus.verify!
       ActiveRecord::Base.uncached do
         metadata = {
           corpus: Corpus::HOST, samples: SAMPLES, cases: cases.keys,
@@ -55,31 +53,6 @@ module ArticleSearchBenchmark
       abort "BENCH_CASES는 #{CASES.keys.join(', ')} 중 하나 이상이어야 합니다" if names.empty? || (names - CASES.keys.map(&:to_s)).any?
 
       CASES.slice(*names.map(&:to_sym))
-    end
-
-    def verify_database!
-      abort "전용 테스트 DB에서만 실행하세요" unless Rails.env.test? && ENV["TEST_DATABASE_URL"].present?
-
-      config = Article.connection_db_config.configuration_hash
-      unless config[:adapter] == "postgresql" && config[:database] == DATABASE &&
-             %w[localhost 127.0.0.1 ::1].include?(config[:host]) &&
-             Article.connection.current_database == DATABASE
-        abort "로컬 전용 테스트 DB에서만 실행하세요"
-      end
-    end
-
-    def verify_corpus!
-      docs = PgSearch::Document.where(searchable_type: "Article", searchable_id: Article.select(:id))
-      stats = Corpus.stats(Article.connection)
-      unless Article.count == Corpus::ROWS && Article.where(host: Corpus::HOST).count == Corpus::ROWS &&
-             PgSearch::Document.count == Corpus::ROWS && docs.count == Corpus::ROWS &&
-             stats.fetch("distinct_articles") == Corpus::ROWS &&
-             stats.fetch("min_chars") >= Corpus::BODY_CHARS - 5000 &&
-             stats.fetch("max_chars") <= Corpus::BODY_CHARS + 5100 &&
-             stats.fetch("avg_chars").between?(Corpus::BODY_CHARS - 100, Corpus::BODY_CHARS + 100) &&
-             Tag.count == 1 && ActsAsTaggableOn::Tagging.count == 300
-        abort "긴 문서 전용 코퍼스가 아닙니다. 기존 데이터를 변경하지 말고 빈 전용 DB를 새로 생성하세요"
-      end
     end
 
     def seed
@@ -133,7 +106,7 @@ module ArticleSearchBenchmark
               raise "캐시 상태 불일치" unless calls - before == (mode == :miss ? 1 : 0)
             end
           end
-          summary = samples.transform_values { |times| percentiles(times) }
+          summary = samples.transform_values { |times| Measurements.percentiles(times) }
           data = { name:, query:, page:, samples: SAMPLES, count: expected.first, ids: expected.last,
                    queries: statements.size, plans:, **summary }
           OUTPUT.join("#{name}.json").write(JSON.pretty_generate(data))
@@ -160,11 +133,6 @@ module ArticleSearchBenchmark
         end
         [ result.pagy.count, result.articles.map(&:id) ]
       end
-    end
-
-    def percentiles(times)
-      sorted = times.sort
-      [ 0.5, 0.95 ].map { |p| sorted.fetch((p * sorted.size).ceil - 1).round(2) }
     end
 
     def explain(name, statements)

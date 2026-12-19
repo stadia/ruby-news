@@ -2,7 +2,7 @@
 
 require "tmpdir"
 require "test_helper"
-require_relative "../../script/article_search_benchmark"
+require_relative "../../script/article_search_benchmark_support"
 
 class ArticleSearchBenchmarkTest < ActiveSupport::TestCase
   test "긴 합성 본문은 결정적이며 단어 내부 일치와 바이그램 후보 노이즈를 구분한다" do
@@ -24,7 +24,9 @@ class ArticleSearchBenchmarkTest < ActiveSupport::TestCase
     assert_equal [ 1, 10, 11, 20 ], rows.select { |row| row.fetch("rspec_like") }.map { |row| row.fetch("i") }
     assert_equal [ 20 ], rows.select { |row| row.fetch("kamal_like") }.map { |row| row.fetch("i") }
     body = rows.first.fetch("body").downcase
+
     %w[ka am ma al].each { |bigram| assert_includes body, bigram }
+
     refute_includes body, "kamal"
   end
 
@@ -55,9 +57,21 @@ class ArticleSearchBenchmarkTest < ActiveSupport::TestCase
     end
   end
 
+  test "기존 벤치마크 산출물을 다음 실행에 재사용하지 않는다" do
+    Dir.mktmpdir do |dir|
+      output = Pathname.new(dir).join("results")
+      ArticleSearchBenchmark::RunSetup.create_output!(output)
+      previous = output.join("common.json")
+      previous.write("previous run")
+
+      assert_raises(SystemExit) { capture_io { ArticleSearchBenchmark::RunSetup.create_output!(output) } }
+      assert_equal "previous run", previous.read
+    end
+  end
+
   test "p50과 p95는 정렬된 표본의 nearest rank를 사용한다" do
-    assert_equal [ 10, 19 ], ArticleSearchBenchmark.percentiles((1..20).to_a.reverse)
-    assert_equal [ 1.23, 1.23 ], ArticleSearchBenchmark.percentiles([ 1.234 ])
+    assert_equal [ 10, 19 ], ArticleSearchBenchmark::Measurements.percentiles((1..20).to_a.reverse)
+    assert_equal [ 1.23, 1.23 ], ArticleSearchBenchmark::Measurements.percentiles([ 1.234 ])
   end
 
   test "실행 계획에서 문서 Bitmap Heap Scan과 하위 인덱스 후보를 수집한다" do
@@ -72,9 +86,11 @@ class ArticleSearchBenchmarkTest < ActiveSupport::TestCase
     plan = [ { "Execution Time" => 30.0, "Plan" => { "Node Type" => "Aggregate", "Plans" => [ scan ] } } ]
 
     summary = ArticleSearchBenchmark::Plans.summary(plan)
-    assert_equal 30.0, summary.fetch(:execution_ms)
+
+    assert_in_delta 30.0, summary.fetch(:execution_ms)
     heap = summary.fetch(:document_heap_scans).sole
-    assert_equal 25.0, heap.fetch(:inclusive_ms)
+
+    assert_in_delta 25.0, heap.fetch(:inclusive_ms)
     assert_equal 100, heap.fetch(:rows_removed_by_index_recheck)
     assert_equal 10, heap.fetch(:exact_heap_blocks)
     assert_equal 3, heap.fetch(:lossy_heap_blocks)

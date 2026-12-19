@@ -100,7 +100,7 @@
 ### 재현
 
 
-전용 **로컬** 빈 테스트 DB(`ra_news_search_bench_test`)만 사용한다. 스크립트는 Rails test 환경, 명시적인 `TEST_DATABASE_URL`, loopback 호스트, DB 이름을 연결 설정에서 검사하고 실제 DB 이름도 재확인한다. Rails 부팅과 schema load는 스크립트 검사 이전에 실행될 수 있으므로 아래처럼 URL을 명시하고 운영 `DATABASE_URL`을 제거한다. `db:schema:load:primary`는 파괴적인 작업이므로 이미 데이터가 있는 DB에서는 실행하지 않는다.
+전용 **로컬** 빈 테스트 DB(`ra_news_search_bench_test`)만 사용한다. 스크립트는 Rails test 환경, 명시적인 `TEST_DATABASE_URL`, 루프백 호스트와 전용 DB 이름을 검사한다. `hostaddr`·`service` 연결 옵션과 `PGHOSTADDR`·`PGSERVICE` 환경 변수는 허용하지 않으며, 실제 서버 주소와 DB 이름도 재확인한다. Rails 부팅과 schema load는 스크립트 검사 이전에 실행될 수 있으므로 아래처럼 URL을 명시하고 `DATABASE_URL`과 libpq 주소·서비스 재정의 환경 변수를 제거한다. `db:schema:load:primary`는 파괴적인 작업이므로 이미 데이터가 있는 DB에서는 실행하지 않는다.
 
 ```sh
 TEST_DATABASE_URL="postgres://localhost:5432/ra_news_search_bench_test"
@@ -109,12 +109,14 @@ case "$TEST_DATABASE_URL" in
   *) echo "로컬 전용 DB만 허용합니다" >&2; exit 1 ;;
 esac
 
+unset PGHOSTADDR PGSERVICE
+
 # 최초 1회, 새 전용 DB에서만 실행
 env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary
 env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" SAMPLES=40 bin/rails runner script/article_search_benchmark.rb
 ```
 
-기본 실행은 현재 검색 정책과 별도 조건 probe를 함께 측정한다. API 질의만 선택하려면 `BENCH_CASES=kamal,rspec,natural`을 지정한다(독립 조건 probe는 항상 실행). `SAMPLES=1`은 동작 확인용이며 성능 비교에는 20~40회 이상을 사용한다. 이전 버전의 다단어 질의는 수 분 이상 걸릴 수 있다. #1371 도입 당시의 전체 API 지연까지 비교하려면 해당 커밋의 코드와 스키마를 사용한다.
+기본 실행은 현재 검색 정책과 별도 조건 probe를 함께 측정한다. API 질의만 선택하려면 `BENCH_CASES=kamal,rspec,natural`을 지정한다(독립 조건 probe는 항상 실행). 이전 실행의 파일과 섞이지 않도록 `tmp/search-benchmark/`가 이미 있으면 실행을 중단한다. 기존 결과를 다른 경로에 보관하고 다시 실행한다. 아래 비교 명령은 양쪽 모두 전체 케이스를 실행한 결과를 가정한다. `SAMPLES=1`은 동작 확인용이며 성능 비교에는 20~40회 이상을 사용한다. 이전 버전의 다단어 질의는 수 분 이상 걸릴 수 있다. #1371 도입 당시의 전체 API 지연까지 비교하려면 해당 커밋의 코드와 스키마를 사용한다.
 
 ```sh
 bench="$PWD/script/article_search_benchmark.rb"
@@ -140,5 +142,12 @@ ruby -rjson -e '
 ```
 
 `predicate-kamal.json`의 LIKE와 FTS 후보/버퍼/시간 차이, `predicate-rspec.json`의 `like_only`, 그리고 `natural.json`의 API p95와 계획을 먼저 확인한다. 운영과 동일한 7.1초가 나오는지를 고정 시간 기준의 통과 조건으로 삼지는 않는다. 합성 문서의 어휘·압축률·필드 구성, DB 하드웨어·동시성·JIT 유무, 테스트 벡터 후보 풀(10), 작성자/사이트 선로딩이 운영과 다르므로 변경 전/후 상대 비교 및 계획 증거로 사용한다. 특히 #1371에서는 JIT와 여러 단어의 LIKE가 함께 영향을 줬고, 이후 커밋은 검색 정책과 인덱스도 달라졌다. 운영 DB나 운영 임베딩을 사용할 이유가 없다.
+
+비교를 마치면 보관할 이전 결과를 `../search-before/tmp/search-benchmark/`에서 복사한 뒤, 위에서 확인한 로컬 전용 DB와 임시 워크트리를 정리한다.
+
+```sh
+env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:drop:primary
+git worktree remove ../search-before
+```
 
 검증은 별도 PostgreSQL 테스트 DB에서 `bin/rails test test/lib/article_search_benchmark_test.rb test/functions/articles/search_quality_test.rb test/functions/articles/search_ranking_test.rb`로 실행한다. 벤치마크 DB와 동시에 다른 테스트 또는 데이터 변경을 실행하지 않는다.

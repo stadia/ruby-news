@@ -1,6 +1,49 @@
 # frozen_string_literal: true
 
+require "json"
+
 module ArticleSearchBenchmark
+  module RunSetup
+    DATABASE = "ra_news_search_bench_test"
+    LOOPBACK_HOSTS = %w[localhost 127.0.0.1 ::1].freeze
+    LOOPBACK_ADDRESSES = %w[127.0.0.1 ::1].freeze
+
+    class << self
+      def verify_database!
+        abort "전용 테스트 DB에서만 실행하세요" unless Rails.env.test? && ENV["TEST_DATABASE_URL"].present?
+
+        config = Article.connection_db_config.configuration_hash
+        unless config[:adapter] == "postgresql" && config[:database] == DATABASE &&
+               LOOPBACK_HOSTS.include?(config[:host]) && !config.key?(:hostaddr) && !config.key?(:service) &&
+               !ENV.key?("PGHOSTADDR") && !ENV.key?("PGSERVICE")
+          abort "로컬 전용 테스트 DB에서만 실행하세요"
+        end
+
+        connection = Article.connection
+        server = connection.select_value("SELECT host(inet_server_addr())")
+        unless LOOPBACK_ADDRESSES.include?(server) && connection.current_database == DATABASE
+          abort "실제 PostgreSQL 연결이 로컬 전용 테스트 DB가 아닙니다"
+        end
+      end
+
+      def create_output!(output)
+        output.dirname.mkpath
+        output.mkdir
+      rescue Errno::EEXIST
+        abort "기존 결과와 섞이지 않도록 #{output} 경로를 옮긴 뒤 다시 실행하세요"
+      end
+    end
+  end
+
+  module Measurements
+    class << self
+      def percentiles(times)
+        sorted = times.sort
+        [ 0.5, 0.95 ].map { |p| sorted.fetch((p * sorted.size).ceil - 1).round(2) }
+      end
+    end
+  end
+
   module Corpus
     ROWS = 6000
     BODY_CHARS = 20_862
@@ -52,6 +95,20 @@ module ArticleSearchBenchmark
         SQL
       end
 
+      def verify!
+        docs = PgSearch::Document.where(searchable_type: "Article", searchable_id: Article.select(:id))
+        counts = stats(Article.connection)
+        unless Article.count == ROWS && Article.where(host: HOST).count == ROWS &&
+               PgSearch::Document.count == ROWS && docs.count == ROWS &&
+               counts.fetch("distinct_articles") == ROWS &&
+               counts.fetch("min_chars") >= BODY_CHARS - 5000 &&
+               counts.fetch("max_chars") <= BODY_CHARS + 5100 &&
+               counts.fetch("avg_chars").between?(BODY_CHARS - 100, BODY_CHARS + 100) &&
+               Tag.count == 1 && ActsAsTaggableOn::Tagging.count == 300
+          abort "긴 문서 전용 코퍼스가 아닙니다. 기존 데이터를 변경하지 말고 빈 전용 DB를 새로 생성하세요"
+        end
+      end
+
       def stats(connection)
         connection.select_one(<<~SQL)
           SELECT count(*) AS documents, count(DISTINCT searchable_id) AS distinct_articles,
@@ -73,6 +130,7 @@ module ArticleSearchBenchmark
         JSON.parse(plan[/\[.*\]/m])
       end
 
+      # 내부 값 객체가 아니라 JSON 산출물에 합칠 키-값을 반환한다.
       def summary(plan)
         result = plan.fetch(0)
         root = result.fetch("Plan")
@@ -130,6 +188,7 @@ module ArticleSearchBenchmark
         end
       end
 
+      # run이 그대로 JSON으로 쓰는 산출물이라 Hash로 구성한다.
       def measure(connection, term, samples:, output:)
         base = "SELECT searchable_id FROM pg_search_documents WHERE searchable_type = 'Article' AND "
         statements = {
@@ -152,7 +211,7 @@ module ArticleSearchBenchmark
         measurements = statements.to_h do |mode, sql|
           plan = Plans.capture(connection, sql)
           output.join("predicate-#{term.downcase}-#{mode}-plan.json").write(JSON.pretty_generate(plan))
-          [ mode, { count: ids.fetch(mode).size, ms: ArticleSearchBenchmark.percentiles(times.fetch(mode)), **Plans.summary(plan) } ]
+          [ mode, { count: ids.fetch(mode).size, ms: Measurements.percentiles(times.fetch(mode)), **Plans.summary(plan) } ]
         end
         { term:, samples:, like_only: (ids.fetch(:like) - ids.fetch(:fts)).size,
           fts_only: (ids.fetch(:fts) - ids.fetch(:like)).size, **measurements }

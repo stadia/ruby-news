@@ -1,0 +1,11 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "e45ba04d405396845ca60550a1c5e920cd59ab44275a5abff7f4e87ebb19ae33",
+      "warning_type": "SQL Injection",
+      "file": "script/article_search_benchmark.rb",
+      "note": "전용 벤치마크 seed의 보간은 소스에 고정된 Corpus.body_sql, Corpus::HOST, Corpus::ROWS만 사용한다. CLI·환경 변수·DB 데이터는 이 SQL에 보간하지 않는다."
+    }
+  ],
+  "brakeman_version": "8.1.1"
+}
