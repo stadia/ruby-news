@@ -155,8 +155,8 @@ class Articles::SearchTest < ActiveSupport::TestCase
     term = "multipagelimitprobe"
     now = Time.current
     user_id = articles(:ruby_article).user_id
-    # limit(15)의 정확히 2배(30건)를 넣어 윈도 집계가 LIMIT 앞에서 전체 건수를 세고 경계 페이지를 지키는지 확인한다.
-    ids = Article.insert_all!(Array.new(30) do |i|
+    # limit(15)의 정확히 20배(300건)를 넣어 윈도 집계가 LIMIT 앞에서 전체 건수를 세고 경계 페이지를 지키는지 확인한다.
+    ids = Article.insert_all!(Array.new(300) do |i|
       url = "https://search-unit.example/#{i}"
       { title: "Unit #{i}", title_ko: "유닛 #{i}", slug: "search-unit-#{i}", host: "search-unit.example",
         url:, origin_url: url, user_id:, published_at: now - i.minutes, created_at: now, updated_at: now }
@@ -165,23 +165,40 @@ class Articles::SearchTest < ActiveSupport::TestCase
     PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
     queries = []
-    capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
+    binds = []
+    capture = ->(event) {
+      if event.payload[:sql].include?("search_sources")
+        queries << event.payload[:sql]
+        binds << event.payload[:binds]
+      end
+    }
     Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
       page1 = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
         Articles::Search.index_html(search: term, page: "1")
       end
 
       assert_equal 1, queries.size
-      assert_equal [ 15, 30, 2, Pagy::OPTIONS[:limit] ], [ page1.articles.size, page1.pagy.count, page1.pagy.pages, page1.pagy.limit ]
+      assert_equal [ 15, 300, 20, Pagy::OPTIONS[:limit] ], [ page1.articles.size, page1.pagy.count, page1.pagy.pages, page1.pagy.limit ]
 
-      page2 = Articles::Search.index_html(search: term, page: "2")
+      deep = Articles::Search.index_html(search: term, page: "20")
 
-      assert_equal [ 15, 30, 2 ], [ page2.articles.size, page2.pagy.count, page2.pagy.pages ]
-      assert_empty(page1.articles.map(&:id) & page2.articles.map(&:id))
+      assert_equal [ 15, 300, 20 ], [ deep.articles.size, deep.pagy.count, deep.pagy.pages ]
+      assert_equal [ ids.first(15), ids.last(15) ], [ page1.articles.map(&:id), deep.articles.map(&:id) ]
 
-      page3 = Articles::Search.index_html(search: term, page: "3")
+      queries.clear
+      binds.clear
+      overflow = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+        Articles::Search.index_html(search: term, page: "21")
+      end
 
-      assert_equal [ [], 30, 2, [] ], [ page3.articles, page3.pagy.count, page3.pagy.pages, page3.suggestions ]
+      assert_equal [ [], 300, 20, [] ], [ overflow.articles, overflow.pagy.count, overflow.pagy.pages, overflow.suggestions ]
+      assert_equal 2, queries.size
+      assert_includes queries.first, "COUNT(*) OVER"
+      # SQL 문자열에는 정렬용 점수 표현식이 남아 있어도 PostgreSQL 계획에서 제거되어야 한다.
+      plan = Article.connection.exec_query("EXPLAIN (VERBOSE, COSTS OFF) #{queries.last}", "EXPLAIN", binds.last).rows.flatten.join("\n")
+
+      assert_not_includes plan, "jsonb_path_query"
+      assert_not_includes plan, "to_tsvector("
     end
   end
 

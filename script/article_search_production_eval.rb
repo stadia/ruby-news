@@ -48,10 +48,11 @@ module ArticleSearchProductionEval
 
     def meta(label)
       { label:, revision: `git rev-parse --short HEAD`.strip, measured_at: Time.current.iso8601,
-        articles: Article.kept.confirmed.count, timing: api_timing? ? "api" : "relation" }
+        articles: Article.kept.confirmed.count, timing: api_timing? ? "api" : "relation",
+        page_size: api_timing? ? Pagy::OPTIONS.fetch(:limit) : PAGE_SIZE }
     end
 
-    # API 경로(첫 페이지 + COUNT(*) OVER 한 쿼리 + 기사 로드)는 index_html이 page:를 받는 버전에서만 잰다.
+    # API 경로(페이지 + COUNT(*) OVER + 기사 로드, 범위 밖 COUNT 폴백)는 index_html이 page:를 받는 버전에서만 잰다.
     # 그 전 버전(pagy: 필수)은 목록 쿼리와 count(:all)을 따로 잰다. 두 방식의 시간은 compare가 비교하지 않는다.
     def api_timing?
       defined?(Articles::Search) && Articles::Search.respond_to?(:index_html) &&
@@ -79,17 +80,8 @@ module ArticleSearchProductionEval
       concepts = Articles::Searchable.normalize_concepts(query)&.first&.size if tiered
       ranked_tiers = tiers_by_id(relation.call, concepts) if tiered
       ids = ranked_tiers ? ranked_tiers.keys : relation.call.pluck(Arel.sql("articles.id"))
-      times = Array.new(3) do
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        if api_timing?
-          Articles::Search.index_html(search: query, page: 1)
-        else
-          relation.call.limit(PAGE_SIZE).pluck(Arel.sql("articles.id"))
-          relation.call.count(:all)
-        end
-        (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
-      end
-      { category:, query:, count: ids.size, ids: ids.first(TOP), ms: times.sort[1].round(1),
+      pages = Pages.measure_pages(query, relation, ids.size)
+      { category:, query:, count: ids.size, ids: ids.first(TOP), ms: pages.fetch("first").fetch(:ms), page_timings: pages,
         title_hits: title_hits(ids, needles), tiers: tier_counts(ranked_tiers, concepts), nearest_ranks: nearest_ranks(query, ids, embeddings),
         nearest: Nearest.detail(query, ids, ranked_tiers, embeddings), semantic_first_page: Nearest.semantic_first_page(ids, ranked_tiers) }
     end
@@ -140,6 +132,7 @@ module ArticleSearchProductionEval
       end
       lines << "" << "제목 적중 합계: #{hits.join(" → ")}"
       lines << "측정 방식이 달라(#{timings.join(" → ")}) 응답 시간은 비교하지 않았다." unless same_timing
+      lines += Pages.page_comparison(before, after) if same_timing
       (lines + Nearest.moves(before[:rows], after[:rows])).join("\n")
     end
 
@@ -164,6 +157,99 @@ module ArticleSearchProductionEval
 
     def ranks_label(ranks)
       ranks ? ranks.map { |rank| rank || "-" }.join(",") : "—"
+    end
+  end
+
+  # 페이지별 계측과 비교. 순위·적중률 조회의 시간은 여기에 포함하지 않는다.
+  module Pages
+    DEEP_PAGE = 20
+    OVERFLOW_PAGE = 100_000
+    PAGE_CASES = { "first" => 1, "deep" => DEEP_PAGE, "overflow" => OVERFLOW_PAGE }.freeze
+
+    class << self
+      # page=20도 범위 밖인 희소 질의는 깊은 페이지 통계에서 제외한다.
+      # 초기 순위 조회 뒤 데이터가 변해 실제 페이지 경로가 달라진 경우도 비교에서 제외한다.
+      def measure_pages(query, relation, count)
+        limit = ArticleSearchProductionEval.api_timing? ? Pagy::OPTIONS.fetch(:limit) : PAGE_SIZE
+        PAGE_CASES.each_with_object({}) do |(name, page), pages|
+          next if name == "deep" && count <= (page - 1) * limit
+          next if name == "overflow" && count > (page - 1) * limit
+
+          measurement = measure_page(query, relation, page, limit)
+          next if name == "deep" && measurement.fetch(:returned).include?(0)
+          next if name == "overflow" && measurement.fetch(:returned).any?(&:positive?)
+
+          pages[name] = measurement
+        end
+      end
+
+      def measure_page(query, relation, page, limit)
+        samples = Array.new(3) do
+          sql_count = 0
+          capture = ->(event) {
+            sql_count += 1 unless event.payload[:cached] || %w[SCHEMA TRANSACTION].include?(event.payload[:name])
+          }
+          started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+          returned = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
+            if ArticleSearchProductionEval.api_timing?
+              Articles::Search.index_html(search: query, page:).articles.size
+            else
+              ids = relation.call.limit(limit).offset((page - 1) * limit).pluck(Arel.sql("articles.id"))
+              relation.call.count(:all)
+              ids.size
+            end
+          end
+          [ (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000, sql_count, returned ]
+        end
+        times, queries, returned = samples.transpose
+        { page:, ms: times.sort[1].round(1), sql_count: queries.sort[1], returned: }
+      end
+
+      def page_comparison(before, after)
+        unless before[:meta]["page_size"] && before[:meta]["page_size"] == after[:meta]["page_size"]
+          return [ "", "페이지별 비교: 동일 page_size의 새 측정 JSON 2개 필요" ]
+        end
+
+        pairs = after[:rows].filter_map do |row|
+          old = before[:rows].find { |candidate| candidate["query"] == row["query"] }
+          [ old, row ] if old
+        end
+        lines = [ "", "## 페이지별 응답 시간(ms) / SQL 수", "",
+                  "질의 | 첫 페이지 | 깊은 페이지(#{DEEP_PAGE}) | 범위 밖(#{OVERFLOW_PAGE})",
+                  "--- | --- | --- | ---" ]
+        pairs.each do |old, row|
+          cells = PAGE_CASES.keys.map do |name|
+            measurements = comparable_pages(old, row, name)
+            measurements ? measurements.map { |value| "#{value.fetch("ms")} / #{value.fetch("sql_count")}" }.join(" → ") : "—"
+          end
+          lines << ([ row["query"] ] + cells).join(" | ")
+        end
+        lines + page_summary(pairs)
+      end
+
+      def page_summary(pairs)
+        lines = [ "", "페이지 | 비교 질의 수 | p50(ms) | p95(ms) | SQL 수 p50", "--- | --- | --- | --- | ---" ]
+        PAGE_CASES.each_key do |name|
+          measurements = pairs.filter_map { |old, row| comparable_pages(old, row, name) }
+          next if measurements.empty?
+
+          left, right = measurements.transpose
+          values = [ [ "ms", 0.5 ], [ "ms", 0.95 ], [ "sql_count", 0.5 ] ].map do |key, percentile|
+            [ left, right ].map { |sample| nearest_rank(sample.map { |value| value.fetch(key) }, percentile) }.join(" → ")
+          end
+          lines << ([ name, measurements.size ] + values).join(" | ")
+        end
+        lines
+      end
+
+      def comparable_pages(old, row, name)
+        values = [ old, row ].map { |item| item.dig("page_timings", name) }
+        values if values.all? && values.map { |value| value["page"] }.uniq.one?
+      end
+
+      def nearest_rank(values, percentile)
+        values.sort.fetch((values.size * percentile).ceil - 1)
+      end
     end
   end
 

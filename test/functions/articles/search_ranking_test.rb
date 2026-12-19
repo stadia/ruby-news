@@ -325,6 +325,36 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     assert_equal [ titled, older, newer, newest_unranked ], ranked("Kamal", [], [ older, newer ]).map(&:first)
   end
 
+  test "일부 일치 탈락 기사와 의미 전용 기사는 필드 점수를 계산하지 않는다" do
+    pad_search_corpus
+    full = create_article(body: "quokka commonprobe")
+    rare = create_article(body: "quokka")
+    rejected = create_article(body: "commonprobe")
+    semantic = create_article(body: "commonprobe")
+    8.times { create_article(body: "commonprobe") }
+
+    # 탈락 기사에 점수 계산을 시도하면 PostgreSQL에서 0으로 나누기 오류가 난다.
+    score = Arel.sql("CASE WHEN articles.id IN (?) THEN 1 / (articles.id - articles.id) ELSE 15 END",
+                     [ rejected, semantic ])
+
+    Articles::SearchRanking.stub(:field_score, score) do
+      assert_equal [ [ full, 30 ], [ rare, 15 ], [ semantic, nil ] ],
+                   ranked("quokka commonprobe", [ semantic ])
+    end
+  end
+
+  test "문서 없는 단일 제목·태그와 중복 문서의 점수는 기존 정책을 유지한다" do
+    titled = create_article(title: "quokka")
+    tagged = create_article(title: "quokka", tags: [ "quokka" ])
+    exact = create_article(title: "quokka", tags: [ "quokka" ])
+    PgSearch::Document.where(searchable_type: "Article", searchable_id: [ titled, tagged ]).delete_all
+    PgSearch::Document.create!(searchable_type: "Article", searchable_id: exact, content: "quokka")
+    PgSearch::Document.where(searchable_type: "Article", searchable_id: exact)
+                      .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+
+    assert_equal [ [ exact, 100 ], [ tagged, 90 ], [ titled, nil ] ], ranked("quokka")
+  end
+
   private
 
   def create_article(tags: [], **fields)
