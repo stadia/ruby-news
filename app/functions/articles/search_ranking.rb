@@ -82,8 +82,8 @@ module Articles
             WHEN concat_ws(chr(31), articles.title, articles.title_ko, articles.title_ja) ~* :pattern THEN 80
             WHEN to_tsvector('korean', concat_ws(chr(31), articles.title, articles.title_ko, articles.title_ja))
               @@ websearch_to_tsquery('korean', :stem) THEN 70
-            WHEN articles.search_key_text ~* :pattern THEN 50
-            WHEN articles.search_detail_text ~* :pattern THEN 30
+            WHEN pg_search_documents.search_key_text ~* :pattern THEN 50
+            WHEN pg_search_documents.search_detail_text ~* :pattern THEN 30
             ELSE 15
           END AS score
         SQL

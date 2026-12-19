@@ -152,18 +152,22 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     assert_equal [ [ r_body, 15 ] ], ranked("r")
   end
 
-  test "요약 평문은 삽입과 일괄 변경 때 갱신되고 JSON 키나 이스케이프 문자는 섞이지 않는다" do
-    id = create_article(summary_key: [ "alpha\nC++", nil, "beta" ], summary_key_ja: [ "日本語" ],
+  test "검색 문서의 요약 평문은 저장과 색인 재구축 때 갱신되고 JSON 키나 이스케이프 문자는 섞이지 않는다" do
+    id = create_article(user_id: users(:john).id, summary_key: [ "alpha\nC++", nil, "beta" ], summary_key_ja: [ "日本語" ],
                         summary_body: "본문", summary_body_ja: "要約", summary_detail: { introduction: "상세" },
                         summary_detail_ja: { conclusion: "結論" })
-    article = Article.where(id: id)
-    fields = -> { article.pick(Arel.sql("search_key_text"), Arel.sql("search_detail_text")) }
+    article = Article.find(id)
+    fields = -> { PgSearch::Document.where(searchable: article).pick(:search_key_text, :search_detail_text) }
 
     assert_equal [ "alpha\nC++\x1Fbeta\x1F日本語", "본문\x1F要約\x1F상세\x1F結論" ], fields.call
-    assert_not_includes article.first!.attributes, "search_detail_text"
+    assert_not_includes Article.column_names, "search_detail_text"
 
-    article.update_all(summary_key: [], summary_key_ja: nil, summary_body: nil, summary_body_ja: nil,
-                       summary_detail: {}, summary_detail_ja: { introduction: "変更" })
+    article.update!(summary_key: [], summary_key_ja: nil, summary_body: nil, summary_body_ja: nil,
+                    summary_detail: {}, summary_detail_ja: { introduction: "変更" })
+
+    assert_equal [ "", "変更" ], fields.call
+
+    PgSearch::Multisearch.rebuild(Article)
 
     assert_equal [ "", "変更" ], fields.call
   end
@@ -171,8 +175,8 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
   test "필드 채점은 저장된 요약을 쓰고 검색 시 JSONB를 전개하지 않는다" do
     sql = Article.kept.confirmed.tiered_search_for("Claude Code").to_sql
 
-    assert_includes sql, "articles.search_key_text"
-    assert_includes sql, "articles.search_detail_text"
+    assert_includes sql, "pg_search_documents.search_key_text"
+    assert_includes sql, "pg_search_documents.search_detail_text"
     assert_not_includes sql, "jsonb_path_query"
   end
 

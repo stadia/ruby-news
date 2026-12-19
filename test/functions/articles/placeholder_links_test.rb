@@ -104,6 +104,8 @@ class Articles::PlaceholderLinksTest < ActiveSupport::TestCase
     Articles::PlaceholderLinks.repair_all(write: true)
 
     assert_equal "『関連』", article.reload.summary_body_ja
+    assert_includes article.pg_search_document.search_detail_text, "『関連』"
+    assert_not_includes article.pg_search_document.search_detail_text, "example.com"
     assert_equal({ "state" => "applied" }, article.humanize_status)
     assert_empty Articles::PlaceholderLinks.repair_all(write: false)
   end

@@ -37,7 +37,10 @@ module Articles
           article = Article.find(found.id)
           article.with_lock do
             changes_for(article).tap do |changes|
-              article.update_columns(changes.to_h { [ it.attribute, it.after ] }.merge(updated_at: Time.current)) if changes.any?
+              next if changes.empty?
+
+              article.update_columns(changes.to_h { [ it.attribute, it.after ] }.merge(updated_at: Time.current))
+              article.update_pg_search_document
             end
           end
         end

@@ -10,20 +10,8 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
   create_schema "ra_news", if_not_exists: true
-
-  execute <<~'SQL'
-    CREATE OR REPLACE FUNCTION ra_news.search_summary_text(ko jsonb, ja jsonb, items jsonpath, body_ko text, body_ja text)
-     RETURNS text
-     LANGUAGE sql
-     IMMUTABLE PARALLEL SAFE
-    AS $function$
-      SELECT concat_ws(chr(31), body_ko, body_ja,
-        (SELECT string_agg(v #>> '{}', chr(31)) FROM jsonb_path_query(ko, items) AS v),
-        (SELECT string_agg(v #>> '{}', chr(31)) FROM jsonb_path_query(ja, items) AS v))
-    $function$
-  SQL
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
@@ -92,8 +80,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
     t.text "summary_body_ja"
     t.integer "boosters_count", default: 0, null: false
     t.jsonb "humanize_status", comment: "윤문 결과. outcome(applied|skipped|failed|pending)·reason·dropped·stage·error·at"
-    t.virtual "search_key_text", type: :text, as: "search_summary_text(summary_key, summary_key_ja, '$[*]'::jsonpath, NULL::text, NULL::text)", stored: true
-    t.virtual "search_detail_text", type: :text, as: "search_summary_text(summary_detail, summary_detail_ja, '$.*'::jsonpath, summary_body, summary_body_ja)", stored: true
     t.index ["created_at"], name: "index_articles_on_created_at"
     t.index ["deleted_at", "published_at", "created_at"], name: "index_articles_on_deleted_at_and_published_at_and_created_at", where: "(deleted_at IS NULL)"
     t.index ["deleted_at", "slug", "title_ko", "id"], name: "index_articles_on_deleted_at_and_slug_and_title_ko_and_id", where: "((deleted_at IS NULL) AND (slug IS NOT NULL) AND (title_ko IS NOT NULL))", comment: "Optimized for listing articles with slug and title"
@@ -320,6 +306,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_090000) do
     t.string "searchable_type"
     t.tsvector "tsvector_content_tsearch"
     t.datetime "updated_at", null: false
+    t.text "search_key_text"
+    t.text "search_detail_text"
     t.index "lower(content) gin_bigm_ops", name: "index_pg_search_documents_on_lower_content_bigm", where: "((searchable_type)::text = 'Article'::text)", using: :gin
     t.index ["searchable_type", "searchable_id", "created_at"], name: "idx_on_searchable_type_searchable_id_created_at_0108fa1d12"
     t.index ["searchable_type", "searchable_id"], name: "index_pg_search_documents_on_searchable"

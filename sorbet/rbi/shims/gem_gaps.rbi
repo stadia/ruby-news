@@ -15,6 +15,9 @@
 #    the model's singleton method, and Tapioca's model RBI does not project
 #    that onto Article's generated relation classes.
 class Article
+  # multisearchable 매크로가 런타임에 포함한다.
+  include PgSearch::Multisearchable
+
   class << self
     sig { returns(PrivateRelation) }
     def friendly; end

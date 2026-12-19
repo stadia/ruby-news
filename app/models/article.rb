@@ -3,9 +3,6 @@
 # rbs_inline: enabled
 
 class Article < ApplicationRecord
-  # 검색 SQL 전용 저장 열이다. 기사 로드·직렬화 때 요약을 중복 전송하지 않는다.
-  self.ignored_columns += %w[search_key_text search_detail_text]
-
   # ── Constants ────────────────────────────────────────────────────────
   TITLE_MAX_LENGTH = 200
   TITLE_OMISSION = "..."
@@ -54,7 +51,8 @@ class Article < ApplicationRecord
     :summary_detail, :summary_detail_ja,
     :body, :summary_body, :summary_body_ja
   ],
-                   if: ->(record) { record.deleted_at.nil? }
+                   if: ->(record) { record.deleted_at.nil? },
+                   additional_attributes: :search_summary_attributes
 
   store_accessor :summary_detail, :introduction, :conclusion, prefix: :summary
   store_accessor :summary_detail_ja, :introduction, :conclusion, prefix: :summary_ja
@@ -178,6 +176,14 @@ class Article < ApplicationRecord
   on_fedipub_undelete_requested :undiscard!
 
   # ── Public Instance Methods ──────────────────────────────────────────
+
+  # pg_search가 content와 같은 시점에 저장한다. JSON 키를 빼고 필드 경계와 원문 개행을 보존한다.
+  #: () -> Hash[Symbol, String]
+  def search_summary_attributes
+    keys = Array.wrap(summary_key) + Array.wrap(summary_key_ja)
+    details = [ summary_body, summary_body_ja, *summary_detail&.values, *summary_detail_ja&.values ]
+    { search_key_text: keys.compact.join("\x1F"), search_detail_text: details.compact.join("\x1F") }
+  end
 
   # 직전 `valid?`/`save`가 남긴 `errors`를 읽어, url과 origin_url이 모두 이미 등록된
   # 기사와 겹쳐 실패했는지 알려 준다. 검증을 직접 실행하지 않으므로 검증 전에는 항상
