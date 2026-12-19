@@ -120,7 +120,7 @@ production:
     url: <%= "#{ENV["DATABASE_URL"]}/ra-news_production" %>
   cache:
     <<: *solid_cache
-    url: <%= "#{ENV["DATABASE_URL"]}/ra-news_production_cache" %>
+    url: <%= "#{ENV["DATABASE_URL"]}/ruby-news_cache" %>
   queue:
     <<: *sqlite3
     database: storage/production_queue.sqlite3
