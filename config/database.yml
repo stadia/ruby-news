@@ -117,13 +117,13 @@ production:
     url: <%= "#{ENV["DATABASE_URL"]}/ra-news_production" %>
   cache:
     <<: *solid
-    url: <%= "#{ENV["DATABASE_URL"]}/ruby-news_cache" %>
-    migrations_paths: db/cache_migrate
+    url: <%= "#{ENV["DATABASE_URL"]}/ruby-news_solid" %>
+    migrations_paths: db/solid_migrate
   queue:
-    <<: *sqlite3
-    database: storage/production_queue.sqlite3
+    <<: *solid
+    url: <%= "#{ENV["DATABASE_URL"]}/ruby-news_queue" %>
     migrations_paths: db/queue_migrate
   cable:
     <<: *solid
-    url: <%= "#{ENV["DATABASE_URL"]}/ruby-news_cable" %>
-    migrations_paths: db/cable_migrate
+    url: <%= "#{ENV["DATABASE_URL"]}/ruby-news_solid" %>
+    migrations_paths: db/solid_migrate
