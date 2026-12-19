@@ -29,6 +29,14 @@ default: &default
     hnsw.ef_search: 100
     hnsw.iterative_scan: strict_order
 
+# 운영 Solid Cache는 primary와 같은 PostgreSQL 서버의 별도 DB를 쓴다(개발·테스트는 SQLite 그대로).
+# ra_news 스키마·pgvector 설정은 필요 없어 default를 상속하지 않는다.
+solid_cache: &solid_cache
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 3 } %>
+  migrations_paths: db/cache_migrate
+
 sqlite3: &sqlite3
   adapter: sqlite3
   pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 3 } %>
@@ -111,9 +119,8 @@ production:
     <<: *default
     url: <%= "#{ENV["DATABASE_URL"]}/ra-news_production" %>
   cache:
-    <<: *sqlite3
-    database: storage/production_cache.sqlite3
-    migrations_paths: db/cache_migrate
+    <<: *solid_cache
+    url: <%= "#{ENV["DATABASE_URL"]}/ra-news_production_cache" %>
   queue:
     <<: *sqlite3
     database: storage/production_queue.sqlite3
