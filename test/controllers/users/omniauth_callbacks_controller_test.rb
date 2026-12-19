@@ -40,6 +40,29 @@ class Users::OmniauthCallbacksControllerTest < ActionDispatch::IntegrationTest
     OmniAuth.config.mock_auth[:google_oauth2] = nil
   end
 
+  test "이메일 미확인 계정은 로그인하지 않고 저장된 return_to를 콜백 주소로 덮지 않는다" do
+    user = users(:john)
+    user.update_columns(confirmed_at: nil, confirmation_sent_at: Time.current)
+    get new_user_session_path, params: { return_to: "/articles?q=ruby" }
+
+    Configs::GoogleOauth.stub(:configured?, true) do
+      OauthAccounts::Callbacks.stub(:handle_callback, OauthAccounts::Callbacks::SignIn.new(user:)) do
+        OmniAuth.config.test_mode = true
+        OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(provider: "google_oauth2", uid: "google-123")
+
+        get user_google_oauth2_omniauth_callback_path
+
+        assert_redirected_to new_user_session_path
+        assert_equal I18n.t("devise.failure.unconfirmed"), flash[:alert]
+        assert_equal "/articles?q=ruby", session[:user_return_to]
+        assert_nil session["warden.user.user.key"]
+      end
+    end
+  ensure
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:google_oauth2] = nil
+  end
+
   test "가입 마무리로 보낼 때는 return_to를 가입 완료 단계까지 남긴다" do
     get new_user_session_path, params: { return_to: "/feed" }
     payload = { "provider" => "apple", "uid" => "apple-123", "email" => "new-user@example.com" }

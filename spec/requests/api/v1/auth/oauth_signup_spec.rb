@@ -100,6 +100,31 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
           end
         end
 
+        context '이메일 확인됨, 거부된 return_to' do
+          before do
+            get new_user_session_path, params: { return_to: '//evil.example/x' }
+            start_oauth_signup
+          end
+
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/')
+          end
+        end
+
+        context '이메일 확인 필요, 로그인 전에 보던 화면이 있음' do
+          let(:email_verified) { false }
+
+          before do
+            get new_user_session_path, params: { return_to: '/feed' }
+            start_oauth_signup
+          end
+
+          run_test! do |created|
+            expect(created.parsed_body).to eq('redirect_to' => '/login')
+            expect(session[:user_return_to]).to eq('/feed')
+          end
+        end
+
         context '이메일 확인 필요' do
           let(:email_verified) { false }
 

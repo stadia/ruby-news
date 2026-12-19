@@ -54,8 +54,13 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
     case result
     when OauthAccounts::Callbacks::SignIn
       session.delete(:oauth_signup)
+      # 미확인 계정을 sign_in하면 Devise FailureApp이 저장된 return_to를 콜백 주소로 덮어쓴다. 먼저 돌려보낸다.
+      unless result.user.active_for_authentication?
+        return redirect_to new_user_session_path, alert: t(result.user.inactive_message, scope: "devise.failure")
+      end
+
       sign_in(resource_name, result.user)
-      # 로그인 화면(SpaController#remember_return_to)이 같은 출처로 검증해 저장한 경로. GET 콜백이라 읽으면서 지운다.
+      # 로그인 화면(SpaController#remember_return_to)이 같은 출처로 검증해 저장한 경로. HTML 요청이라 Devise가 읽으면서 지운다.
       redirect_to stored_location_for(resource_name) || root_path, notice: t("devise.omniauth_callbacks.success", kind: provider_name)
     when OauthAccounts::Callbacks::CompleteSignup
       session[:oauth_signup] = result.signup_payload
