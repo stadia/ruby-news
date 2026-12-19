@@ -13,7 +13,7 @@ class DatabaseConfigTest < ActiveSupport::TestCase
     cache = production_database_config("postgres://db.example:5432").fetch("cache")
 
     assert_equal "postgresql", cache.fetch("adapter")
-    assert_equal "postgres://db.example:5432/ra-news_production_cache", cache.fetch("url")
+    assert_equal "postgres://db.example:5432/ruby-news_cache", cache.fetch("url")
     assert_equal "db/cache_migrate", cache.fetch("migrations_paths")
     assert_nil cache["schema_search_path"], "primary 전용 ra_news 스키마를 상속하면 안 된다"
   end
