@@ -18,6 +18,23 @@ class DatabaseConfigTest < ActiveSupport::TestCase
     assert_nil cache["schema_search_path"], "primary 전용 ra_news 스키마를 상속하면 안 된다"
   end
 
+  test "운영 Solid Cable은 primary와 같은 서버의 별도 PostgreSQL DB를 쓴다" do
+    cable = production_database_config("postgres://db.example:5432").fetch("cable")
+
+    assert_equal "postgresql", cable.fetch("adapter")
+    assert_equal "postgres://db.example:5432/ruby-news_cable", cable.fetch("url")
+    assert_equal "db/cable_migrate", cable.fetch("migrations_paths")
+    assert_nil cable["schema_search_path"], "primary 전용 ra_news 스키마를 상속하면 안 된다"
+  end
+
+  test "Solid Cable 스키마는 젬 템플릿처럼 channel 인덱스를 두지 않는다" do
+    # solid_cable의 remove_channel_index 마이그레이션이 지운 인덱스다. 조회는 channel_hash로 한다.
+    schema = Rails.root.join("db/cable_schema.rb").read
+
+    assert_includes schema, "index_solid_cable_messages_on_channel_hash"
+    assert_not_includes schema, %(name: "index_solid_cable_messages_on_channel")
+  end
+
   private
 
   def production_database_config(database_url)
