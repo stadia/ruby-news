@@ -2,6 +2,8 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
+require "tmpdir"
+
 module SitemapBuilder
   extend FunctionLogger
 
@@ -41,6 +43,11 @@ module SitemapBuilder
   BLOG_USERNAME_SEGMENT = %r{\A[^/]+\z}
   BLOG_SLUG_SEGMENT = %r{\A[^/.]+\z}
 
+  # 생성한 gzip 파일은 Solid Cache(PostgreSQL)에 둬 web·worker가 파일 시스템을 공유하지 않는다.
+  # 빌드는 평일 매시라 주말 공백(약 49시간)보다 길게 두고, 줄어든 샤드는 이 기한 뒤 사라진다.
+  CACHE_TTL = 1.week
+  CACHE_NAMESPACE = "sitemap_files"
+
   class << self
     # Sorbet은 `include`에 상수 리터럴만 허용해 런타임에 만들어지는 라우트 헬퍼
     # 모듈을 직접 넘길 수 없다(srb.help/4002). `send`로 우회한다.
@@ -74,7 +81,28 @@ module SitemapBuilder
       # 기사·블로그를 각각 DB에서 한 번씩 순회해 모은 경량 배열을 ko/ja 빌드가 공유한다
       # (로케일마다 테이블을 다시 스캔하지 않는다).
       entries = collect_article_entries.concat(collect_blog_entries)
-      HREFLANG_HOSTS.each { |locale, host| build_locale(locale, host, entries) }
+      Dir.mktmpdir("sitemaps") do |directory|
+        HREFLANG_HOSTS.each { |locale, host| build_locale(locale, host, entries, public_path: directory) }
+        store(directory)
+      end
+    end
+
+    # 공개 경로(sitemaps/ko/sitemap.xml.gz)의 gzip 바이트. 캐시에 없으면 nil이다.
+    #: (String path) -> String?
+    def read(path)
+      Rails.cache.read(cache_key(path))
+    end
+
+    #: (String directory) -> void
+    def store(directory)
+      Dir.glob("sitemaps/*/*.xml.gz", base: directory).each do |path|
+        Rails.cache.write(cache_key(path), File.binread(File.join(directory, path)), expires_in: CACHE_TTL)
+      end
+    end
+
+    #: (String path) -> String
+    def cache_key(path)
+      "#{CACHE_NAMESPACE}/#{path}"
     end
 
     # 사이트맵에 등재할 기사를 DB에서 한 번만 순회해 경량 Entry 배열로 수집한다.
@@ -131,11 +159,12 @@ module SitemapBuilder
     end
 
     # 단일 로케일/호스트에 대한 자기 완결 사이트맵(인덱스 + 샤드)을 생성한다.
-    # 출력: public/sitemaps/<locale>/sitemap.xml.gz (+ sitemap1..N.xml.gz)
-    #: (String, String, Array[Entry]) -> void
-    def build_locale(locale, host, entries)
+    # 출력: <public_path>/sitemaps/<locale>/sitemap.xml.gz (+ sitemap1..N.xml.gz)
+    #: (String, String, Array[Entry], public_path: String) -> void
+    def build_locale(locale, host, entries, public_path:)
       link_set = SitemapGenerator::LinkSet.new(
         default_host: host,
+        public_path:,
         sitemaps_path: "sitemaps/#{locale}/",
         include_root: false,
         compress: true,

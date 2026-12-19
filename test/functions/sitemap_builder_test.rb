@@ -132,20 +132,17 @@ class SitemapBuilderTest < ActiveSupport::TestCase
     end
   end
 
-  test "실제 gzip 사이트맵은 블로그를 한국어 호스트에만 한 번 등재하고 기존 기사를 유지한다" do
+  # 운영 web·worker가 파일 시스템을 공유하지 않아도 되도록 사이트맵을 Solid Cache(PostgreSQL)에 둔다.
+  # 인덱스가 가리키는 자식 사이트맵도 모두 캐시에서 읽혀야 한다.
+  test "build는 gzip 사이트맵을 캐시에 저장하고 블로그는 한국어 호스트에만 한 번 등재한다" do
     blog = posts(:blog_published)
     article = articles(:ruby_article)
     article.update!(summary_key_ja: [ "要点" ])
-    factory = SitemapGenerator::LinkSet.method(:new)
-    Dir.mktmpdir("blog-sitemap") do |directory|
-      SitemapGenerator::LinkSet.stub(:new, ->(**options) { factory.call(**options, public_path: directory) }) do
-        capture_io { SitemapBuilder.build }
-      end
+    with_memory_cache do
+      capture_io { SitemapBuilder.build }
 
       urls = %w[ko ja].to_h do |locale|
-        nodes = Dir.glob("#{directory}/sitemaps/#{locale}/*.xml.gz").flat_map do |file|
-          Nokogiri::XML(Zlib::GzipReader.open(file, &:read)).xpath("//*[local-name()='url']")
-        end
+        nodes = cached_urls("sitemaps/#{locale}/sitemap.xml.gz")
         [ locale, nodes.map { |url| [ url.at_xpath("*[local-name()='loc']").text, url.at_xpath("*[local-name()='lastmod']")&.text ] } ]
       end
       ko_host = SitemapBuilder::HREFLANG_HOSTS.fetch("ko")
@@ -160,6 +157,12 @@ class SitemapBuilderTest < ActiveSupport::TestCase
         assert_includes locs, "#{host}/articles/#{article.slug}"
         assert_equal [ URI(host).host ], locs.map { |loc| URI(loc).host }.uniq, "#{locale} 사이트맵은 자기 호스트만 담아야 한다"
       end
+    end
+  end
+
+  test "read는 캐시에 없는 사이트맵에 nil을 돌려준다" do
+    with_memory_cache do
+      assert_nil SitemapBuilder.read("sitemaps/ko/sitemap.xml.gz")
     end
   end
 
@@ -267,6 +270,28 @@ class SitemapBuilderTest < ActiveSupport::TestCase
   def create_blog(slug:, user: users(:john))
     Post.create!(user:, slug:, title: "サイトマップ用ブログ", body: "<p>公開本文</p>",
                  post_type: :blog, status: :published, published_at: 1.day.ago)
+  end
+
+  def with_memory_cache
+    original = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+    yield
+  ensure
+    Rails.cache = original
+  end
+
+  # 링크가 적으면 sitemap.xml.gz가 곧 urlset이고, 많으면 자식 사이트맵을 가리키는 인덱스다.
+  def cached_urls(path)
+    document = Nokogiri::XML(gunzip(SitemapBuilder.read(path)))
+    children = document.xpath("//*[local-name()='sitemap']/*[local-name()='loc']")
+    return document.xpath("//*[local-name()='url']").to_a if children.empty?
+
+    children.flat_map { |loc| cached_urls(URI(loc.text).path.delete_prefix("/")) }
+  end
+
+  def gunzip(bytes)
+    assert bytes, "사이트맵이 캐시에 있어야 한다"
+    Zlib::GzipReader.new(StringIO.new(bytes)).read
   end
 
   def blog_path(post)
