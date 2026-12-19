@@ -55,7 +55,8 @@ class Users::OmniauthCallbacksController < Devise::OmniauthCallbacksController
     when OauthAccounts::Callbacks::SignIn
       session.delete(:oauth_signup)
       sign_in(resource_name, result.user)
-      redirect_to root_path, notice: t("devise.omniauth_callbacks.success", kind: provider_name)
+      # 로그인 화면(SpaController#remember_return_to)이 같은 출처로 검증해 저장한 경로. GET 콜백이라 읽으면서 지운다.
+      redirect_to stored_location_for(resource_name) || root_path, notice: t("devise.omniauth_callbacks.success", kind: provider_name)
     when OauthAccounts::Callbacks::CompleteSignup
       session[:oauth_signup] = result.signup_payload
       redirect_to new_user_oauth_registration_path

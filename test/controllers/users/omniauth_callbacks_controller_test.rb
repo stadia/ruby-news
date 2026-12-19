@@ -21,6 +21,45 @@ class Users::OmniauthCallbacksControllerTest < ActionDispatch::IntegrationTest
     OmniAuth.config.mock_auth[:google_oauth2] = nil
   end
 
+  test "로그인 화면에서 저장한 return_to로 돌아가고 한 번만 쓴다" do
+    get new_user_session_path, params: { return_to: "/articles?q=ruby" }
+
+    Configs::GoogleOauth.stub(:configured?, true) do
+      OauthAccounts::Callbacks.stub(:handle_callback, OauthAccounts::Callbacks::SignIn.new(user: users(:john))) do
+        OmniAuth.config.test_mode = true
+        OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(provider: "google_oauth2", uid: "google-123")
+
+        get user_google_oauth2_omniauth_callback_path
+
+        assert_redirected_to "/articles?q=ruby"
+        assert_nil session[:user_return_to]
+      end
+    end
+  ensure
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:google_oauth2] = nil
+  end
+
+  test "가입 마무리로 보낼 때는 return_to를 가입 완료 단계까지 남긴다" do
+    get new_user_session_path, params: { return_to: "/feed" }
+    payload = { "provider" => "apple", "uid" => "apple-123", "email" => "new-user@example.com" }
+
+    Configs::AppleOauth.stub(:configured?, true) do
+      OauthAccounts::Callbacks.stub(:handle_callback, OauthAccounts::Callbacks::CompleteSignup.new(signup_payload: payload)) do
+        OmniAuth.config.test_mode = true
+        OmniAuth.config.mock_auth[:apple] = OmniAuth::AuthHash.new(provider: "apple", uid: "apple-123")
+
+        get user_apple_omniauth_callback_path
+
+        assert_redirected_to new_user_oauth_registration_path
+        assert_equal "/feed", session[:user_return_to]
+      end
+    end
+  ensure
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:apple] = nil
+  end
+
   test "apple callback에서 signup payload를 세션에 저장하고 oauth signup으로 이동한다" do
     payload = { "provider" => "apple", "uid" => "apple-123", "email" => "new-user@example.com" }
 

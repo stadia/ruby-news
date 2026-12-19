@@ -1811,7 +1811,7 @@ paths:
       tags:
       - Authentication
       description: |
-        세션의 OAuth 가입 정보와 입력한 username으로 계정을 만듭니다. 이메일이 확인된 계정은 세션 로그인 후 `/`로,
+        세션의 OAuth 가입 정보와 입력한 username으로 계정을 만듭니다. 이메일이 확인된 계정은 세션 로그인 후 로그인 전에 보던 화면(없으면 `/`)으로,
         확인이 필요한 계정은 로그인 없이 `/login`으로 보냅니다. 안내 문구는 flash로 남고 성공하면 가입 세션을 비웁니다.
       security: []
       parameters: []
