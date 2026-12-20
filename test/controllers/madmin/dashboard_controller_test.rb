@@ -7,15 +7,29 @@ class Madmin::DashboardControllerTest < ActionDispatch::IntegrationTest
 
   test "최근 7일 인기 기사와 마지막 집계일을 표시한다" do
     article = articles(:ruby_article)
-    ArticleDailyView.create!(article:, host: "ruby-news.dev", viewed_on: Date.yesterday, views: 12)
-    ArticleDailyView.create!(article:, host: "ruby-news.jp", viewed_on: Date.yesterday - 1, views: 3)
+    day = Date.yesterday
+    ArticleDailyView.create!(article:, host: "ruby-news.dev", viewed_on: day, views: 120)
+    ArticleDailyView.create!(article:, host: "ruby-news.jp", viewed_on: day - 1, views: 35)
 
     get madmin_root_path
 
     assert_response :success
     assert_select "#popular-articles a[href=?]", madmin_article_path(article)
-    assert_select "#popular-articles", text: /15/
-    assert_select "#popular-articles", text: /#{Date.yesterday.iso8601}/
+    assert_select "#popular-articles span", text: "155"
+    assert_select "#popular-articles", text: /#{(day - 6).iso8601} ~ #{day.iso8601}/
+  end
+
+  test "집계가 오래 멈춰 있어도 마지막 집계일 기준 7일 인기 기사를 표시한다" do
+    article = articles(:ruby_article)
+    stale_day = Date.current - 30
+    ArticleDailyView.create!(article:, host: "ruby-news.dev", viewed_on: stale_day, views: 42)
+
+    get madmin_root_path
+
+    assert_response :success
+    assert_select "#popular-articles a[href=?]", madmin_article_path(article)
+    assert_select "#popular-articles span", text: "42"
+    assert_select "#popular-articles", text: /#{(stale_day - 6).iso8601} ~ #{stale_day.iso8601}/
   end
 
   test "집계가 없으면 빈 상태를 표시한다" do

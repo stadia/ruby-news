@@ -483,13 +483,14 @@
 
   <!-- ══════════════ 주간 인기 기사 ══════════════ -->
   <div id="popular-articles" class="dash-card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
-    <div class="section-title">주간 인기 기사 <span style="font-weight:400; text-transform:none; letter-spacing:normal;">GA4 조회수, .dev + .jp<% if @popular_articles_through %> · <%= (@popular_articles_through - 6).iso8601 %> ~ <%= @popular_articles_through.iso8601 %><% end %></span></div>
+    <div class="section-title">주간 인기 기사 <span style="font-weight:400; text-transform:none; letter-spacing:normal;">GA4 조회수, .dev + .jp<% if @popular_articles_range %> · <%= @popular_articles_range.begin.iso8601 %> ~ <%= @popular_articles_range.end.iso8601 %><% end %></span></div>
     <% if @popular_articles.any? %>
       <% max_views = @popular_articles.first.last %>
       <% @popular_articles.each_with_index do |(article, views), idx| %>
+        <% label = article.title_ko.presence || article.title.presence || article.slug %>
         <div style="display:flex; align-items:center; gap:0.5rem; padding:0.3rem 0;">
           <span style="width:1.5rem; text-align:right; font-size:0.7rem; color:var(--light-text-color); flex-shrink:0;"><%= idx + 1 %></span>
-          <%= link_to article.title.to_s, madmin_article_path(article), title: article.title, style: "flex:1; font-size:0.8rem; color:var(--link-color); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" %>
+          <%= link_to label, madmin_article_path(article), title: label, style: "flex:1; font-size:0.8rem; color:var(--link-color); text-decoration:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" %>
           <span style="font-size:0.75rem; font-weight:600; color:var(--text-color); flex-shrink:0;"><%= number_with_delimiter(views) %></span>
           <div style="width:60px; flex-shrink:0;">
             <div class="progress-track" style="height:4px;">

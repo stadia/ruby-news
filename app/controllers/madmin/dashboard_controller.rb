@@ -69,10 +69,16 @@ module Madmin
       @confirmed_users = User.where.not(confirmed_at: nil).count
     end
 
-    # 마지막으로 집계된 날까지 7일. 잡이 멈춰도 빈 표 대신 마지막 주간이 보인다.
+    # 마지막으로 조회수가 집계된 날까지 7일. 잡이 멈춰도 빈 표 대신 마지막 주간이 보인다.
     def assign_popular_articles
       @popular_articles_through = ArticleDailyView.maximum(:viewed_on)
-      @popular_articles = @popular_articles_through ? ArticleDailyView.top_articles((@popular_articles_through - 6)..@popular_articles_through) : []
+      if @popular_articles_through
+        @popular_articles_range = (@popular_articles_through - (ArticleDailyView::WEEKLY_DAYS - 1))..@popular_articles_through
+        @popular_articles = ArticleDailyView.top_articles(@popular_articles_range)
+      else
+        @popular_articles_range = nil
+        @popular_articles = []
+      end
     end
 
     def assign_top_hosts
