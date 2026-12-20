@@ -2954,13 +2954,26 @@ async fn article_new_moves_to_the_existing_article_with_flash() {
 
 #[wasm_bindgen_test]
 async fn meta_sync_leaves_page_views_to_ga4_history_tracking() {
+    struct GtagGuard;
+
+    impl Drop for GtagGuard {
+        fn drop(&mut self) {
+            let _ = js_sys::eval("delete window.gtag");
+        }
+    }
+
     set_url("/articles");
     let _fetch = mock_fetch(&[(
         "/api/v1/meta?path=%2Farticles%2Fruby",
         r#"{"lang":"ko","title":"Ruby 상세","robots":"index, follow","canonical":"/articles/ruby"}"#.into(),
     )]);
-    js_sys::eval("window.gtag = (...args) => window.gtag.calls.push(args); window.gtag.calls = []")
+    let _gtag = {
+        js_sys::eval(
+            "window.gtag = (...args) => window.gtag.calls.push(args); window.gtag.calls = []",
+        )
         .unwrap();
+        GtagGuard
+    };
     let container = render(|| {
         view! {
             <leptos_router::components::Router>
@@ -2973,7 +2986,6 @@ async fn meta_sync_leaves_page_views_to_ga4_history_tracking() {
     click(&container, "#go-detail");
     wait_until(|| document().title() == "Ruby 상세").await;
     let calls = js_sys::eval("window.gtag.calls.length").unwrap();
-    js_sys::eval("delete window.gtag").unwrap();
     assert_eq!(calls.as_f64(), Some(0.0));
 }
 

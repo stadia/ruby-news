@@ -198,7 +198,8 @@ pub fn MetaSync() -> impl IntoView {
         }
         query
     });
-    // 두 운영 스트림에서 GA4가 방문 기록 변경을 감지한다. 메타 갱신 때 page_view를 다시 보내지 않는다.
+    // 두 운영 스트림에서 GA4가 방문 기록 변경을 감지한다(docs/quality/ga4-article-views.md).
+    // 메타 갱신 때 page_view를 다시 보내지 않는다.
     Effect::new(move |_| {
         if let Some(Some((path, result))) = meta.get()
             && requested.get_untracked().as_ref() == Some(&path)

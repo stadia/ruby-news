@@ -48,6 +48,13 @@ module Hosts
       LOCALE_FOR_HOST.fetch(request_host, :ko)
     end
 
+    # request.host(스킴 제외) → Google 태그 ID. 운영 호스트(.dev/.jp) 외에는 nil.
+    # 대소문자를 구분하지 않아 RUBY-NEWS.DEV 같은 요청에도 같은 태그를 돌려준다.
+    #: (String?) -> String?
+    def ga_id_for_host(request_host)
+      GA_ID_FOR_HOST[request_host.to_s.downcase]
+    end
+
     # host(스킴 제외)가 이 앱의 로케일 호스트(.dev/.jp)인지 여부.
     #
     # 호스트명은 DNS 규격상 대소문자를 구분하지 않고 URI.parse 는 입력의 대소문자를
