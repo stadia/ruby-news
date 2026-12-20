@@ -96,6 +96,15 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "로컬과 미리보기 셸에서는 운영 Google 태그를 로드하지 않는다" do
+    host! "localhost"
+    get "/articles"
+
+    assert_response :success
+    assert_select 'script[src*="googletagmanager.com"]', count: 0
+    refute_includes response.body, "gtag('config'"
+  end
+
   test "번역이 없는 일본어 기사 셸은 noindex를 설정한다" do
     host! "ruby-news.jp"
     article = articles(:ruby_article)

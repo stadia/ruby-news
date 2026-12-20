@@ -2,10 +2,11 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# Rails와 SPA 셸이 같은 요청 호스트의 Google 태그로 첫 방문을 기록한다.
+# 첫 방문은 config, SPA 이동은 두 GA4 스트림의 방문 기록 변경 자동 측정이 맡는다.
 class Components::Layout::Analytics < Components::Base
   def view_template
-    ga_id = Hosts::GA_ID_FOR_HOST.fetch(view_context.request.host, Hosts::DEFAULT_GA_ID)
+    ga_id = Hosts::GA_ID_FOR_HOST[view_context.request.host.downcase]
+    return unless ga_id
 
     script(async: true, src: "https://www.googletagmanager.com/gtag/js?id=#{ga_id}")
     script do

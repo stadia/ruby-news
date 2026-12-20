@@ -4,8 +4,6 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 use leptos_router::hooks::use_location;
-use wasm_bindgen::{JsCast, JsValue};
-use web_sys::js_sys::{Function, Object, Reflect};
 use web_sys::{Document, HtmlHeadElement};
 
 use crate::api;
@@ -158,41 +156,17 @@ pub fn apply(meta: &Meta) {
     }
 }
 
-fn track_page_view(meta: &Meta, referrer: &str) {
-    // 첫 방문은 서버의 gtag('config')가 기록한다. gtag가 없는 Trunk 개발 셸에서는 생략한다.
-    let Ok(gtag) =
-        Reflect::get(&window(), &JsValue::from_str("gtag")).and_then(JsCast::dyn_into::<Function>)
-    else {
-        return;
-    };
-    let data = Object::new();
-    for (key, value) in [
-        ("page_location", meta.canonical.as_str()),
-        ("page_title", &meta.title),
-        ("page_referrer", referrer),
-    ] {
-        let _ = Reflect::set(&data, &JsValue::from_str(key), &JsValue::from_str(value));
-    }
-    let _ = gtag.call3(
-        &JsValue::UNDEFINED,
-        &"event".into(),
-        &"page_view".into(),
-        &data,
-    );
-}
-
 #[component]
 pub fn MetaSync() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let location = use_location();
     let initial_path = location.pathname.get_untracked();
-    let initial_url = window().location().href().unwrap_or_default();
     let server_meta = document()
         .query_selector("link[rel=canonical]")
         .ok()
         .flatten()
         .is_some();
-    let requested = RwSignal::new((!server_meta).then(|| initial_path.clone()));
+    let requested = RwSignal::new((!server_meta).then_some(initial_path));
     let service_name = config.service_name.clone();
     let meta = LocalResource::new(move || {
         let pathname = requested.get();
@@ -224,31 +198,20 @@ pub fn MetaSync() -> impl IntoView {
         }
         query
     });
-    Effect::new(move |previous: Option<(String, String)>| {
-        let (mut last_path, mut referrer) =
-            previous.unwrap_or_else(|| (initial_path.clone(), initial_url.clone()));
+    // 두 운영 스트림에서 GA4가 방문 기록 변경을 감지한다. 메타 갱신 때 page_view를 다시 보내지 않는다.
+    Effect::new(move |_| {
         if let Some(Some((path, result))) = meta.get()
             && requested.get_untracked().as_ref() == Some(&path)
         {
             match result {
-                Ok(meta) => {
-                    apply(&meta);
-                    if path != last_path {
-                        track_page_view(&meta, &referrer);
-                        last_path = path;
-                        referrer = meta.canonical;
-                    }
-                }
+                Ok(meta) => apply(&meta),
                 Err(error) => {
                     // api.rs는 404·401을 기록하지 않으므로 여기서 남긴다. 제목은 이동 시 서비스 이름으로 둔다.
                     leptos::logging::warn!("Failed to load meta for {path}: {error:?}");
                     apply_fallback(&path);
-                    // 실패한 경로도 지나간 것으로 기록해, 이전 경로로 돌아올 때 page_view가 빠지지 않게 한다.
-                    last_path = path;
                 }
             }
         }
-        (last_path, referrer)
     });
 }
 

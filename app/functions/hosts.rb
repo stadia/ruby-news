@@ -22,15 +22,12 @@ module Hosts
   # IndexNow ping 대상 호스트(스킴 제외). FOR_LOCALE에서 자동 파생.
   INDEX_NOW_HOSTS = FOR_LOCALE.values.map { |url| URI(url).host }.freeze
 
-  # host(스킴 제외) → Google Analytics 4 측정 ID.
+  # host(스킴 제외) → Google 태그 ID. 로컬·프리뷰 트래픽은 수집하지 않는다.
   # dev·jp 가 각자 별도의 Google 태그를 쓰므로 호스트별로 분기한다.
   GA_ID_FOR_HOST = {
     "ruby-news.dev" => "GT-NBXPFCDJ",
     "ruby-news.jp"  => "GT-MR4H3BPD"
   }.freeze
-
-  # 알 수 없는 호스트(로컬·프리뷰 등)는 기본 ID(.dev)로.
-  DEFAULT_GA_ID = "GT-NBXPFCDJ"
 
   # host(스킴 제외) → locale 심볼. FOR_LOCALE 에서 자동 파생되는 역방향 매핑.
   # LocaleSwitcher 가 이 상수를 참조하므로 도메인 추가 시 FOR_LOCALE 한 곳만 고치면 된다.
