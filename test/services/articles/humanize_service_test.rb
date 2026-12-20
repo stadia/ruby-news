@@ -94,8 +94,10 @@ module Articles
       chat = build_humanize_chat(humanize_response) { |prompt| captured_prompt = prompt }
 
       result = nil
-      HumanMonolithAgent.stub(:chat, chat) do
-        result = HumanizeService.new.call(article)
+      infos = capture_logs(:info) do
+        HumanMonolithAgent.stub(:chat, chat) do
+          result = HumanizeService.new.call(article)
+        end
       end
 
       assert_predicate result, :success?
@@ -105,6 +107,7 @@ module Articles
       assert_equal [ "다듬은 첫 요점", "다듬은 둘째 요점" ], article.reload.summary_key
       assert_equal({ "introduction" => "다듬은 도입 문장", "conclusion" => "다듬은 마무리 문장" }, article.summary_detail)
       assert_equal "### 공격 개요\n\n운문 결과 본문입니다.", article.summary_body
+      assert_logged infos, "Humanize metrics for article #{article.id}", "0.18"
     end
 
     test "over_polish_aborted=true이면 article을 갱신하지 않고 실패를 반환한다" do
@@ -190,7 +193,7 @@ module Articles
       assert_equal "다듬은 요약", article.summary_body
     end
 
-    # 에이전트 호출·DB 저장 오류는 모두 :humanize_failed지만, 로그에 예외 클래스를
+    # 에이전트 호출 예외는 :humanize_failed를 반환하고, 로그에 예외 클래스를
     # 남겨 원인을 구분할 수 있어야 한다.
     test "예외가 나면 예외 클래스를 로그에 남기고 :humanize_failed를 반환한다" do
       article = articles(:ruby_article)
@@ -359,29 +362,48 @@ module Articles
     end
 
     # 커밋 뒤 콜백이 실패했는데 커밋 여부를 다시 읽지도 못하면, 이미 반영됐을 수 있는 윤문을
-    # failed로 덮어쓰지 않는다.
+    # failed로 덮어쓰지 않고 메모리만 되돌린 뒤 확인 실패 로그와 payload를 남긴다.
     test "커밋 여부를 확인하지 못하면 상태를 덮어쓰지 않는다" do
       article = articles(:ruby_article)
+      article.update_column(:summary_body, "원본 요약")
+      after_commit_failed = false
+      original_where = Article.method(:where)
+      guarded_where = lambda do |*args, **kwargs|
+        raise ActiveRecord::ConnectionNotEstablished, "db down" if after_commit_failed
+
+        original_where.call(*args, **kwargs)
+      end
 
       result = nil
-      errors = capture_logs(:error) do
-        article.stub(:enqueue_index_now, -> { raise "index now down" }) do
-          Article.stub(:where, ->(*) { raise ActiveRecord::ConnectionNotEstablished, "db down" }) do
-            result = run_humanize_with(article, full_humanize_response)
+      warnings = []
+      entries = capture_log_payloads(:error) do
+        Rails.logger.stub(:warn, ->(message = nil, *_rest, &block) { warnings << (message || block&.call).to_s }) do
+          article.stub(:enqueue_index_now, -> { after_commit_failed = true; raise "index now down" }) do
+            Article.stub(:where, guarded_where) do
+              result = run_humanize_with(article, full_humanize_response)
+            end
           end
         end
       end
 
       assert_equal :humanize_failed, result.failure
+      # 커밋이 이미 완료된 뒤 after_commit에서 실패했으므로 메모리도 커밋된 윤문본을 유지한다.
+      assert_equal "다듬은 요약", article.summary_body
+      assert_not article.summary_body_changed?
+      assert_logged warnings, "article #{article.id}", "ActiveRecord::ConnectionNotEstablished"
+      message, payload = entries.find { |msg, _| msg.include?("could not be confirmed") }
+
+      assert_includes message, "article #{article.id}"
+      assert_equal({ article_id: article.id, stage: "save_unconfirmed", error: "RuntimeError" }, payload)
+
       article.reload
 
       assert_equal "다듬은 요약", article.summary_body
       assert_equal "applied", article.humanize_status["outcome"]
-      assert_logged errors, "article #{article.id}", "could not be confirmed"
     end
 
-    # 상태 기록이 실패해도 윤문 결과는 그대로 돌려준다. 메모리의 humanize_status도 되돌려
-    # 이후 단계의 save가 반영되지 않은 상태를 저장하지 않게 한다.
+    # 상태 기록이 실패해도 윤문 결과는 그대로 돌려준다. 메모리의 humanize_status와 dirty 추적도
+    # 되돌려 이후 단계의 save가 반영되지 않은 상태를 저장하지 않게 한다.
     test "상태 기록이 실패해도 Failure를 돌려주고 메모리 값을 되돌린다" do
       article = articles(:ruby_article)
       article.update_column(:humanize_status, { "outcome" => "pending" })
@@ -390,6 +412,7 @@ module Articles
       result = nil
       errors = capture_logs(:error) do
         # 실제 update_column처럼 메모리 값을 바꾸고 변경 추적을 지운 뒤 DB 쓰기에서 실패시킨다.
+        # _update_record는 Rails 내부 API이므로 Rails 업그레이드 시 시그니처 변경을 확인한다.
         Article.stub(:_update_record, ->(*) { raise ActiveRecord::StatementInvalid, "db down" }) do
           result = run_humanize_with(article, full_humanize_response)
         end
@@ -397,7 +420,25 @@ module Articles
 
       assert_equal :humanize_failed, result.failure
       assert_equal({ "outcome" => "pending" }, article.humanize_status)
+      assert_not article.humanize_status_changed?
       assert_logged errors, "Failed to record humanize status", "ActiveRecord::StatementInvalid"
+    end
+
+    test "기존 humanize_status가 nil일 때도 상태 기록 실패 시 nil과 비변경 상태를 복구한다" do
+      article = articles(:ruby_article)
+      article.update_column(:humanize_status, nil)
+      article.url = nil
+
+      result = nil
+      capture_logs(:error) do
+        Article.stub(:_update_record, ->(*) { raise ActiveRecord::StatementInvalid, "db down" }) do
+          result = run_humanize_with(article, full_humanize_response)
+        end
+      end
+
+      assert_equal :humanize_failed, result.failure
+      assert_nil article.humanize_status
+      assert_not article.humanize_status_changed?
     end
 
     # 재실행하면 상태 전체를 새 결과로 바꾼다. 이전 실패의 error·stage 키가 남지 않아야 한다.
