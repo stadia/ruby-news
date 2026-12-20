@@ -43,7 +43,7 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
     assert_kind_of OperationService, service
   end
 
-  test "서비스는 요약 프롬프트를 AgentRunner에 전달한다" do
+  test "서비스는 요약 프롬프트를 AgentRunnerService에 전달한다" do
     article = articles(:ruby_article)
     article.body = "한국어 요약을 위한 기사 본문입니다. " * 10
     expected_prompt = Articles::SummaryPrompt.build(article)
@@ -52,10 +52,12 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
     service.define_singleton_method(:ensure_body) { |a| Dry::Monads::Success(a) }
     service.define_singleton_method(:run_embed) { |a| Dry::Monads::Success(a) }
 
-    Articles::AgentRunner.stub(:run, ->(article:, prompt:) {
+    agent_runner_service = Object.new
+    agent_runner_service.define_singleton_method(:call) do |article:, prompt:|
       captured_prompt = prompt
       Dry::Monads::Failure(:stop_after_prompt)
-    }) do
+    end
+    Articles::AgentRunnerService.stub(:new, -> { agent_runner_service }) do
       service.call(article)
     end
 
@@ -218,7 +220,7 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
   end
 
   # 에이전트 호출 자체(태그 적용·summary_body 정규화·빈 응답 시 discard)는
-  # test/functions/articles/agent_runner_test.rb가 담당한다.
+  # test/services/articles/agent_runner_service_test.rb가 담당한다.
 
   test "썸네일 단계가 실패해도 일본어 번역 단계까지 진행한다" do
     article = articles(:ruby_article)
@@ -308,9 +310,11 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
       received_will_discard = will_discard
       Dry::Monads::Success(a)
     end
+    agent_runner_service = Object.new
+    agent_runner_service.define_singleton_method(:call) { |**| Dry::Monads::Success(article) }
     humanize_service = Object.new
     humanize_service.define_singleton_method(:call) { |_a| Dry::Monads::Failure(:humanize_failed) }
-    Articles::AgentRunner.stub(:run, ->(**) { Dry::Monads::Success(article) }) do
+    Articles::AgentRunnerService.stub(:new, -> { agent_runner_service }) do
       Articles::HumanizeService.stub(:new, -> { humanize_service }) do
         Articles::ThumbnailStep.stub(:schedule, schedule) do
           result = service.call(article)
@@ -398,7 +402,7 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
     summary = llm_message({ "title_ko" => "제목", "summary_key" => [ "요점" ], "summary_body" => "원 요약", "is_related" => true })
 
     ArticleAgent.stub(:new, Struct.new(:message) { def ask(_prompt) = message }.new(summary)) do
-      Articles::AgentRunner.run(article:, prompt: "p")
+      Articles::AgentRunnerService.new.call(article:, prompt: "p")
     end
 
     assert_equal "pending", article.reload.humanize_status["outcome"]

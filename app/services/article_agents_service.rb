@@ -13,7 +13,7 @@ class ArticleAgentsService < OperationService
   def call(article)
     step ensure_body(article)
     step run_embed(article)
-    step Articles::AgentRunner.run(article:, prompt: Articles::SummaryPrompt.build(article))
+    step Articles::AgentRunnerService.new.call(article:, prompt: Articles::SummaryPrompt.build(article))
     # 윤문은 품질을 높이는 보조 단계다. 실패해도 원문 요약은 유효하므로 이후 단계를 계속
     # 진행하고, 결과(반영·건너뜀·실패)는 Articles::HumanizeService가 로그와 humanize_status에 남긴다.
     Articles::HumanizeService.new.call(article)
@@ -28,7 +28,7 @@ class ArticleAgentsService < OperationService
 
   # 무관 기사 정리. 중간에 discard하면 이후 단계들이 discarded? 가드에 걸려 건너뛰므로
   # 파이프라인 맨 끝에서 처리한다. is_related는 ArticleSchema의 필수 필드라
-  # AgentRunner가 성공하면 항상 컬럼에 반영돼 있다.
+  # AgentRunnerService가 성공하면 항상 컬럼에 반영돼 있다.
   #: (Article article) -> Dry::Monads::Result
   def discard_unrelated(article)
     return Success(article) unless unrelated_auto_discard?(article)
