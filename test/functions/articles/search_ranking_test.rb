@@ -152,6 +152,53 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     assert_equal [ [ r_body, 15 ] ], ranked("r")
   end
 
+  test "검색 문서의 요약 평문은 저장과 색인 재구축 때 갱신되고 JSON 키나 이스케이프 문자는 섞이지 않는다" do
+    id = create_article(user_id: users(:john).id, summary_key: [ "alpha\nC++", nil, "beta" ], summary_key_ja: [ "日本語" ],
+                        summary_body: "본문", summary_body_ja: "要約", summary_detail: { introduction: "상세" },
+                        summary_detail_ja: { conclusion: "結論" })
+    article = Article.find(id)
+    fields = -> { PgSearch::Document.where(searchable: article).pick(:search_key_text, :search_detail_text) }
+
+    assert_equal [ "alpha\nC++\x1Fbeta\x1F日本語", "본문\x1F要約\x1F상세\x1F結論" ], fields.call
+    assert_not_includes Article.column_names, "search_detail_text"
+
+    article.update!(summary_key: [], summary_key_ja: nil, summary_body: nil, summary_body_ja: nil,
+                    summary_detail: {}, summary_detail_ja: { introduction: "変更" })
+
+    assert_equal [ "", "変更" ], fields.call
+
+    PgSearch::Multisearch.rebuild(Article)
+
+    assert_equal [ "", "変更" ], fields.call
+  end
+
+  test "상세 요약은 jsonb 키 순서로 저장하고 비 Hash 값은 무시한다" do
+    id = create_article(user_id: users(:john).id,
+                        summary_body: "본문",
+                        summary_detail: { "introduction" => "서론", "conclusion" => "결론" },
+                        summary_detail_ja: "레거시 문자열")
+    article = Article.find(id)
+    detail_text = -> { PgSearch::Document.where(searchable: article).pick(:search_detail_text) }
+
+    assert_equal "본문\x1F결론\x1F서론", detail_text.call
+
+    PgSearch::Multisearch.rebuild(Article)
+
+    assert_equal "본문\x1F결론\x1F서론", detail_text.call
+
+    article.update!(summary_detail: [ "배열" ], summary_detail_ja: nil)
+
+    assert_equal "본문", detail_text.call
+  end
+
+  test "필드 채점은 저장된 요약을 쓰고 검색 시 JSONB를 전개하지 않는다" do
+    sql = Article.kept.confirmed.tiered_search_for("Claude Code").to_sql
+
+    assert_includes sql, "pg_search_documents.search_key_text"
+    assert_includes sql, "pg_search_documents.search_detail_text"
+    assert_not_includes sql, "jsonb_path_query"
+  end
+
   test "jsonb 요약의 줄바꿈 뒤 첫머리 기술명도 경계 패턴으로 정상 채점한다" do
     key_newline = create_article(summary_key: [ "첫 줄\nJava 21 도입" ], body: "Java")
     detail_newline = create_article(summary_detail: { "introduction" => "개요\nJava 21 변경" }, body: "Java")
@@ -270,6 +317,22 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
 
     assert_equal [ two_rare, three_mixed ], ids
     assert_not_includes ids, common_pair
+  end
+
+  test "같은 개념을 다른 순서로 읽어도 일부 일치 IDF 합이 같아 필드 점수로 순위를 정한다" do
+    sql = <<~SQL
+      WITH concept_hits(article_id, concept, score, tagged, titled) AS (
+        VALUES (1, 1, 80, false, false), (1, 2, 15, false, false), (1, 3, 15, false, false),
+               (2, 3, 15, false, false), (2, 2, 15, false, false), (2, 1, 50, false, false)
+      ), concept_idf(concept, idf) AS (
+        VALUES (1, 0.1::float), (2, 0.2::float), (3, 2.0::float), (4, 1.0::float)
+      ), ranked AS (#{Articles::SearchMatcher.tier_hits(4).to_sql})
+      SELECT article_id, idf FROM ranked ORDER BY idf DESC, score DESC
+    SQL
+    rows = Article.connection.select_rows(sql)
+
+    assert_equal [ 1, 2 ], rows.map(&:first)
+    assert_equal 1, rows.map(&:last).uniq.size
   end
 
   test "IDF가 정확히 절반이면 일부 일치에 포함하고 그보다 적으면 제외한다" do

@@ -91,9 +91,10 @@ module Articles
         # 값은 모두 바인드로 넘긴다. SQL 조각에 남는 보간은 아래 상수 문자열뿐이다.
         binds = { size:, minimum_information: MIN_INFORMATION, half_tolerance: IDF_HALF_TOLERANCE, numeric: "{#{numeric.join(",")}}" }
         count = "COUNT(concept) FILTER (WHERE concept > 0)"
-        idf = "COALESCE(SUM(idf), 0)"
+        # float 합산 순서가 실행 계획에 따라 바뀌면 같은 개념끼리도 1 ULP 차이로 필드 점수보다 앞선다.
+        idf = "COALESCE(SUM(idf ORDER BY concept), 0)"
         full = "(BOOL_OR(concept = 0) OR #{count} = :size)"
-        partial = "(#{idf} >= (SELECT COALESCE(SUM(idf), 0) FROM concept_idf) * 0.5 - :half_tolerance " \
+        partial = "(#{idf} >= (SELECT #{idf} FROM concept_idf) * 0.5 - :half_tolerance " \
                   "AND #{idf} >= :minimum_information AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
         keyword = "(#{full} OR #{partial})"
         whole_tag = size == 1 ? "tagged AND concept IS NOT NULL" : "tagged AND concept = 0"
