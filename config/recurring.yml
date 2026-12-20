@@ -29,6 +29,9 @@ production:
   discarded_article_cleanup_job:
     class: "DiscardedArticleCleanupJob"
     schedule: "0 4 * * 0"
+  ga4_article_views_job:
+    class: "Ga4ArticleViewsJob"
+    schedule: "20 5 * * *"
   fedipub_sync_hosts:
     command: "Fedipub::Maintenance::HostsUpdater.run"
     schedule: "15 3 * * *"

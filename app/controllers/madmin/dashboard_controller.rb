@@ -14,6 +14,7 @@ module Madmin
       assign_notification_health
       assign_site_and_user_stats
       assign_top_hosts
+      assign_popular_articles
     end
 
     private
@@ -66,6 +67,12 @@ module Madmin
     def assign_site_and_user_stats
       @active_sites = Site.joins(:articles).where(articles: { created_at: current_week_range }).distinct.count
       @confirmed_users = User.where.not(confirmed_at: nil).count
+    end
+
+    # 마지막으로 집계된 날까지 7일. 잡이 멈춰도 빈 표 대신 마지막 주간이 보인다.
+    def assign_popular_articles
+      @popular_articles_through = ArticleDailyView.maximum(:viewed_on)
+      @popular_articles = @popular_articles_through ? ArticleDailyView.top_articles((@popular_articles_through - 6)..@popular_articles_through) : []
     end
 
     def assign_top_hosts

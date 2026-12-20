@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_000000) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
@@ -46,6 +46,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "ra_news.article_daily_views", force: :cascade do |t|
+    t.bigint "article_id", null: false
+    t.string "host", null: false
+    t.date "viewed_on", null: false
+    t.integer "views", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["article_id", "host", "viewed_on"], name: "index_article_daily_views_on_article_id_and_host_and_viewed_on", unique: true
+    t.index ["viewed_on"], name: "index_article_daily_views_on_viewed_on"
   end
 
   create_table "ra_news.articles", force: :cascade do |t|
@@ -625,6 +636,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_140000) do
 
   add_foreign_key "ra_news.active_storage_attachments", "ra_news.active_storage_blobs", column: "blob_id"
   add_foreign_key "ra_news.active_storage_variant_records", "ra_news.active_storage_blobs", column: "blob_id"
+  add_foreign_key "ra_news.article_daily_views", "ra_news.articles", on_delete: :cascade
   add_foreign_key "ra_news.articles", "ra_news.fedipub_actors", on_delete: :nullify
   add_foreign_key "ra_news.articles", "ra_news.sites", on_delete: :nullify
   add_foreign_key "ra_news.articles", "ra_news.users", on_delete: :nullify
