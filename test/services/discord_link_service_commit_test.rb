@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-class DiscordLinksCommitTest < ActiveSupport::TestCase
+class DiscordLinkServiceCommitTest < ActiveSupport::TestCase
   # 정리는 최상위 트랜잭션 커밋 뒤(after_all_transactions_commit)에 돈다. 테스트 트랜잭션으로 감싸면
   # 커밋이 일어나지 않아 이 파일만 끄고, 만든 행은 teardown에서 지운다.
   self.use_transactional_tests = false
@@ -22,7 +22,10 @@ class DiscordLinksCommitTest < ActiveSupport::TestCase
 
   def link(url: NEW_URL, channel_id: "CNEW")
     oauth = { guild: { id: "G1320", name: "서버" }, webhook: { url:, channel_id:, name: "news" } }
-    DiscordLinks.link!(oauth, client_id: "dc-123")
+    result = DiscordLinkService.new.call(oauth, client_id: "dc-123")
+
+    assert_predicate result, :success?
+    result.value!
   end
 
   def capture_deletes
@@ -116,7 +119,11 @@ class DiscordLinksCommitTest < ActiveSupport::TestCase
 
   test "최초 연동은 커밋 뒤에도 webhook을 지우지 않는다" do
     oauth = { guild: { id: "G1320NEW", name: "새 서버" }, webhook: { url: THIRD_URL, channel_id: "CNEW", name: "news" } }
-    deleted = capture_deletes { DiscordLinks.link!(oauth, client_id: "dc-123") }
+    deleted = capture_deletes do
+      result = DiscordLinkService.new.call(oauth, client_id: "dc-123")
+
+      assert_predicate result, :success?
+    end
 
     assert_empty deleted
     assert_equal THIRD_URL, DiscordChannel.find_by!(remote_id: "G1320NEW").webhook_url

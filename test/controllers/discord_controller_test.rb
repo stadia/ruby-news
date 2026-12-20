@@ -525,7 +525,7 @@ class DiscordControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to oauth_result_path(provider: "discord", success: "false", error: I18n.t("oauth.errors.invalid_state"))
   end
 
-  # 연동 실패 로그는 DiscordLinks(Rails.logger)가 남기므로 컨트롤러 로거와 함께 모은다.
+  # 연동 실패 로그는 DiscordLinkService(Rails.logger)가 남기므로 컨트롤러 로거와 함께 모은다.
   def capture_warnings(&)
     warnings = []
     record = ->(message = nil, &block) { warnings << (message || block&.call).to_s }
