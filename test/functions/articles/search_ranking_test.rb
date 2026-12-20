@@ -172,6 +172,25 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     assert_equal [ "", "変更" ], fields.call
   end
 
+  test "상세 요약은 jsonb 키 순서로 저장하고 비 Hash 값은 무시한다" do
+    id = create_article(user_id: users(:john).id,
+                        summary_body: "본문",
+                        summary_detail: { "introduction" => "서론", "conclusion" => "결론" },
+                        summary_detail_ja: "레거시 문자열")
+    article = Article.find(id)
+    detail_text = -> { PgSearch::Document.where(searchable: article).pick(:search_detail_text) }
+
+    assert_equal "본문\x1F결론\x1F서론", detail_text.call
+
+    PgSearch::Multisearch.rebuild(Article)
+
+    assert_equal "본문\x1F결론\x1F서론", detail_text.call
+
+    article.update!(summary_detail: [ "배열" ], summary_detail_ja: nil)
+
+    assert_equal "본문", detail_text.call
+  end
+
   test "필드 채점은 저장된 요약을 쓰고 검색 시 JSONB를 전개하지 않는다" do
     sql = Article.kept.confirmed.tiered_search_for("Claude Code").to_sql
 

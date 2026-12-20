@@ -181,7 +181,12 @@ class Article < ApplicationRecord
   #: () -> Hash[Symbol, String]
   def search_summary_attributes
     keys = Array.wrap(summary_key) + Array.wrap(summary_key_ja)
-    details = [ summary_body, summary_body_ja, *summary_detail&.values, *summary_detail_ja&.values ]
+    details = [
+      summary_body,
+      summary_body_ja,
+      *search_summary_detail_values(summary_detail),
+      *search_summary_detail_values(summary_detail_ja)
+    ]
     { search_key_text: keys.compact.join("\x1F"), search_detail_text: details.compact.join("\x1F") }
   end
 
@@ -324,6 +329,15 @@ class Article < ApplicationRecord
 
   # ── Private Instance Methods ─────────────────────────────────────────
   private
+
+  # PostgreSQL jsonb 객체 키 순서(바이트 길이, 그다음 바이트 사전순)로 값을 꺼내
+  # 저장 직후 평문과 재구축·백필 평문이 같아지게 한다. 비 Hash 값은 SQL jsonb_path_query('$.*')처럼 무시한다.
+  #: (untyped detail) -> Array[untyped]
+  def search_summary_detail_values(detail)
+    return [] unless detail.is_a?(Hash)
+
+    detail.sort_by { |key, _| [ key.to_s.bytesize, key.to_s.b ] }.map(&:last)
+  end
 
   HUMANIZED_SUMMARY_FIELDS = %w[summary_body summary_key summary_detail].freeze
 

@@ -50,7 +50,9 @@ PostgreSQL 18.4 복제본의 공개 확정 기사 3,156건에서 58개 질의를
 ### 검색 문서 갱신과 배포
 
 - 기존 기사와 연결된 검색 문서 3,189건에서 마이그레이션 SQL과 Ruby가 만든 평문은 모두 같았다. 전체 재구축도 3,189건, 평문 차이 0건(로컬 약 31초)이었다. `pg_search` 2.4.0은 기존 `if:` 조건 때문에 변경 전부터 `find_each`로 재구축한다.
-- 마이그레이션은 열 추가와 기존 문서 채우기를 별도 트랜잭션으로 실행한다. 기존 UPDATE 트리거가 tsvector도 갱신하므로 저부하 시간에 적용한다. 구버전 프로세스가 새 열 없이 문서를 저장할 수 있으므로 배포 중 기사 쓰기를 멈추거나, 교체 후 해당 기사의 `update_pg_search_document`를 실행한다.
+- **배포 순서**: 마이그레이션을 먼저 적용한 뒤 앱(`ruby-news-web`·`ruby-news-worker`)을 교체(`kubectl rollout restart`)한다. 열 추가 전에 새 앱이 먼저 기동하면 기사 저장(`ActiveModel::UnknownAttributeError`)과 검색(`PG::UndefinedColumn`)이 실패하고, ActiveRecord 열 캐시 때문에 재시작 전까지 오류가 이어질 수 있다(`bin/docker-entrypoint`는 web 기동 시에만 `db:prepare`를 실행하므로 worker가 먼저 뜨지 않도록 사전 마이그레이션이 필요하다).
+- 마이그레이션은 열 추가와 기존 문서 채우기를 별도 트랜잭션으로 실행한다. 기존 UPDATE 트리거가 tsvector도 갱신하므로 저부하 시간에 적용한다.
+- **구버전 프로세스 구간 보정**: 마이그레이션 직후 아직 교체되지 않은 프로세스가 기사를 저장하면 새 열이 `NULL`이거나 백필 시점 값으로 남는다. 배포 중 기사 쓰기를 멈추거나, 앱 교체가 끝난 뒤 마이그레이션의 백필 `UPDATE`(멱등)를 한 번 더 실행하거나 `PgSearch::Multisearch.rebuild(Article, clean_up: false, transactional: false)`(로컬 약 31초)를 실행해 동기화한다.
 - `update_columns` 등으로 요약 저장 콜백을 건너뛰면 `Articles::PlaceholderLinks.repair_all`처럼 같은 트랜잭션에서 검색 문서도 갱신해야 한다. 롤백 시 이전 애플리케이션을 먼저 배포하고 두 열을 제거한다.
 
 ## 2026-12-18 측정 (공개 확정 기사 6,775건)
