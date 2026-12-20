@@ -7,7 +7,8 @@
 # 재연동으로 webhook이 바뀌면 최상위 트랜잭션이 커밋된 뒤 이전 webhook도 정리한다.
 # 반환값은 Success(DiscordChannel) 또는 Failure(:missing_target | [:relink_rejected, error] | [:callback_failed, error])다.
 class DiscordLinkService < OperationService
-  # 실패 시 어느 경로든 새 webhook을 정리한 뒤 Failure를 돌려준다.
+  # 대상 누락·DiscordClient::ApiError·RelinkRejected·ActiveRecordError로 실패하면 새 webhook을 정리한 뒤
+  # Failure를 돌려준다. 그 밖의 예외는 정리 없이 그대로 전파된다.
   # 성공하면 교체된 이전 webhook을 최상위 트랜잭션 커밋 뒤에 정리한다(롤백되면 정리하지 않는다).
   #: (Hash[Symbol, untyped] oauth, client_id: String) -> Dry::Monads::Result
   def call(oauth, client_id:)

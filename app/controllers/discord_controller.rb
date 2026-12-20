@@ -27,7 +27,9 @@ class DiscordController < ApplicationController
     else
       handle_link_failure(result.failure)
     end
-  rescue DiscordClient::ApiError => e
+  # 토큰 교환의 ApiError와, 서비스 밖 설정 읽기(Preference 캐시 미스 시 DB)의 AR 오류를 받는다.
+  # 서비스 안의 AR 오류는 DiscordLinkService가 Failure([:callback_failed, e])로 바꿔 돌려준다.
+  rescue DiscordClient::ApiError, ActiveRecord::ActiveRecordError => e
     redirect_callback_failure("discord", e)
   end
 
@@ -47,6 +49,7 @@ class DiscordController < ApplicationController
     when :callback_failed
       redirect_callback_failure("discord", error)
     else
+      # 서비스에 새 Failure 사유를 추가하고 여기를 빠뜨리면 500으로 드러나게 하는 안전망이다.
       raise ArgumentError, "Unknown Discord link failure: #{failure.inspect}"
     end
   end
