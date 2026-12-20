@@ -358,6 +358,28 @@ module Articles
                      "error" => "ActiveRecord::SerializationFailure" }, article.humanize_status.except("at"))
     end
 
+    # 커밋 뒤 콜백이 실패했는데 커밋 여부를 다시 읽지도 못하면, 이미 반영됐을 수 있는 윤문을
+    # failed로 덮어쓰지 않는다.
+    test "커밋 여부를 확인하지 못하면 상태를 덮어쓰지 않는다" do
+      article = articles(:ruby_article)
+
+      result = nil
+      errors = capture_logs(:error) do
+        article.stub(:enqueue_index_now, -> { raise "index now down" }) do
+          Article.stub(:where, ->(*) { raise ActiveRecord::ConnectionNotEstablished, "db down" }) do
+            result = run_humanize_with(article, full_humanize_response)
+          end
+        end
+      end
+
+      assert_equal :humanize_failed, result.failure
+      article.reload
+
+      assert_equal "다듬은 요약", article.summary_body
+      assert_equal "applied", article.humanize_status["outcome"]
+      assert_logged errors, "article #{article.id}", "could not be confirmed"
+    end
+
     # 상태 기록이 실패해도 윤문 결과는 그대로 돌려준다. 메모리의 humanize_status도 되돌려
     # 이후 단계의 save가 반영되지 않은 상태를 저장하지 않게 한다.
     test "상태 기록이 실패해도 Failure를 돌려주고 메모리 값을 되돌린다" do
@@ -367,7 +389,8 @@ module Articles
 
       result = nil
       errors = capture_logs(:error) do
-        article.stub(:update_column, ->(*) { raise ActiveRecord::StatementInvalid, "db down" }) do
+        # 실제 update_column처럼 메모리 값을 바꾸고 변경 추적을 지운 뒤 DB 쓰기에서 실패시킨다.
+        Article.stub(:_update_record, ->(*) { raise ActiveRecord::StatementInvalid, "db down" }) do
           result = run_humanize_with(article, full_humanize_response)
         end
       end

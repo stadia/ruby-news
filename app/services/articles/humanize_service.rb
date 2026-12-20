@@ -58,21 +58,32 @@ module Articles
           saved = true
         end
       rescue StandardError => e
-        return post_commit_failure(article, e) if saved && committed?(article, attributes[:humanize_status])
+        commit = saved ? committed?(article, attributes[:humanize_status]) : false
+        return post_commit_failure(article, e) if commit
 
         article.restore_attributes(attributes.keys)
+        return unconfirmed_save(article, e) if commit.nil?
+
         return fail_humanize(article, e, stage: :save, message: "Failed to save humanized article #{article.id}")
       end
       Success(article)
     end
 
     # saved는 COMMIT 전에 켜진다. COMMIT 자체가 실패할 수도 있으므로(직렬화 실패·연결 오류) 이번에
-    # 쓴 humanize_status가 DB에 실제로 있는지 다시 읽어 확인한다. 읽지 못하면 커밋되지 않은 것으로 본다.
-    #: (Article article, Hash[String, untyped] status) -> bool
+    # 쓴 humanize_status가 DB에 실제로 있는지 다시 읽어 확인한다. 읽지 못하면 nil(알 수 없음)이다.
+    #: (Article article, Hash[String, untyped] status) -> bool?
     def committed?(article, status)
       Article.where(id: article.id).pick(:humanize_status) == status
     rescue ActiveRecord::ActiveRecordError
-      false
+      nil
+    end
+
+    # 커밋 여부를 모르면 이미 반영됐을 수 있는 윤문을 failed로 덮어쓰지 않고 로그만 남긴다.
+    #: (Article article, StandardError error) -> Dry::Monads::Result
+    def unconfirmed_save(article, error)
+      logger.error "Humanized article #{article.id} save could not be confirmed: #{error.class}: #{error.message}",
+                   { article_id: article.id, error: error.class.name }
+      Failure(ArticleHumanizer::FAILED_REASON.to_sym)
     end
 
     #: (Article article, StandardError error) -> Dry::Monads::Result
@@ -104,11 +115,15 @@ module Articles
 
     # 건너뜀·실패 기록은 다른 속성 변경 없이 컬럼만 쓴다(update_column). 저장 실패로 메모리에 남은
     # 다른 변경을 함께 저장하지 않고, 검증과 콜백(RSS 캐시·IndexNow)도 건너뛴다. DB 오류로 기록하지
-    # 못해도 윤문 결과(Failure)는 그대로 돌려주도록 로그만 남긴다.
+    # 못해도 윤문 결과(Failure)는 그대로 돌려주도록 로그만 남긴다. update_column은 DB 쓰기 전에
+    # 메모리 값을 바꾸고 변경 추적을 지우므로, 실패하면 이전 값으로 되돌린다.
     #: (Article article, Hash[String, untyped] status) -> void
     def record_humanize_status(article, status)
+      previous = article[:humanize_status]
       article.update_column(:humanize_status, status)
     rescue ActiveRecord::ActiveRecordError => e
+      article[:humanize_status] = previous
+      article.clear_attribute_changes([ :humanize_status ])
       logger.error "Failed to record humanize status for article #{article.id}: #{e.class}: #{e.message}",
                    { article_id: article.id, status: }, e
     end
