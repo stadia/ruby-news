@@ -2952,6 +2952,43 @@ async fn article_new_moves_to_the_existing_article_with_flash() {
     .await;
 }
 
+#[wasm_bindgen_test]
+async fn meta_sync_leaves_page_views_to_ga4_history_tracking() {
+    struct GtagGuard;
+
+    impl Drop for GtagGuard {
+        fn drop(&mut self) {
+            let _ = js_sys::eval("delete window.gtag");
+        }
+    }
+
+    set_url("/articles");
+    let _fetch = mock_fetch(&[(
+        "/api/v1/meta?path=%2Farticles%2Fruby",
+        r#"{"lang":"ko","title":"Ruby 상세","robots":"index, follow","canonical":"/articles/ruby"}"#.into(),
+    )]);
+    let _gtag = {
+        js_sys::eval(
+            "window.gtag = (...args) => window.gtag.calls.push(args); window.gtag.calls = []",
+        )
+        .unwrap();
+        GtagGuard
+    };
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <button id="go-detail" on:click=|_| leptos_router::hooks::use_navigate()("/articles/ruby", Default::default())>"기사"</button>
+                <news_spa::meta::MetaSync />
+            </leptos_router::components::Router>
+        }
+    });
+    leptos::task::tick().await;
+    click(&container, "#go-detail");
+    wait_until(|| document().title() == "Ruby 상세").await;
+    let calls = js_sys::eval("window.gtag.calls.length").unwrap();
+    assert_eq!(calls.as_f64(), Some(0.0));
+}
+
 /// 검색어만 바뀌어도(같은 `/articles`) 셸이 낸 이전 검색 결과 ItemList를 지우고, 다른 JSON-LD는 남긴다.
 #[wasm_bindgen_test]
 async fn meta_sync_drops_the_item_list_when_the_query_changes() {

@@ -11,4 +11,17 @@ class HostsTest < ActiveSupport::TestCase
   test "INDEX_NOW_HOSTS는 FOR_LOCALE에서 파생된 호스트 목록이다" do
     assert_equal %w[ruby-news.dev ruby-news.jp], Hosts::INDEX_NOW_HOSTS
   end
+
+  test "FOR_LOCALE의 모든 호스트는 GA_ID_FOR_HOST에 매핑된다" do
+    assert_equal Hosts::INDEX_NOW_HOSTS.sort, Hosts::GA_ID_FOR_HOST.keys.sort
+  end
+
+  test "ga_id_for_host는 대소문자를 구분하지 않고 운영 호스트만 반환한다" do
+    assert_equal "GT-NBXPFCDJ", Hosts.ga_id_for_host("ruby-news.dev")
+    assert_equal "GT-NBXPFCDJ", Hosts.ga_id_for_host("RUBY-NEWS.DEV")
+    assert_equal "GT-MR4H3BPD", Hosts.ga_id_for_host("Ruby-News.Jp")
+    assert_nil Hosts.ga_id_for_host("www.ruby-news.dev")
+    assert_nil Hosts.ga_id_for_host("localhost")
+    assert_nil Hosts.ga_id_for_host(nil)
+  end
 end

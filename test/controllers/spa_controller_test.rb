@@ -87,12 +87,27 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "셸은 요청 호스트에 맞는 방문 계측 태그를 렌더링한다" do
-    { "ruby-news.dev" => "GT-NBXPFCDJ", "ruby-news.jp" => "GT-MR4H3BPD" }.each do |host, id|
+    {
+      "ruby-news.dev" => "GT-NBXPFCDJ",
+      "RUBY-NEWS.DEV" => "GT-NBXPFCDJ",
+      "ruby-news.jp" => "GT-MR4H3BPD"
+    }.each do |host, id|
       host! host
       get "/articles"
 
       assert_select "script[src=?]", "https://www.googletagmanager.com/gtag/js?id=#{id}"
       assert_includes response.body, "gtag('config', '#{id}')"
+    end
+  end
+
+  test "로컬·미리보기·별칭 호스트 셸에서는 운영 Google 태그를 로드하지 않는다" do
+    %w[localhost www.ruby-news.dev preview.ruby-news.dev].each do |host|
+      host! host
+      get "/articles"
+
+      assert_response :success
+      assert_select 'script[src*="googletagmanager.com"]', count: 0
+      refute_includes response.body, "gtag('config'"
     end
   end
 
