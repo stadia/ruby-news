@@ -16,7 +16,7 @@
 ## 기본 호출
 
 ```ruby
-# app/functions/articles/agent_runner.rb
+# app/services/articles/agent_runner_service.rb
 message = ArticleAgent.new.ask(prompt)
 
 # app/services/article_japanese_service.rb (DeepL 폴백)
