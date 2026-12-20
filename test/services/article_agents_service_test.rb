@@ -308,8 +308,10 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
       received_will_discard = will_discard
       Dry::Monads::Success(a)
     end
+    humanize_service = Object.new
+    humanize_service.define_singleton_method(:call) { |_a| Dry::Monads::Failure(:humanize_failed) }
     Articles::AgentRunner.stub(:run, ->(**) { Dry::Monads::Success(article) }) do
-      Articles::HumanizeStep.stub(:run, ->(a) { Dry::Monads::Success(a) }) do
+      Articles::HumanizeService.stub(:new, -> { humanize_service }) do
         Articles::ThumbnailStep.stub(:schedule, schedule) do
           result = service.call(article)
         end
