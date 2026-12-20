@@ -21,8 +21,9 @@ module Articles
       logger.info "Response received for article id: #{article.id}"
 
       if message.content.blank?
+        logger.warn "Empty agent response for article #{article.id}: finish_reason=#{message.finish_reason.inspect}"
         article.discard!
-        return Failure(message.finish_reason)
+        return Failure(message.finish_reason || :empty_agent_response)
       end
 
       Success(message)
@@ -33,7 +34,7 @@ module Articles
     # AgentResponse.structured로 예외를 흡수하고 Hash가 아니면 실패로 처리한다.
     # 여기서 raise가 새면 ArticleAgentsService#call의 step이 못 잡아 파이프라인
     # 전체가 discard·후속 단계 없이 미처리 예외로 죽는다.
-    #: (Article article, untyped message) -> Dry::Monads::Result
+    #: (Article article, RubyLLM::Message message) -> Dry::Monads::Result
     def extract_content(article, message)
       content = Articles::AgentResponse.structured(message)
       unless content.is_a?(Hash)

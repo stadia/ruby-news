@@ -2,6 +2,8 @@
 
 require "test_helper"
 
+# 요약·메타데이터 생성 서비스(Articles::AgentRunnerService) 단위 테스트. 실제 Article에서
+# 요약이 바뀔 때 humanize_status가 pending으로 돌아가는지는 test/services/article_agents_service_test.rb가 맡는다.
 module Articles
   class AgentRunnerServiceTest < ActiveSupport::TestCase
     SiteStub = Struct.new(:client)
@@ -47,6 +49,17 @@ module Articles
     # 모델이 스키마를 어기고 JSON이 아닌 텍스트나 Hash가 아닌 JSON을 돌려준 경우.
     def raw_message(content, finish_reason)
       RubyLLM::Message.new(role: :assistant, content:, finish_reason:)
+    end
+
+    def assert_logged(messages, *fragments)
+      assert messages.any? { |message| fragments.all? { message.include?(it) } }, "#{fragments} 로그가 없다: #{messages}"
+    end
+
+    # 서비스의 logger(OperationService#logger)가 Rails.logger를 돌려주므로 해당 레벨 메서드를 스텁해 메시지를 모은다.
+    def capture_logs(level)
+      messages = []
+      Rails.logger.stub(level, ->(message = nil, *_rest, &block) { messages << (message || block&.call).to_s }) { yield }
+      messages
     end
 
     class AgentStub
@@ -109,21 +122,35 @@ module Articles
       assert_equal({ "summary_body" => "첫 줄\n둘째 줄\t탭 \"인용\"" }, article.updated_content)
     end
 
-    # 성공 판별을 Article 클래스 검사로 하면 개발 환경 리로딩 시 is_a?(Article)이 false가 되어
-    # 정상 결과가 Failure(article)로 뒤집힌다. 그래서 Result 타입으로 성공/실패를 구분한다.
+    # 폐기 사유가 남도록 finish_reason과 함께 경고 로그를 남긴다.
     test "content가 비어 있으면 기사를 discard하고 finish_reason으로 Failure를 반환한다" do
       article = ArticleStub.new
       message = llm_message(nil, "length")
 
-      ArticleAgent.stub(:new, AgentStub.new(message)) do
-        result = AgentRunnerService.new.call(article:, prompt: "prompt")
+      warnings = capture_logs(:warn) do
+        ArticleAgent.stub(:new, AgentStub.new(message)) do
+          result = AgentRunnerService.new.call(article:, prompt: "prompt")
 
-        assert_predicate result, :failure?
-        assert_equal :length, result.failure
+          assert_predicate result, :failure?
+          assert_equal :length, result.failure
+        end
       end
 
       assert article.discarded
       assert_nil article.updated_content
+      assert_logged warnings, "Empty agent response for article 123", "length"
+    end
+
+    test "finish_reason 없이 content가 비어 있으면 :empty_agent_response로 Failure를 반환한다" do
+      article = ArticleStub.new
+
+      capture_logs(:warn) do
+        ArticleAgent.stub(:new, AgentStub.new(llm_message(nil, nil))) do
+          assert_equal :empty_agent_response, AgentRunnerService.new.call(article:, prompt: "prompt").failure
+        end
+      end
+
+      assert article.discarded
     end
 
     # 스키마 강제 에이전트라도 모델이 JSON이 아닌 텍스트를 돌려주는 등 규칙을 어길 수 있다.
