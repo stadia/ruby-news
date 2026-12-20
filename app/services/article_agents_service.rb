@@ -15,8 +15,8 @@ class ArticleAgentsService < OperationService
     step run_embed(article)
     step Articles::AgentRunner.run(article:, prompt: Articles::SummaryPrompt.build(article))
     # 윤문은 품질을 높이는 보조 단계다. 실패해도 원문 요약은 유효하므로 이후 단계를 계속
-    # 진행하고, 결과(반영·건너뜀·실패)는 Articles::HumanizeStep이 로그와 humanize_status에 남긴다.
-    Articles::HumanizeStep.run(article)
+    # 진행하고, 결과(반영·건너뜀·실패)는 Articles::HumanizeService가 로그와 humanize_status에 남긴다.
+    Articles::HumanizeService.new.call(article)
     # 썸네일은 부가 산출물이라 실패해도 일본어 번역까지 진행한다
     Articles::ThumbnailStep.schedule(article, will_discard: unrelated_auto_discard?(article))
     japanese_result = run_japanese(article)
