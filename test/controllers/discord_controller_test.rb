@@ -59,6 +59,19 @@ class DiscordControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to oauth_result_path(provider: "discord", success: "false", error: "연동을 완료하지 못했습니다. 잠시 후 다시 시도해 주세요.")
   end
 
+  # 설정은 Preference(캐시 미스 시 DB)에서 읽으므로 서비스 밖에서도 DB 오류가 날 수 있다.
+  test "설정을 읽다가 DB 오류가 나면 실패 화면으로 안내한다" do
+    state = start_discord_install
+
+    Configs::Discord.stub(:client_secret, -> { raise ActiveRecord::StatementInvalid, "db down" }) do
+      refuse_code_exchange do
+        get discord_oauth_callback_path, params: { code: "callback-code", state: }
+      end
+    end
+
+    assert_redirected_to oauth_result_path(provider: "discord", success: "false", error: I18n.t("oauth.errors.provider_failure"))
+  end
+
   test "콜백 시점에 필수 설정이 없어지면 교환하지 않고 설정 안내와 원인을 남긴다" do
     %i[client_id client_secret bot_token].each do |missing_setting|
       state = start_discord_install
@@ -525,7 +538,7 @@ class DiscordControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to oauth_result_path(provider: "discord", success: "false", error: I18n.t("oauth.errors.invalid_state"))
   end
 
-  # 연동 실패 로그는 DiscordLinks(Rails.logger)가 남기므로 컨트롤러 로거와 함께 모은다.
+  # 연동 실패 로그는 DiscordLinkService(Rails.logger)가 남기므로 컨트롤러 로거와 함께 모은다.
   def capture_warnings(&)
     warnings = []
     record = ->(message = nil, &block) { warnings << (message || block&.call).to_s }

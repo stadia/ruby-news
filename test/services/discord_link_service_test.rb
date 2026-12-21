@@ -2,7 +2,7 @@
 
 require "test_helper"
 
-class DiscordLinksTest < ActiveSupport::TestCase
+class DiscordLinkServiceTest < ActiveSupport::TestCase
   NEW_URL = "https://discord.com/api/webhooks/124/newtoken"
 
   def oauth(url: NEW_URL)
@@ -15,13 +15,21 @@ class DiscordLinksTest < ActiveSupport::TestCase
     deleted
   end
 
-  test "검증을 통과하면 guild 채널을 저장해 돌려준다" do
-    channel = nil
+  test "서비스는 OperationService를 상속한다" do
+    assert_kind_of OperationService, DiscordLinkService.new
+  end
+
+  test "검증을 통과하면 guild 채널을 저장해 Success로 돌려준다" do
+    result = nil
     deleted = DiscordClient.stub(:verify_oauth_target!, nil) do
-      capture_deletes { channel = DiscordLinks.link!(oauth, client_id: "dc-123") }
+      capture_deletes { result = DiscordLinkService.new.call(oauth, client_id: "dc-123") }
     end
 
     assert_empty deleted
+    assert_predicate result, :success?
+    channel = result.value!
+
+    assert_kind_of DiscordChannel, channel
     assert_equal [ "GNEW", "CNEW", NEW_URL ], [ channel.remote_id, channel.channel_id, channel.webhook_url ]
     assert_predicate channel, :persisted?
   end
@@ -30,57 +38,86 @@ class DiscordLinksTest < ActiveSupport::TestCase
     response = oauth
     response[:webhook][:name] = ""
 
-    channel = DiscordClient.stub(:verify_oauth_target!, nil) { DiscordLinks.link!(response, client_id: "dc-123") }
+    result = DiscordClient.stub(:verify_oauth_target!, nil) { DiscordLinkService.new.call(response, client_id: "dc-123") }
 
-    assert_equal "unknown", channel.channel_name
+    assert_predicate result, :success?
+    assert_equal "unknown", result.value!.channel_name
   end
 
-  test "검증에 실패하면 새 webhook을 정리하고 예외를 다시 던진다" do
+  test "검증에 실패하면 새 webhook을 정리하고 callback_failed Failure를 반환한다" do
     failing = ->(*, **) { raise DiscordClient::ApiError, "mismatch" }
+    result = nil
 
     deleted = DiscordClient.stub(:verify_oauth_target!, failing) do
-      capture_deletes do
-        assert_raises(DiscordClient::ApiError) { DiscordLinks.link!(oauth, client_id: "dc-123") }
-      end
+      capture_deletes { result = DiscordLinkService.new.call(oauth, client_id: "dc-123") }
     end
 
     assert_equal [ NEW_URL ], deleted
+    assert_predicate result, :failure?
+    reason, error = result.failure
+
+    assert_equal :callback_failed, reason
+    assert_kind_of DiscordClient::ApiError, error
     refute DiscordChannel.exists?(remote_id: "GNEW")
   end
 
-  test "guild나 webhook이 없으면 새 webhook을 정리하고 MissingTarget을 던진다" do
+  test "guild나 webhook이 없으면 새 webhook을 정리하고 missing_target Failure를 반환한다" do
     response = oauth.except(:guild)
+    result = nil
 
     deleted = DiscordClient.stub(:verify_oauth_target!, ->(*, **) { flunk "대상이 없으면 검증하지 않는다" }) do
-      capture_deletes do
-        assert_raises(DiscordLinks::MissingTarget) { DiscordLinks.link!(response, client_id: "dc-123") }
-      end
+      capture_deletes { result = DiscordLinkService.new.call(response, client_id: "dc-123") }
     end
 
     assert_equal [ NEW_URL ], deleted
+    assert_predicate result, :failure?
+    assert_equal :missing_target, result.failure
   end
 
-  test "다른 채널로의 재연동이 거부되면 새 webhook을 정리하고 기존 채널은 그대로 둔다" do
+  test "다른 채널로의 재연동이 거부되면 새 webhook을 정리하고 relink_rejected Failure를 반환한다" do
     existing = DiscordChannel.create!(remote_id: "GNEW", name: "서버", channel_id: "COLD", channel_name: "old",
                                       webhook_url: "https://discord.com/api/webhooks/1/oldtoken")
+    result = nil
 
     deleted = DiscordClient.stub(:verify_oauth_target!, nil) do
-      capture_deletes do
-        assert_raises(NotificationChannel::RelinkRejected) { DiscordLinks.link!(oauth, client_id: "dc-123") }
+      capture_deletes { result = DiscordLinkService.new.call(oauth, client_id: "dc-123") }
+    end
+
+    assert_equal [ NEW_URL ], deleted
+    assert_predicate result, :failure?
+    reason, error = result.failure
+
+    assert_equal :relink_rejected, reason
+    assert_kind_of NotificationChannel::RelinkRejected, error
+    assert_equal "COLD", existing.reload.channel_id
+  end
+
+  test "DB 저장 중 ActiveRecord 오류가 나면 새 webhook을 정리하고 callback_failed Failure를 반환한다" do
+    result = nil
+    failing_link = ->(*, **) { raise ActiveRecord::RecordNotUnique, "duplicate" }
+
+    deleted = DiscordClient.stub(:verify_oauth_target!, nil) do
+      NotificationChannelLinks.stub(:link!, failing_link) do
+        capture_deletes { result = DiscordLinkService.new.call(oauth, client_id: "dc-123") }
       end
     end
 
     assert_equal [ NEW_URL ], deleted
-    assert_equal "COLD", existing.reload.channel_id
+    assert_predicate result, :failure?
+    reason, error = result.failure
+
+    assert_equal :callback_failed, reason
+    assert_kind_of ActiveRecord::RecordNotUnique, error
   end
 
   test "Discord 형식이 아닌 URL과 이미 저장된 webhook은 정리하지 않는다" do
     stored = notification_channels(:acme_discord).webhook_url
+    service = DiscordLinkService.new
 
     deleted = capture_deletes do
-      DiscordLinks.cleanup_unused_webhook("https://example.com/api/webhooks/1/token")
-      DiscordLinks.cleanup_unused_webhook(nil)
-      DiscordLinks.cleanup_unused_webhook(stored)
+      service.cleanup_unused_webhook("https://example.com/api/webhooks/1/token")
+      service.cleanup_unused_webhook(nil)
+      service.cleanup_unused_webhook(stored)
     end
 
     assert_empty deleted
@@ -92,7 +129,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
 
     DiscordClient.stub(:delete_webhook, failing) do
       Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
-        DiscordLinks.cleanup_unused_webhook(NEW_URL)
+        DiscordLinkService.new.cleanup_unused_webhook(NEW_URL)
       end
     end
 
@@ -106,7 +143,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
     channel.discard!
 
     deleted = capture_deletes do
-      DiscordLinks.cleanup_unused_webhook(NEW_URL.sub("/api/", "/api/v10/"))
+      DiscordLinkService.new.cleanup_unused_webhook(NEW_URL.sub("/api/", "/api/v10/"))
     end
 
     assert_empty deleted
@@ -115,7 +152,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
   test "/api/v10/로 저장된 webhook은 /api/ 형식 정리 요청에서도 보호한다" do
     notification_channels(:acme_discord).update!(webhook_url: NEW_URL.sub("/api/", "/api/v10/"))
 
-    deleted = capture_deletes { DiscordLinks.cleanup_unused_webhook(NEW_URL) }
+    deleted = capture_deletes { DiscordLinkService.new.cleanup_unused_webhook(NEW_URL) }
 
     assert_empty deleted
   end
@@ -123,7 +160,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
   test "webhook id가 접두사만 같은 다른 webhook은 보호 대상이 아니다" do
     notification_channels(:acme_discord).update!(webhook_url: "https://discord.com/api/webhooks/1240/othertoken")
 
-    deleted = capture_deletes { DiscordLinks.cleanup_unused_webhook(NEW_URL) }
+    deleted = capture_deletes { DiscordLinkService.new.cleanup_unused_webhook(NEW_URL) }
 
     assert_equal [ NEW_URL ], deleted
   end
@@ -132,7 +169,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
     warnings = []
     DiscordClient.stub(:delete_webhook, ->(_url) { raise DiscordClient::WebhookDeleteFailed, "HTTP 429" }) do
       Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
-        DiscordLinks.cleanup_unused_webhook(NEW_URL)
+        DiscordLinkService.new.cleanup_unused_webhook(NEW_URL)
       end
     end
 
@@ -143,7 +180,7 @@ class DiscordLinksTest < ActiveSupport::TestCase
     warnings = []
     DiscordClient.stub(:delete_webhook, ->(_url) { raise ArgumentError, "boom newtoken" }) do
       Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
-        DiscordLinks.cleanup_unused_webhook(NEW_URL)
+        DiscordLinkService.new.cleanup_unused_webhook(NEW_URL)
       end
     end
 
