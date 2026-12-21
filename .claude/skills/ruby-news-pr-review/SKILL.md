@@ -1,6 +1,6 @@
 ---
 name: ruby-news-pr-review
-description: ruby-news 저장소의 PR을 두 단계로 리뷰하고 결과를 종합해 PR 코멘트로 게시하는 프로젝트 전용 스킬. 1차로 pr-review-toolkit:review-pr, 2차로 rubypowers:requesting-code-review(독립 서브에이전트)를 돌린 뒤 두 결과를 대조·검증해 하나의 코멘트로 남긴다. "PR 리뷰해줘", "#1245 리뷰", "리뷰하고 코멘트 남겨", "ruby-news-pr-review 1245"처럼 PR 번호나 현재 브랜치 PR의 리뷰를 요청하면 쓴다. 리뷰 지적을 반영(수정)할 때는 쓰지 않는다(반영은 ruby-news-pr-fix).
+description: ruby-news 저장소의 PR을 두 단계로 리뷰하고 결과를 종합해 PR 코멘트로 게시하는 프로젝트 전용 스킬. 1차로 pr-review-toolkit:review-pr, 2차로 rubypowers:requesting-code-review(독립 서브에이전트, diff에 Rust가 있으면 beautiful-rust:rust-review도)를 돌린 뒤 두 결과를 대조·검증해 하나의 코멘트로 남긴다. "PR 리뷰해줘", "#1245 리뷰", "리뷰하고 코멘트 남겨", "ruby-news-pr-review 1245"처럼 PR 번호나 현재 브랜치 PR의 리뷰를 요청하면 쓴다. 리뷰 지적을 반영(수정)할 때는 쓰지 않는다(반영은 ruby-news-pr-fix).
 ---
 
 # ruby-news PR 리뷰 (1차 review-pr → 2차 requesting-code-review → 종합)
@@ -43,16 +43,27 @@ Skill 도구로 `pr-review-toolkit:review-pr`을 `all parallel`로 호출한다(
 
 결과를 Critical·Important·Suggestions·Strengths로 모아 둔다. 항목마다 `파일:줄`, 근거, 출처 에이전트를 붙인다. 아직 게시하지 않는다.
 
-## 2. 2차 리뷰: `rubypowers:requesting-code-review`
+## 2. 2차 리뷰: `rubypowers:requesting-code-review` / `beautiful-rust:rust-review`
 
-Skill 도구로 `rubypowers:requesting-code-review`를 호출하고, 그 지시대로 `rubypowers:code-reviewer` 서브에이전트 하나를 띄운다.
+0단계의 변경 파일 목록에서 언어를 나눠 리뷰어를 고른다. `rubypowers:code-reviewer`는 Ruby·Rails 관점이라 Rust 코드를 제대로 보지 못한다.
+
+| diff에 든 것 | 2차 리뷰 |
+|---|---|
+| Ruby만(`.rb`·`.erb`·`.rake` 등, Rust 없음) | `rubypowers:requesting-code-review` |
+| Rust만(`*.rs`, `web/Cargo.toml`) | `beautiful-rust:rust-review` |
+| 둘 다 | 둘을 한 메시지에서 병렬로. 각자 자기 언어 파일만 맡긴다 |
+
+- **Ruby 쪽**: Skill 도구로 `rubypowers:requesting-code-review`를 호출하고, 그 지시대로 `rubypowers:code-reviewer` 서브에이전트 하나를 띄운다.
+- **Rust 쪽**: 독립 시각을 지키기 위해 내가 직접 실행하지 않고 `general-purpose` 서브에이전트 하나를 띄운다. 프롬프트 첫 줄에 "Skill 도구로 `beautiful-rust:rust-review`를 불러 그 지시대로 리뷰하라"고 적는다. 대상은 `git diff ${BASE}...${HEAD} -- '*.rs' web/Cargo.toml`이고, 아래 "프로젝트 확인 항목"의 SPA(`web/`) 항목도 함께 넘긴다. rust-review의 우선순위 보고는 종합 단계에서 Critical/Important/Suggestions로 옮긴다.
+
+두 리뷰어 모두에게 아래 규칙을 똑같이 적용한다.
 
 - **1차 결과와 내 결론을 넘기지 않는다.** 앵커링 없는 독립된 시각이 이 단계의 목적이다. 넘기는 것은 코드와 요구사항뿐이다.
 - 채울 값: `BASE_SHA`·`HEAD_SHA`(0단계에서 고정), `WHAT_WAS_IMPLEMENTED`(PR 제목·본문 요약), `PLAN_OR_REQUIREMENTS`(PR 본문이 가리키는 `docs/rubypowers/specs|plans` 문서), `DESCRIPTION`.
 - 프롬프트에 읽기 전용·작업 트리 금지·`${REF}:경로`·"테스트 실행 금지"를 명시하고, CI 통과를 근거로 문제없음이라 단정하지 말고 CI가 못 잡는 것을 찾으라고 적는다.
 - 응답 형식: Critical / Important / Suggestions / Strengths, 항목마다 `파일:줄`과 근거, 확인하지 못한 것은 "추정"으로 표시.
 
-PR이 아주 작아 1차가 서브에이전트 없이 끝난 경우에도 2차는 생략하지 않는다(독립 시각이 목적이다).
+PR이 아주 작아 1차가 서브에이전트 없이 끝난 경우에도 2차는 생략하지 않는다(독립 시각이 목적이다). Rust 변경이 몇 줄뿐이어도 rust-review를 건너뛰지 않는다.
 
 ## 3. 종합: 대조하고 검증한다
 
@@ -93,9 +104,9 @@ PR이 아주 작아 1차가 서브에이전트 없이 끝난 경우에도 2차�
 ### 본문 템플릿
 
 ```markdown
-## PR 리뷰: 코드 · 테스트 · 주석 (1차 review-pr + 2차 requesting-code-review)
+## PR 리뷰: 코드 · 테스트 · 주석 (1차 review-pr + 2차 requesting-code-review / rust-review)
 
-범위는 `git diff <BASE 앞 8자>...<HEAD 앞 8자>`(N개 파일, +a/-d, head `<앞 8자>`, base `<base 브랜치>`)입니다. 1차는 <실행한 에이전트>, 2차는 `rubypowers:code-reviewer` 독립 리뷰입니다. 코드는 수정하지 않았고 <실행하지 않은 검증>은 돌리지 않았습니다. <건너뛴 에이전트와 이유>. CI는 <잡별 결과>.
+범위는 `git diff <BASE 앞 8자>...<HEAD 앞 8자>`(N개 파일, +a/-d, head `<앞 8자>`, base `<base 브랜치>`)입니다. 1차는 <실행한 에이전트>, 2차는 <`rubypowers:code-reviewer` / `beautiful-rust:rust-review` 중 실행한 것> 독립 리뷰입니다. 코드는 수정하지 않았고 <실행하지 않은 검증>은 돌리지 않았습니다. <건너뛴 에이전트와 이유>. CI는 <잡별 결과>.
 
 ### 이전 지적의 처리 결과   <!-- 재리뷰일 때만 -->
 - 닫힘 / 의도로 문서화됨 / 아직 열림 …
