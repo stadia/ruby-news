@@ -13,21 +13,25 @@ class Phlex::CSV
   extend ::Phlex::Rails::HelperMacros
 end
 
-# pkg:gem/phlex-rails#lib/phlex/rails.rb:69
+# pkg:gem/phlex-rails#lib/phlex/rails.rb:73
 class Phlex::HTML < ::Phlex::SGML
   include ::Phlex::Rails::SGML
   extend ::Phlex::Rails::SGML::ClassMethods
   extend ::Phlex::Rails::HelperMacros
 
-  # pkg:gem/phlex-rails#lib/phlex/rails.rb:79
+  # pkg:gem/phlex-rails#lib/phlex/rails.rb:83
   def format; end
 
   class << self
-    # pkg:gem/phlex-rails#lib/phlex/rails.rb:75
+    # pkg:gem/phlex-rails#lib/phlex/rails.rb:79
     def format; end
   end
 end
 
+# The Rails helpers that are useful when rendering a layout. These are included
+# into every class that includes `Phlex::Rails::Layout`, but you can also include
+# this module on its own.
+#
 # pkg:gem/phlex-rails#lib/phlex/rails.rb:6
 module Phlex::Rails
   extend ::Phlex::Rails::Types
@@ -48,7 +52,7 @@ class Phlex::Rails::Buffered < ::BasicObject
   def is_a?(_arg0); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/buffered.rb:26
-  def method_missing(*_arg0, **_arg1, &block); end
+  def method_missing(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/buffered.rb:10
   def send(*_arg0); end
@@ -59,7 +63,7 @@ class Phlex::Rails::Buffered < ::BasicObject
   private
 
   # pkg:gem/phlex-rails#lib/phlex/rails/buffered.rb:22
-  def respond_to_missing?(*_arg0, **_arg1, &_arg2); end
+  def respond_to_missing?(*, **, &); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/builder.rb:3
@@ -77,7 +81,7 @@ class Phlex::Rails::Builder < ::BasicObject
   def is_a?(_arg0); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/builder.rb:25
-  def method_missing(*_arg0, **_arg1, &block); end
+  def method_missing(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/builder.rb:9
   def send(*_arg0); end
@@ -94,7 +98,16 @@ end
 # pkg:gem/phlex-rails#lib/phlex/rails/csv.rb:5
 module Phlex::Rails::CSV
   # pkg:gem/phlex-rails#lib/phlex/rails/csv.rb:6
-  def each_item(&_arg0); end
+  def each_item(&); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/fragments.rb:3
+class Phlex::Rails::Fragments
+  # pkg:gem/phlex-rails#lib/phlex/rails/fragments.rb:4
+  def initialize(component, names); end
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/fragments.rb:9
+  def render_in(view_context, **, &); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helper_macros.rb:3
@@ -222,6 +235,9 @@ end
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csrf_meta_tags.rb:3
 module Phlex::Rails::Helpers::CSRFMetaTags
   extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csrf_meta_tags.rb:10
+  def csrf_meta_tag(*args, **kwargs, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csrf_meta_tags.rb:7
   def csrf_meta_tags(*args, **kwargs, &block); end
@@ -407,6 +423,22 @@ module Phlex::Rails::Helpers::DOMID
   def dom_id(*args, **kwargs, &block); end
 end
 
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_target.rb:3
+module Phlex::Rails::Helpers::DOMTarget
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_target.rb:7
+  def dom_target(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/datalist_tag.rb:3
+module Phlex::Rails::Helpers::DatalistTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datalist_tag.rb:7
+  def datalist_tag(*args, **kwargs, &block); end
+end
+
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/date_field.rb:3
 module Phlex::Rails::Helpers::DateField
   extend ::Phlex::Rails::HelperMacros
@@ -581,6 +613,9 @@ module Phlex::Rails::Helpers::FieldSetTag
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_set_tag.rb:7
   def field_set_tag(*args, **kwargs, &block); end
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_set_tag.rb:10
+  def fieldset_tag(*args, **kwargs, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/fields.rb:3
@@ -781,6 +816,14 @@ module Phlex::Rails::Helpers::JavaScriptInlineImportmapTag
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_inline_importmap_tag.rb:7
   def javascript_inline_importmap_tag(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_module_preload_tag.rb:3
+module Phlex::Rails::Helpers::JavaScriptModulePreloadTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_module_preload_tag.rb:7
+  def javascript_module_preload_tag(*args, **kwargs, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_path.rb:3
@@ -1123,6 +1166,22 @@ module Phlex::Rails::Helpers::Pluralize
   def pluralize(*args, **kwargs, &block); end
 end
 
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_path.rb:3
+module Phlex::Rails::Helpers::PolymorphicPath
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_path.rb:7
+  def polymorphic_path(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_url.rb:3
+module Phlex::Rails::Helpers::PolymorphicURL
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_url.rb:7
+  def polymorphic_url(*args, **kwargs, &block); end
+end
+
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/preload_link_tag.rb:3
 module Phlex::Rails::Helpers::PreloadLinkTag
   extend ::Phlex::Rails::HelperMacros
@@ -1185,6 +1244,14 @@ module Phlex::Rails::Helpers::RangeFieldTag
   def range_field_tag(*args, **kwargs, &block); end
 end
 
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/relative_time_in_words.rb:3
+module Phlex::Rails::Helpers::RelativeTimeInWords
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/relative_time_in_words.rb:7
+  def relative_time_in_words(*args, **kwargs, &block); end
+end
+
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/request.rb:3
 module Phlex::Rails::Helpers::Request
   extend ::Phlex::Rails::HelperMacros
@@ -1210,6 +1277,17 @@ module Phlex::Rails::Helpers::RichTextArea
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea.rb:7
   def rich_textarea(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea_tag.rb:3
+module Phlex::Rails::Helpers::RichTextAreaTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea_tag.rb:10
+  def rich_text_area_tag(*args, **kwargs, &block); end
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea_tag.rb:7
+  def rich_textarea_tag(*args, **kwargs, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/routes.rb:5
@@ -1344,7 +1422,7 @@ module Phlex::Rails::Helpers::SelectTag
   # register_output_helper def select_tag(...) = nil
   #
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_tag.rb:9
-  def select_tag(name, *_arg1, **_arg2, &block); end
+  def select_tag(name, *, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_time.rb:3
@@ -1430,7 +1508,7 @@ module Phlex::Rails::Helpers::Tag
   # [Rails Docs](https://api.rubyonrails.org/classes/ActionView/Helpers/TagHelper.html#method-i-tag)
   #
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/tag.rb:5
-  def tag(*_arg0, **_arg1, &_arg2); end
+  def tag(*, **, &); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/telephone_field.rb:3
@@ -1558,12 +1636,12 @@ module Phlex::Rails::Helpers::Translate
   # [Rails Docs](https://api.rubyonrails.org/classes/AbstractController/Translation.html#method-i-t)
   #
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/translate.rb:26
-  def t(key, **_arg1); end
+  def t(key, **); end
 
   # [Rails Docs](https://api.rubyonrails.org/classes/AbstractController/Translation.html#method-i-translate)
   #
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/translate.rb:19
-  def translate(key, **_arg1); end
+  def translate(key, **); end
 
   class << self
     # pkg:gem/phlex-rails#lib/phlex/rails/helpers/translate.rb:14
@@ -1585,6 +1663,38 @@ module Phlex::Rails::Helpers::Truncate
   def truncate(*args, **kwargs, &block); end
 end
 
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache.rb:3
+module Phlex::Rails::Helpers::TurboExemptsPageFromCache
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache.rb:7
+  def turbo_exempts_page_from_cache(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache_tag.rb:3
+module Phlex::Rails::Helpers::TurboExemptsPageFromCacheTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache_tag.rb:7
+  def turbo_exempts_page_from_cache_tag(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview.rb:3
+module Phlex::Rails::Helpers::TurboExemptsPageFromPreview
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview.rb:7
+  def turbo_exempts_page_from_preview(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview_tag.rb:3
+module Phlex::Rails::Helpers::TurboExemptsPageFromPreviewTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview_tag.rb:7
+  def turbo_exempts_page_from_preview_tag(*args, **kwargs, &block); end
+end
+
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_frame_tag.rb:3
 module Phlex::Rails::Helpers::TurboFrameTag
   extend ::Phlex::Rails::HelperMacros
@@ -1599,6 +1709,22 @@ module Phlex::Rails::Helpers::TurboIncludeTags
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_include_tags.rb:7
   def turbo_include_tags(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload.rb:3
+module Phlex::Rails::Helpers::TurboPageRequiresReload
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload.rb:7
+  def turbo_page_requires_reload(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload_tag.rb:3
+module Phlex::Rails::Helpers::TurboPageRequiresReloadTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload_tag.rb:7
+  def turbo_page_requires_reload_tag(*args, **kwargs, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refresh_method_tag.rb:3
@@ -1619,10 +1745,12 @@ end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refreshes_with.rb:3
 module Phlex::Rails::Helpers::TurboRefreshesWith
-  extend ::Phlex::Rails::HelperMacros
-
+  # Turbo’s version calls `provide :head`, which only works before the layout yields `:head`.
+  # Inside a Phlex layout, we output the meta tags directly instead.
+  # [Turbo Docs](https://rubydoc.info/github/hotwired/turbo-rails/Turbo%2FDriveHelper:turbo_refreshes_with)
+  #
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refreshes_with.rb:7
-  def turbo_refreshes_with(*args, **kwargs, &block); end
+  def turbo_refreshes_with(method: T.unsafe(nil), scroll: T.unsafe(nil)); end
 end
 
 # An adapter for the turbo-rails <code>turbo_stream</code> helper.
@@ -1635,7 +1763,15 @@ module Phlex::Rails::Helpers::TurboStream
   # [Turbo Docs](https://rubydoc.info/github/hotwired/turbo-rails/Turbo/StreamsHelper#turbo_stream-instance_method)
   #
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream.rb:9
-  def turbo_stream(*_arg0, **_arg1, &_arg2); end
+  def turbo_stream(*, **, &); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_action_tag.rb:3
+module Phlex::Rails::Helpers::TurboStreamActionTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_action_tag.rb:7
+  def turbo_stream_action_tag(*args, **kwargs, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_from.rb:3
@@ -1644,6 +1780,14 @@ module Phlex::Rails::Helpers::TurboStreamFrom
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_from.rb:7
   def turbo_stream_from(*args, **kwargs, &block); end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_refresh_tag.rb:3
+module Phlex::Rails::Helpers::TurboStreamRefreshTag
+  extend ::Phlex::Rails::HelperMacros
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_refresh_tag.rb:7
+  def turbo_stream_refresh_tag(*args, **kwargs, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_field.rb:3
@@ -1831,34 +1975,65 @@ module Phlex::Rails::Layout
   include ::Phlex::Rails::Helpers::JavaScriptImportmapTags
   include ::Phlex::Rails::Helpers::JavaScriptImportModuleTag
   include ::Phlex::Rails::Helpers::JavaScriptInlineImportmapTag
+  include ::Phlex::Rails::Helpers::JavaScriptModulePreloadTag
   include ::Phlex::Rails::Helpers::TurboRefreshMethodTag
   include ::Phlex::Rails::Helpers::TurboRefreshScrollTag
   include ::Phlex::Rails::Helpers::TurboRefreshesWith
+  include ::Phlex::Rails::Helpers::TurboExemptsPageFromCacheTag
+  include ::Phlex::Rails::Helpers::TurboExemptsPageFromPreviewTag
+  include ::Phlex::Rails::Helpers::TurboPageRequiresReloadTag
+  include ::Phlex::Rails::Layout::Helpers
 
   # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:65
   def identifier; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:50
+  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:53
+  def internal_call(*, **, &); end
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:36
   def render(view_context = T.unsafe(nil), *args, **kwargs, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:69
   def virtual_path; end
 
   class << self
-    # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:41
+    # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:27
     def included(base); end
   end
 end
 
-# pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:21
+# pkg:gem/phlex-rails#lib/phlex/rails/layout/helpers.rb:7
+module Phlex::Rails::Layout::Helpers
+  include ::Phlex::Rails::Helpers::CSPMetaTag
+  include ::Phlex::Rails::Helpers::CSRFMetaTags
+  include ::Phlex::Rails::Helpers::FaviconLinkTag
+  include ::Phlex::Rails::Helpers::PreloadLinkTag
+  include ::Phlex::Rails::Helpers::StyleSheetLinkTag
+  include ::Phlex::Rails::Helpers::ActionCableMetaTag
+  include ::Phlex::Rails::Helpers::AutoDiscoveryLinkTag
+  include ::Phlex::Rails::Helpers::JavaScriptIncludeTag
+  include ::Phlex::Rails::Helpers::JavaScriptImportmapModulePreloadTags
+  include ::Phlex::Rails::Helpers::JavaScriptImportmapTags
+  include ::Phlex::Rails::Helpers::JavaScriptImportModuleTag
+  include ::Phlex::Rails::Helpers::JavaScriptInlineImportmapTag
+  include ::Phlex::Rails::Helpers::JavaScriptModulePreloadTag
+  include ::Phlex::Rails::Helpers::TurboRefreshMethodTag
+  include ::Phlex::Rails::Helpers::TurboRefreshScrollTag
+  include ::Phlex::Rails::Helpers::TurboRefreshesWith
+  include ::Phlex::Rails::Helpers::TurboExemptsPageFromCacheTag
+  include ::Phlex::Rails::Helpers::TurboExemptsPageFromPreviewTag
+  include ::Phlex::Rails::Helpers::TurboPageRequiresReloadTag
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:7
 module Phlex::Rails::Layout::Interface
-  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:26
+  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:12
   def identifier; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:22
-  def render(view_context, _locals, &_arg2); end
+  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:8
+  def render(view_context, _locals, &); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:30
+  # pkg:gem/phlex-rails#lib/phlex/rails/layout.rb:16
   def virtual_path; end
 end
 
@@ -1871,7 +2046,7 @@ class Phlex::Rails::Never < ::BasicObject
   def initialize(&block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/never.rb:8
-  def method_missing(method_name, *_arg1, **_arg2); end
+  def method_missing(method_name, *, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/partial.rb:3
@@ -1880,48 +2055,85 @@ class Phlex::Rails::Partial
   def initialize(path, *args, **kwargs, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/partial.rb:11
-  def render_in(view_context, &block); end
+  def render_in(view_context, **options, &block); end
 end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/railtie.rb:3
+class Phlex::Rails::Railtie < ::Rails::Railtie
+  class << self
+    # pkg:gem/phlex-rails#lib/phlex/rails/railtie.rb:21
+    def components_in(cpath, value, components = T.unsafe(nil)); end
+  end
+end
+
+# pkg:gem/phlex-rails#lib/phlex/rails/railtie.rb:17
+Phlex::Rails::Railtie::AUTOLOAD = T.let(T.unsafe(nil), UnboundMethod)
+
+# pkg:gem/phlex-rails#lib/phlex/rails/railtie.rb:16
+Phlex::Rails::Railtie::CONSTANTS = T.let(T.unsafe(nil), UnboundMethod)
+
+# pkg:gem/phlex-rails#lib/phlex/rails/railtie.rb:18
+Phlex::Rails::Railtie::CONST_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
+
+# pkg:gem/phlex-rails#lib/phlex/rails/railtie.rb:19
+Phlex::Rails::Railtie::CONST_GET = T.let(T.unsafe(nil), UnboundMethod)
+
+# The component a file defines and any nested in it, which Zeitwerk
+# doesn't report when they're defined in the same file. A constant naming
+# a class defined elsewhere isn't that class's file. A constant whose file
+# is still loading, as when that file is required by hand and opens its
+# namespace, is listed but not yet defined, and is reported once it loads.
+# Module's reflection is called directly, so a namespace overriding it
+# can't break autoloading.
+#
+# pkg:gem/phlex-rails#lib/phlex/rails/railtie.rb:15
+Phlex::Rails::Railtie::NAME = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:3
 module Phlex::Rails::SGML
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:78
+  def call(*, context: T.unsafe(nil), **, &); end
+
   # If we’re rendered from view_component, we need to capture on the view_component context.
   #
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:75
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:74
   def capture_context; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:138
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:152
   def enable_cache_reloading?; end
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:110
+  def fragments(*names); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:45
   def helpers; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:102
-  def low_level_cache(*_arg0, **_arg1, &_arg2); end
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:116
+  def low_level_cache(*, **, &); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:10
-  def method_missing(name, *_arg1, **_arg2, &_arg3); end
+  def method_missing(name, *, **, &); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:37
-  def partial(*_arg0, **_arg1, &block); end
+  def partial(*, **, &block); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:79
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:86
   def render(renderable = T.unsafe(nil), &block); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:106
-  def render_in(view_context, &erb); end
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:120
+  def render_in(view_context, fragments: T.unsafe(nil), **options, &erb); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:134
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:148
   def set_original_view_context(view_context); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:64
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:63
   def view_context; end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:4
 module Phlex::Rails::SGML::ClassMethods
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:5
-  def render_in(*_arg0, **_arg1, &_arg2); end
+  def render_in(*, **, &); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/sgml/state.rb:3
@@ -1930,15 +2142,17 @@ module Phlex::Rails::SGML::State
   def buffer; end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml/state.rb:8
-  def capture; end
+  def capture(cache: T.unsafe(nil)); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/types.rb:5
 module Phlex::Rails::Types
-  # pkg:gem/phlex-rails#lib/phlex/rails/types.rb:6
+  extend ::Phlex::Rails::Types
+
+  # pkg:gem/phlex-rails#lib/phlex/rails/types.rb:8
   def Buffered(type); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/types.rb:10
+  # pkg:gem/phlex-rails#lib/phlex/rails/types.rb:12
   def Builder(type); end
 end
 
@@ -1949,17 +2163,17 @@ class Phlex::SGML::State
   include ::Phlex::Rails::SGML::State
 end
 
-# pkg:gem/phlex-rails#lib/phlex/rails.rb:84
+# pkg:gem/phlex-rails#lib/phlex/rails.rb:88
 class Phlex::SVG < ::Phlex::SGML
   include ::Phlex::Rails::SGML
   extend ::Phlex::Rails::SGML::ClassMethods
   extend ::Phlex::Rails::HelperMacros
 
-  # pkg:gem/phlex-rails#lib/phlex/rails.rb:94
+  # pkg:gem/phlex-rails#lib/phlex/rails.rb:98
   def format; end
 
   class << self
-    # pkg:gem/phlex-rails#lib/phlex/rails.rb:90
+    # pkg:gem/phlex-rails#lib/phlex/rails.rb:94
     def format; end
   end
 end
