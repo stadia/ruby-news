@@ -28,6 +28,7 @@ class ActorsControllerTest < ActionDispatch::IntegrationTest
     get actor_path(@actor)
 
     assert_response :gone
+    assert_select "h1", text: "410 Gone"
   end
 
   test "GET show returns 410 JSON for tombstoned actor" do
@@ -68,5 +69,7 @@ class ActorsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: I18n.t("actors.lookup.heading")
     assert_select "input[name='account'][placeholder='#{I18n.t("helpers.placeholder.actor.account")}']"
+    assert_select "label[for='account']", text: I18n.t("actors.lookup.account_label")
+    assert_select "button[type='submit']", text: I18n.t("actors.lookup.submit")
   end
 end
