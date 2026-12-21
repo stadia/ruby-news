@@ -5,10 +5,6 @@
 # Please instead update this file by running `bin/tapioca gem test-prof`.
 
 
-module ActiveSupport::Callbacks::CallTemplate
-  extend ::TestProf::Ext::ActiveSupportCallTemplate::BuildOverride
-end
-
 # pkg:gem/test-prof#lib/minitest/base_reporter.rb:6
 module Minitest; end
 
@@ -172,6 +168,7 @@ module Process
   extend ::SQLite3::ForkSafety::CoreExt
   extend ::SemanticLogger::CoreExt::Process
   extend ::ActiveSupport::ForkTracker::CoreExt
+  extend ::RailsSemanticLogger::Metrics::ActionCableServer::AfterFork
 
   class << self
     # pkg:gem/test-prof#lib/test_prof/core.rb:17
@@ -1207,18 +1204,6 @@ end
 # pkg:gem/test-prof#lib/test_prof/event_prof/rspec.rb:8
 TestProf::EventProf::RSpecListener::NOTIFICATIONS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:4
-module TestProf::Ext; end
-
-# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:5
-module TestProf::Ext::ActiveSupportCallTemplate; end
-
-# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:6
-module TestProf::Ext::ActiveSupportCallTemplate::BuildOverride
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:7
-  def build(filter, callback); end
-end
-
 # FactoryAllStub inject into FactoryBot to make
 # all strategies be `build_stubbed` strategy.
 #
@@ -1718,49 +1703,6 @@ class TestProf::FactoryProf::Result
   # pkg:gem/test-prof#lib/test_prof/factory_prof.rb:75
   def total_time; end
 end
-
-# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:24
-module TestProf::Filters; end
-
-# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:25
-class TestProf::Filters::CallbackInvocation
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:28
-  def initialize(original, kind, name, filter); end
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:35
-  def call(target, value, &block); end
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
-  def filter; end
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:53
-  def filter_label; end
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
-  def kind; end
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
-  def name; end
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:26
-  def original; end
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:39
-  def to_proc; end
-
-  private
-
-  # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:59
-  def build_filter_label; end
-
-  class << self
-    # pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:45
-    def short_path(path); end
-  end
-end
-
-# pkg:gem/test-prof#lib/test_prof/ext/active_support_call_template.rb:43
-TestProf::Filters::CallbackInvocation::GEM_PATH = T.let(T.unsafe(nil), Regexp)
 
 # Extend Float with #duration method
 #

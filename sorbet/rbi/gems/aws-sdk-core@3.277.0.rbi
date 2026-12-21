@@ -5257,29 +5257,29 @@ class Aws::Plugins::RegionalEndpoint < ::Seahorse::Client::Plugin
 
   private
 
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:101
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:110
   def initialize_default_endpoint(client); end
 
   # set a default endpoint in config using legacy (endpoints.json) resolver
   #
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:114
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:123
   def resolve_legacy_endpoint(cfg); end
 
   class << self
     private
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:211
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:220
     def env_global_endpoint(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:201
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:210
     def env_service_endpoint(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:235
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:244
     def handle_legacy_pseudo_regions(cfg); end
 
     # get a custom configured endpoint from ENV or configuration
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:194
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:203
     def resolve_custom_config_endpoint(cfg); end
 
     # NOTE: with Endpoints 2.0, some of this logic is deprecated
@@ -5290,30 +5290,30 @@ class Aws::Plugins::RegionalEndpoint < ::Seahorse::Client::Plugin
     # When the `regional_endpoint` config is set to true - this indicates to
     # Endpoints2.0 that a custom endpoint has NOT been configured by the user.
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:176
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:185
     def resolve_endpoint(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:163
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:172
     def resolve_ignore_configured_endpoint_urls(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:135
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:144
     def resolve_region(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:143
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:152
     def resolve_sigv4a_signing_region_set(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:149
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:158
     def resolve_use_dualstack_endpoint(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:157
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:166
     def resolve_use_fips_endpoint(cfg); end
 
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:219
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:228
     def shared_config_endpoint(cfg); end
 
     # check region is a valid RFC host label
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:229
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/plugins/regional_endpoint.rb:238
     def validate_region!(region); end
   end
 end

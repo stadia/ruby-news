@@ -7,7 +7,9 @@
 
 # pkg:gem/refract#lib/refract.rb:6
 module Refract
-  # pkg:gem/refract#lib/refract.rb:75
+  extend ::Refract
+
+  # pkg:gem/refract#lib/refract.rb:94
   def format_node(node); end
 end
 
@@ -16,17 +18,20 @@ class Refract::AliasGlobalVariableNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:5
   def initialize(new_name:, old_name:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:5
+  def copy(new_name: T.unsafe(nil), old_name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:12
   def new_name; end
 
   # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:12
-  def new_name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:12
   def old_name; end
-
-  # pkg:gem/refract#lib/refract/nodes/alias_global_variable_node.rb:12
-  def old_name=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:4
@@ -34,17 +39,20 @@ class Refract::AliasMethodNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:5
   def initialize(new_name:, old_name:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:5
+  def copy(new_name: T.unsafe(nil), old_name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:12
   def new_name; end
 
   # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:12
-  def new_name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:12
   def old_name; end
-
-  # pkg:gem/refract#lib/refract/nodes/alias_method_node.rb:12
-  def old_name=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:4
@@ -52,17 +60,20 @@ class Refract::AlternationPatternNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:5
   def initialize(left:, right:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:5
+  def copy(left: T.unsafe(nil), right: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:12
   def left; end
 
   # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:12
-  def left=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:12
   def right; end
-
-  # pkg:gem/refract#lib/refract/nodes/alternation_pattern_node.rb:12
-  def right=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/and_node.rb:4
@@ -70,23 +81,23 @@ class Refract::AndNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/and_node.rb:5
   def initialize(left:, operator:, right:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/and_node.rb:13
-  def left; end
+  # pkg:gem/refract#lib/refract/nodes/and_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/and_node.rb:5
+  def copy(left: T.unsafe(nil), operator: T.unsafe(nil), right: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/and_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/and_node.rb:13
-  def left=(_arg0); end
+  def left; end
 
   # pkg:gem/refract#lib/refract/nodes/and_node.rb:13
   def operator; end
 
   # pkg:gem/refract#lib/refract/nodes/and_node.rb:13
-  def operator=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/and_node.rb:13
   def right; end
-
-  # pkg:gem/refract#lib/refract/nodes/and_node.rb:13
-  def right=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/arguments_node.rb:4
@@ -94,11 +105,17 @@ class Refract::ArgumentsNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/arguments_node.rb:5
   def initialize(arguments:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/arguments_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/arguments_node.rb:11
   def arguments; end
 
-  # pkg:gem/refract#lib/refract/nodes/arguments_node.rb:11
-  def arguments=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/arguments_node.rb:5
+  def copy(arguments: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/arguments_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/array_node.rb:4
@@ -106,11 +123,17 @@ class Refract::ArrayNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/array_node.rb:5
   def initialize(elements:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/array_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/array_node.rb:5
+  def copy(elements: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/array_node.rb:11
   def elements; end
 
-  # pkg:gem/refract#lib/refract/nodes/array_node.rb:11
-  def elements=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/array_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:4
@@ -118,29 +141,26 @@ class Refract::ArrayPatternNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:5
   def initialize(constant:, requireds:, rest:, posts:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
   def constant; end
 
-  # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
-  def constant=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:5
+  def copy(constant: T.unsafe(nil), requireds: T.unsafe(nil), rest: T.unsafe(nil), posts: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
   def posts; end
 
   # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
-  def posts=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
   def requireds; end
 
   # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
-  def requireds=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
   def rest; end
-
-  # pkg:gem/refract#lib/refract/nodes/array_pattern_node.rb:14
-  def rest=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:4
@@ -148,17 +168,20 @@ class Refract::AssocNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:5
   def initialize(key:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:5
+  def copy(key: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:12
   def key; end
 
   # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:12
-  def key=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/assoc_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/assoc_splat_node.rb:4
@@ -166,11 +189,17 @@ class Refract::AssocSplatNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/assoc_splat_node.rb:5
   def initialize(value:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/assoc_splat_node.rb:11
-  def value; end
+  # pkg:gem/refract#lib/refract/nodes/assoc_splat_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/assoc_splat_node.rb:5
+  def copy(value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/assoc_splat_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/assoc_splat_node.rb:11
-  def value=(_arg0); end
+  def value; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/back_reference_read_node.rb:4
@@ -178,11 +207,17 @@ class Refract::BackReferenceReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/back_reference_read_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/back_reference_read_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/back_reference_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/back_reference_read_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/back_reference_read_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/back_reference_read_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/basic_visitor.rb:4
@@ -210,29 +245,26 @@ class Refract::BeginNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/begin_node.rb:5
   def initialize(statements:, rescue_clause:, else_clause:, ensure_clause:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/begin_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/begin_node.rb:5
+  def copy(statements: T.unsafe(nil), rescue_clause: T.unsafe(nil), else_clause: T.unsafe(nil), ensure_clause: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
   def else_clause; end
 
   # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
-  def else_clause=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
   def ensure_clause; end
 
-  # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
-  def ensure_clause=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/begin_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
   def rescue_clause; end
 
   # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
-  def rescue_clause=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/begin_node.rb:14
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/block_argument_node.rb:4
@@ -240,11 +272,17 @@ class Refract::BlockArgumentNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/block_argument_node.rb:5
   def initialize(expression:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/block_argument_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_argument_node.rb:5
+  def copy(expression: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/block_argument_node.rb:11
   def expression; end
 
-  # pkg:gem/refract#lib/refract/nodes/block_argument_node.rb:11
-  def expression=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/block_argument_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/block_local_variable_node.rb:4
@@ -252,11 +290,17 @@ class Refract::BlockLocalVariableNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/block_local_variable_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/block_local_variable_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/block_local_variable_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_local_variable_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_local_variable_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/block_local_variable_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/block_node.rb:4
@@ -264,17 +308,20 @@ class Refract::BlockNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/block_node.rb:5
   def initialize(parameters:, body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/block_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/block_node.rb:12
   def body; end
 
-  # pkg:gem/refract#lib/refract/nodes/block_node.rb:12
-  def body=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/block_node.rb:5
+  def copy(parameters: T.unsafe(nil), body: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/block_node.rb:12
   def parameters; end
-
-  # pkg:gem/refract#lib/refract/nodes/block_node.rb:12
-  def parameters=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/block_parameter_node.rb:4
@@ -282,11 +329,17 @@ class Refract::BlockParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/block_parameter_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/block_parameter_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/block_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_parameter_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_parameter_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/block_parameter_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:4
@@ -294,17 +347,20 @@ class Refract::BlockParametersNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:5
   def initialize(parameters:, locals:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:5
+  def copy(parameters: T.unsafe(nil), locals: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:12
   def locals; end
 
   # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:12
-  def locals=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:12
   def parameters; end
-
-  # pkg:gem/refract#lib/refract/nodes/block_parameters_node.rb:12
-  def parameters=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/break_node.rb:4
@@ -312,11 +368,17 @@ class Refract::BreakNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/break_node.rb:5
   def initialize(arguments:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/break_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/break_node.rb:11
   def arguments; end
 
-  # pkg:gem/refract#lib/refract/nodes/break_node.rb:11
-  def arguments=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/break_node.rb:5
+  def copy(arguments: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/break_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:4
@@ -324,29 +386,26 @@ class Refract::CallAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:5
   def initialize(receiver:, read_name:, value:, prism_node: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
-  def read_name; end
+  # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:5
+  def copy(receiver: T.unsafe(nil), read_name: T.unsafe(nil), value: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
-  def read_name=(_arg0); end
+  def read_name; end
 
   # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
   def receiver; end
 
   # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
-  def receiver=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
   def safe_navigation; end
 
   # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
-  def safe_navigation=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/call_and_write_node.rb:14
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/call_node.rb:4
@@ -354,47 +413,35 @@ class Refract::CallNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil), receiver: T.unsafe(nil), arguments: T.unsafe(nil), block: T.unsafe(nil), safe_navigation: T.unsafe(nil), variable_call: T.unsafe(nil), attribute_write: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def arguments; end
+  # pkg:gem/refract#lib/refract/nodes/call_node.rb:4
+  def accept(visitor); end
 
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def arguments=(_arg0); end
+  def arguments; end
 
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
   def attribute_write; end
 
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def attribute_write=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/call_node.rb:5
+  def copy(name: T.unsafe(nil), receiver: T.unsafe(nil), arguments: T.unsafe(nil), block: T.unsafe(nil), safe_navigation: T.unsafe(nil), variable_call: T.unsafe(nil), attribute_write: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
   def receiver; end
-
-  # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def receiver=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
   def safe_navigation; end
 
   # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def safe_navigation=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
   def variable_call; end
-
-  # pkg:gem/refract#lib/refract/nodes/call_node.rb:17
-  def variable_call=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:4
@@ -402,35 +449,29 @@ class Refract::CallOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:5
   def initialize(receiver:, read_name:, binary_operator:, value:, prism_node: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
   def binary_operator; end
 
-  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
-  def binary_operator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:5
+  def copy(receiver: T.unsafe(nil), read_name: T.unsafe(nil), binary_operator: T.unsafe(nil), value: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
   def read_name; end
 
   # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
-  def read_name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
   def receiver; end
-
-  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
-  def receiver=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
   def safe_navigation; end
 
   # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
-  def safe_navigation=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/call_operator_write_node.rb:15
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:4
@@ -438,47 +479,50 @@ class Refract::CallOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:5
   def initialize(receiver:, read_name:, value:, prism_node: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:5
+  def copy(receiver: T.unsafe(nil), read_name: T.unsafe(nil), value: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
   def read_name; end
 
   # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
-  def read_name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
   def receiver; end
-
-  # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
-  def receiver=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
   def safe_navigation; end
 
   # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
-  def safe_navigation=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/call_or_write_node.rb:14
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:4
 class Refract::CallTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:5
-  def initialize(receiver:, name:, prism_node: T.unsafe(nil)); end
+  def initialize(receiver:, name:, prism_node: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:12
+  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:5
+  def copy(receiver: T.unsafe(nil), name: T.unsafe(nil), safe_navigation: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:5
+  def freeze; end
+
+  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:13
   def name; end
 
-  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:12
+  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:13
   def receiver; end
 
-  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:12
-  def receiver=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/call_target_node.rb:13
+  def safe_navigation; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:4
@@ -486,17 +530,20 @@ class Refract::CapturePatternNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:5
   def initialize(value:, target:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:5
+  def copy(value: T.unsafe(nil), target: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:12
   def target; end
 
   # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:12
-  def target=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/capture_pattern_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:4
@@ -504,23 +551,23 @@ class Refract::CaseMatchNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:5
   def initialize(predicate:, conditions:, else_clause:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:13
   def conditions; end
 
-  # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:13
-  def conditions=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:5
+  def copy(predicate: T.unsafe(nil), conditions: T.unsafe(nil), else_clause: T.unsafe(nil)); end
 
   # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:13
   def else_clause; end
 
-  # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:13
-  def else_clause=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:13
   def predicate; end
-
-  # pkg:gem/refract#lib/refract/nodes/case_match_node.rb:13
-  def predicate=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/case_node.rb:4
@@ -528,23 +575,23 @@ class Refract::CaseNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/case_node.rb:5
   def initialize(predicate:, conditions:, else_clause:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/case_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/case_node.rb:13
   def conditions; end
 
-  # pkg:gem/refract#lib/refract/nodes/case_node.rb:13
-  def conditions=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/case_node.rb:5
+  def copy(predicate: T.unsafe(nil), conditions: T.unsafe(nil), else_clause: T.unsafe(nil)); end
 
   # pkg:gem/refract#lib/refract/nodes/case_node.rb:13
   def else_clause; end
 
-  # pkg:gem/refract#lib/refract/nodes/case_node.rb:13
-  def else_clause=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/case_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/case_node.rb:13
   def predicate; end
-
-  # pkg:gem/refract#lib/refract/nodes/case_node.rb:13
-  def predicate=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/class_node.rb:4
@@ -552,23 +599,23 @@ class Refract::ClassNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/class_node.rb:5
   def initialize(constant_path:, superclass:, body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/class_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/class_node.rb:13
   def body; end
 
   # pkg:gem/refract#lib/refract/nodes/class_node.rb:13
-  def body=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/class_node.rb:13
   def constant_path; end
 
-  # pkg:gem/refract#lib/refract/nodes/class_node.rb:13
-  def constant_path=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/class_node.rb:5
+  def copy(constant_path: T.unsafe(nil), superclass: T.unsafe(nil), body: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/class_node.rb:13
   def superclass; end
-
-  # pkg:gem/refract#lib/refract/nodes/class_node.rb:13
-  def superclass=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:4
@@ -576,17 +623,20 @@ class Refract::ClassVariableAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_and_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:4
@@ -594,23 +644,23 @@ class Refract::ClassVariableOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:5
   def initialize(name:, value:, binary_operator:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:13
   def binary_operator; end
 
-  # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:13
-  def binary_operator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), binary_operator: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:13
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:13
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_operator_write_node.rb:13
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:4
@@ -618,17 +668,20 @@ class Refract::ClassVariableOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_or_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/class_variable_read_node.rb:4
@@ -636,11 +689,17 @@ class Refract::ClassVariableReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/class_variable_read_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/class_variable_read_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/class_variable_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_read_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_read_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/class_variable_read_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/class_variable_target_node.rb:4
@@ -648,11 +707,17 @@ class Refract::ClassVariableTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/class_variable_target_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/class_variable_target_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/class_variable_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_target_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_target_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/class_variable_target_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:4
@@ -660,17 +725,20 @@ class Refract::ClassVariableWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/class_variable_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:4
@@ -678,17 +746,20 @@ class Refract::ConstantAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_and_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:4
@@ -696,23 +767,23 @@ class Refract::ConstantOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:5
   def initialize(name:, value:, binary_operator:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:13
   def binary_operator; end
 
-  # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:13
-  def binary_operator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), binary_operator: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:13
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:13
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_operator_write_node.rb:13
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:4
@@ -720,17 +791,20 @@ class Refract::ConstantOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_or_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:4
@@ -738,17 +812,20 @@ class Refract::ConstantPathAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:5
   def initialize(target:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:5
+  def copy(target: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:12
   def target; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:12
-  def target=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_and_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:4
@@ -756,17 +833,20 @@ class Refract::ConstantPathNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil), parent: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:5
+  def copy(name: T.unsafe(nil), parent: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:12
   def parent; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_node.rb:12
-  def parent=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:4
@@ -774,23 +854,23 @@ class Refract::ConstantPathOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:5
   def initialize(target:, value:, binary_operator:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:13
   def binary_operator; end
 
-  # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:13
-  def binary_operator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:5
+  def copy(target: T.unsafe(nil), value: T.unsafe(nil), binary_operator: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:13
   def target; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:13
-  def target=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_operator_write_node.rb:13
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:4
@@ -798,17 +878,20 @@ class Refract::ConstantPathOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:5
   def initialize(target:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:5
+  def copy(target: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:12
   def target; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:12
-  def target=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_or_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:4
@@ -816,17 +899,20 @@ class Refract::ConstantPathTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:5
   def initialize(parent:, name:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:5
+  def copy(parent: T.unsafe(nil), name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:12
   def parent; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_target_node.rb:12
-  def parent=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:4
@@ -834,17 +920,20 @@ class Refract::ConstantPathWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:5
   def initialize(target:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:5
+  def copy(target: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:12
   def target; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:12
-  def target=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_path_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_read_node.rb:4
@@ -852,11 +941,17 @@ class Refract::ConstantReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_read_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/constant_read_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/constant_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_read_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_read_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_read_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_target_node.rb:4
@@ -864,11 +959,17 @@ class Refract::ConstantTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_target_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/constant_target_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/constant_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_target_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_target_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_target_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:4
@@ -876,17 +977,20 @@ class Refract::ConstantWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/constant_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/converter.rb:4
@@ -1351,19 +1455,19 @@ class Refract::Converter < ::Prism::BasicVisitor
   # strings in `#{}` are always marked frozen, so they are skipped, and
   # interpolated strings can be marked mutable regardless of the comment.
   #
-  # pkg:gem/refract#lib/refract/converter.rb:1240
+  # pkg:gem/refract#lib/refract/converter.rb:1244
   def frozen_string_literal(node); end
 
-  # pkg:gem/refract#lib/refract/converter.rb:1290
+  # pkg:gem/refract#lib/refract/converter.rb:1296
   def regexp_encoding(node); end
 
-  # pkg:gem/refract#lib/refract/converter.rb:1271
+  # pkg:gem/refract#lib/refract/converter.rb:1277
   def shareable_constant_value(node); end
 
   # Prism returns content in the source encoding and flags escapes that
   # force a different one, e.g. `"é"` in a US-ASCII file is UTF-8.
   #
-  # pkg:gem/refract#lib/refract/converter.rb:1280
+  # pkg:gem/refract#lib/refract/converter.rb:1286
   def unescaped(node); end
 
   class << self
@@ -1377,29 +1481,26 @@ class Refract::DefNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/def_node.rb:5
   def initialize(name:, receiver:, parameters:, body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/def_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
   def body; end
 
-  # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
-  def body=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/def_node.rb:5
+  def copy(name: T.unsafe(nil), receiver: T.unsafe(nil), parameters: T.unsafe(nil), body: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/def_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
   def parameters; end
 
   # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
-  def parameters=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
   def receiver; end
-
-  # pkg:gem/refract#lib/refract/nodes/def_node.rb:14
-  def receiver=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/defined_node.rb:4
@@ -1407,11 +1508,17 @@ class Refract::DefinedNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/defined_node.rb:5
   def initialize(value:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/defined_node.rb:11
-  def value; end
+  # pkg:gem/refract#lib/refract/nodes/defined_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/defined_node.rb:5
+  def copy(value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/defined_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/defined_node.rb:11
-  def value=(_arg0); end
+  def value; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/else_node.rb:4
@@ -1419,11 +1526,17 @@ class Refract::ElseNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/else_node.rb:5
   def initialize(statements:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/else_node.rb:11
-  def statements; end
+  # pkg:gem/refract#lib/refract/nodes/else_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/else_node.rb:5
+  def copy(statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/else_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/else_node.rb:11
-  def statements=(_arg0); end
+  def statements; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/embedded_statements_node.rb:4
@@ -1431,11 +1544,17 @@ class Refract::EmbeddedStatementsNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/embedded_statements_node.rb:5
   def initialize(statements:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/embedded_statements_node.rb:11
-  def statements; end
+  # pkg:gem/refract#lib/refract/nodes/embedded_statements_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/embedded_statements_node.rb:5
+  def copy(statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/embedded_statements_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/embedded_statements_node.rb:11
-  def statements=(_arg0); end
+  def statements; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/embedded_variable_node.rb:4
@@ -1443,11 +1562,17 @@ class Refract::EmbeddedVariableNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/embedded_variable_node.rb:5
   def initialize(variable:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/embedded_variable_node.rb:11
-  def variable; end
+  # pkg:gem/refract#lib/refract/nodes/embedded_variable_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/embedded_variable_node.rb:5
+  def copy(variable: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/embedded_variable_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/embedded_variable_node.rb:11
-  def variable=(_arg0); end
+  def variable; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/ensure_node.rb:4
@@ -1455,17 +1580,32 @@ class Refract::EnsureNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/ensure_node.rb:5
   def initialize(statements:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/ensure_node.rb:11
-  def statements; end
+  # pkg:gem/refract#lib/refract/nodes/ensure_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/ensure_node.rb:5
+  def copy(statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/ensure_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/ensure_node.rb:11
-  def statements=(_arg0); end
+  def statements; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/false_node.rb:4
 class Refract::FalseNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/false_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/false_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/false_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/false_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:4
@@ -1473,29 +1613,26 @@ class Refract::FindPatternNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:5
   def initialize(constant:, left:, requireds:, right:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
   def constant; end
 
-  # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
-  def constant=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:5
+  def copy(constant: T.unsafe(nil), left: T.unsafe(nil), requireds: T.unsafe(nil), right: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
   def left; end
 
   # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
-  def left=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
   def requireds; end
 
   # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
-  def requireds=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
   def right; end
-
-  # pkg:gem/refract#lib/refract/nodes/find_pattern_node.rb:14
-  def right=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:4
@@ -1503,23 +1640,23 @@ class Refract::FlipFlopNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:5
   def initialize(left:, right:, exclude_end:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:5
+  def copy(left: T.unsafe(nil), right: T.unsafe(nil), exclude_end: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:13
   def exclude_end; end
 
-  # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:13
-  def exclude_end=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:13
   def left; end
 
   # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:13
-  def left=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:13
   def right; end
-
-  # pkg:gem/refract#lib/refract/nodes/flip_flop_node.rb:13
-  def right=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/float_node.rb:4
@@ -1527,11 +1664,17 @@ class Refract::FloatNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/float_node.rb:5
   def initialize(value:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/float_node.rb:11
-  def value; end
+  # pkg:gem/refract#lib/refract/nodes/float_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/float_node.rb:5
+  def copy(value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/float_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/float_node.rb:11
-  def value=(_arg0); end
+  def value; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/for_node.rb:4
@@ -1539,589 +1682,713 @@ class Refract::ForNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/for_node.rb:5
   def initialize(index:, collection:, statements:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/for_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/for_node.rb:13
   def collection; end
 
-  # pkg:gem/refract#lib/refract/nodes/for_node.rb:13
-  def collection=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/for_node.rb:5
+  def copy(index: T.unsafe(nil), collection: T.unsafe(nil), statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/for_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/for_node.rb:13
   def index; end
 
   # pkg:gem/refract#lib/refract/nodes/for_node.rb:13
-  def index=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/for_node.rb:13
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/for_node.rb:13
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/formatter.rb:4
 class Refract::Formatter < ::Refract::BasicVisitor
-  # pkg:gem/refract#lib/refract/formatter.rb:49
+  # pkg:gem/refract#lib/refract/formatter.rb:50
   def initialize(starting_line: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:59
+  # pkg:gem/refract#lib/refract/formatter.rb:55
   def around_visit(node, &); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:80
+  # pkg:gem/refract#lib/refract/formatter.rb:69
   def format_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:89
+  # pkg:gem/refract#lib/refract/formatter.rb:86
   def visit_alias_global_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:97
+  # pkg:gem/refract#lib/refract/formatter.rb:94
   def visit_alias_method_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:105
+  # pkg:gem/refract#lib/refract/formatter.rb:102
   def visit_alternation_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:111
+  # pkg:gem/refract#lib/refract/formatter.rb:108
   def visit_and_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:119
+  # pkg:gem/refract#lib/refract/formatter.rb:116
   def visit_arguments_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:123
+  # pkg:gem/refract#lib/refract/formatter.rb:120
   def visit_array_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:132
+  # pkg:gem/refract#lib/refract/formatter.rb:137
   def visit_array_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:139
+  # pkg:gem/refract#lib/refract/formatter.rb:144
   def visit_assoc_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:159
+  # pkg:gem/refract#lib/refract/formatter.rb:168
   def visit_assoc_splat_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:164
+  # pkg:gem/refract#lib/refract/formatter.rb:173
   def visit_back_reference_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:168
+  # pkg:gem/refract#lib/refract/formatter.rb:177
   def visit_begin_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:195
+  # pkg:gem/refract#lib/refract/formatter.rb:204
   def visit_block_argument_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:200
+  # pkg:gem/refract#lib/refract/formatter.rb:209
   def visit_block_local_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:204
+  # pkg:gem/refract#lib/refract/formatter.rb:213
   def visit_block_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:226
+  # pkg:gem/refract#lib/refract/formatter.rb:235
   def visit_block_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:231
+  # pkg:gem/refract#lib/refract/formatter.rb:240
   def visit_block_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:240
+  # pkg:gem/refract#lib/refract/formatter.rb:249
   def visit_break_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:248
+  # pkg:gem/refract#lib/refract/formatter.rb:257
   def visit_call_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:255
+  # pkg:gem/refract#lib/refract/formatter.rb:264
   def visit_call_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:304
+  # pkg:gem/refract#lib/refract/formatter.rb:317
   def visit_call_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:313
+  # pkg:gem/refract#lib/refract/formatter.rb:326
   def visit_call_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:320
+  # pkg:gem/refract#lib/refract/formatter.rb:333
   def visit_call_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:329
+  # pkg:gem/refract#lib/refract/formatter.rb:339
   def visit_capture_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:335
+  # pkg:gem/refract#lib/refract/formatter.rb:345
   def visit_case_match_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:348
+  # pkg:gem/refract#lib/refract/formatter.rb:358
   def visit_case_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:361
+  # pkg:gem/refract#lib/refract/formatter.rb:371
   def visit_class_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:378
+  # pkg:gem/refract#lib/refract/formatter.rb:388
   def visit_class_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:384
+  # pkg:gem/refract#lib/refract/formatter.rb:394
   def visit_class_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:390
+  # pkg:gem/refract#lib/refract/formatter.rb:400
   def visit_class_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:396
+  # pkg:gem/refract#lib/refract/formatter.rb:406
   def visit_class_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:400
+  # pkg:gem/refract#lib/refract/formatter.rb:410
   def visit_class_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:404
+  # pkg:gem/refract#lib/refract/formatter.rb:414
   def visit_class_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:410
+  # pkg:gem/refract#lib/refract/formatter.rb:420
   def visit_constant_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:416
+  # pkg:gem/refract#lib/refract/formatter.rb:426
   def visit_constant_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:422
+  # pkg:gem/refract#lib/refract/formatter.rb:432
   def visit_constant_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:428
+  # pkg:gem/refract#lib/refract/formatter.rb:438
   def visit_constant_path_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:434
+  # pkg:gem/refract#lib/refract/formatter.rb:444
   def visit_constant_path_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:440
+  # pkg:gem/refract#lib/refract/formatter.rb:450
   def visit_constant_path_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:448
+  # pkg:gem/refract#lib/refract/formatter.rb:458
   def visit_constant_path_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:454
+  # pkg:gem/refract#lib/refract/formatter.rb:464
   def visit_constant_path_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:460
+  # pkg:gem/refract#lib/refract/formatter.rb:470
   def visit_constant_path_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:466
+  # pkg:gem/refract#lib/refract/formatter.rb:476
   def visit_constant_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:470
+  # pkg:gem/refract#lib/refract/formatter.rb:480
   def visit_constant_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:474
+  # pkg:gem/refract#lib/refract/formatter.rb:484
   def visit_constant_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:480
+  # pkg:gem/refract#lib/refract/formatter.rb:490
   def visit_def_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:508
+  # pkg:gem/refract#lib/refract/formatter.rb:520
   def visit_defined_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:69
-  def visit_each(nodes); end
+  # pkg:gem/refract#lib/refract/formatter.rb:65
+  def visit_each(nodes, &separator); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:515
+  # pkg:gem/refract#lib/refract/formatter.rb:527
   def visit_else_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:523
+  # pkg:gem/refract#lib/refract/formatter.rb:535
   def visit_embedded_statements_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:529
+  # pkg:gem/refract#lib/refract/formatter.rb:541
   def visit_embedded_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:534
+  # pkg:gem/refract#lib/refract/formatter.rb:546
   def visit_ensure_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:542
+  # pkg:gem/refract#lib/refract/formatter.rb:554
   def visit_false_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:546
+  # pkg:gem/refract#lib/refract/formatter.rb:558
   def visit_find_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:553
+  # pkg:gem/refract#lib/refract/formatter.rb:565
   def visit_flip_flop_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:559
+  # pkg:gem/refract#lib/refract/formatter.rb:575
   def visit_float_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:563
+  # pkg:gem/refract#lib/refract/formatter.rb:588
   def visit_for_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:576
+  # pkg:gem/refract#lib/refract/formatter.rb:601
   def visit_forwarding_arguments_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:580
+  # pkg:gem/refract#lib/refract/formatter.rb:605
   def visit_forwarding_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:584
+  # pkg:gem/refract#lib/refract/formatter.rb:609
   def visit_forwarding_super_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:589
+  # pkg:gem/refract#lib/refract/formatter.rb:614
   def visit_global_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:595
+  # pkg:gem/refract#lib/refract/formatter.rb:620
   def visit_global_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:603
+  # pkg:gem/refract#lib/refract/formatter.rb:628
   def visit_global_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:609
+  # pkg:gem/refract#lib/refract/formatter.rb:634
   def visit_global_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:613
+  # pkg:gem/refract#lib/refract/formatter.rb:638
   def visit_global_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:617
+  # pkg:gem/refract#lib/refract/formatter.rb:642
   def visit_global_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:623
+  # pkg:gem/refract#lib/refract/formatter.rb:648
   def visit_hash_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:633
+  # pkg:gem/refract#lib/refract/formatter.rb:660
   def visit_hash_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:648
+  # pkg:gem/refract#lib/refract/formatter.rb:675
   def visit_if_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:684
+  # pkg:gem/refract#lib/refract/formatter.rb:707
   def visit_imaginary_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:689
+  # pkg:gem/refract#lib/refract/formatter.rb:723
   def visit_implicit_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:693
+  # pkg:gem/refract#lib/refract/formatter.rb:727
   def visit_implicit_rest_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:697
+  # pkg:gem/refract#lib/refract/formatter.rb:731
   def visit_in_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:707
+  # pkg:gem/refract#lib/refract/formatter.rb:742
   def visit_index_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:715
+  # pkg:gem/refract#lib/refract/formatter.rb:750
   def visit_index_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:725
+  # pkg:gem/refract#lib/refract/formatter.rb:760
   def visit_index_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:733
+  # pkg:gem/refract#lib/refract/formatter.rb:768
   def visit_index_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:740
+  # pkg:gem/refract#lib/refract/formatter.rb:775
   def visit_instance_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:746
+  # pkg:gem/refract#lib/refract/formatter.rb:781
   def visit_instance_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:754
+  # pkg:gem/refract#lib/refract/formatter.rb:789
   def visit_instance_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:760
+  # pkg:gem/refract#lib/refract/formatter.rb:795
   def visit_instance_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:764
+  # pkg:gem/refract#lib/refract/formatter.rb:799
   def visit_instance_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:768
+  # pkg:gem/refract#lib/refract/formatter.rb:803
   def visit_instance_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:774
+  # pkg:gem/refract#lib/refract/formatter.rb:809
   def visit_integer_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:778
+  # pkg:gem/refract#lib/refract/formatter.rb:813
   def visit_interpolated_match_last_line_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:785
+  # pkg:gem/refract#lib/refract/formatter.rb:818
   def visit_interpolated_regular_expression_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:792
+  # pkg:gem/refract#lib/refract/formatter.rb:824
   def visit_interpolated_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:798
+  # pkg:gem/refract#lib/refract/formatter.rb:830
   def visit_interpolated_symbol_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:805
+  # pkg:gem/refract#lib/refract/formatter.rb:837
   def visit_interpolated_x_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:811
+  # pkg:gem/refract#lib/refract/formatter.rb:843
   def visit_it_local_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:815
+  # pkg:gem/refract#lib/refract/formatter.rb:847
   def visit_it_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:819
+  # pkg:gem/refract#lib/refract/formatter.rb:851
   def visit_keyword_hash_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:823
+  # pkg:gem/refract#lib/refract/formatter.rb:855
   def visit_keyword_rest_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:828
+  # pkg:gem/refract#lib/refract/formatter.rb:860
   def visit_lambda_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:855
+  # pkg:gem/refract#lib/refract/formatter.rb:887
   def visit_local_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:861
+  # pkg:gem/refract#lib/refract/formatter.rb:893
   def visit_local_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:869
+  # pkg:gem/refract#lib/refract/formatter.rb:901
   def visit_local_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:875
+  # pkg:gem/refract#lib/refract/formatter.rb:907
   def visit_local_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:879
+  # pkg:gem/refract#lib/refract/formatter.rb:911
   def visit_local_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:883
+  # pkg:gem/refract#lib/refract/formatter.rb:915
   def visit_local_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:889
+  # pkg:gem/refract#lib/refract/formatter.rb:921
   def visit_match_last_line_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:896
+  # pkg:gem/refract#lib/refract/formatter.rb:926
   def visit_match_predicate_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:902
+  # pkg:gem/refract#lib/refract/formatter.rb:934
   def visit_match_required_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:908
+  # pkg:gem/refract#lib/refract/formatter.rb:942
   def visit_match_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:914
+  # pkg:gem/refract#lib/refract/formatter.rb:957
   def visit_missing_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:918
+  # pkg:gem/refract#lib/refract/formatter.rb:961
   def visit_module_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:931
+  # pkg:gem/refract#lib/refract/formatter.rb:974
   def visit_multi_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:937
+  # pkg:gem/refract#lib/refract/formatter.rb:982
   def visit_multi_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:944
+  # pkg:gem/refract#lib/refract/formatter.rb:990
   def visit_next_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:952
+  # pkg:gem/refract#lib/refract/formatter.rb:998
   def visit_nil_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:956
+  # pkg:gem/refract#lib/refract/formatter.rb:1002
   def visit_no_keywords_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:960
+  # pkg:gem/refract#lib/refract/formatter.rb:1006
   def visit_numbered_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:964
+  # pkg:gem/refract#lib/refract/formatter.rb:1010
   def visit_numbered_reference_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:968
+  # pkg:gem/refract#lib/refract/formatter.rb:1014
   def visit_optional_keyword_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:974
+  # pkg:gem/refract#lib/refract/formatter.rb:1020
   def visit_optional_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:980
+  # pkg:gem/refract#lib/refract/formatter.rb:1026
   def visit_or_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:988
+  # pkg:gem/refract#lib/refract/formatter.rb:1034
   def visit_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1000
+  # pkg:gem/refract#lib/refract/formatter.rb:1046
   def visit_parentheses_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1006
+  # pkg:gem/refract#lib/refract/formatter.rb:1052
   def visit_pinned_expression_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1012
+  # pkg:gem/refract#lib/refract/formatter.rb:1058
   def visit_pinned_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1017
+  # pkg:gem/refract#lib/refract/formatter.rb:1063
   def visit_post_execution_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1026
+  # pkg:gem/refract#lib/refract/formatter.rb:1072
   def visit_pre_execution_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1035
+  # pkg:gem/refract#lib/refract/formatter.rb:1081
   def visit_program_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1051
+  # pkg:gem/refract#lib/refract/formatter.rb:1097
   def visit_range_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1057
+  # pkg:gem/refract#lib/refract/formatter.rb:1103
   def visit_rational_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1061
+  # pkg:gem/refract#lib/refract/formatter.rb:1107
   def visit_redo_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1065
+  # pkg:gem/refract#lib/refract/formatter.rb:1111
   def visit_regular_expression_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1072
+  # pkg:gem/refract#lib/refract/formatter.rb:1117
   def visit_required_keyword_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1077
+  # pkg:gem/refract#lib/refract/formatter.rb:1122
   def visit_required_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1081
+  # pkg:gem/refract#lib/refract/formatter.rb:1126
   def visit_rescue_modifier_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1087
+  # pkg:gem/refract#lib/refract/formatter.rb:1132
   def visit_rescue_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1111
+  # pkg:gem/refract#lib/refract/formatter.rb:1156
   def visit_rest_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1116
+  # pkg:gem/refract#lib/refract/formatter.rb:1161
   def visit_retry_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1120
+  # pkg:gem/refract#lib/refract/formatter.rb:1165
   def visit_return_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1128
+  # pkg:gem/refract#lib/refract/formatter.rb:1173
   def visit_self_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1132
+  # pkg:gem/refract#lib/refract/formatter.rb:1177
   def visit_shareable_constant_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1140
+  # pkg:gem/refract#lib/refract/formatter.rb:1181
   def visit_singleton_class_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1154
+  # pkg:gem/refract#lib/refract/formatter.rb:1195
   def visit_source_encoding_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1158
+  # pkg:gem/refract#lib/refract/formatter.rb:1199
   def visit_source_file_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1162
+  # pkg:gem/refract#lib/refract/formatter.rb:1203
   def visit_source_line_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1166
+  # pkg:gem/refract#lib/refract/formatter.rb:1207
   def visit_splat_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1171
+  # pkg:gem/refract#lib/refract/formatter.rb:1212
   def visit_statements_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1175
+  # pkg:gem/refract#lib/refract/formatter.rb:1216
   def visit_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1179
+  # pkg:gem/refract#lib/refract/formatter.rb:1220
   def visit_super_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1192
+  # pkg:gem/refract#lib/refract/formatter.rb:1233
   def visit_symbol_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1201
+  # pkg:gem/refract#lib/refract/formatter.rb:1242
   def visit_true_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1205
+  # pkg:gem/refract#lib/refract/formatter.rb:1246
   def visit_undef_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1211
+  # pkg:gem/refract#lib/refract/formatter.rb:1252
   def visit_unless_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1238
+  # pkg:gem/refract#lib/refract/formatter.rb:1275
   def visit_until_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1258
+  # pkg:gem/refract#lib/refract/formatter.rb:1291
   def visit_when_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1267
+  # pkg:gem/refract#lib/refract/formatter.rb:1300
   def visit_while_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1287
+  # pkg:gem/refract#lib/refract/formatter.rb:1316
   def visit_x_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1293
+  # pkg:gem/refract#lib/refract/formatter.rb:1322
   def visit_yield_node(node); end
 
   private
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1466
+  # pkg:gem/refract#lib/refract/formatter.rb:1564
   def bare?(name, pattern); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1346
+  # pkg:gem/refract#lib/refract/formatter.rb:1386
   def braces; end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1352
+  # pkg:gem/refract#lib/refract/formatter.rb:1392
   def brackets; end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1483
+  # pkg:gem/refract#lib/refract/formatter.rb:1661
   def call_receiver(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1364
+  # Anything that binds more loosely than a method argument.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1569
+  def compound?(node); end
+
+  # Where Ruby reads a range as a flip-flop and a regexp as a match against
+  # `$_`, with every parser or, given `any_parser`, with at least one. At the
+  # ends of a flip-flop, an integer is compared with `$.`. Unlike Prism,
+  # Ruby 3.3's parser reads the last of several statements as a condition, but
+  # not the body of a `begin` with `rescue` or `ensure`.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1696
+  def condition(index = T.unsafe(nil), any_parser: T.unsafe(nil)); end
+
+  # How many decimal places a fraction with this denominator needs, or nil if it repeats.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1450
+  def decimal_places(denominator); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1404
   def doubles; end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1537
+  # pkg:gem/refract#lib/refract/formatter.rb:1902
+  def each_statement(body, &); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1752
+  def endless?(pattern); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1834
+  def escape_character(char); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1350
+  def escape_non_ascii?; end
+
+  # Ruby drops a line continuation from a regexp's source, so it can stop a `#`
+  # starting interpolation without changing the pattern, whatever the mode.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1848
   def escape_regexp(string); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1518
+  # pkg:gem/refract#lib/refract/formatter.rb:1819
   def escape_string(string, delimiter); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1566
+  # A value written as an expression rather than a literal, pinned in a pattern.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1426
+  def expression(&); end
+
+  # Punctuation variables like `$&` and `$-w` have a fixed length, and `$1` only takes digits.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1891
+  def extended_by?(variable, text); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1919
   def flatten_parts(parts); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1562
-  def flatten_statements(body); end
-
-  # pkg:gem/refract#lib/refract/formatter.rb:1323
+  # pkg:gem/refract#lib/refract/formatter.rb:1363
   def indent; end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1419
+  # pkg:gem/refract#lib/refract/formatter.rb:1599
+  def index_write?(node); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1499
   def inline_statements?(parent); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1470
-  def low_precedence?(node); end
+  # Strings in other encodings, or with invalid bytes, are written as bytes.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1346
+  def join(strings); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1910
+  def last_statement(body); end
+
+  # `return a: 1` doesn't parse, though `return :a => 1` does.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1458
+  def leading_jump_argument?; end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1436
+  def literal?(node); end
+
+  # A range in a pattern can only have literals at its ends, so is otherwise pinned whole.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1432
+  def literal_ends?(range); end
 
   # The outermost located node that starts on a line claims it. A node
   # without a location only fills an unclaimed line, with the line of its
   # nearest located ancestor, until a located node starts there.
   #
-  # pkg:gem/refract#lib/refract/formatter.rb:1401
+  # pkg:gem/refract#lib/refract/formatter.rb:1481
   def map_source_and_visit(node); end
 
-  # `return`, `break`, `next` and `rescue` are complete on their own, so a
-  # keyword expression after them would be read as a modifier.
-  #
-  # pkg:gem/refract#lib/refract/formatter.rb:1497
-  def modifier_ambiguous?; end
+  # pkg:gem/refract#lib/refract/formatter.rb:1650
+  def modifier(node, keyword); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1318
-  def new_line; end
+  # pkg:gem/refract#lib/refract/formatter.rb:1584
+  def modifier?(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1331
-  def outdent; end
-
-  # pkg:gem/refract#lib/refract/formatter.rb:1340
-  def parens; end
-
-  # pkg:gem/refract#lib/refract/formatter.rb:1491
-  def parenthesize(condition, &); end
+  # pkg:gem/refract#lib/refract/formatter.rb:1377
+  def multiline_parens(condition, &); end
 
   # pkg:gem/refract#lib/refract/formatter.rb:1358
+  def new_line; end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1603
+  def not?(node); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1622
+  def operand(node, after_keyword: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1523
+  def own_shareable_constant_value(node, parent); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1371
+  def parens; end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1669
+  def parenthesize(condition, &); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1725
+  def pattern?(index = T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1673
+  def pinned(condition, &); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1398
   def pipes; end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1302
+  # pkg:gem/refract#lib/refract/formatter.rb:1331
   def push(value); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1510
+  # pkg:gem/refract#lib/refract/formatter.rb:1811
   def quote(string); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1370
-  def rational(numerator, denominator); end
+  # pkg:gem/refract#lib/refract/formatter.rb:1765
+  def range(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1542
-  def regexp_flags(node); end
+  # pkg:gem/refract#lib/refract/formatter.rb:1410
+  def rational(node, suffix); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1453
+  # pkg:gem/refract#lib/refract/formatter.rb:1630
+  def receiver(node); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1860
+  def regexp(node); end
+
+  # A node that printed nothing gets no separator.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1639
+  def separate(nodes, separator); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1595
+  def setter?(node); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1551
   def shareable_constant_value(value); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1430
-  def shareable_constant_value_within(node); end
+  # A statement takes the setting of its constant writes when they agree.
+  # Otherwise each write that differs from the setting in force gets its own.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1510
+  def shareable_constant_value_for(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1387
+  # pkg:gem/refract#lib/refract/formatter.rb:1535
+  def shareable_constant_values_within(node, parent, values = T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1467
   def shorthand?(key, value); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1314
+  # pkg:gem/refract#lib/refract/formatter.rb:1354
   def space; end
+
+  # Whether a node's source starts with `if`, `unless`, `while` or `until`,
+  # which straight after `return`, `break`, `next` or `rescue` is a modifier.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1609
+  def starts_with_condition?(node); end
 
   # A statement on lines of its own, so a magic comment can go before and after it.
   #
-  # pkg:gem/refract#lib/refract/formatter.rb:1415
+  # pkg:gem/refract#lib/refract/formatter.rb:1495
   def statement?(node); end
 
-  # pkg:gem/refract#lib/refract/formatter.rb:1550
+  # Every Ruby reads `(x if true)` as a value, even where a range would be a
+  # flip-flop or a regexp a match against `$_`.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1682
+  def unconditional(condition); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1634
+  def visit_operands(nodes, after_keyword: T.unsafe(nil), &separator); end
+
+  # Yields each run of text to be escaped. An embedded variable followed by
+  # escaped text that would extend its name is written in braces.
+  #
+  # pkg:gem/refract#lib/refract/formatter.rb:1873
   def visit_parts(parts); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1781
+  def word?(node, plain, interpolated); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1792
+  def word_list(prefix, elements); end
+
+  # pkg:gem/refract#lib/refract/formatter.rb:1773
+  def word_list_prefix(elements); end
 end
 
 # pkg:gem/refract#lib/refract/formatter.rb:8
@@ -2139,10 +2406,10 @@ Refract::Formatter::IDENTIFIER = T.let(T.unsafe(nil), Regexp)
 # pkg:gem/refract#lib/refract/formatter.rb:10
 Refract::Formatter::LABEL = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/refract#lib/refract/formatter.rb:40
+# pkg:gem/refract#lib/refract/formatter.rb:41
 Refract::Formatter::NON_ASCII = T.let(T.unsafe(nil), Regexp)
 
-# pkg:gem/refract#lib/refract/formatter.rb:42
+# pkg:gem/refract#lib/refract/formatter.rb:43
 Refract::Formatter::REGEXP_ENCODINGS = T.let(T.unsafe(nil), Hash)
 
 # In a regexp, `#` only needs escaping where it would start interpolation.
@@ -2184,12 +2451,30 @@ Refract::Formatter::STRING_ESCAPES = T.let(T.unsafe(nil), Hash)
 class Refract::ForwardingArgumentsNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/forwarding_arguments_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/forwarding_arguments_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/forwarding_arguments_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/forwarding_arguments_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/forwarding_parameter_node.rb:4
 class Refract::ForwardingParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/forwarding_parameter_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/forwarding_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/forwarding_parameter_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/forwarding_parameter_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/forwarding_super_node.rb:4
@@ -2197,11 +2482,17 @@ class Refract::ForwardingSuperNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/forwarding_super_node.rb:5
   def initialize(block:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/forwarding_super_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/forwarding_super_node.rb:11
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/forwarding_super_node.rb:11
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/forwarding_super_node.rb:5
+  def copy(block: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/forwarding_super_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:4
@@ -2209,17 +2500,20 @@ class Refract::GlobalVariableAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_and_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:4
@@ -2227,23 +2521,23 @@ class Refract::GlobalVariableOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:5
   def initialize(name:, value:, binary_operator:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:13
   def binary_operator; end
 
-  # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:13
-  def binary_operator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), binary_operator: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:13
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:13
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_operator_write_node.rb:13
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:4
@@ -2251,17 +2545,20 @@ class Refract::GlobalVariableOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_or_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/global_variable_read_node.rb:4
@@ -2269,11 +2566,17 @@ class Refract::GlobalVariableReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/global_variable_read_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/global_variable_read_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/global_variable_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_read_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_read_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/global_variable_read_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/global_variable_target_node.rb:4
@@ -2281,11 +2584,17 @@ class Refract::GlobalVariableTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/global_variable_target_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/global_variable_target_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/global_variable_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_target_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_target_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/global_variable_target_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:4
@@ -2293,17 +2602,20 @@ class Refract::GlobalVariableWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/global_variable_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/hash_node.rb:4
@@ -2311,11 +2623,17 @@ class Refract::HashNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/hash_node.rb:5
   def initialize(elements:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/hash_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/hash_node.rb:5
+  def copy(elements: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/hash_node.rb:11
   def elements; end
 
-  # pkg:gem/refract#lib/refract/nodes/hash_node.rb:11
-  def elements=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/hash_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:4
@@ -2323,23 +2641,23 @@ class Refract::HashPatternNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:5
   def initialize(elements:, rest:, prism_node: T.unsafe(nil), constant: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:13
   def constant; end
 
-  # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:13
-  def constant=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:5
+  def copy(elements: T.unsafe(nil), rest: T.unsafe(nil), constant: T.unsafe(nil)); end
 
   # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:13
   def elements; end
 
-  # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:13
-  def elements=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:13
   def rest; end
-
-  # pkg:gem/refract#lib/refract/nodes/hash_pattern_node.rb:13
-  def rest=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/if_node.rb:4
@@ -2347,29 +2665,26 @@ class Refract::IfNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/if_node.rb:5
   def initialize(predicate:, inline:, prism_node: T.unsafe(nil), statements: T.unsafe(nil), subsequent: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
-  def inline; end
+  # pkg:gem/refract#lib/refract/nodes/if_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/if_node.rb:5
+  def copy(predicate: T.unsafe(nil), inline: T.unsafe(nil), statements: T.unsafe(nil), subsequent: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/if_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
-  def inline=(_arg0); end
+  def inline; end
 
   # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
   def predicate; end
 
   # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
-  def predicate=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
   def statements; end
 
   # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
-  def statements=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
   def subsequent; end
-
-  # pkg:gem/refract#lib/refract/nodes/if_node.rb:14
-  def subsequent=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/imaginary_node.rb:4
@@ -2377,11 +2692,17 @@ class Refract::ImaginaryNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/imaginary_node.rb:5
   def initialize(numeric:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/imaginary_node.rb:11
-  def numeric; end
+  # pkg:gem/refract#lib/refract/nodes/imaginary_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/imaginary_node.rb:5
+  def copy(numeric: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/imaginary_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/imaginary_node.rb:11
-  def numeric=(_arg0); end
+  def numeric; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/implicit_node.rb:4
@@ -2389,17 +2710,32 @@ class Refract::ImplicitNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/implicit_node.rb:5
   def initialize(value:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/implicit_node.rb:11
-  def value; end
+  # pkg:gem/refract#lib/refract/nodes/implicit_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/implicit_node.rb:5
+  def copy(value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/implicit_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/implicit_node.rb:11
-  def value=(_arg0); end
+  def value; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/implicit_rest_node.rb:4
 class Refract::ImplicitRestNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/implicit_rest_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/implicit_rest_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/implicit_rest_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/implicit_rest_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/in_node.rb:4
@@ -2407,17 +2743,20 @@ class Refract::InNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/in_node.rb:5
   def initialize(pattern:, statements:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/in_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/in_node.rb:5
+  def copy(pattern: T.unsafe(nil), statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/in_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/in_node.rb:12
   def pattern; end
 
   # pkg:gem/refract#lib/refract/nodes/in_node.rb:12
-  def pattern=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/in_node.rb:12
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/in_node.rb:12
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:4
@@ -2425,29 +2764,26 @@ class Refract::IndexAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:5
   def initialize(receiver:, arguments:, block:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
   def arguments; end
 
   # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
-  def arguments=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:5
+  def copy(receiver: T.unsafe(nil), arguments: T.unsafe(nil), block: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
   def receiver; end
 
   # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
-  def receiver=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/index_and_write_node.rb:14
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:4
@@ -2455,35 +2791,29 @@ class Refract::IndexOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:5
   def initialize(receiver:, arguments:, block:, binary_operator:, value:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
-  def arguments; end
+  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:4
+  def accept(visitor); end
 
   # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
-  def arguments=(_arg0); end
+  def arguments; end
 
   # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
   def binary_operator; end
 
   # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
-  def binary_operator=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:5
+  def copy(receiver: T.unsafe(nil), arguments: T.unsafe(nil), block: T.unsafe(nil), binary_operator: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
   def receiver; end
 
   # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
-  def receiver=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/index_operator_write_node.rb:15
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:4
@@ -2491,29 +2821,26 @@ class Refract::IndexOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:5
   def initialize(receiver:, arguments:, block:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
   def arguments; end
 
   # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
-  def arguments=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:5
+  def copy(receiver: T.unsafe(nil), arguments: T.unsafe(nil), block: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
   def receiver; end
 
   # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
-  def receiver=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/index_or_write_node.rb:14
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:4
@@ -2521,23 +2848,23 @@ class Refract::IndexTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:5
   def initialize(receiver:, arguments:, block:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:13
   def arguments; end
 
   # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:13
-  def arguments=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:13
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:13
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:5
+  def copy(receiver: T.unsafe(nil), arguments: T.unsafe(nil), block: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:13
   def receiver; end
-
-  # pkg:gem/refract#lib/refract/nodes/index_target_node.rb:13
-  def receiver=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:4
@@ -2545,17 +2872,20 @@ class Refract::InstanceVariableAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_and_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:4
@@ -2563,23 +2893,23 @@ class Refract::InstanceVariableOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:5
   def initialize(name:, value:, binary_operator:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:13
   def binary_operator; end
 
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:13
-  def binary_operator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), binary_operator: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:13
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:13
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_operator_write_node.rb:13
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:4
@@ -2587,17 +2917,20 @@ class Refract::InstanceVariableOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_or_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/instance_variable_read_node.rb:4
@@ -2605,11 +2938,17 @@ class Refract::InstanceVariableReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/instance_variable_read_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_read_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_read_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_read_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/instance_variable_read_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/instance_variable_target_node.rb:4
@@ -2617,11 +2956,17 @@ class Refract::InstanceVariableTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/instance_variable_target_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_target_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_target_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_target_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/instance_variable_target_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:4
@@ -2629,17 +2974,20 @@ class Refract::InstanceVariableWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/instance_variable_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/integer_node.rb:4
@@ -2647,11 +2995,17 @@ class Refract::IntegerNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/integer_node.rb:5
   def initialize(value:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/integer_node.rb:11
-  def value; end
+  # pkg:gem/refract#lib/refract/nodes/integer_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/integer_node.rb:5
+  def copy(value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/integer_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/integer_node.rb:11
-  def value=(_arg0); end
+  def value; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:4
@@ -2659,41 +3013,32 @@ class Refract::InterpolatedMatchLastLineNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:5
   def initialize(parts:, ignore_case:, multi_line:, extended:, once:, prism_node: T.unsafe(nil), encoding: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:5
+  def copy(parts: T.unsafe(nil), ignore_case: T.unsafe(nil), multi_line: T.unsafe(nil), extended: T.unsafe(nil), once: T.unsafe(nil), encoding: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
   def encoding; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
-  def encoding=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
   def extended; end
 
-  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
-  def extended=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
   def ignore_case; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
-  def ignore_case=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
   def multi_line; end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
-  def multi_line=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
   def once; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
-  def once=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
   def parts; end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_match_last_line_node.rb:16
-  def parts=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:4
@@ -2701,41 +3046,32 @@ class Refract::InterpolatedRegularExpressionNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:5
   def initialize(parts:, ignore_case:, multi_line:, extended:, once:, prism_node: T.unsafe(nil), encoding: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:5
+  def copy(parts: T.unsafe(nil), ignore_case: T.unsafe(nil), multi_line: T.unsafe(nil), extended: T.unsafe(nil), once: T.unsafe(nil), encoding: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
   def encoding; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
-  def encoding=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
   def extended; end
 
-  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
-  def extended=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
   def ignore_case; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
-  def ignore_case=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
   def multi_line; end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
-  def multi_line=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
   def once; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
-  def once=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
   def parts; end
-
-  # pkg:gem/refract#lib/refract/nodes/interpolated_regular_expression_node.rb:16
-  def parts=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/interpolated_string_node.rb:4
@@ -2743,11 +3079,17 @@ class Refract::InterpolatedStringNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/interpolated_string_node.rb:5
   def initialize(parts:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/interpolated_string_node.rb:11
-  def parts; end
+  # pkg:gem/refract#lib/refract/nodes/interpolated_string_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_string_node.rb:5
+  def copy(parts: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_string_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_string_node.rb:11
-  def parts=(_arg0); end
+  def parts; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/interpolated_symbol_node.rb:4
@@ -2755,11 +3097,17 @@ class Refract::InterpolatedSymbolNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/interpolated_symbol_node.rb:5
   def initialize(parts:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/interpolated_symbol_node.rb:11
-  def parts; end
+  # pkg:gem/refract#lib/refract/nodes/interpolated_symbol_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_symbol_node.rb:5
+  def copy(parts: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_symbol_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_symbol_node.rb:11
-  def parts=(_arg0); end
+  def parts; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/interpolated_x_string_node.rb:4
@@ -2767,23 +3115,47 @@ class Refract::InterpolatedXStringNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/interpolated_x_string_node.rb:5
   def initialize(parts:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/interpolated_x_string_node.rb:11
-  def parts; end
+  # pkg:gem/refract#lib/refract/nodes/interpolated_x_string_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_x_string_node.rb:5
+  def copy(parts: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/interpolated_x_string_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/interpolated_x_string_node.rb:11
-  def parts=(_arg0); end
+  def parts; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/it_local_variable_read_node.rb:4
 class Refract::ItLocalVariableReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/it_local_variable_read_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/it_local_variable_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/it_local_variable_read_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/it_local_variable_read_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/it_parameters_node.rb:4
 class Refract::ItParametersNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/it_parameters_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/it_parameters_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/it_parameters_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/it_parameters_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/keyword_hash_node.rb:4
@@ -2791,11 +3163,17 @@ class Refract::KeywordHashNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/keyword_hash_node.rb:5
   def initialize(elements:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/keyword_hash_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/keyword_hash_node.rb:5
+  def copy(elements: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/keyword_hash_node.rb:11
   def elements; end
 
-  # pkg:gem/refract#lib/refract/nodes/keyword_hash_node.rb:11
-  def elements=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/keyword_hash_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/keyword_rest_parameter_node.rb:4
@@ -2803,11 +3181,17 @@ class Refract::KeywordRestParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/keyword_rest_parameter_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/keyword_rest_parameter_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/keyword_rest_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/keyword_rest_parameter_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/keyword_rest_parameter_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/keyword_rest_parameter_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:4
@@ -2815,17 +3199,20 @@ class Refract::LambdaNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:5
   def initialize(parameters:, body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:12
   def body; end
 
-  # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:12
-  def body=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:5
+  def copy(parameters: T.unsafe(nil), body: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:12
   def parameters; end
-
-  # pkg:gem/refract#lib/refract/nodes/lambda_node.rb:12
-  def parameters=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract.rb:7
@@ -2836,23 +3223,23 @@ class Refract::LocalVariableAndWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:5
   def initialize(name:, value:, depth:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), depth: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:13
   def depth; end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:13
-  def depth=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:13
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:13
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_and_write_node.rb:13
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:4
@@ -2860,29 +3247,26 @@ class Refract::LocalVariableOperatorWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:5
   def initialize(name:, value:, binary_operator:, depth:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
   def binary_operator; end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
-  def binary_operator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), binary_operator: T.unsafe(nil), depth: T.unsafe(nil)); end
 
   # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
   def depth; end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
-  def depth=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_operator_write_node.rb:14
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:4
@@ -2890,65 +3274,89 @@ class Refract::LocalVariableOrWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:5
   def initialize(name:, value:, depth:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), depth: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:13
   def depth; end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:13
-  def depth=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:13
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:13
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_or_write_node.rb:13
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:4
 class Refract::LocalVariableReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:5
-  def initialize(name:, prism_node: T.unsafe(nil)); end
+  def initialize(name:, depth:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:11
+  # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:5
+  def copy(name: T.unsafe(nil), depth: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:12
+  def depth; end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:5
+  def freeze; end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:12
   def name; end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_read_node.rb:11
-  def name=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:4
 class Refract::LocalVariableTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:5
-  def initialize(name:, prism_node: T.unsafe(nil)); end
+  def initialize(name:, depth:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:11
+  # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:5
+  def copy(name: T.unsafe(nil), depth: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:12
+  def depth; end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:5
+  def freeze; end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:12
   def name; end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_target_node.rb:11
-  def name=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:4
 class Refract::LocalVariableWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:5
-  def initialize(name:, value:, prism_node: T.unsafe(nil)); end
+  def initialize(name:, value:, depth:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:12
+  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil), depth: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:13
+  def depth; end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:5
+  def freeze; end
+
+  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:13
   def name; end
 
-  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:12
+  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:13
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/local_variable_write_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:4
@@ -2956,41 +3364,32 @@ class Refract::MatchLastLineNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:5
   def initialize(unescaped:, ignore_case:, multi_line:, extended:, once:, prism_node: T.unsafe(nil), encoding: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:5
+  def copy(unescaped: T.unsafe(nil), ignore_case: T.unsafe(nil), multi_line: T.unsafe(nil), extended: T.unsafe(nil), once: T.unsafe(nil), encoding: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
   def encoding; end
 
   # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
-  def encoding=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
   def extended; end
 
-  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
-  def extended=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
   def ignore_case; end
 
   # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
-  def ignore_case=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
   def multi_line; end
-
-  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
-  def multi_line=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
   def once; end
 
   # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
-  def once=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
   def unescaped; end
-
-  # pkg:gem/refract#lib/refract/nodes/match_last_line_node.rb:16
-  def unescaped=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:4
@@ -2998,17 +3397,20 @@ class Refract::MatchPredicateNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:5
   def initialize(value:, pattern:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:5
+  def copy(value: T.unsafe(nil), pattern: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:12
   def pattern; end
 
   # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:12
-  def pattern=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/match_predicate_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:4
@@ -3016,17 +3418,20 @@ class Refract::MatchRequiredNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:5
   def initialize(value:, pattern:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:5
+  def copy(value: T.unsafe(nil), pattern: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:12
   def pattern; end
 
   # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:12
-  def pattern=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/match_required_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:4
@@ -3034,23 +3439,35 @@ class Refract::MatchWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:5
   def initialize(call:, targets:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:12
   def call; end
 
-  # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:12
-  def call=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:5
+  def copy(call: T.unsafe(nil), targets: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:12
   def targets; end
-
-  # pkg:gem/refract#lib/refract/nodes/match_write_node.rb:12
-  def targets=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/missing_node.rb:4
 class Refract::MissingNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/missing_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/missing_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/missing_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/missing_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/module_node.rb:4
@@ -3058,17 +3475,20 @@ class Refract::ModuleNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/module_node.rb:5
   def initialize(constant_path:, body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/module_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/module_node.rb:12
   def body; end
 
   # pkg:gem/refract#lib/refract/nodes/module_node.rb:12
-  def body=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/module_node.rb:12
   def constant_path; end
 
-  # pkg:gem/refract#lib/refract/nodes/module_node.rb:12
-  def constant_path=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/module_node.rb:5
+  def copy(constant_path: T.unsafe(nil), body: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/module_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:4
@@ -3076,23 +3496,23 @@ class Refract::MultiTargetNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:5
   def initialize(lefts:, rest:, rights:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:13
-  def lefts; end
+  # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:5
+  def copy(lefts: T.unsafe(nil), rest: T.unsafe(nil), rights: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:13
-  def lefts=(_arg0); end
+  def lefts; end
 
   # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:13
   def rest; end
 
   # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:13
-  def rest=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:13
   def rights; end
-
-  # pkg:gem/refract#lib/refract/nodes/multi_target_node.rb:13
-  def rights=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:4
@@ -3100,490 +3520,485 @@ class Refract::MultiWriteNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:5
   def initialize(lefts:, rest:, rights:, value:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
-  def lefts; end
+  # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:5
+  def copy(lefts: T.unsafe(nil), rest: T.unsafe(nil), rights: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
-  def lefts=(_arg0); end
+  def lefts; end
 
   # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
   def rest; end
 
   # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
-  def rest=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
   def rights; end
 
   # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
-  def rights=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/multi_write_node.rb:14
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/mutation_visitor.rb:4
 class Refract::MutationVisitor < ::Refract::BasicVisitor
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:5
+  def visit(node); end
+
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:14
   def visit_alias_global_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:21
   def visit_alias_method_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:28
   def visit_alternation_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:35
   def visit_and_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:42
   def visit_arguments_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:48
   def visit_array_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:54
   def visit_array_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:63
   def visit_assoc_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:70
   def visit_assoc_splat_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:76
   def visit_back_reference_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:80
   def visit_begin_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:89
   def visit_block_argument_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:95
   def visit_block_local_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:99
   def visit_block_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:106
   def visit_block_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:110
   def visit_block_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:117
   def visit_break_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:123
   def visit_call_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:130
   def visit_call_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:138
   def visit_call_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:145
   def visit_call_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:152
   def visit_call_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:158
   def visit_capture_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:165
   def visit_case_match_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:173
   def visit_case_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:181
   def visit_class_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:189
   def visit_class_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:195
   def visit_class_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:201
   def visit_class_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:207
   def visit_class_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:211
   def visit_class_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:215
   def visit_class_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:221
   def visit_constant_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:227
   def visit_constant_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:233
   def visit_constant_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:239
   def visit_constant_path_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:246
   def visit_constant_path_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:252
   def visit_constant_path_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:259
   def visit_constant_path_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:266
   def visit_constant_path_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:272
   def visit_constant_path_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:279
   def visit_constant_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:283
   def visit_constant_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:287
   def visit_constant_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:293
   def visit_def_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:301
   def visit_defined_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:307
   def visit_else_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:313
   def visit_embedded_statements_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:319
   def visit_embedded_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:325
   def visit_ensure_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:331
   def visit_false_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:335
   def visit_find_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:344
   def visit_flip_flop_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:351
   def visit_float_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:355
   def visit_for_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:363
   def visit_forwarding_arguments_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:367
   def visit_forwarding_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:371
   def visit_forwarding_super_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:377
   def visit_global_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:383
   def visit_global_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:389
   def visit_global_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:395
   def visit_global_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:399
   def visit_global_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:403
   def visit_global_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:409
   def visit_hash_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:415
   def visit_hash_pattern_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:423
   def visit_if_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:431
   def visit_imaginary_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:437
   def visit_implicit_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:443
   def visit_implicit_rest_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:447
   def visit_in_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:454
   def visit_index_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:463
   def visit_index_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:472
   def visit_index_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:481
   def visit_index_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:489
   def visit_instance_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:495
   def visit_instance_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:501
   def visit_instance_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:507
   def visit_instance_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:511
   def visit_instance_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:515
   def visit_instance_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:521
   def visit_integer_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:525
   def visit_interpolated_match_last_line_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:531
   def visit_interpolated_regular_expression_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:537
   def visit_interpolated_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:543
   def visit_interpolated_symbol_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:549
   def visit_interpolated_x_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:555
   def visit_it_local_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:559
   def visit_it_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:563
   def visit_keyword_hash_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:569
   def visit_keyword_rest_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:573
   def visit_lambda_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:580
   def visit_local_variable_and_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:586
   def visit_local_variable_operator_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:592
   def visit_local_variable_or_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:598
   def visit_local_variable_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:602
   def visit_local_variable_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:606
   def visit_local_variable_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:612
   def visit_match_last_line_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:616
   def visit_match_predicate_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:623
   def visit_match_required_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:630
   def visit_match_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:637
   def visit_missing_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:641
   def visit_module_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:648
   def visit_multi_target_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:656
   def visit_multi_write_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:665
   def visit_next_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:671
   def visit_nil_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:675
   def visit_no_keywords_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:679
   def visit_numbered_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:683
   def visit_numbered_reference_read_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:687
   def visit_optional_keyword_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:693
   def visit_optional_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:699
   def visit_or_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:706
   def visit_parameters_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:718
   def visit_parentheses_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:724
   def visit_pinned_expression_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:730
   def visit_pinned_variable_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:736
   def visit_post_execution_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:742
   def visit_pre_execution_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:748
   def visit_program_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:754
   def visit_range_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:761
   def visit_rational_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:765
   def visit_redo_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:769
   def visit_regular_expression_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:773
   def visit_required_keyword_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:777
   def visit_required_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:781
   def visit_rescue_modifier_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:788
   def visit_rescue_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:797
   def visit_rest_parameter_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:801
   def visit_retry_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:805
   def visit_return_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:811
   def visit_self_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:815
   def visit_shareable_constant_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:821
   def visit_singleton_class_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:828
   def visit_source_encoding_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:832
   def visit_source_file_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:836
   def visit_source_line_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:840
   def visit_splat_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:846
   def visit_statements_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:852
   def visit_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:856
   def visit_super_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:863
   def visit_symbol_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:867
   def visit_true_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:871
   def visit_undef_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:877
   def visit_unless_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:885
   def visit_until_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:892
   def visit_when_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:899
   def visit_while_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:906
   def visit_x_string_node(node); end
 
-  # pkg:gem/refract#lib/refract/mutation_visitor.rb:6
+  # pkg:gem/refract#lib/refract/mutation_visitor.rb:910
   def visit_yield_node(node); end
-
-  class << self
-    # pkg:gem/refract#lib/refract/mutation_visitor.rb:5
-    def visit(node_class, &); end
-  end
 end
 
 # pkg:gem/refract#lib/refract/nodes/next_node.rb:4
@@ -3591,51 +4006,84 @@ class Refract::NextNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/next_node.rb:5
   def initialize(arguments:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/next_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/next_node.rb:11
   def arguments; end
 
-  # pkg:gem/refract#lib/refract/nodes/next_node.rb:11
-  def arguments=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/next_node.rb:5
+  def copy(arguments: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/next_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/nil_node.rb:4
 class Refract::NilNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/nil_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/nil_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/nil_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/nil_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/no_keywords_parameter_node.rb:4
 class Refract::NoKeywordsParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/no_keywords_parameter_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/no_keywords_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/no_keywords_parameter_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/no_keywords_parameter_node.rb:5
+  def freeze; end
 end
 
-# pkg:gem/refract#lib/refract.rb:15
+# pkg:gem/refract#lib/refract.rb:13
 class Refract::Node
   # pkg:gem/refract#lib/refract.rb:48
   def accept(visitor); end
 
-  # pkg:gem/refract#lib/refract.rb:64
-  def copy(**props); end
-
-  # pkg:gem/refract#lib/refract.rb:37
+  # pkg:gem/refract#lib/refract.rb:48
   def deconstruct_keys(keys); end
 
-  # pkg:gem/refract#lib/refract.rb:43
+  # pkg:gem/refract#lib/refract.rb:48
   def inspect; end
 
-  # pkg:gem/refract#lib/refract.rb:60
+  # pkg:gem/refract#lib/refract.rb:48
+  def prism_node; end
+
+  # pkg:gem/refract#lib/refract.rb:48
   def start_line; end
 
-  # pkg:gem/refract#lib/refract.rb:33
+  # pkg:gem/refract#lib/refract.rb:48
   def type; end
 
   class << self
-    # pkg:gem/refract#lib/refract.rb:22
+    # pkg:gem/refract#lib/refract.rb:26
     def attributes; end
 
-    # pkg:gem/refract#lib/refract.rb:16
+    # pkg:gem/refract#lib/refract.rb:37
+    def inherited(node_class); end
+
+    # pkg:gem/refract#lib/refract.rb:47
+    def method_added(method_name); end
+
+    # pkg:gem/refract#lib/refract.rb:14
     def type; end
+
+    # pkg:gem/refract#lib/refract.rb:22
+    def visit_method; end
   end
 end
 
@@ -3643,6 +4091,15 @@ end
 class Refract::NumberedParametersNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/numbered_parameters_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/numbered_parameters_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/numbered_parameters_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/numbered_parameters_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/numbered_reference_read_node.rb:4
@@ -3650,11 +4107,17 @@ class Refract::NumberedReferenceReadNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/numbered_reference_read_node.rb:5
   def initialize(number:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/numbered_reference_read_node.rb:11
-  def number; end
+  # pkg:gem/refract#lib/refract/nodes/numbered_reference_read_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/numbered_reference_read_node.rb:5
+  def copy(number: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/numbered_reference_read_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/numbered_reference_read_node.rb:11
-  def number=(_arg0); end
+  def number; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:4
@@ -3662,17 +4125,20 @@ class Refract::OptionalKeywordParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/optional_keyword_parameter_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:4
@@ -3680,17 +4146,20 @@ class Refract::OptionalParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:5
   def initialize(name:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:5
+  def copy(name: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:12
   def name; end
 
   # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:12
-  def name=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:12
   def value; end
-
-  # pkg:gem/refract#lib/refract/nodes/optional_parameter_node.rb:12
-  def value=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/or_node.rb:4
@@ -3698,23 +4167,23 @@ class Refract::OrNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/or_node.rb:5
   def initialize(left:, operator:, right:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/or_node.rb:13
-  def left; end
+  # pkg:gem/refract#lib/refract/nodes/or_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/or_node.rb:5
+  def copy(left: T.unsafe(nil), operator: T.unsafe(nil), right: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/or_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/or_node.rb:13
-  def left=(_arg0); end
+  def left; end
 
   # pkg:gem/refract#lib/refract/nodes/or_node.rb:13
   def operator; end
 
   # pkg:gem/refract#lib/refract/nodes/or_node.rb:13
-  def operator=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/or_node.rb:13
   def right; end
-
-  # pkg:gem/refract#lib/refract/nodes/or_node.rb:13
-  def right=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:4
@@ -3722,47 +4191,35 @@ class Refract::ParametersNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:5
   def initialize(requireds:, optionals:, rest:, posts:, keywords:, keyword_rest:, block:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:5
+  def copy(requireds: T.unsafe(nil), optionals: T.unsafe(nil), rest: T.unsafe(nil), posts: T.unsafe(nil), keywords: T.unsafe(nil), keyword_rest: T.unsafe(nil), block: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
   def keyword_rest; end
 
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
-  def keyword_rest=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
   def keywords; end
-
-  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
-  def keywords=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
   def optionals; end
 
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
-  def optionals=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
   def posts; end
-
-  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
-  def posts=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
   def requireds; end
 
   # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
-  def requireds=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
   def rest; end
-
-  # pkg:gem/refract#lib/refract/nodes/parameters_node.rb:17
-  def rest=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/parentheses_node.rb:4
@@ -3770,11 +4227,17 @@ class Refract::ParenthesesNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/parentheses_node.rb:5
   def initialize(body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/parentheses_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/parentheses_node.rb:11
   def body; end
 
-  # pkg:gem/refract#lib/refract/nodes/parentheses_node.rb:11
-  def body=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/parentheses_node.rb:5
+  def copy(body: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/parentheses_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/pinned_expression_node.rb:4
@@ -3782,11 +4245,17 @@ class Refract::PinnedExpressionNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/pinned_expression_node.rb:5
   def initialize(expression:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/pinned_expression_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/pinned_expression_node.rb:5
+  def copy(expression: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/pinned_expression_node.rb:11
   def expression; end
 
-  # pkg:gem/refract#lib/refract/nodes/pinned_expression_node.rb:11
-  def expression=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/pinned_expression_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/pinned_variable_node.rb:4
@@ -3794,11 +4263,17 @@ class Refract::PinnedVariableNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/pinned_variable_node.rb:5
   def initialize(variable:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/pinned_variable_node.rb:11
-  def variable; end
+  # pkg:gem/refract#lib/refract/nodes/pinned_variable_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/pinned_variable_node.rb:5
+  def copy(variable: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/pinned_variable_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/pinned_variable_node.rb:11
-  def variable=(_arg0); end
+  def variable; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/post_execution_node.rb:4
@@ -3806,11 +4281,17 @@ class Refract::PostExecutionNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/post_execution_node.rb:5
   def initialize(statements:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/post_execution_node.rb:11
-  def statements; end
+  # pkg:gem/refract#lib/refract/nodes/post_execution_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/post_execution_node.rb:5
+  def copy(statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/post_execution_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/post_execution_node.rb:11
-  def statements=(_arg0); end
+  def statements; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/pre_execution_node.rb:4
@@ -3818,11 +4299,17 @@ class Refract::PreExecutionNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/pre_execution_node.rb:5
   def initialize(statements:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/pre_execution_node.rb:11
-  def statements; end
+  # pkg:gem/refract#lib/refract/nodes/pre_execution_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/pre_execution_node.rb:5
+  def copy(statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/pre_execution_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/pre_execution_node.rb:11
-  def statements=(_arg0); end
+  def statements; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/program_node.rb:4
@@ -3830,23 +4317,23 @@ class Refract::ProgramNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/program_node.rb:5
   def initialize(statements:, prism_node: T.unsafe(nil), frozen_string_literal: T.unsafe(nil), encoding: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/program_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/program_node.rb:5
+  def copy(statements: T.unsafe(nil), frozen_string_literal: T.unsafe(nil), encoding: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/program_node.rb:13
   def encoding; end
 
-  # pkg:gem/refract#lib/refract/nodes/program_node.rb:13
-  def encoding=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/program_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/program_node.rb:13
   def frozen_string_literal; end
 
   # pkg:gem/refract#lib/refract/nodes/program_node.rb:13
-  def frozen_string_literal=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/program_node.rb:13
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/program_node.rb:13
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/range_node.rb:4
@@ -3854,23 +4341,23 @@ class Refract::RangeNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/range_node.rb:5
   def initialize(left:, right:, exclude_end:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/range_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/range_node.rb:5
+  def copy(left: T.unsafe(nil), right: T.unsafe(nil), exclude_end: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/range_node.rb:13
   def exclude_end; end
 
-  # pkg:gem/refract#lib/refract/nodes/range_node.rb:13
-  def exclude_end=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/range_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/range_node.rb:13
   def left; end
 
   # pkg:gem/refract#lib/refract/nodes/range_node.rb:13
-  def left=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/range_node.rb:13
   def right; end
-
-  # pkg:gem/refract#lib/refract/nodes/range_node.rb:13
-  def right=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/rational_node.rb:4
@@ -3878,23 +4365,35 @@ class Refract::RationalNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/rational_node.rb:5
   def initialize(numerator:, denominator:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/rational_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/rational_node.rb:5
+  def copy(numerator: T.unsafe(nil), denominator: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/rational_node.rb:12
   def denominator; end
 
-  # pkg:gem/refract#lib/refract/nodes/rational_node.rb:12
-  def denominator=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/rational_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/rational_node.rb:12
   def numerator; end
-
-  # pkg:gem/refract#lib/refract/nodes/rational_node.rb:12
-  def numerator=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/redo_node.rb:4
 class Refract::RedoNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/redo_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/redo_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/redo_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/redo_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:4
@@ -3902,41 +4401,32 @@ class Refract::RegularExpressionNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:5
   def initialize(unescaped:, ignore_case:, multi_line:, extended:, once:, prism_node: T.unsafe(nil), encoding: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:5
+  def copy(unescaped: T.unsafe(nil), ignore_case: T.unsafe(nil), multi_line: T.unsafe(nil), extended: T.unsafe(nil), once: T.unsafe(nil), encoding: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
   def encoding; end
 
   # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
-  def encoding=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
   def extended; end
 
-  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
-  def extended=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
   def ignore_case; end
 
   # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
-  def ignore_case=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
   def multi_line; end
-
-  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
-  def multi_line=(_arg0); end
 
   # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
   def once; end
 
   # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
-  def once=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
   def unescaped; end
-
-  # pkg:gem/refract#lib/refract/nodes/regular_expression_node.rb:16
-  def unescaped=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/required_keyword_parameter_node.rb:4
@@ -3944,11 +4434,17 @@ class Refract::RequiredKeywordParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/required_keyword_parameter_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/required_keyword_parameter_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/required_keyword_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/required_keyword_parameter_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/required_keyword_parameter_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/required_keyword_parameter_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/required_parameter_node.rb:4
@@ -3956,11 +4452,17 @@ class Refract::RequiredParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/required_parameter_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/required_parameter_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/required_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/required_parameter_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/required_parameter_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/required_parameter_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:4
@@ -3968,17 +4470,20 @@ class Refract::RescueModifierNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:5
   def initialize(expression:, rescue_expression:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:5
+  def copy(expression: T.unsafe(nil), rescue_expression: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:12
   def expression; end
 
-  # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:12
-  def expression=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:12
   def rescue_expression; end
-
-  # pkg:gem/refract#lib/refract/nodes/rescue_modifier_node.rb:12
-  def rescue_expression=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:4
@@ -3986,29 +4491,26 @@ class Refract::RescueNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:5
   def initialize(exceptions:, reference:, statements:, subsequent:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:5
+  def copy(exceptions: T.unsafe(nil), reference: T.unsafe(nil), statements: T.unsafe(nil), subsequent: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
   def exceptions; end
 
-  # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
-  def exceptions=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
   def reference; end
 
   # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
-  def reference=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
   def statements; end
 
   # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
-  def statements=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
   def subsequent; end
-
-  # pkg:gem/refract#lib/refract/nodes/rescue_node.rb:14
-  def subsequent=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/rest_parameter_node.rb:4
@@ -4016,17 +4518,32 @@ class Refract::RestParameterNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/rest_parameter_node.rb:5
   def initialize(name:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/rest_parameter_node.rb:11
-  def name; end
+  # pkg:gem/refract#lib/refract/nodes/rest_parameter_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/rest_parameter_node.rb:5
+  def copy(name: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/rest_parameter_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/rest_parameter_node.rb:11
-  def name=(_arg0); end
+  def name; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/retry_node.rb:4
 class Refract::RetryNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/retry_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/retry_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/retry_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/retry_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/return_node.rb:4
@@ -4034,17 +4551,32 @@ class Refract::ReturnNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/return_node.rb:5
   def initialize(arguments:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/return_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/return_node.rb:11
   def arguments; end
 
-  # pkg:gem/refract#lib/refract/nodes/return_node.rb:11
-  def arguments=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/return_node.rb:5
+  def copy(arguments: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/return_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/self_node.rb:4
 class Refract::SelfNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/self_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/self_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/self_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/self_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:4
@@ -4052,17 +4584,20 @@ class Refract::ShareableConstantNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:5
   def initialize(write:, value:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:5
+  def copy(write: T.unsafe(nil), value: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:12
   def value; end
 
   # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:12
-  def value=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:12
   def write; end
-
-  # pkg:gem/refract#lib/refract/nodes/shareable_constant_node.rb:12
-  def write=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:4
@@ -4070,35 +4605,65 @@ class Refract::SingletonClassNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:5
   def initialize(expression:, body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:12
   def body; end
 
-  # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:12
-  def body=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:5
+  def copy(expression: T.unsafe(nil), body: T.unsafe(nil)); end
 
   # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:12
   def expression; end
 
-  # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:12
-  def expression=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/singleton_class_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/source_encoding_node.rb:4
 class Refract::SourceEncodingNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/source_encoding_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/source_encoding_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/source_encoding_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/source_encoding_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/source_file_node.rb:4
 class Refract::SourceFileNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/source_file_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/source_file_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/source_file_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/source_file_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/source_line_node.rb:4
 class Refract::SourceLineNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/source_line_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/source_line_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/source_line_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/source_line_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/splat_node.rb:4
@@ -4106,11 +4671,17 @@ class Refract::SplatNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/splat_node.rb:5
   def initialize(expression:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/splat_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/splat_node.rb:5
+  def copy(expression: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/splat_node.rb:11
   def expression; end
 
-  # pkg:gem/refract#lib/refract/nodes/splat_node.rb:11
-  def expression=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/splat_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/statements_node.rb:4
@@ -4118,11 +4689,17 @@ class Refract::StatementsNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/statements_node.rb:5
   def initialize(body:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/statements_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/statements_node.rb:11
   def body; end
 
-  # pkg:gem/refract#lib/refract/nodes/statements_node.rb:11
-  def body=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/statements_node.rb:5
+  def copy(body: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/statements_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/string_node.rb:4
@@ -4130,11 +4707,17 @@ class Refract::StringNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/string_node.rb:5
   def initialize(unescaped:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/string_node.rb:11
-  def unescaped; end
+  # pkg:gem/refract#lib/refract/nodes/string_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/string_node.rb:5
+  def copy(unescaped: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/string_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/string_node.rb:11
-  def unescaped=(_arg0); end
+  def unescaped; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/super_node.rb:4
@@ -4142,17 +4725,20 @@ class Refract::SuperNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/super_node.rb:5
   def initialize(arguments:, block:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/super_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/super_node.rb:12
   def arguments; end
 
   # pkg:gem/refract#lib/refract/nodes/super_node.rb:12
-  def arguments=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/super_node.rb:12
   def block; end
 
-  # pkg:gem/refract#lib/refract/nodes/super_node.rb:12
-  def block=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/super_node.rb:5
+  def copy(arguments: T.unsafe(nil), block: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/super_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:4
@@ -4160,23 +4746,35 @@ class Refract::SymbolNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:5
   def initialize(unescaped:, quoted:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:5
+  def copy(unescaped: T.unsafe(nil), quoted: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:5
+  def freeze; end
+
   # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:12
   def quoted; end
 
   # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:12
-  def quoted=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:12
   def unescaped; end
-
-  # pkg:gem/refract#lib/refract/nodes/symbol_node.rb:12
-  def unescaped=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/true_node.rb:4
 class Refract::TrueNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/true_node.rb:5
   def initialize(prism_node: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/true_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/true_node.rb:5
+  def copy; end
+
+  # pkg:gem/refract#lib/refract/nodes/true_node.rb:5
+  def freeze; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/undef_node.rb:4
@@ -4184,11 +4782,17 @@ class Refract::UndefNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/undef_node.rb:5
   def initialize(names:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/undef_node.rb:11
-  def names; end
+  # pkg:gem/refract#lib/refract/nodes/undef_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/undef_node.rb:5
+  def copy(names: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/undef_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/undef_node.rb:11
-  def names=(_arg0); end
+  def names; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/unless_node.rb:4
@@ -4196,29 +4800,26 @@ class Refract::UnlessNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/unless_node.rb:5
   def initialize(predicate:, statements:, else_clause:, inline:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/unless_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/unless_node.rb:5
+  def copy(predicate: T.unsafe(nil), statements: T.unsafe(nil), else_clause: T.unsafe(nil), inline: T.unsafe(nil)); end
+
   # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
   def else_clause; end
 
-  # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
-  def else_clause=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/unless_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
   def inline; end
 
   # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
-  def inline=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
   def predicate; end
 
   # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
-  def predicate=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/unless_node.rb:14
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/until_node.rb:4
@@ -4226,23 +4827,23 @@ class Refract::UntilNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/until_node.rb:5
   def initialize(predicate:, statements:, inline:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/until_node.rb:13
-  def inline; end
+  # pkg:gem/refract#lib/refract/nodes/until_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/until_node.rb:5
+  def copy(predicate: T.unsafe(nil), statements: T.unsafe(nil), inline: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/until_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/until_node.rb:13
-  def inline=(_arg0); end
+  def inline; end
 
   # pkg:gem/refract#lib/refract/nodes/until_node.rb:13
   def predicate; end
 
   # pkg:gem/refract#lib/refract/nodes/until_node.rb:13
-  def predicate=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/until_node.rb:13
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/until_node.rb:13
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/version.rb:4
@@ -4709,17 +5310,20 @@ class Refract::WhenNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/when_node.rb:5
   def initialize(conditions:, statements:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/when_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/when_node.rb:12
   def conditions; end
 
-  # pkg:gem/refract#lib/refract/nodes/when_node.rb:12
-  def conditions=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/when_node.rb:5
+  def copy(conditions: T.unsafe(nil), statements: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/when_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/when_node.rb:12
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/when_node.rb:12
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/while_node.rb:4
@@ -4727,23 +5331,23 @@ class Refract::WhileNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/while_node.rb:5
   def initialize(predicate:, statements:, inline:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/while_node.rb:13
-  def inline; end
+  # pkg:gem/refract#lib/refract/nodes/while_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/while_node.rb:5
+  def copy(predicate: T.unsafe(nil), statements: T.unsafe(nil), inline: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/while_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/while_node.rb:13
-  def inline=(_arg0); end
+  def inline; end
 
   # pkg:gem/refract#lib/refract/nodes/while_node.rb:13
   def predicate; end
 
   # pkg:gem/refract#lib/refract/nodes/while_node.rb:13
-  def predicate=(_arg0); end
-
-  # pkg:gem/refract#lib/refract/nodes/while_node.rb:13
   def statements; end
-
-  # pkg:gem/refract#lib/refract/nodes/while_node.rb:13
-  def statements=(_arg0); end
 end
 
 # pkg:gem/refract#lib/refract/nodes/x_string_node.rb:4
@@ -4751,11 +5355,17 @@ class Refract::XStringNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/x_string_node.rb:5
   def initialize(unescaped:, prism_node: T.unsafe(nil)); end
 
-  # pkg:gem/refract#lib/refract/nodes/x_string_node.rb:11
-  def unescaped; end
+  # pkg:gem/refract#lib/refract/nodes/x_string_node.rb:4
+  def accept(visitor); end
+
+  # pkg:gem/refract#lib/refract/nodes/x_string_node.rb:5
+  def copy(unescaped: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/x_string_node.rb:5
+  def freeze; end
 
   # pkg:gem/refract#lib/refract/nodes/x_string_node.rb:11
-  def unescaped=(_arg0); end
+  def unescaped; end
 end
 
 # pkg:gem/refract#lib/refract/nodes/yield_node.rb:4
@@ -4763,9 +5373,15 @@ class Refract::YieldNode < ::Refract::Node
   # pkg:gem/refract#lib/refract/nodes/yield_node.rb:5
   def initialize(arguments:, prism_node: T.unsafe(nil)); end
 
+  # pkg:gem/refract#lib/refract/nodes/yield_node.rb:4
+  def accept(visitor); end
+
   # pkg:gem/refract#lib/refract/nodes/yield_node.rb:11
   def arguments; end
 
-  # pkg:gem/refract#lib/refract/nodes/yield_node.rb:11
-  def arguments=(_arg0); end
+  # pkg:gem/refract#lib/refract/nodes/yield_node.rb:5
+  def copy(arguments: T.unsafe(nil)); end
+
+  # pkg:gem/refract#lib/refract/nodes/yield_node.rb:5
+  def freeze; end
 end

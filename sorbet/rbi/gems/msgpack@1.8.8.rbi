@@ -331,9 +331,6 @@ class MessagePack::Packer
   # pkg:gem/msgpack#lib/msgpack/packer.rb:9
   def register_type(type, klass, method_name = T.unsafe(nil), &block); end
 
-  # pkg:gem/msgpack#lib/msgpack.rb:7
-  def register_type_internal(_arg0, _arg1, _arg2); end
-
   # pkg:gem/msgpack#lib/msgpack/packer.rb:14
   def registered_types; end
 
@@ -410,6 +407,9 @@ class MessagePack::Packer
   def write_true; end
 
   private
+
+  # pkg:gem/msgpack#lib/msgpack.rb:7
+  def register_type_internal(_arg0, _arg1, _arg2); end
 
   # pkg:gem/msgpack#lib/msgpack.rb:7
   def registered_types_internal; end
