@@ -47,6 +47,11 @@ class FollowingsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, Views::Followings::FollowActions.dom_id_for(@korean_actor)
+    expected_badge = @john.fedipub_actor.follows?(@korean_actor)&.pending? ?
+      I18n.t("followings.follow_actions.requested") :
+      I18n.t("followings.follow_actions.following")
+
+    assert_includes response.body, expected_badge
   end
 
   test "POST follow responds with json" do

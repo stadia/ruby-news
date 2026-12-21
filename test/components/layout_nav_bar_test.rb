@@ -11,4 +11,10 @@ class LayoutNavBarTest < ActionDispatch::IntegrationTest
 
     assert_select "a[href='/logout'][data-turbo-method='delete']"
   end
+
+  test "내비게이션 검색 제출 버튼에 텍스트를 표시한다" do
+    get lookup_actors_path
+
+    assert_select "form[role='search'] button[type='submit']", text: I18n.t("layout.search.submit")
+  end
 end
