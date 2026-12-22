@@ -10,11 +10,12 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
   enable_extension "fuzzystrmatch"
+  enable_extension "pg_search"
   enable_extension "pg_bigm"
   enable_extension "pg_catalog.plpgsql"
   enable_extension "textsearch_ko"

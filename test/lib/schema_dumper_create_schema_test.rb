@@ -12,6 +12,14 @@ class SchemaDumperCreateSchemaTest < ActiveSupport::TestCase
     assert_includes stream.string, %(create_schema "ra_news", if_not_exists: true)
   end
 
+  test "pg_search 확장은 스키마 접두사 없이 덤프한다" do
+    stream = StringIO.new
+    ActiveRecord::SchemaDumper.dump(ActiveRecord::Base.connection_pool, stream)
+
+    assert_includes stream.string, %(enable_extension "pg_search")
+    assert_not_includes stream.string, "paradedb.pg_search"
+  end
+
   test "create_schema 덤프 형식이 바뀌어 옵션을 붙이지 못하면 예외를 낸다" do
     dumper = Class.new do
       def schemas(stream) = stream.puts(%(  create_schema("ra_news")))

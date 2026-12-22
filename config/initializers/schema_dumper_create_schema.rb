@@ -13,6 +13,9 @@
 # Rails가 덤프 형식을 바꾸거나 private `schemas`를 없애면 패치가 조용히 빠진
 # 덤프가 나오고, 문제는 나중에 `db:schema:load`에서야 드러난다. 그래서 둘 다
 # 덤프 시점(개발·CI)에 예외로 알린다.
+#
+# pg_search 확장은 자기 스키마(paradedb)를 스스로 만든다. Rails는 확장을 스키마 접두사와
+# 함께 덤프하는데, 새 DB에는 paradedb가 아직 없어 로드가 `PG::InvalidSchemaName`으로 죽는다.
 module IdempotentCreateSchemaDump
   private
 
@@ -28,12 +31,20 @@ module IdempotentCreateSchemaDump
 
     stream.print patched
   end
+
+  def extensions(stream)
+    buffer = StringIO.new
+    super(buffer)
+    stream.print buffer.string.gsub('"paradedb.pg_search"', '"pg_search"')
+  end
 end
 
 ActiveSupport.on_load(:active_record_postgresqladapter) do
   dumper = ActiveRecord::ConnectionAdapters::PostgreSQL::SchemaDumper
-  unless dumper.private_method_defined?(:schemas)
-    raise "IdempotentCreateSchemaDump: #{dumper}#schemas가 없다(Rails #{Rails.version}). " \
+  %i[schemas extensions].each do |name|
+    next if dumper.private_method_defined?(name)
+
+    raise "IdempotentCreateSchemaDump: #{dumper}##{name}가 없다(Rails #{Rails.version}). " \
           "config/initializers/schema_dumper_create_schema.rb를 갱신하라"
   end
   dumper.prepend(IdempotentCreateSchemaDump) unless dumper < IdempotentCreateSchemaDump
