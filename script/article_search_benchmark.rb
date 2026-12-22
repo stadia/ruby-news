@@ -23,7 +23,7 @@ module ArticleSearchBenchmark
       cases = selected_cases
       RunSetup.create_output!(OUTPUT)
 
-      if [ Article, PgSearch::Document, Tag, ActsAsTaggableOn::Tagging ].all? { |model| model.count.zero? }
+      if [ Article, Tag, ActsAsTaggableOn::Tagging ].all? { |model| model.count.zero? }
         seed
       end
       Corpus.verify!
@@ -42,7 +42,6 @@ module ArticleSearchBenchmark
         cases.each do |name, (query, page)|
           benchmark(name, query, page)
         end
-        PredicateProbe.run(Article.connection, samples: SAMPLES, output: OUTPUT)
       end
     end
 
@@ -66,16 +65,13 @@ module ArticleSearchBenchmark
             timestamp '2026-01-01' + i * interval '1 minute', now(), now(),
             CASE WHEN i <= 256 THEN (ARRAY[1::real, i::real / 100] || array_fill(0::real, ARRAY[3070]))::halfvec END
           FROM generate_series(1, #{Corpus::ROWS}) i;
-          INSERT INTO pg_search_documents (searchable_id, searchable_type, content, tsvector_content_tsearch, created_at, updated_at)
-          SELECT id, 'Article', content, to_tsvector('korean', content), now(), now()
-          FROM (SELECT id, concat_ws(' ', title, title_ko, body) AS content FROM articles) docs;
           INSERT INTO tags (name, created_at, updated_at) VALUES ('Solid Cable', now(), now());
           INSERT INTO taggings (taggable_id, taggable_type, tag_id, context, created_at)
           SELECT articles.id, 'Article', tags.id, 'tags', now() FROM articles CROSS JOIN tags
           WHERE tags.name = 'Solid Cable' AND split_part(slug, '-', 2)::integer % 20 = 1;
         SQL
       end
-      %w[articles pg_search_documents tags taggings].each { |table| connection.execute("VACUUM ANALYZE #{table}") }
+      %w[articles tags taggings].each { |table| connection.execute("VACUUM ANALYZE #{table}") }
     end
 
     def benchmark(name, query, page)

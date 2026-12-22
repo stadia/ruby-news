@@ -96,11 +96,8 @@ module ArticleSearchBenchmark
       end
 
       def verify!
-        docs = PgSearch::Document.where(searchable_type: "Article", searchable_id: Article.select(:id))
         counts = stats(Article.connection)
         unless Article.count == ROWS && Article.where(host: HOST).count == ROWS &&
-               PgSearch::Document.count == ROWS && docs.count == ROWS &&
-               counts.fetch("distinct_articles") == ROWS &&
                counts.fetch("min_chars") >= BODY_CHARS - 5000 &&
                counts.fetch("max_chars") <= BODY_CHARS + 5100 &&
                counts.fetch("avg_chars").between?(BODY_CHARS - 100, BODY_CHARS + 100) &&
@@ -111,12 +108,12 @@ module ArticleSearchBenchmark
 
       def stats(connection)
         connection.select_one(<<~SQL)
-          SELECT count(*) AS documents, count(DISTINCT searchable_id) AS distinct_articles,
-                 min(char_length(content)) AS min_chars, max(char_length(content)) AS max_chars,
-                 round(avg(char_length(content)), 1)::float AS avg_chars,
-                 round(avg(octet_length(content)), 1)::float AS avg_bytes,
-                 round(avg(pg_column_size(content)), 1)::float AS avg_stored_bytes
-          FROM pg_search_documents WHERE searchable_type = 'Article'
+          SELECT count(*) AS documents,
+                 min(char_length(body)) AS min_chars, max(char_length(body)) AS max_chars,
+                 round(avg(char_length(body)), 1)::float AS avg_chars,
+                 round(avg(octet_length(body)), 1)::float AS avg_bytes,
+                 round(avg(pg_column_size(body)), 1)::float AS avg_stored_bytes
+          FROM articles
         SQL
       end
     end
@@ -138,83 +135,8 @@ module ArticleSearchBenchmark
           execution_ms: result.fetch("Execution Time"),
           shared_hit_blocks: root.fetch("Shared Hit Blocks", 0),
           shared_read_blocks: root.fetch("Shared Read Blocks", 0),
-          temp_written_blocks: root.fetch("Temp Written Blocks", 0),
-          document_heap_scans: nodes(root).filter_map do |node|
-            heap_scan(node) if node["Node Type"] == "Bitmap Heap Scan" && node["Relation Name"] == "pg_search_documents"
-          end
+          temp_written_blocks: root.fetch("Temp Written Blocks", 0)
         }
-      end
-
-      private
-
-      def nodes(node)
-        [ node ] + node.fetch("Plans", []).flat_map { |child| nodes(child) }
-      end
-
-      def heap_scan(node)
-        loops = node.fetch("Actual Loops")
-        {
-          recheck_cond: node["Recheck Cond"],
-          loops:,
-          # Actual Total Time/Rows는 루프당 평균이다. 시간은 자식 포함이며 recheck만의 시간이 아니다.
-          inclusive_ms: (node.fetch("Actual Total Time") * loops).round(3),
-          rows: node.fetch("Actual Rows") * loops,
-          rows_removed_by_index_recheck: node.fetch("Rows Removed by Index Recheck", 0) * loops,
-          exact_heap_blocks: node.fetch("Exact Heap Blocks", 0),
-          lossy_heap_blocks: node.fetch("Lossy Heap Blocks", 0),
-          shared_hit_blocks: node.fetch("Shared Hit Blocks", 0),
-          shared_read_blocks: node.fetch("Shared Read Blocks", 0),
-          bitmap_indexes: nodes(node).filter_map do |child|
-            next unless child["Node Type"] == "Bitmap Index Scan"
-
-            { index: child.fetch("Index Name"), candidate_rows: child.fetch("Actual Rows") * child.fetch("Actual Loops") }
-          end
-        }
-      end
-    end
-  end
-
-  # #1371의 이전 본문 LIKE와 FTS를 독립 측정한다. 실제 검색 경로/설정은 바꾸지 않는다.
-  module PredicateProbe
-    TERMS = %w[Kamal rspec native code rails].freeze
-
-    class << self
-      def run(connection, samples:, output:)
-        TERMS.each do |term|
-          data = measure(connection, term, samples:, output:)
-          output.join("predicate-#{term.downcase}.json").write(JSON.pretty_generate(data))
-          puts data.to_json
-          $stdout.flush
-        end
-      end
-
-      # run이 그대로 JSON으로 쓰는 산출물이라 Hash로 구성한다.
-      def measure(connection, term, samples:, output:)
-        base = "SELECT searchable_id FROM pg_search_documents WHERE searchable_type = 'Article' AND "
-        statements = {
-          fts: base + "tsvector_content_tsearch @@ websearch_to_tsquery('korean', #{connection.quote(term)})",
-          like: base + "lower(content) LIKE lower(#{connection.quote("%#{Article.sanitize_sql_like(term)}%")})"
-        }
-        ids = statements.transform_values do |sql|
-          3.times { connection.select_values(sql) }
-          connection.select_values(sql).uniq.sort
-        end
-        times = { fts: [], like: [] }
-        samples.times do
-          statements.each do |mode, sql|
-            started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-            actual = connection.select_values(sql)
-            times.fetch(mode) << (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
-            raise "조건별 결과 불일치: #{term} #{mode}" unless actual.uniq.sort == ids.fetch(mode)
-          end
-        end
-        measurements = statements.to_h do |mode, sql|
-          plan = Plans.capture(connection, sql)
-          output.join("predicate-#{term.downcase}-#{mode}-plan.json").write(JSON.pretty_generate(plan))
-          [ mode, { count: ids.fetch(mode).size, ms: Measurements.percentiles(times.fetch(mode)), **Plans.summary(plan) } ]
-        end
-        { term:, samples:, like_only: (ids.fetch(:like) - ids.fetch(:fts)).size,
-          fts_only: (ids.fetch(:fts) - ids.fetch(:like)).size, **measurements }
       end
     end
   end

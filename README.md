@@ -21,7 +21,7 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
   - 기사 메타데이터(태그, 카테고리, 관련도 등) 자동 생성
   - 벡터 임베딩을 이용한 유사 기사 추천
 - **검색 및 추천**
-  - PostgreSQL 한국어/영어 전문 검색(tsvector)
+  - ParadeDB `pg_search`(BM25) 기반 한국어/영어/일본어 전문 검색
   - `pgvector` 기반 유사도 검색(벡터 거리)
 - **사용자 경험**
   - Hotwire(Turbo/Stimulus) 기반 SPA-like 탐색
@@ -43,7 +43,7 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
 - **Ruby 4.0**
 - **Rails 8** (Solid Queue / Solid Cache / Solid Cable)
 - **PostgreSQL**
-  - 한국어/영어 tsvector 기반 전문 검색
+  - ParadeDB `pg_search`(BM25) 전문 검색
   - `pgvector` 확장(1536차원 임베딩 컬럼)
 - **Job & 스케줄링**
   - Solid Queue 기반 백그라운드 잡
@@ -126,8 +126,8 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
 
 ### 전문 검색
 
-- PostgreSQL tsvector + GIN 인덱스 사용
-- 한국어/영어 사전(dictionaries) 동시 지원
+- ParadeDB `pg_search` BM25 인덱스 사용
+- 한국어 형태소·영어 어간·일본어 2-gram 토크나이저
 - 제목/본문 통합 검색 및 필터링
 
 ### 벡터 기반 유사도 검색
@@ -144,7 +144,8 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
 
 - Ruby 4.0
 - PostgreSQL 14+ with 확장:
-  - pg_bigm (바이그램 전문 검색)
+  - pg_search (ParadeDB BM25 기사 검색)
+  - pg_bigm (검색어 제안)
   - textsearch_ko (한국어 형태소 분석)
   - pgvector (벡터 임베딩)
 - Node.js (Tailwind 빌드용)
