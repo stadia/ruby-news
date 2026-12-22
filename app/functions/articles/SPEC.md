@@ -21,7 +21,7 @@ depends-on: [ruby-news-domain]
 - 버전과 기술명(`C`, `C++`, `Java`, `claude_code`, `node.js`): `*_code` 토큰. 버전 `4.0`은 `4.0.10`에 맞고 `3.4.0`에는 맞지 않는다. `C`는 `C++`에 맞지 않는다.
 - 가나·한자·전각 문자: `*_gram` 2-gram 구문으로 부분 문자열을 찾는다.
 
-`%`와 `\`는 구두점처럼 무시한다. `Articles::SearchAliases`는 한·영 표기 그룹을 관리하며 가장 긴 기술명부터 소비한다. `Ruby on Rails RoR`은 Rails 한 개념이고 `Node JS 성능`은 Node.js와 성능 두 개념이다. `Node JS` 안의 `js`는 JavaScript로 보지 않는다.
+단어 앞뒤에 붙은 기호(`ruby*`, `100%`)는 무시하고, `C++`·`C#`의 끝 기호와 단어 안쪽 기호는 보존한다. `--yjit`처럼 하이픈 둘로 시작하면 제외어가 아니라 찾을 단어다. `Articles::SearchAliases`는 한·영 표기 그룹을 관리하며 가장 긴 기술명부터 소비한다. `Ruby on Rails RoR`은 Rails 한 개념이고 `Node JS 성능`은 Node.js와 성능 두 개념이다. `Node JS` 안의 `js`는 JavaScript로 보지 않는다.
 
 명시적 문법은 OR로 묶음을 나누고, 묶음 안의 단어·구문은 모두 맞아야 하며 제외어가 나오는 기사는 뺀다. 별칭·태그를 확장하지 않고 임베딩도 호출하지 않으며 BM25 점수 순으로 정렬한다.
 

@@ -17,8 +17,9 @@ module Articles
     # 문서 매칭에서는 다른 표기(rails)에 완전히 포함되는 중복 다단어 표기를 제외한다(질의 인식·태그 조회에는 유지).
     REDUNDANT_MATCH_NAMES = [ "ruby on rails" ].freeze
 
-    # 기술명 기호(+, #, -, %, _, \)와 내부 점(node.js)을 보존하고 앞뒤 문장 구두점만 벗긴다.
-    EDGE_PUNCTUATION = /\A[()\[\]{},;:!?.]+|[()\[\]{},;:!?.]+\z/
+    # 내부 기호(node.js)와 끝의 기술명 기호(C++, C#)를 보존하고 앞뒤에 붙은 나머지 기호를 벗긴다.
+    # 형태소 분석기가 기호도 토큰으로 남겨, 벗기지 않으면 "ruby*"가 기호까지 있는 글만 찾는다.
+    EDGE_PUNCTUATION = /\A[^[:alnum:]_]+|[^[:alnum:]\p{M}_+#]+\z/
 
     BY_WORDS = GROUPS.flat_map { |group| group.map { |name| [ name.split, group ] } }.to_h.freeze
     LENGTHS = BY_WORDS.keys.map(&:size).uniq.sort.reverse.freeze

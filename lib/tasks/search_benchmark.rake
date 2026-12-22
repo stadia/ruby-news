@@ -119,45 +119,37 @@ namespace :search do
 
     data = [
       { tko: "[BENCH] Ruby 3.4 성능 최적화",  ten: "Ruby 3.4 Performance Optimization",
-        body: "Ruby 3.4 brings exciting new features including improved performance and better syntax. YJIT 최적화로 성능이 크게 향상되었습니다.",
         sum: "Ruby 3.4 performance improvements with YJIT optimization",
-        pg: "Ruby 3.4 performance optimization YJIT compiler speed improvement 새로운 기능 속도 향상",
+        body: "Ruby 3.4 performance optimization YJIT compiler speed improvement 새로운 기능 속도 향상",
         emb: (Array.new(3072, 0.0)).tap { |v| v[0] = 1.0 } },
       { tko: "[BENCH] 한국어 NLP 기술 동향",   ten: "Korean NLP Technology Trends",
-        body: "한국어 자연어 처리 기술의 최신 동향. Transformer 기반 모델과 한국어 특화 토크나이저의 발전.",
         sum: "Korean NLP technology trends with transformer models",
-        pg: "한국어 자연어 처리 NLP 인공지능 기술 동향 Transformer 모델 토크나이저",
+        body: "한국어 자연어 처리 NLP 인공지능 기술 동향 Transformer 모델 토크나이저",
         emb: (Array.new(3072, 0.0)).tap { |v| v[1] = 1.0 } },
       { tko: "[BENCH] Rails 8 비동기 쿼리 가이드", ten: "Rails 8 Async Query Guide",
-        body: "Rails 8 introduces async query loading for better performance. Learn how to use load_async to speed up database queries.",
         sum: "Rails 8 async query loading guide",
-        pg: "Rails 8 async query loading performance load_async database",
+        body: "Rails 8 async query loading performance load_async database",
         emb: (Array.new(3072, 0.0)).tap { |v| v[2] = 1.0 } },
       # --- noise articles (무관 기사, 임베딩은 다른 차원으로) ---
       { tko: "[BENCH] 파이썬 3.13 릴리스 노트", ten: "Python 3.13 Release Notes",
-        body: "Python 3.13 introduces a new interactive interpreter and improved error messages.",
         sum: "Python 3.13 release highlights",
-        pg: "Python 3.13 release interactive interpreter error messages GIL",
+        body: "Python 3.13 release interactive interpreter error messages GIL",
         emb: (Array.new(3072, 0.0)).tap { |v| v[100] = 1.0 } },
       { tko: "[BENCH] 리눅스 커널 6.10 변경사항", ten: "Linux Kernel 6.10 Changes",
-        body: "Linux 6.10 brings improved Rust support, new hardware drivers.",
         sum: "Linux kernel 6.10 changes",
-        pg: "Linux kernel 6.10 Rust support hardware drivers filesystem",
+        body: "Linux kernel 6.10 Rust support hardware drivers filesystem",
         emb: (Array.new(3072, 0.0)).tap { |v| v[101] = 1.0 } },
       { tko: "[BENCH] React 19 서버 컴포넌트", ten: "React 19 Server Components",
-        body: "React 19 introduces server components, actions, and improved hydration.",
         sum: "React 19 server components guide",
-        pg: "React 19 server components actions hydration full-stack",
+        body: "React 19 server components actions hydration full-stack",
         emb: (Array.new(3072, 0.0)).tap { |v| v[102] = 1.0 } },
       { tko: "[BENCH] PostgreSQL 17 병렬 쿼리", ten: "PostgreSQL 17 Parallel Query",
-        body: "PostgreSQL 17 improves parallel query execution and logical replication.",
         sum: "PostgreSQL 17 parallel query improvements",
-        pg: "PostgreSQL 17 parallel query execution logical replication backup",
+        body: "PostgreSQL 17 parallel query execution logical replication backup",
         emb: (Array.new(3072, 0.0)).tap { |v| v[103] = 1.0 } },
       { tko: "[BENCH] Swift 6 동시성 모델", ten: "Swift 6 Concurrency Model",
-        body: "Swift 6 introduces full data-race safety with strict concurrency checking.",
         sum: "Swift 6 concurrency model overview",
-        pg: "Swift 6 concurrency data-race safety actors sendable",
+        body: "Swift 6 concurrency data-race safety actors sendable",
         emb: (Array.new(3072, 0.0)).tap { |v| v[104] = 1.0 } }
     ]
 
@@ -169,21 +161,6 @@ namespace :search do
 
       if d[:emb]
         a.update_column(:embedding, d[:emb])
-      end
-
-      existing = ActiveRecord::Base.connection.execute(
-        "SELECT 1 FROM pg_search_documents WHERE searchable_type = 'Article' AND searchable_id = #{a.id}"
-      )
-      if existing.ntuples > 0
-        ActiveRecord::Base.connection.execute(
-          "UPDATE pg_search_documents SET content = #{Article.connection.quote(d[:pg])}, updated_at = NOW() " \
-          "WHERE searchable_type = 'Article' AND searchable_id = #{a.id}"
-        )
-      else
-        ActiveRecord::Base.connection.execute(
-          "INSERT INTO pg_search_documents (searchable_type, searchable_id, content, created_at, updated_at) " \
-          "VALUES ('Article', #{a.id}, #{Article.connection.quote(d[:pg])}, NOW(), NOW())"
-        )
       end
     end
 

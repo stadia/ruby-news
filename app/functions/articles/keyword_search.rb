@@ -18,10 +18,12 @@ module Articles
     KOREAN_STOPWORDS = %w[그리고 또는 및 에서].freeze
     # 형태소 분석기가 단어 끝에 따로 떼어 놓는 조사·어미·접미 동사. 구문 검색이 이들까지 요구하지 않도록 질의에서 뗀다.
     KOREAN_ENDINGS = %w[
-      은 는 이 가 을 를 의 에 에서 서의 에게 께 로 으로 와 과 랑 이랑 도 만 까지 부터 보다 처럼 마다 조차 이란 란 라는 이라는
+      은 는 이 가 을 를 의 에 에서 서의 에게 께 로 으로 와 과 랑 이랑 들 도 만 까지 부터 보다 처럼 마다 조차 이란 란 라는 이라는 라고 이라고 인데 세요
       하 한 할 해 했 하고 하여 해서 해야 합니다 되 된 될 돼 됐 되고 되어 돼서 었 았 였 다 ㄴ다 는다 입니다 습니다 인 인가 인가요
       게 기 지 고 며 면 으면 면서 으면서 려면 으려면 려고 으려고 도록 어 아 어서 아서 어야 아야 니 나 나요 을까 을까요 은가 는가 는지 은지 던 요
     ].freeze
+    # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어). 다른 어미와 함께일 때만 뗀다(배포하지).
+    AMBIGUOUS_ENDINGS = %w[지 어 아].freeze
     # 일부 일치에 필요한 최소 정보량: 기사 20%에 나오는 단어 하나의 IDF. 운영 측정으로 정한 출발점이다(#1369).
     MIN_INFORMATION = Math.log(5).round(4)
     # 서로 다른 순서로 합산한 float8의 정확한 절반은 반올림 오차로 조금 어긋날 수 있다.
@@ -50,8 +52,9 @@ module Articles
           token.casecmp?("or") ? groups << [] : groups.last << token
         end
         groups.filter_map do |tokens|
-          excluded = explicit_words(tokens.grep(/\A-/))
-          included = explicit_words(tokens.grep_v(/\A-/))
+          # --yjit 같은 명령줄 옵션은 제외어가 아니라 찾을 단어다.
+          excluded = explicit_words(tokens.grep(/\A-(?!-)/))
+          included = explicit_words(tokens.grep_v(/\A-(?!-)/))
           next if included.empty? && excluded.empty?
 
           scope = match_all(articles, included.map { |word| [ word ] })
@@ -69,7 +72,9 @@ module Articles
           [ match(articles, names).reselect("articles.id AS article_id", "#{SCORE} AS score", concept, "FALSE AS tagged"),
             tag_hits(names, articles).select("0::real AS score", concept, "TRUE AS tagged") ]
         end
-        documents << tag_hits(query_tag_names(normalized_term), articles).select("0::real AS score", "0 AS concept", "TRUE AS tagged")
+        # 한 단어 질의의 태그는 concept 1에서 이미 셌다. 두 번 세면 태그 점수가 두 배가 된다.
+        whole_query_tags = query_tag_names(normalized_term) - (concepts.one? ? concepts.fetch(0) : [])
+        documents << tag_hits(whole_query_tags, articles).select("0::real AS score", "0 AS concept", "TRUE AS tagged")
         if concepts.size > 1
           documents << title_phrase(articles, concepts, normalized_term)
                        .reselect("articles.id AS article_id", "#{SCORE} AS score", "0 AS concept", "FALSE AS tagged")
@@ -140,8 +145,9 @@ module Articles
           "SELECT word, array_to_json(word::pdb.lindera(korean)::text[]) FROM unnest(ARRAY[?]::text[]) AS word", korean
         ])).to_h do |word, json|
           tokens = JSON.parse(json)
-          ending = tokens.many? ? tokens.reverse.take_while { |token| KOREAN_ENDINGS.include?(token) }.reverse.join : ""
-          [ word, word.delete_suffix(ending) ]
+          endings = tokens.many? ? tokens.reverse.take_while { |token| KOREAN_ENDINGS.include?(token) }.reverse : []
+          endings = [] if endings.one? && AMBIGUOUS_ENDINGS.include?(endings.first)
+          [ word, word.delete_suffix(endings.join) ]
         end
         words.map { |word| stems.fetch(word, word) }.reject(&:empty?)
       end

@@ -5,8 +5,10 @@ require "test_helper"
 # 기사 목록 검색의 단계(전체 → 일부 → 의미 전용)와 단계 안의 BM25 순위.
 class Articles::TieredSearchTest < ActiveSupport::TestCase
   include SearchCorpusPadding
+  include ArticleSearchTexts
 
   setup do
+    rebuild_search_index
     Article.kept.update_all(deleted_at: Time.current)
     @date = Time.utc(2026, 1, 1)
     @sequence = 0
@@ -41,6 +43,33 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
       assert_equal [ article ], Article.kept.full_text_search_for(term).pluck(:id), term
     end
     assert_equal [ article ], Article.kept.full_text_search_for("에이전트가 or 없는단어").pluck(:id)
+  end
+
+  test "단어 앞뒤에 붙은 기호는 무시한다" do
+    article = create_article(body: "ruby 소식 요청 100 건")
+
+    [ "ruby*", "ruby…", "“ruby”", "ruby\\", "100%", "소식~" ].each do |term|
+      assert_equal [ article ], full_matches(term), term
+      assert_equal [ article ], Article.kept.full_text_search_for(term).pluck(:id), term
+    end
+  end
+
+  test "두 하이픈으로 시작하는 옵션은 제외어가 아니라 찾을 단어다" do
+    option = create_article(body: "ruby --yjit 옵션")
+    ruby = create_article(body: "ruby 소식")
+
+    { "--yjit" => option, "ruby --yjit" => option, "ruby -yjit" => ruby }.each do |term, expected|
+      assert_equal [ expected ], Article.kept.full_text_search_for(term).where(body: [ "ruby --yjit 옵션", "ruby 소식" ]).pluck(:id), term
+    end
+  end
+
+  test "한 단어 질의에서 태그 점수를 두 번 더하지 않는다" do
+    tagged = create_article(title: "Deploy tool", tags: [ "kamal" ])
+
+    score, idf = Article.kept.tiered_search_for("kamal").where(id: tagged)
+                        .pluck("search_hits.score", Arel.sql("(SELECT idf FROM concept_idf)")).first
+
+    assert_in_delta Articles::KeywordSearch::TAG_WEIGHT * idf, score, 0.001
   end
 
   test "일부 일치는 드문 단어가 맞은 기사가 먼저고 흔한 단어만 맞은 기사는 뺀다" do

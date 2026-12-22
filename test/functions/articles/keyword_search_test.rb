@@ -106,6 +106,11 @@ class Articles::KeywordSearchTest < ActiveSupport::TestCase
     assert_equal %w[앱 에이전트 관리 개선 줄이 rails 레일즈 앱], Articles::KeywordSearch.strip_endings(words)
   end
 
+  test "복수·인용·연결 어미도 떼고 명사 끝 글자는 떼지 않는다" do
+    assert_equal %w[에이전트 개발자 쿼리 서버 배포 커버리지 웨어],
+                 Articles::KeywordSearch.strip_endings(%w[에이전트들이 개발자들을 쿼리라고 서버인데 배포하세요 커버리지 웨어])
+  end
+
   test "조사와 어미만으로 된 단어는 버리고 한 글자 단어와 명사는 그대로 둔다" do
     assert_equal %w[고 회의 정의 속도 크기 마이그레이션 C++ 4.0 ブラウザ],
                  Articles::KeywordSearch.strip_endings(%w[하는 고 회의 정의 속도 크기 마이그레이션 C++ 4.0 ブラウザ 하기])

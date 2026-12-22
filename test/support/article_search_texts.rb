@@ -16,4 +16,10 @@ module ArticleSearchTexts
   def clear_search_texts
     Article.update_all(BLANK)
   end
+
+  # 다른 테스트가 롤백한 행도 VACUUM 전까지 BM25 통계(문서 수·평균 길이)에 남아 순위를 흔든다.
+  # 점수를 비교하는 테스트는 준비 단계에서 인덱스를 새로 만든다.
+  def rebuild_search_index
+    Article.connection.execute("REINDEX INDEX articles_search_idx")
+  end
 end
