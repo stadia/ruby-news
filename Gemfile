@@ -133,7 +133,7 @@ gem "rss"
 gem "ruby-readability"
 gem "schema_dot_org"
 gem "sitemap_generator"
-gem "youtube-transcript-rb", "~> 0.3.0"
+gem "youtube-transcript-rb", "~> 0.5.0"
 gem "yt"
 
 gem "amazing_print"
