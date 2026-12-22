@@ -6,7 +6,7 @@ Ruby-News 프로젝트는 한국어 전문 검색 및 벡터 검색을 위해 �
 
 - **pg_search**(ParadeDB): 기사 검색용 BM25 인덱스. `shared_preload_libraries`에 `pg_search`를 넣고 재시작해야 한다. 아래 수동 설치 절차에는 없으므로 확장이 모두 든 `ra-pg` 이미지(PostgreSQL 18)를 쓰거나 [공식 설치 안내](https://www.paradedb.com/docs/operate/deploy/self-hosted/extension)를 따른다
 - **pg_bigm**: 바이그램 기반 검색어 제안
-- **textsearch_ko**: 한국어 형태소 분석 (mecab-ko 기반)
+- **textsearch_ko**: 검색에는 쓰지 않는다. 빈 DB에 과거 마이그레이션 전체를 돌릴 때만 필요하다 (mecab-ko 기반)
 - **pgvector**: 벡터 임베딩 및 유사도 검색
 
 ## 전제 조건

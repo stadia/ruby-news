@@ -3,7 +3,7 @@
 require "test_helper"
 
 class ArticleBatchJobTest < ActiveSupport::TestCase
-  test "배치 처리 후 전체 multisearch 재빌드를 호출하지 않는다" do
+  test "배치가 대상 기사를 ArticleAgentsService에 넘긴다" do
     article = articles(:site_only_article)
     created_at = 1.day.from_now
     article.update_columns(title_ko: nil, created_at:)
@@ -16,13 +16,11 @@ class ArticleBatchJobTest < ActiveSupport::TestCase
       Struct.new(:success?).new(true)
     end
 
-    PgSearch::Multisearch.stub(:rebuild, ->(*, **_) { raise "should not be called" }) do
-      ArticleAgentsService.stub(:new, -> { fake_service }) do
-        job = ArticleBatchJob.new
-        job.stub(:check_rate_limit, true) do
-          job.stub(:sleep, nil) do
-            job.perform(1.hour.from_now)
-          end
+    ArticleAgentsService.stub(:new, -> { fake_service }) do
+      job = ArticleBatchJob.new
+      job.stub(:check_rate_limit, true) do
+        job.stub(:sleep, nil) do
+          job.perform(1.hour.from_now)
         end
       end
     end

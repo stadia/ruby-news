@@ -9,7 +9,7 @@ class ArticleSearchBenchmarkTest < ActiveSupport::TestCase
     connection = Article.connection
     sql = <<~SQL
       SELECT i, body, char_length(body) AS length,
-        to_tsvector('korean', body) @@ websearch_to_tsquery('korean', 'rspec') AS rspec_fts,
+        to_tsvector('english', body) @@ websearch_to_tsquery('english', 'rspec') AS rspec_fts,
         lower(body) LIKE '%rspec%' AS rspec_like,
         lower(body) LIKE '%kamal%' AS kamal_like
       FROM (SELECT i, #{ArticleSearchBenchmark::Corpus.body_sql} AS body

@@ -159,7 +159,6 @@ GEM
     connection_pool (3.0.3)
     constant_resolver (0.3.0)
     crass (1.0.10)
-    cruise (0.3.1)
     cruise (0.3.1-aarch64-linux-gnu)
     cruise (0.3.1-arm64-darwin)
     cruise (0.3.1-x86_64-linux-gnu)
@@ -230,7 +229,6 @@ GEM
       net-http (~> 0.5)
     faraday-retry (2.4.0)
       faraday (~> 2.0)
-    ffi (1.17.4)
     ffi (1.17.4-aarch64-linux-gnu)
     ffi (1.17.4-arm64-darwin)
     ffi (1.17.4-x86_64-linux-gnu)
@@ -246,8 +244,6 @@ GEM
       raabro (~> 1.4)
     globalid (1.5.0)
       activesupport (>= 6.1)
-    google-protobuf (4.37.1)
-      rake (~> 13.3)
     google-protobuf (4.37.1-aarch64-linux-gnu)
       rake (~> 13.3)
     google-protobuf (4.37.1-arm64-darwin)
@@ -263,7 +259,6 @@ GEM
       ruby_parser (~> 3.10)
     hashie (6.1.0)
       logger
-    herb (0.11.3)
     herb (0.11.3-aarch64-linux-gnu)
     herb (0.11.3-arm64-darwin)
     herb (0.11.3-x86_64-linux-gnu)
@@ -585,15 +580,11 @@ GEM
       ast (~> 2.4.1)
       racc
     path_expander (2.0.2)
-    pg (1.7.1)
     pg (1.7.1-aarch64-linux)
     pg (1.7.1-arm64-darwin)
     pg (1.7.1-x86_64-linux)
     pg_query (18.1.0)
       google-protobuf (>= 4.34.0)
-    pg_search (2.4.0)
-      activerecord (>= 8.0)
-      activesupport (>= 8.0)
     phlex (3.0.0)
       erb (>= 5.0.2)
       rake (>= 13.0)
@@ -836,7 +827,6 @@ GEM
       racc (~> 1.5)
       sexp_processor (~> 4.16)
     ruby_ui (1.6.0)
-    rubydex (0.4.4)
     rubydex (0.4.4-aarch64-linux)
     rubydex (0.4.4-arm64-darwin)
     rubydex (0.4.4-x86_64-linux)
@@ -912,7 +902,6 @@ GEM
     tailwindcss-rails (4.7.0)
       railties (>= 7.0.0)
       tailwindcss-ruby (~> 4.0)
-    tailwindcss-ruby (4.3.5)
     tailwindcss-ruby (4.3.5-aarch64-linux-gnu)
     tailwindcss-ruby (4.3.5-arm64-darwin)
     tailwindcss-ruby (4.3.5-x86_64-linux-gnu)
@@ -1055,7 +1044,6 @@ DEPENDENCIES
   pagy (~> 43.8)
   pg (~> 1.7)
   pg_query
-  pg_search
   phlex-icons
   phlex-rails (~> 3.0)
   propshaft

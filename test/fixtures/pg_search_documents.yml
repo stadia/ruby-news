@@ -1,8 +1,0 @@
-ruby_article_doc:
-  searchable_type: Article
-  searchable_id: <%= ActiveRecord::FixtureSet.identify(:ruby_article) %>
-  content: "Ruby 3.4 brings exciting new features including improved performance and better syntax. Ruby 3.4의 주요 개선사항"
-  search_key_text: "Ruby 3.4의 주요 개선사항"
-  search_detail_text: "성능 향상과 새로운 문법이 Ruby 3.4의 핵심입니다.\x1F개발자들에게 많은 도움이 될 것입니다.\x1FRuby 3.4가 출시되었습니다."
-  created_at: 2026-01-01 00:00:00 UTC
-  updated_at: 2026-01-01 00:00:00 UTC
