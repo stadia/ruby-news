@@ -115,10 +115,10 @@ env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/ra
 env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" SAMPLES=40 bin/rails runner script/article_search_benchmark.rb
 ```
 
-일부 질의만 재려면 `BENCH_CASES=kamal,rspec,natural`을 지정한다. 이전 실행의 파일과 섞이지 않도록 `tmp/search-benchmark/`가 이미 있으면 실행을 중단한다. 기존 결과를 다른 경로에 보관하고 다시 실행한다. 아래 비교 명령은 양쪽 모두 전체 케이스를 실행한 결과를 가정한다. `SAMPLES=1`은 동작 확인용이며 성능 비교에는 20~40회 이상을 사용한다. 이전 버전의 다단어 질의는 수 분 이상 걸릴 수 있다. #1371 도입 당시의 전체 API 지연까지 비교하려면 해당 커밋의 코드와 스키마를 사용한다.
+일부 질의만 재려면 `BENCH_CASES=kamal,rspec,natural`을 지정한다. 이전 실행의 파일과 섞이지 않도록 `tmp/search-benchmark/`가 이미 있으면 실행을 중단한다. 기존 결과를 다른 경로에 보관하고 다시 실행한다. 아래 비교 명령은 양쪽 모두 전체 케이스를 실행한 결과를 가정한다. `SAMPLES=1`은 동작 확인용이며 성능 비교에는 20~40회 이상을 사용한다. 이전 버전의 다단어 질의는 수 분 이상 걸릴 수 있다. ParadeDB 전환 전후를 같은 긴 문서 코퍼스와 13개 질의로 비교하려면 전환 직전 커밋의 코드와 스키마를 사용한다.
 
 ```sh
-git worktree add --detach ../search-before 64aa2e517b8fd8910e94cc03f86197d87003808c
+git worktree add --detach ../search-before 5c404510e4666323d76f12d1f6d0ad1011e42e77
 
 # 현재 측정을 마친 전용 벤치마크 DB만 정리한다. 현재 결과 JSON은 그대로 둔다.
 env -u DATABASE_URL RAILS_ENV=test TEST_DATABASE_URL="$TEST_DATABASE_URL" bin/rails db:drop:primary
