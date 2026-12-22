@@ -1,6 +1,6 @@
 ---
 name: ruby-news-pr-review
-description: ruby-news 저장소의 PR을 두 단계로 리뷰하고 결과를 종합해 PR 코멘트로 게시하는 프로젝트 전용 스킬. 1차로 pr-review-toolkit:review-pr, 2차로 rubypowers:requesting-code-review(독립 서브에이전트, diff에 Rust가 있으면 beautiful-rust:rust-review도)를 돌린 뒤 두 결과를 대조·검증해 하나의 코멘트로 남긴다. "PR 리뷰해줘", "#1245 리뷰", "리뷰하고 코멘트 남겨", "ruby-news-pr-review 1245"처럼 PR 번호나 현재 브랜치 PR의 리뷰를 요청하면 쓴다. 리뷰 지적을 반영(수정)할 때는 쓰지 않는다(반영은 ruby-news-pr-fix).
+description: ruby-news 저장소의 PR을 두 단계로 리뷰하고 결과를 종합해 PR 코멘트로 게시하는 프로젝트 전용 스킬. 1차로 pr-review-toolkit:review-pr, 2차로 독립 서브에이전트 리뷰(diff에 Rust가 없으면 rubypowers:requesting-code-review, Rust가 있고 Ruby가 없으면 beautiful-rust:rust-review, 둘 다 있으면 병렬)를 돌린 뒤 두 결과를 대조·검증해 하나의 코멘트로 남긴다. "PR 리뷰해줘", "#1245 리뷰", "리뷰하고 코멘트 남겨", "ruby-news-pr-review 1245"처럼 PR 번호나 현재 브랜치 PR의 리뷰를 요청하면 쓴다. 리뷰 지적을 반영(수정)할 때는 쓰지 않는다(반영은 ruby-news-pr-fix).
 ---
 
 # ruby-news PR 리뷰 (1차 review-pr → 2차 requesting-code-review → 종합)
@@ -23,7 +23,8 @@ description: ruby-news 저장소의 PR을 두 단계로 리뷰하고 결과를 �
    ```bash
    git fetch -q origin
    gh pr view <N> --json state,headRefOid,baseRefName,headRefName,title,body
-   BASE=$(git merge-base origin/<baseRefName> <headRefOid>)   # 스택 PR이면 base가 main이 아니다
+   HEAD_SHA=<headRefOid>
+   BASE_SHA=$(git merge-base origin/<baseRefName> ${HEAD_SHA})   # 스택 PR이면 base가 main이 아니다
    gh pr diff <N> --name-only
    gh pr checks <N>
    ```
@@ -35,7 +36,7 @@ description: ruby-news 저장소의 PR을 두 단계로 리뷰하고 결과를 �
 
 Skill 도구로 `pr-review-toolkit:review-pr`을 `all parallel`로 호출한다(사용자가 관점을 지정했으면 그 관점만). 각 에이전트 프롬프트에 다음을 넣는다.
 
-- PR 번호, 고정한 `BASE`·`HEAD` SHA, 변경 파일 목록, `AGENTS.md` 경로.
+- PR 번호, 고정한 `BASE_SHA`·`HEAD_SHA`, 변경 파일 목록, `AGENTS.md` 경로.
 - 읽기 전용 + 작업 트리 금지 + `${REF}:경로` 규칙.
 - 아래 "프로젝트 확인 항목".
 
@@ -49,12 +50,12 @@ Skill 도구로 `pr-review-toolkit:review-pr`을 `all parallel`로 호출한다(
 
 | diff에 든 것 | 2차 리뷰 |
 |---|---|
-| Ruby만(`.rb`·`.erb`·`.rake` 등, Rust 없음) | `rubypowers:requesting-code-review` |
-| Rust만(`*.rs`, `web/Cargo.toml`) | `beautiful-rust:rust-review` |
-| 둘 다 | 둘을 한 메시지에서 병렬로. 각자 자기 언어 파일만 맡긴다 |
+| Rust 없음(Ruby, 문서·설정·`web/Cargo.lock`만 바뀐 경우 포함) | `rubypowers:requesting-code-review` |
+| Rust(`*.rs`, `web/Cargo.toml`)가 있고 Ruby(`.rb`·`.erb`·`.rake` 등) 없음 | `beautiful-rust:rust-review` |
+| Rust와 Ruby 둘 다 | 둘을 한 메시지에서 병렬로. rust-review는 Rust 파일만, 나머지는 Ruby 리뷰어에 맡긴다 |
 
 - **Ruby 쪽**: Skill 도구로 `rubypowers:requesting-code-review`를 호출하고, 그 지시대로 `rubypowers:code-reviewer` 서브에이전트 하나를 띄운다.
-- **Rust 쪽**: 독립 시각을 지키기 위해 내가 직접 실행하지 않고 `general-purpose` 서브에이전트 하나를 띄운다. 프롬프트 첫 줄에 "Skill 도구로 `beautiful-rust:rust-review`를 불러 그 지시대로 리뷰하라"고 적는다. 대상은 `git diff ${BASE}...${HEAD} -- '*.rs' web/Cargo.toml`이고, 아래 "프로젝트 확인 항목"의 SPA(`web/`) 항목도 함께 넘긴다. rust-review의 우선순위 보고는 종합 단계에서 Critical/Important/Suggestions로 옮긴다.
+- **Rust 쪽**: 독립 시각을 지키기 위해 내가 직접 실행하지 않고 `general-purpose` 서브에이전트 하나를 띄운다. 프롬프트 첫 줄에 "Skill 도구로 `beautiful-rust:rust-review`를 불러 그 지시대로 리뷰하라"고 적는다. 대상은 Ruby가 없으면 `git diff <BASE_SHA>...<HEAD_SHA>` 전체, Ruby가 있으면 끝에 `-- '*.rs' web/Cargo.toml`을 붙인 diff다. `<…>`는 0단계에서 고정한 SHA 값으로 바꿔 적는다(서브에이전트에는 셸 변수가 없다). 아래 "프로젝트 확인 항목"의 SPA(`web/`) 항목도 함께 넘긴다. rust-review의 우선순위 보고는 종합 단계에서 Critical/Important/Suggestions로 옮긴다.
 
 두 리뷰어 모두에게 아래 규칙을 똑같이 적용한다.
 
@@ -106,7 +107,7 @@ PR이 아주 작아 1차가 서브에이전트 없이 끝난 경우에도 2차�
 ```markdown
 ## PR 리뷰: 코드 · 테스트 · 주석 (1차 review-pr + 2차 requesting-code-review / rust-review)
 
-범위는 `git diff <BASE 앞 8자>...<HEAD 앞 8자>`(N개 파일, +a/-d, head `<앞 8자>`, base `<base 브랜치>`)입니다. 1차는 <실행한 에이전트>, 2차는 <`rubypowers:code-reviewer` / `beautiful-rust:rust-review` 중 실행한 것> 독립 리뷰입니다. 코드는 수정하지 않았고 <실행하지 않은 검증>은 돌리지 않았습니다. <건너뛴 에이전트와 이유>. CI는 <잡별 결과>.
+범위는 `git diff <BASE_SHA 앞 8자>...<HEAD_SHA 앞 8자>`(N개 파일, +a/-d, head `<앞 8자>`, base `<base 브랜치>`)입니다. 1차는 <실행한 에이전트>, 2차는 <`rubypowers:code-reviewer` / `beautiful-rust:rust-review` 중 실행한 것> 독립 리뷰입니다. 코드는 수정하지 않았고 <실행하지 않은 검증>은 돌리지 않았습니다. <건너뛴 에이전트와 이유>. CI는 <잡별 결과>.
 
 ### 이전 지적의 처리 결과   <!-- 재리뷰일 때만 -->
 - 닫힘 / 의도로 문서화됨 / 아직 열림 …
