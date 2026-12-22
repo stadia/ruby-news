@@ -1,8 +1,9 @@
-# PostgreSQL + pgvector + pg_bigm + fuzzystrmatch + textsearch_ko
+# PostgreSQL + pgvector + pg_bigm + fuzzystrmatch + textsearch_ko + pg_search
 
 # 빌드 아규먼트: PostgreSQL 버전 (기본값 18) + variant (예: -trixie)
 ARG PG_VERSION=18
 ARG PG_VARIANT=-trixie
+ARG PG_SEARCH_VERSION=0.28.3
 
 # 베이스 이미지: pgvector (동적 버전)
 FROM pgvector/pgvector:pg${PG_VERSION}${PG_VARIANT}
@@ -10,6 +11,7 @@ FROM pgvector/pgvector:pg${PG_VERSION}${PG_VARIANT}
 # FROM 이후에 ARG 재선언 필요
 ARG PG_VERSION
 ARG PG_VARIANT
+ARG PG_SEARCH_VERSION
 
 COPY mecab-ko-dic-2.1.1-20180720.tar.gz /tmp/mecab-ko-dic-2.1.1.tar.gz
 
@@ -30,6 +32,8 @@ RUN BUILD_DEPS="git build-essential wget curl libicu-dev libxml2-dev postgresql-
     && cd eunjeon-mecab-ko-908db8de3cb5 \
     && cp /usr/share/misc/config.guess /usr/share/misc/config.sub . \
     && ./configure && make && make install \
+    # arm64 는 /usr/lib 의 Debian libmecab 이 먼저 잡혀 색인이 빈 값이 된다. /usr/local/lib 를 앞세운다.
+    && echo /usr/local/lib > /etc/ld.so.conf.d/00-local.conf && ldconfig \
     \
     # mecab-ko-dic 설치
     && cd /tmp \
@@ -45,7 +49,16 @@ RUN BUILD_DEPS="git build-essential wget curl libicu-dev libxml2-dev postgresql-
     && cd /tmp/textsearch_ko \
     && make USE_PGXS=1 && make USE_PGXS=1 install \
     \
+    # pg_search 설치 (ParadeDB 사전 빌드 패키지)
+    && . /etc/os-release \
+    && curl -fsSL "https://github.com/paradedb/paradedb/releases/download/v${PG_SEARCH_VERSION}/postgresql-${PG_VERSION}-pg-search_${PG_SEARCH_VERSION}-1PARADEDB-${VERSION_CODENAME}_$(dpkg --print-architecture).deb" -o /tmp/pg_search.deb \
+    && apt-get install -y --no-install-recommends /tmp/pg_search.deb \
+    && rm /tmp/pg_search.deb \
+    \
     # 정리
     && apt-get purge -y --auto-remove $BUILD_DEPS \
     && rm -rf /tmp/908db8de3cb5f4931b4e3a7a5a3894daefb98c37.tar.gz /tmp/eunjeon-mecab-ko-908db8de3cb5 /tmp/mecab-ko-dic-2.1.1.tar.gz /tmp/mecab-ko-dic-2.1.1-20180720 /tmp/pg_bigm /tmp/textsearch_ko \
     && rm -rf /var/lib/apt/lists/*
+
+# 새로 initdb 하는 클러스터에만 적용된다. 기존 데이터 볼륨은 postgresql.conf를 직접 고친다.
+RUN echo "shared_preload_libraries = 'pg_search'" >> /usr/share/postgresql/postgresql.conf.sample
