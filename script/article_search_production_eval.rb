@@ -42,9 +42,12 @@ module ArticleSearchProductionEval
       embeddings = EMBEDDINGS.exist? ? JSON.parse(EMBEDDINGS.read) : {}
       stub_embeddings(embeddings)
       rows = ActiveRecord::Base.uncached { QUERIES.map { |category, query, needles| measure(category, query, needles, embeddings) } }
-      OUTPUT.join("#{label}.json").write(JSON.pretty_generate(meta: meta(label), rows:))
-      EMBEDDINGS.write(JSON.generate(embeddings)) unless ENV["READONLY_EMB"] == "1"
+      payload = JSON.pretty_generate(meta: meta(label), rows:)
+      JSON.parse(payload).fetch("rows").each { |row| Pages.verify!(row) } if api_timing?
+      OUTPUT.join("#{label}.json").write(payload)
       warn "#{label}: #{rows.size}개 질의 → #{OUTPUT.join("#{label}.json")}"
+    ensure
+      EMBEDDINGS.write(JSON.generate(embeddings)) if embeddings && ENV["READONLY_EMB"] != "1"
     end
 
     def meta(label)
@@ -143,6 +146,9 @@ module ArticleSearchProductionEval
                    ranks_label(row["nearest_ranks"]), same_timing ? "#{old["ms"]} → #{row["ms"]}" : "—" ].join(" | ")
       end
       lines << "" << "제목 적중 합계: #{hits.join(" → ")}"
+      before_articles = before[:meta]["articles"]
+      after_articles = after[:meta]["articles"]
+      lines << "경고: 비교 대상 기사 수가 다릅니다(#{before_articles} → #{after_articles}건)." if before_articles != after_articles
       lines << "측정 방식이 달라(#{timings.join(" → ")}) 응답 시간은 비교하지 않았다." unless same_timing
       lines.concat(Pages.summary(before[:rows], after[:rows])) if timings == %w[api api]
       (lines + Nearest.moves(before[:rows], after[:rows])).join("\n")

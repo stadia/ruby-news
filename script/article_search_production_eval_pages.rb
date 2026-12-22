@@ -3,16 +3,17 @@
 module ArticleSearchProductionEval
   module Pages
     NUMBERS = [ 1, 20, 100_000 ].freeze
+    Sample = Data.define(:size, :total, :ms, :sql)
 
     class << self
       def measure(api:, &request)
         (api ? NUMBERS : [ 1 ]).to_h do |page|
           samples = Array.new(3) { sample(page, &request) }
-          sizes = samples.map { |s| s.values_at(:size, :total) }.uniq
+          sizes = samples.map { |s| [ s.size, s.total ] }.uniq
           raise "반복 측정 중 건수 변동: #{page}페이지" unless sizes.one?
 
           size, total = sizes.first
-          [ page, { ms: samples.pluck(:ms).sort[1].round(1), sql: samples.pluck(:sql).sort[1], size:, total: } ]
+          [ page, { ms: samples.map(&:ms).sort[1].round(1), sql: samples.map(&:sql).sort[1], size:, total: } ]
         end
       end
 
@@ -29,7 +30,9 @@ module ArticleSearchProductionEval
 
       def summary(before, after)
         # 첫 페이지만 재던 과거 JSON과도 기존 품질 지표는 비교할 수 있다.
-        return [] unless [ before, after ].all? { |rows| rows.first&.key?("pages") }
+        unless [ before, after ].all? { |rows| rows.any? && rows.all? { |row| row.key?("pages") } }
+          return [ "", "페이지별 기록이 없어 페이지 요약과 총건수 검증을 생략했다." ]
+        end
 
         previous = before.index_by { |row| row.fetch("query") }
         raise "비교 대상 질의가 다릅니다" unless previous.keys.sort == after.pluck("query").sort
@@ -58,7 +61,7 @@ module ArticleSearchProductionEval
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           size, total = yield(page)
           ms = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
-          { size:, total:, ms:, sql: }
+          Sample.new(size:, total:, ms:, sql:)
         end
       end
 
