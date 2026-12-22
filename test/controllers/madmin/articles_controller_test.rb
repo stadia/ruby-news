@@ -7,10 +7,7 @@ class Madmin::ArticlesControllerTest < ActionDispatch::IntegrationTest
 
   test "기사 목록은 전문 검색 결과에 필터 조건을 함께 적용한다" do
     sign_in_as users(:admin)
-    articles(:site_only_article).update_pg_search_document
-    # schema.rb는 검색 트리거를 덤프하지 않으므로 테스트용 검색 벡터를 준비한다.
-    PgSearch::Document.where(searchable_type: "Article")
-                      .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    articles(:site_only_article).update_columns(body: "Ruby")
 
     get madmin_articles_path(q: "Ruby", scope: "kept", filters: [ { column: "is_related", operator: "false" } ])
 

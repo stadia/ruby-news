@@ -5,6 +5,7 @@ require_relative "../../support/article_search_quality"
 
 class Articles::SearchQualityTest < ActiveSupport::TestCase
   include ArticleSearchQuality
+  include ArticleSearchTexts
 
   test "지표는 미검색 정답과 10개 미만의 결과도 분모에 포함한다" do
     assert_equal [ "1/3", "0.667", "0.200", "0.463" ],
@@ -14,6 +15,7 @@ class Articles::SearchQualityTest < ActiveSupport::TestCase
   end
 
   test "검색 후보·결합 순위와 품질을 임베딩 정상 및 장애 기준선과 비교한다" do
+    rebuild_search_index
     seed_corpus
     report = quality_report
     path = Rails.root.join("docs/quality/article-search-baseline.md")

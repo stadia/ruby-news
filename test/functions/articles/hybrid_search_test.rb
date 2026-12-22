@@ -6,11 +6,6 @@ class Articles::HybridSearchTest < ActiveSupport::TestCase
   EmbedResult = Struct.new(:vectors)
 
   setup do
-    # Ensure pg_search_document tsvector is populated for FTS tests
-    ActiveRecord::Base.connection.execute(
-      "UPDATE pg_search_documents SET tsvector_content_tsearch = " \
-      "to_tsvector('english', coalesce(content, '')) WHERE searchable_type = 'Article'"
-    )
     # Use a real memory cache so embedding cache tests work (test env uses :null_store)
     @_original_cache = Rails.cache
     Rails.cache = ActiveSupport::Cache::MemoryStore.new

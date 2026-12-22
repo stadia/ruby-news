@@ -161,8 +161,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     Article.where(id: ids.first(5)).update_all(published_at: Time.utc(2026, 1, 1))
     Article.where(id: ids.last(3)).update_all(published_at: nil)
     term = "paginationprobe"
-    PgSearch::Document.insert_all!(ids.map { |id| { searchable_type: "Article", searchable_id: id, content: term } })
-    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    Article.where(id: ids).update_all(body: term)
 
     RubyLLM.stub(:embed, ->(*) { raise StandardError, "offline" }) do
       seen = (1..8).flat_map do |page|

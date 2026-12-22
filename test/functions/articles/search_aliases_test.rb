@@ -25,12 +25,10 @@ class Articles::SearchAliasesTest < ActiveSupport::TestCase
     assert_equal [ [ "c++" ], [ "c#" ] ], Articles::SearchAliases.concepts(%w[C++ C#])
   end
 
-  test "매칭 표기에서는 중복 다단어 표기를 제외하고 경계 패턴은 사전에 둔다" do
+  test "매칭 표기에서는 중복 다단어 표기를 제외한다" do
     rails = Articles::SearchAliases.concepts([ "Rails" ]).first
 
     assert_includes rails, "ruby on rails"
     assert_not_includes Articles::SearchAliases.match_names(rails), "ruby on rails"
-    assert_not_nil Articles::SearchAliases.boundary_pattern("js")
-    assert_nil Articles::SearchAliases.boundary_pattern("rails")
   end
 end

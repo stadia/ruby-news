@@ -9,7 +9,6 @@ class ArticleSearchProductionEvalTest < ActiveSupport::TestCase
     url = "https://example.com/#{term}"
     id = Article.insert!({ title: term, title_ko: term, slug: term, url:, origin_url: url }).rows.first.first
     article = Article.find(id)
-    article.update_pg_search_document
     neighbors = Articles::HybridSearch::NO_NEIGHBORS
     discard_during_timing = ->(**) { article.update_columns(deleted_at: Time.current) }
 
