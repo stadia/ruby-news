@@ -296,5 +296,18 @@ module Articles
         assert_equal [ "existing" ], saved.tag_list
       end
     end
+
+    # 태그 없는 응답이 tag_list 캐시를 만들면 저장할 때 다른 실행이 추가한 태그를 지운다.
+    test "tags가 없는 응답은 그 사이 다른 실행이 추가한 tag를 지우지 않는다" do
+      article = Article.find(articles(:ruby_article).id)
+      article.define_singleton_method(:update!) do |attributes|
+        Article.find(id).update!(tag_list: [ "concurrent" ])
+        super(attributes)
+      end
+
+      assert_predicate run_service(article, llm_message({ title_ko: "새 제목" }, "stop")), :success?
+
+      assert_equal [ "concurrent" ], Article.find(article.id).tag_list
+    end
   end
 end
