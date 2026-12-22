@@ -34,7 +34,8 @@
 ## 제약과 확인한 사실
 
 - 이미지 `ghcr.io/stadia/ra-pg:18`: PostgreSQL 18.7, `pg_search` 0.28.3. 젬 0.23.0은 `pg_search` 0.28.1 이상을 요구한다.
-- `pdb.lindera(korean)`은 `4.0.10`을 `4 . 0 . 10`으로, `C++`를 `c ++`로 쪼갠다. 버전과 기술명은 같은 열에 `pdb.whitespace` 별칭 필드를 함께 색인해 찾는다.
+- `pdb.lindera(korean)`은 `4.0.10`을 `4 . 0 . 10`으로, `C++`를 `c ++`로 쪼갠다. 버전과 기술명은 정규식 토크나이저 별칭 필드로, 일본어 부분 일치는 2-gram 별칭 필드로 찾는다.
+- 중첩 JSONB는 경로 없이 찾아지지 않는다. 요약은 `articles`의 평문 열(`search_key_text`, `search_detail_text`)로 색인한다.
 - 앱 테이블은 `ra_news` 스키마에 있다. 커밋할 `schema.rb`는 `AGENTS.md` 절차의 새 DB 덤프여야 한다.
 - 로컬 테스트 DB는 Apple `container`의 `ra-pg18-test`(5433)다. 로컬 개발 DB(PostgreSQL 15)에는 `pg_search`가 없다.
 - k3s 배포는 마이그레이션을 자동으로 돌리지 않는다. 운영 DB에는 `shared_preload_libraries = 'pg_search'`가 먼저 필요하다.
