@@ -162,12 +162,12 @@ class ContentService < OperationService
     response.body if usable_status?(response.status.to_i)
   end
 
-  # 2xx만 본문으로 쓴다. TRANSIENT_STATUSES와 5xx는 일시 실패라 TransientFetchError를 올리고, 그 밖의 4xx와
-  # 따라가지 못한 3xx는 false를 돌려 :no_content(영구 실패)가 되게 한다. 오류 페이지를 요약하지
-  # 않기 위해서다(#1099).
+  # 2xx만 본문으로 쓴다. 0(status가 nil인 미완료 응답 등)·TRANSIENT_STATUSES·5xx는 일시 실패라
+  # TransientFetchError를 올리고, 그 밖의 4xx와 따라가지 못한 3xx는 false를 돌려
+  # :no_content(영구 실패)가 되게 한다. 오류 페이지를 요약하지 않기 위해서다(#1099).
   #: (Integer status) -> bool
   def usable_status?(status)
-    raise TransientFetchError, "HTTP #{status}" if TRANSIENT_STATUSES.include?(status) || status >= 500
+    raise TransientFetchError, "HTTP #{status}" if status.zero? || TRANSIENT_STATUSES.include?(status) || status >= 500
 
     status.between?(200, 299)
   end
