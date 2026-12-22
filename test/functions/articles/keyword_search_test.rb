@@ -5,6 +5,7 @@ require "test_helper"
 # 개념 하나를 기사 필드에서 찾는 BM25 매칭.
 class Articles::KeywordSearchTest < ActiveSupport::TestCase
   include ArticleSearchTexts
+  include SearchCorpusPadding
 
   setup do
     clear_search_texts
@@ -103,25 +104,40 @@ class Articles::KeywordSearchTest < ActiveSupport::TestCase
   test "한국어 단어 끝의 조사와 어미를 뗀다" do
     words = %w[앱을 에이전트가 관리하게 개선했다 rails에서 레일즈의 앱에서의]
 
-    assert_equal %w[앱 에이전트 관리 개선 rails 레일즈 앱], Articles::KeywordSearch.strip_endings(words)
+    assert_equal %w[앱 에이전트 관리 개선 rails 레일즈 앱], Articles::KoreanEndings.strip(words)
+  end
+
+  test "거의 늘 붙어 나오는 끝 글자는 명사의 일부로 남기고 조사만 뗀다" do
+    ids = pad_search_corpus(10).rows.flatten
+    index_articles(ids, "마이크로 서비스와 쇼피파이 그리고 믹스인. 성능이 좋다")
+    index_articles(ids.first(5), "마이크로 서비스와 쇼피파이 그리고 믹스인. 성능 개선")
+
+    assert_equal %w[마이크로 쇼피파이 믹스인 성능], Articles::KoreanEndings.strip(%w[마이크로 쇼피파이 믹스인 성능이])
+    assert_equal %w[마이크로], Articles::KoreanEndings.strip(%w[마이크로는])
+  end
+
+  test "조사와 표기가 같은 명사(이란)는 검색어에서 사라지지 않는다" do
+    assert_equal %w[이란], Articles::KoreanEndings.strip(%w[이란은])
+    assert_equal [ [ [ "이란" ] ], "이란은" ], Articles::Searchable.normalize_concepts("이란은")
+    assert_empty Articles::KoreanEndings.strip(%w[하는])
   end
 
   test "질문의 술어는 다른 단어가 있을 때만 버리고 하다가 붙은 명사는 남긴다" do
-    assert_equal %w[응답 시간], Articles::KeywordSearch.strip_endings(%w[응답 시간을 줄이려면])
-    assert_equal %w[서버 배포], Articles::KeywordSearch.strip_endings(%w[서버를 배포하려면])
-    assert_equal %w[줄이], Articles::KeywordSearch.strip_endings(%w[줄이려면])
-    assert_equal %w[줄이], Articles::KeywordSearch.strip_endings(%w[하는 줄이려면])
+    assert_equal %w[응답 시간], Articles::KoreanEndings.strip(%w[응답 시간을 줄이려면])
+    assert_equal %w[서버 배포], Articles::KoreanEndings.strip(%w[서버를 배포하려면])
+    assert_equal %w[줄이], Articles::KoreanEndings.strip(%w[줄이려면])
+    assert_equal %w[줄이], Articles::KoreanEndings.strip(%w[하는 줄이려면])
   end
 
   test "복수·인용·연결 어미도 떼고 명사 끝 글자는 떼지 않는다" do
     assert_equal %w[에이전트 개발자 쿼리 서버 배포 커버리지 웨어],
-                 Articles::KeywordSearch.strip_endings(%w[에이전트들이 개발자들을 쿼리라고 서버인데 배포하세요 커버리지 웨어])
+                 Articles::KoreanEndings.strip(%w[에이전트들이 개발자들을 쿼리라고 서버인데 배포하세요 커버리지 웨어])
   end
 
   test "조사와 어미만으로 된 단어는 버리고 한 글자 단어와 명사는 그대로 둔다" do
     assert_equal %w[고 회의 정의 속도 크기 마이그레이션 C++ 4.0 ブラウザ],
-                 Articles::KeywordSearch.strip_endings(%w[하는 고 회의 정의 속도 크기 마이그레이션 C++ 4.0 ブラウザ 하기])
-    assert_empty Articles::KeywordSearch.strip_endings([])
+                 Articles::KoreanEndings.strip(%w[하는 고 회의 정의 속도 크기 마이그레이션 C++ 4.0 ブラウザ 하기])
+    assert_empty Articles::KoreanEndings.strip([])
   end
 
   private
