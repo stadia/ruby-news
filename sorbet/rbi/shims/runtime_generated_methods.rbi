@@ -104,3 +104,9 @@ class Dry::Monads::Result
 
   def failure?; end
 end
+
+# rails-paradedb extends `Article` relations with `search` through `ParadeDB::Model`
+# at include time, so tapioca's generated relation classes do not list it.
+class Article::PrivateRelation
+  include ParadeDB::SearchMethods
+end

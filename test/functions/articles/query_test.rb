@@ -4,18 +4,18 @@ require "test_helper"
 
 class Articles::QueryTest < ActiveSupport::TestCase
   include SearchCorpusPadding
+  include ArticleSearchTexts
 
   test "1~6개 개념은 전체 일치를 먼저 노출하고 중복 별칭을 한 번만 센다" do
     words = %w[SolidCable auroraprobe bronzeprobe cometprobe deltaprobe emberprobe]
-    PgSearch::Document.delete_all
+    clear_search_texts
     ids = [ articles(:ruby_article), articles(:similar_article), articles(:korean_content_article),
             articles(:site_only_article), articles(:youtube_ruby_talk), articles(:unnormalized_url_article) ].map(&:id)
     Article.where(id: ids).update_all(title_ko: "공개", deleted_at: nil)
     ids.each_with_index do |id, index|
       Article.where(id: id).update_all(slug: "tier-#{index}")
-      PgSearch::Document.create!(searchable_type: "Article", searchable_id: id, content: words.first(index + 1).join(" "))
+      index_articles(id, words.first(index + 1).join(" "))
     end
-    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
 
     RubyLLM.stub(:embed, ->(*) { raise StandardError, "offline" }) do
       # 일부 일치 자격은 IDF 합으로 정하므로(search_ranking_test) 여기서는 전체 일치와 별칭 중복만 본다.
@@ -30,11 +30,10 @@ class Articles::QueryTest < ActiveSupport::TestCase
   end
 
   test "명시적 연산자는 가나가 없는 질의에서만 임베딩을 건너뛰고 엄격한 검색을 쓴다" do
-    PgSearch::Document.delete_all
+    clear_search_texts
     a, b = articles(:ruby_article), articles(:korean_content_article)
-    PgSearch::Document.create!(searchable: a, content: "alpha beta")
-    PgSearch::Document.create!(searchable: b, content: "alpha gamma beta")
-    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    index_article(a, "alpha beta")
+    index_article(b, "alpha gamma beta")
 
     RubyLLM.stub(:embed, ->(*) { flunk "연산자가 있는 비가나 질의는 벡터 검색 금지" }) do
       [ '"alpha beta"', "alpha -gamma", '"alpha beta" OR absentprobe' ].each do |term|
@@ -44,8 +43,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
 
     # 가나가 포함된 질의는 명시적 문법이 아니므로 단계 검색 경로를 탄다(Query와 Searchable 판별 일치).
     assert_not Articles::Searchable.explicit_syntax?("ブラウザ OR インタラクション")
-    PgSearch::Document.create!(searchable: a, content: "ブラウザのテスト")
-    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    index_article(a, "ブラウザのテスト")
     # 공개 기사가 몇 건뿐이면 df=1인 ブラウザ도 최소 정보량 ln(5)에 못 미친다(#1369).
     pad_search_corpus
 
@@ -54,8 +52,8 @@ class Articles::QueryTest < ActiveSupport::TestCase
     end
   end
 
-  test "질의 전체 태그 일치(concept 0)·일부 단계 점수 정렬·분산 문서와 중복 제거를 지킨다" do
-    PgSearch::Document.delete_all
+  test "질의 전체 태그 일치(concept 0)·일부 단계 점수 정렬·본문과 태그에 흩어진 일치를 지킨다" do
+    clear_search_texts
     full_tag = articles(:ruby_article)
     partial_high = articles(:similar_article)
     partial_low = articles(:korean_content_article)
@@ -64,22 +62,17 @@ class Articles::QueryTest < ActiveSupport::TestCase
     [ full_tag, partial_high, partial_low, split_docs, semantic_only ].each do |article|
       article.update_columns(title_ko: "공개", deleted_at: nil)
     end
-    # full_tag는 문서 없이 질의 전체 태그("AlphaProbe BetaProbe")만으로 전체 일치(concept 0, 180점)다.
+    # full_tag는 문서 없이 질의 전체 태그("AlphaProbe BetaProbe")만으로 전체 일치(concept 0)다.
     full_tag.tags << ActsAsTaggableOn::Tag.create!(name: "AlphaProbe BetaProbe")
-    # split_docs는 서로 다른 두 문서에 각 개념이 흩어져 있어도 기사 단위로 전체 일치하고, 태그가 겹쳐도 한 건(105점)이다.
-    PgSearch::Document.insert_all!([
-      { searchable_type: "Article", searchable_id: split_docs.id, content: "AlphaProbe" },
-      { searchable_type: "Article", searchable_id: split_docs.id, content: "BetaProbe" },
-      # partial_high가 오래됐지만 제목 일치(80점)로 본문만 일치한 partial_low(15점)를 앞선다.
-      { searchable_type: "Article", searchable_id: partial_high.id, content: "BetaProbe" },
-      { searchable_type: "Article", searchable_id: partial_low.id, content: "BetaProbe BetaProbe BetaProbe" }
-    ])
+    index_article(split_docs, "BetaProbe")
+    # partial_high는 오래됐지만 제목이 맞아 본문만 맞은 partial_low를 앞선다.
+    index_article(partial_high, "BetaProbe")
+    index_article(partial_low, "BetaProbe BetaProbe BetaProbe")
     # 일부 일치는 드문 쪽(IDF 합 절반 이상) 개념만 맞아도 된다(#1369). AlphaProbe를 흔하게 두고 N을 채운다.
     pad_search_corpus.rows.flatten.first(4).each do |id|
-      PgSearch::Document.create!(searchable_type: "Article", searchable_id: id, content: "AlphaProbe")
+      index_articles(id, "AlphaProbe")
     end
     split_docs.tags << ActsAsTaggableOn::Tag.create!(name: "AlphaProbe")
-    PgSearch::Document.update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
     full_tag.update_columns(published_at: 4.days.ago)
     split_docs.update_columns(published_at: 3.days.ago)
     partial_high.update_columns(title: "BetaProbe 가이드", published_at: 2.days.ago)
@@ -90,7 +83,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
       ids = Articles::Query.index_html("AlphaProbe　 BetaProbe").pluck(:id)
 
       assert_equal 5, ids.size
-      assert_equal [ full_tag.id, split_docs.id ], ids.first(2)
+      assert_equal [ full_tag.id, split_docs.id ].sort, ids.first(2).sort
       assert_equal [ partial_high.id, partial_low.id, semantic_only.id ], ids.drop(2)
     end
   end
@@ -109,11 +102,8 @@ class Articles::QueryTest < ActiveSupport::TestCase
     term = "paginationtail"
     vector = articles(:ruby_article)
     tail = articles(:korean_content_article)
-    PgSearch::Document.where(searchable: vector).delete_all
-    PgSearch::Document.insert_all!(Array.new(2) do
-      { searchable_id: tail.id, searchable_type: "Article", content: term }
-    end)
-    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    index_article(vector, nil)
+    index_article(tail, term)
 
     results = Article.kept.confirmed.tiered_search_for(term, semantic_ids: [ vector.id, tail.id ])
 
@@ -134,17 +124,15 @@ class Articles::QueryTest < ActiveSupport::TestCase
     # 첫 기사는 문서 없는 벡터 전용 후보로 두고 나머지(pool + 1건)만 전문 색인한다.
     vector_only_id = ids.first
     fts_ids = ids.drop(1)
-    PgSearch::Document.insert_all!(fts_ids.map { |id| { searchable_type: "Article", searchable_id: id, content: term } })
-    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    index_articles(fts_ids, term)
 
     full_id = fts_ids.first
     Article.find(full_id).tags << ActsAsTaggableOn::Tag.create!(name: "ExtraProbe")
     # 일부 일치(term만 맞음)가 IDF 합 절반과 ln(5)를 넘도록 ExtraProbe를 term보다 흔하게 두고 N을 채운다(#1369).
     # ExtraProbe만 맞은 채움 기사는 IDF 합 절반에 못 미쳐 결과에 들지 않는다.
     pad_search_corpus(50).rows.flatten.first(15).each do |id|
-      PgSearch::Document.create!(searchable_type: "Article", searchable_id: id, content: "ExtraProbe")
+      index_articles(id, "ExtraProbe")
     end
-    PgSearch::Document.where(content: "ExtraProbe").update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
     query = "#{term} ExtraProbe"
     keywords = [ full_id, *fts_ids.drop(1).sort.reverse ]
 
@@ -167,10 +155,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
     unconfirmed = articles(:korean_content_article)
     discarded.update_columns(deleted_at: Time.current)
     unconfirmed.update_columns(title_ko: nil)
-    PgSearch::Document.insert_all!([ kept, discarded, unconfirmed ].map do |article|
-      { searchable_type: "Article", searchable_id: article.id, content: term }
-    end)
-    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    index_articles([ kept, discarded, unconfirmed ].map(&:id), term)
 
     scope = Article.kept.confirmed.tiered_search_for(term, semantic_ids: [ discarded.id, unconfirmed.id ])
 

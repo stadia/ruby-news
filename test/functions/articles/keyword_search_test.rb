@@ -4,10 +4,10 @@ require "test_helper"
 
 # 개념 하나를 기사 필드에서 찾는 BM25 매칭.
 class Articles::KeywordSearchTest < ActiveSupport::TestCase
-  BLANK = { title: "x", title_ko: nil, title_ja: nil, search_key_text: nil, search_detail_text: nil, body: nil }.freeze
+  include ArticleSearchTexts
 
   setup do
-    Article.update_all(BLANK)
+    clear_search_texts
     @first, @second, @third, @fourth, @fifth =
       articles(:ruby_article, :similar_article, :site_only_article, :youtube_ruby_talk, :korean_content_article)
   end
@@ -98,6 +98,18 @@ class Articles::KeywordSearchTest < ActiveSupport::TestCase
   test "불용어만 고른다" do
     assert_equal %w[on to 그리고], Articles::KeywordSearch.stopwords(%w[on rails to 성능 그리고])
     assert_empty Articles::KeywordSearch.stopwords([])
+  end
+
+  test "한국어 단어 끝의 조사와 어미를 뗀다" do
+    words = %w[앱을 에이전트가 관리하게 개선했다 줄이려면 rails에서 레일즈의 앱에서의]
+
+    assert_equal %w[앱 에이전트 관리 개선 줄이 rails 레일즈 앱], Articles::KeywordSearch.strip_endings(words)
+  end
+
+  test "조사와 어미만으로 된 단어는 버리고 한 글자 단어와 명사는 그대로 둔다" do
+    assert_equal %w[고 회의 정의 속도 크기 마이그레이션 C++ 4.0 ブラウザ],
+                 Articles::KeywordSearch.strip_endings(%w[하는 고 회의 정의 속도 크기 마이그레이션 C++ 4.0 ブラウザ 하기])
+    assert_empty Articles::KeywordSearch.strip_endings([])
   end
 
   private

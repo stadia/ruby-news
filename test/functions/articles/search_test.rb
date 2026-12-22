@@ -161,8 +161,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
       { title: "Unit #{i}", title_ko: "유닛 #{i}", slug: "search-unit-#{i}", host: "search-unit.example",
         url:, origin_url: url, user_id:, published_at: now - i.minutes, created_at: now, updated_at: now }
     end).rows.flatten
-    PgSearch::Document.insert_all!(ids.map { |id| { searchable_type: "Article", searchable_id: id, content: term } })
-    PgSearch::Document.where(content: term).update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
+    Article.where(id: ids).update_all(body: term)
 
     queries = []
     capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
@@ -185,8 +184,7 @@ class Articles::SearchTest < ActiveSupport::TestCase
     end
   end
 
-  test "명시적 websearch 문법 경로도 후보 쿼리 1회로 전체 건수와 페이지를 읽는다" do
-    index_search_document(articles(:ruby_article))
+  test "명시적 문법 경로도 후보 쿼리 1회로 전체 건수와 페이지를 읽는다" do
     queries = []
     capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
     result = ActiveSupport::Notifications.subscribed(capture, "sql.active_record") do
@@ -199,7 +197,6 @@ class Articles::SearchTest < ActiveSupport::TestCase
   end
 
   test "페이지 범위를 넘으면 목록은 비어도 1페이지와 같은 실제 건수와 페이지 수를 돌려준다" do
-    index_search_document(articles(:ruby_article))
     Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
       first_page = Articles::Search.index_html(search: "Ruby", page: 1)
       overflow = Articles::Search.index_html(search: "Ruby", page: "999")
@@ -252,7 +249,6 @@ class Articles::SearchTest < ActiveSupport::TestCase
   end
 
   test "page_articles는 윈도 집계나 범위 밖 COUNT 없이 해당 페이지 기사만 조회한다" do
-    index_search_document(articles(:ruby_article))
     queries = []
     capture = ->(event) { queries << event.payload[:sql] if event.payload[:sql].include?("search_sources") }
     Articles::HybridSearch.stub(:neighbors, Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [])) do
@@ -393,12 +389,6 @@ class Articles::SearchTest < ActiveSupport::TestCase
   end
 
   private
-
-  def index_search_document(article)
-    article.update_pg_search_document
-    PgSearch::Document.where(searchable: article)
-                      .update_all("tsvector_content_tsearch = to_tsvector('korean', content)")
-  end
 
   def insert_suggest_articles(titles_ko)
     now = Time.current

@@ -17,11 +17,6 @@ module Articles
     # 문서 매칭에서는 다른 표기(rails)에 완전히 포함되는 중복 다단어 표기를 제외한다(질의 인식·태그 조회에는 유지).
     REDUNDANT_MATCH_NAMES = [ "ruby on rails" ].freeze
 
-    # tsvector 토큰만으로 인접 문맥("Node JS" 안의 "js")을 가를 수 없는 약어의 경계 정규식.
-    BOUNDARY_PATTERNS = {
-      "js" => "(?<!node[[:space:]]+)(?<![a-z0-9_.])js(?![a-z0-9_])"
-    }.freeze
-
     # 기술명 기호(+, #, -, %, _, \)와 내부 점(node.js)을 보존하고 앞뒤 문장 구두점만 벗긴다.
     EDGE_PUNCTUATION = /\A[()\[\]{},;:!?.]+|[()\[\]{},;:!?.]+\z/
 
@@ -50,16 +45,6 @@ module Articles
       #: (Array[String] names) -> Array[String]
       def match_names(names)
         names - REDUNDANT_MATCH_NAMES
-      end
-
-      #: (String name) -> String?
-      def boundary_pattern(name)
-        BOUNDARY_PATTERNS[name]
-      end
-
-      #: (Array[String] names) -> String
-      def websearch_or_query(names)
-        names.map { |name| name.include?(" ") ? %("#{name}") : name }.join(" OR ")
       end
     end
   end

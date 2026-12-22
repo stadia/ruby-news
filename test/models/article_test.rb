@@ -36,6 +36,16 @@ class ArticleTest < ActiveSupport::TestCase
     assert_includes saved.search_detail_text, "서론"
   end
 
+  test "요약 평문은 필드 경계와 jsonb 키 순서를 지키고 빈 값과 JSON 문법을 섞지 않는다" do
+    article = articles(:ruby_article)
+    article.update!(summary_key: [ "alpha\nC++", nil, "beta" ], summary_key_ja: [ "日本語" ],
+                    summary_body: "본문", summary_body_ja: "要約",
+                    summary_detail: { "introduction" => "서론", "conclusion" => "결론" }, summary_detail_ja: "레거시 문자열")
+
+    assert_equal "alpha\nC++\x1Fbeta\x1F日本語", article.search_key_text
+    assert_equal "본문\x1F要約\x1F결론\x1F서론", article.search_detail_text
+  end
+
   test "without_toast는 검색 평문 열을 읽지 않는다" do
     article = Article.without_toast.first
 
