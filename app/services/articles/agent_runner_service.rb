@@ -6,6 +6,9 @@
 # ArticleAgent 응답을 구조화해 태그·요약을 반영하고, 빈 응답이나 비-Hash 응답이면 기사를 폐기한다.
 module Articles
   class AgentRunnerService < OperationService
+    # update!로 저장할 키. tags는 컬럼이 아니라 apply_tags가 tag_list에 따로 반영한다.
+    PERSISTED_KEYS = (ArticleSchema.properties.keys.map(&:to_s) - %w[tags]).freeze
+
     #: (article: Article, prompt: String) -> Dry::Monads::Result
     def call(article:, prompt:)
       message = step ask_agent(article, prompt)
@@ -46,21 +49,26 @@ module Articles
       Success(content.deep_stringify_keys)
     end
 
+    # 저장에 실패하면 메모리에 남은 변경을 되돌리고 예외는 그대로 올린다. 되돌리지 않으면 같은
+    # 인스턴스의 이후 save가 함께 저장할 수 있다. tag_list는 restore_attributes 대상이 아니라 따로 되돌린다.
     #: (Article article, Hash[String, untyped] content) -> Dry::Monads::Result
     def persist_article(article, content)
+      previous_tags = article.tag_list.dup
       apply_tags(article, content)
       normalize_summary_body(content)
       # 요약이 바뀌면 Article이 같은 저장에서 humanize_status를 대기(pending)로 되돌린다.
-      article.update!(content)
+      article.update!(content.slice(*PERSISTED_KEYS))
 
       Success(article)
+    rescue StandardError
+      article.restore_attributes
+      article.tag_list.replace(previous_tags) if previous_tags
+      raise
     end
 
     #: (Article article, Hash[String, untyped] content) -> void
     def apply_tags(article, content)
-      return unless content["tags"].present?
-
-      tags = Array(content.delete("tags")).filter_map do |tag|
+      tags = Array(content["tags"]).filter_map do |tag|
         next unless tag.is_a?(String) || tag.is_a?(Symbol)
 
         tag.to_s.downcase.strip.presence
