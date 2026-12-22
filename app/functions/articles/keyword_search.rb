@@ -68,7 +68,7 @@ module Articles
       #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
       def sources(concepts, normalized_term, articles:)
         documents = concepts.each_with_index.flat_map do |names, index|
-          concept = "#{index + 1} AS concept"
+          concept = Arel.sql("CAST(? AS integer) AS concept", index + 1)
           [ match(articles, names).reselect("articles.id AS article_id", "#{SCORE} AS score", concept, "FALSE AS tagged"),
             tag_hits(names, articles).select("0::real AS score", concept, "TRUE AS tagged") ]
         end
