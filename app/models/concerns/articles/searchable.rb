@@ -41,7 +41,8 @@ module Articles
                       .select("article_id, concept, MAX(score) AS score, BOOL_OR(tagged) AS tagged")
         # 개념이 0개(순수 기호·불용어만 입력)여도 질의 전체 태그(concept=0)와 의미 전용(matched=0)은 유지한다.
         numeric = concepts.each_with_index.filter_map { |names, index| index + 1 if names.fetch(0).match?(Articles::KeywordSearch::VERSION) }
-        hits = Articles::KeywordSearch.tier_hits([ concepts.size, 1 ].max, numeric:)
+        flat = concepts.each_with_index.filter_map { |names, index| index + 1 if Articles::KeywordSearch.flat_score?(names) }
+        hits = Articles::KeywordSearch.tier_hits([ concepts.size, 1 ].max, numeric:, flat:)
         idf = Articles::KeywordSearch.concept_idf(article_filter)
         scope = with(search_sources: sources, concept_hits: best, concept_idf: idf, search_hits: hits).joins(:search_hits)
                 .order("search_hits.tier DESC", Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.score END DESC NULLS LAST"))

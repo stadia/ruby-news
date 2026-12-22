@@ -104,6 +104,32 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     assert_operator ids.index(titled), :<, ids.index(tag_only)
   end
 
+  test "드문 별칭 표기(레일즈)로 쓴 제목이 주제가 맞는 제목보다 앞서지 않는다" do
+    20.times { create_article(body: "Rails 소식") }
+    topic = create_article(title: "Rails 소식", title_ko: "Rails 소식", search_key_text: "캐시")
+    spelling = create_article(title: "Rails 소식", title_ko: "레일즈 소식", body: "캐시")
+
+    assert_equal [ topic, spelling ], ranked("Rails 캐시").first(2)
+    assert_equal ranked("Rails 캐시"), ranked("레일즈 캐시")
+  end
+
+  test "버전이 제목에 맞은 기사가 본문에만 맞은 기사보다 앞선다" do
+    20.times { create_article(body: "캐시 소식") }
+    version = create_article(title: "8 버전", body: "캐시")
+    word = create_article(search_key_text: "캐시를 소개하는 채움 문장 하나", body: "8 버전")
+
+    assert_equal [ version, word ], ranked("캐시 8").first(2)
+  end
+
+  test "밑줄 이름은 공백으로 쓴 제목도 찾아 본문만 맞은 기사보다 앞세운다" do
+    title = create_article(title: "Solid Queue 소개")
+    body = create_article(search_detail_text: "solid_queue 설정", body: "solid_queue solid_queue")
+    create_article(title: "Solid 원칙과 Queue", body: "Solid Queue")
+
+    assert_equal [ title, body ], ranked("solid_queue")
+    assert_nothing_raised { ranked("_") }
+  end
+
   test "질의가 제목에 붙어 나오는 기사가 흩어져 나오는 기사보다 앞선다" do
     scattered = create_article(title: "AI Code Audits with Claude", published_at: @date + 1.day)
     phrase = create_article(title: "Claude Code 실전 가이드 모음")
