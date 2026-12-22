@@ -323,6 +323,14 @@ class ContentServiceTest < ActiveSupport::TestCase
     end
   end
 
+  test "execute_html은 HTTP 응답 status가 nil이면 기사를 폐기하지 않고 :fetch_failed를 반환한다" do
+    response = MockResponse.new(status: nil, body: "")
+
+    SafeHttp.stub(:fetch, ->(*) { response }) do
+      assert_equal :fetch_failed, ContentService.new.call(Article.new(url: "https://example.com/post")).failure
+    end
+  end
+
   test "execute_html은 네트워크 예외가 나면 :fetch_failed를 반환한다" do
     SafeHttp.stub(:fetch, ->(*) { raise Faraday::TimeoutError, "timed out" }) do
       assert_equal :fetch_failed, ContentService.new.call(Article.new(url: "https://example.com/post")).failure

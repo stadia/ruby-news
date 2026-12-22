@@ -117,12 +117,12 @@ class Components::Layout::NavBar < Components::Base
         value: view_context.params[:search],
         class: "px-3 py-2 text-sm text-content bg-app border border-input rounded-lg focus:outline-none focus:ring-2 focus:ring-brand focus:border-transparent w-40 md:w-48 transition-all duration-200 placeholder:text-content-muted"
       )
-      render Button.new(
+      render(Button.new(
         type: "submit",
         variant: :primary,
         size: :lg,
         class: "font-medium bg-brand-solid rounded-lg border border-brand-solid hover:bg-brand-solid-hover text-brand-foreground focus:ring-2 focus:outline-none focus:ring-brand focus:ring-offset-2 focus:ring-offset-surface transition-all duration-150 min-h-11 cursor-pointer"
-      ) { t("layout.search.submit") }
+      )) { t("layout.search.submit") }
     end
   end
 end

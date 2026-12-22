@@ -146,7 +146,7 @@ gem "lexxy", "~> 1.0"
 gem "oj"
 gem "pg_query"
 gem "phlex-icons"
-gem "phlex-rails", "~> 2.4"
+gem "phlex-rails", "~> 3.0"
 gem "prosopite"
 gem "rack-cors"
 

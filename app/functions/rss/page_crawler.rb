@@ -42,7 +42,7 @@ module Rss
           req.options.open_timeout = HttpTimeouts::OPEN
           req.options.timeout = HttpTimeouts::REQUEST
         end
-        return [] unless response.status.between?(200, 299)
+        return [] unless response.status.to_i.between?(200, 299)
 
         Nokogiri::HTML5(response.body).css("a[href]").filter_map do |a|
           href = a["href"]

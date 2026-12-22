@@ -36,7 +36,7 @@ module SafeHttp
       response = get(url)
       MAX_REDIRECTS.times do
         location = response.headers["location"]
-        break unless response.status.between?(300, 399) && location
+        break unless response.status.to_i.between?(300, 399) && location
 
         url = redirect_target(url, location)
         response = get(url)

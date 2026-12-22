@@ -10,6 +10,10 @@ module RubyUI
     attr_reader :attrs
 
     def initialize(**user_attrs)
+      if block_given?
+        raise ArgumentError, "Phlex 3 does not accept content blocks in #{self.class}.new; pass the block to render(#{self.class}.new(...)) { ... } instead"
+      end
+
       @attrs = mix(default_attrs, user_attrs)
       @attrs[:class] = TAILWIND_MERGER.merge(@attrs[:class]) if @attrs[:class]
     end
