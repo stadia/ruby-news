@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 require 'rails_helper'
+require_relative '../../../support/api_snapshots'
 
 # 컨트롤러의 rescue_from 밖에서 끝나는 /api/v1 오류도 같은 봉투(`error` 코드)로 내린다(#1314).
 # 운영과 같이 예외를 exceptions_app이 그리도록 show_exceptions를 :all로, 디버그 화면을 끈다.
 RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
+  include ApiSnapshots
   include Devise::Test::IntegrationHelpers
 
   fixtures :users, :articles, :sites, :fedipub_actors
@@ -32,6 +34,7 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
     post "/api/v1/articles/#{articles(:ruby_article).slug}/like", params: '{"broken', headers: json_headers
 
     expect_envelope(:bad_request, 'invalid_json')
+    expect_api_snapshot(response, 'post_api_v1_articles_slug_like_invalid_json')
   end
 
   it '쿠키 쓰기 요청의 CSRF 거부는 422 invalid_authenticity_token' do
@@ -41,6 +44,7 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
     delete "/api/v1/articles/#{articles(:ruby_article).slug}/like", headers: { 'Accept' => 'application/json' }
 
     expect_envelope(:unprocessable_content, 'invalid_authenticity_token')
+    expect_api_snapshot(response, 'delete_api_v1_articles_slug_like_invalid_csrf')
   ensure
     ActionController::Base.allow_forgery_protection = original
   end
@@ -49,6 +53,7 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
     get '/api/v1/no-such-endpoint', headers: { 'Accept' => 'application/json' }
 
     expect_envelope(:not_found, 'not_found')
+    expect_api_snapshot(response, 'get_api_v1_unknown_not_found')
   end
 
   it 'Accept 없이 와도 /api 아래면 JSON 봉투로 내린다' do
@@ -64,6 +69,7 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
     get '/api/v1/sidebar', headers: { 'Accept' => 'application/json' }
 
     expect_envelope(:internal_server_error, 'internal_error')
+    expect_api_snapshot(response, 'get_api_v1_sidebar_internal_error')
     expect(response.body).not_to include('secret detail')
   end
 
@@ -73,6 +79,7 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
     expect(response).to have_http_status(:not_found)
     expect(response.media_type).to eq('application/json')
     expect(response.body).to be_empty
+    expect_api_snapshot(response, 'head_api_v1_unknown_not_found')
   end
 
   it '/api 밖 경로는 기존 오류 화면을 그대로 쓴다' do

@@ -1,0 +1,13 @@
+{
+  "body": {
+    "error": "rate_limited",
+    "message": "로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요."
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-cache",
+    "content-type": "application/json; charset=utf-8",
+    "retry-after": "900"
+  },
+  "status": 429
+}

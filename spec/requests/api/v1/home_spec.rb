@@ -2,8 +2,15 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'API V1 Home', type: :request do
+  include ApiSnapshots
+  include ActiveSupport::Testing::TimeHelpers
+
+  around(:each, :api_snapshot_time) do |example|
+    travel_to(Time.zone.parse('2026-11-29 12:00:00')) { example.run }
+  end
   fixtures :articles, :users, :sites, :fedipub_actors, :tags
 
   def self.home_schema
@@ -94,8 +101,8 @@ RSpec.describe 'API V1 Home', type: :request do
     Article.find(article.id).thumbnail.attach(io: StringIO.new(png), filename: "#{article.slug}.png", content_type: 'image/png')
   end
 
-  def add_comment(article, body: '<p>댓글</p>', user: users(:john))
-    Post.create!(body:, user:, article:, post_type: :comment)
+  def add_comment(article, body: '<p>댓글</p>', user: users(:john), id: nil)
+    Post.create!(id:, body:, user:, article:, post_type: :comment)
   end
 
   path '/api/v1/home' do
@@ -108,15 +115,19 @@ RSpec.describe 'API V1 Home', type: :request do
       response '200', '홈 데이터 반환 성공' do
         schema home_schema
 
-        before { add_comment(articles(:ruby_article)) }
+        before do
+          fix_snapshot_article_times
+          add_comment(articles(:ruby_article), id: 900_000_001)
+        end
 
-        run_test! do |response|
+        run_test!(api_snapshot_time: true) do |response|
           body = response.parsed_body
           expect(body['featured']).not_to be_empty
           expect(body['recent_comments']).not_to be_empty
           expect(body['articles'].pluck('slug') & body['featured'].pluck('slug')).to be_empty
           expect(response.headers['Cache-Control'].to_s).not_to include('public')
           expect(response.headers['Set-Cookie']).to be_nil
+          expect_api_snapshot(response, 'get_api_v1_home_with_comment')
         end
       end
     end
@@ -125,15 +136,18 @@ RSpec.describe 'API V1 Home', type: :request do
   describe '내용' do
     include Devise::Test::IntegrationHelpers
 
-    it '비로그인이면 liked·boosted가 false다' do
+    it '비로그인이면 liked·boosted가 false다', :api_snapshot_time do
+      fix_snapshot_article_times
       get '/api/v1/home'
 
       items = response.parsed_body.values_at('featured', 'articles').flatten
       expect(items).not_to be_empty
       expect(items.pluck('liked', 'boosted').flatten.uniq).to eq([ false ])
+      expect_api_snapshot(response, 'get_api_v1_home_anonymous')
     end
 
-    it '로그인하면 사용자 기준 liked·boosted를 채운다' do
+    it '로그인하면 사용자 기준 liked·boosted를 채운다', :api_snapshot_time do
+      fix_snapshot_article_times
       user = users(:john)
       featured = HomeFeed.featured.first
       Like.create!(actor: user.fedipub_actor, likeable: featured, created_at: Time.current)
@@ -147,6 +161,7 @@ RSpec.describe 'API V1 Home', type: :request do
       expect(item).to include('liked' => true, 'boosted' => true)
       others = response.parsed_body.values_at('featured', 'articles').flatten.reject { |a| a['slug'] == slug }
       expect(others.pluck('liked')).to all(be(false))
+      expect_api_snapshot(response, 'get_api_v1_home_authenticated')
     end
 
     it '썸네일이 있으면 hero·card URL을, 없으면 null을 낸다' do
@@ -195,6 +210,7 @@ RSpec.describe 'API V1 Home', type: :request do
       get '/api/v1/home'
 
       expect(response.parsed_body).to eq('featured' => [], 'articles' => [], 'recent_comments' => [])
+      expect_api_snapshot(response, 'get_api_v1_home_empty')
     end
 
     describe '쿼리 수' do

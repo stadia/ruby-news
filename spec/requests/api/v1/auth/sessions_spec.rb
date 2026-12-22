@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../../support/api_snapshots'
 
 RSpec.describe 'Sessions', type: :request do
+  include ApiSnapshots
   fixtures :users, :fedipub_actors
 
   path '/api/v1/auth/login' do
@@ -80,7 +82,7 @@ RSpec.describe 'Sessions', type: :request do
         ]
 
         run_test! do |response|
-          expect(response.headers["Authorization"]).to match(/\ABearer \S+\z/)
+          expect(response.headers["Authorization"].to_s.match?(/\ABearer \S+\z/)).to be(true)
           expect(response.headers["Cache-Control"]).to eq("no-store")
         end
       end
@@ -97,6 +99,7 @@ RSpec.describe 'Sessions', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'unauthorized', 'reason' => 'invalid')
+          expect_api_snapshot(response, 'post_api_v1_auth_login_invalid')
         end
       end
 
@@ -111,6 +114,7 @@ RSpec.describe 'Sessions', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('sessions.rate_limited'))
+          expect_api_snapshot(response, 'post_api_v1_auth_login_rate_limited')
         end
       end
     end
@@ -138,7 +142,9 @@ RSpec.describe 'Sessions', type: :request do
         end
 
         context 'Bearer 토큰이 없는 경우' do
-          run_test!
+          run_test! do |response|
+            expect_api_snapshot(response, 'delete_api_v1_auth_logout_anonymous')
+          end
         end
 
         context '세션 쿠키로 로그아웃하는 경우' do
@@ -289,15 +295,17 @@ RSpec.describe 'Sessions', type: :request do
 
   describe 'POST /api/v1/auth/login 세션 전용 로그인' do
     it '토큰 없이 user와 redirect_to만 주고 세션 쿠키로 이어서 인증된다' do
+      fix_snapshot_user_times(users(:john))
       expect do
         post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }, as: :json
       end.not_to change(RefreshToken, :count)
 
       expect(response).to have_http_status(:ok)
-      expect(response.headers['Authorization']).to be_nil
+      expect(response.headers['Authorization'].nil?).to be(true)
       expect(response.headers['Cache-Control']).to eq('no-store')
       expect(response.parsed_body.keys.sort).to eq(%w[redirect_to user])
       expect(response.parsed_body['redirect_to']).to eq('/')
+      expect_api_snapshot(response, 'post_api_v1_auth_login_session')
 
       get api_v1_account_path
       expect(response).to have_http_status(:ok)
@@ -317,10 +325,15 @@ RSpec.describe 'Sessions', type: :request do
 
   describe 'POST /api/v1/auth/login 모바일 계약' do
     it 'session_only가 없으면 refresh_token과 Authorization을 모두 준다' do
+      fix_snapshot_user_times(users(:john))
       post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' } }, as: :json
 
+      expect(response).to have_http_status(:ok)
       expect(response.parsed_body.keys.sort).to eq(%w[refresh_token user])
-      expect(response.headers['Authorization']).to match(/\ABearer \S+\z/)
+      expect(response.headers['Authorization'].to_s.match?(/\ABearer \S+\z/)).to be(true)
+      expect(response.headers['Cache-Control']).to eq('no-store')
+      expect(response.parsed_body['refresh_token'].is_a?(String) && !response.parsed_body['refresh_token'].empty?).to be(true)
+      expect_api_snapshot(response, 'post_api_v1_auth_login_token', redact: [ [ 'refresh_token' ] ])
     end
   end
 end

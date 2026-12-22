@@ -303,6 +303,15 @@ jobs:
           PGGSSENCMODE: disable
         run: bundle exec rspec
 
+      - name: Check API snapshot drift
+        if: ${{ !cancelled() }}
+        run: |
+          status="$(git status --porcelain --untracked-files=all -- spec/fixtures/api_snapshots)"
+          if [ -n "$status" ]; then
+            printf '%s\n' "$status"
+            exit 1
+          fi
+
       - name: Run tests with coverage
         env:
           RAILS_ENV: test

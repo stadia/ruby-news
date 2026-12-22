@@ -107,6 +107,7 @@ GEM
       version_gem (~> 1.1, >= 1.1.18)
     awesome_nested_set (3.9.0)
       activerecord (>= 4.0.0, < 8.2)
+    awesome_print (1.9.2)
     aws-eventstream (1.4.1)
     aws-partitions (1.1324.0)
     aws-sdk-core (3.277.0)
@@ -724,6 +725,10 @@ GEM
       mime-types (>= 1.16, < 4.0)
       netrc (~> 0.8)
     rexml (3.4.8)
+    rspec (3.13.2)
+      rspec-core (~> 3.13.0)
+      rspec-expectations (~> 3.13.0)
+      rspec-mocks (~> 3.13.0)
     rspec-core (3.13.7)
       rspec-support (~> 3.13.0)
     rspec-expectations (3.13.6)
@@ -740,6 +745,9 @@ GEM
       rspec-expectations (>= 3.13.0, < 5.0.0)
       rspec-mocks (>= 3.13.0, < 5.0.0)
       rspec-support (>= 3.13.0, < 5.0.0)
+    rspec-snapshot (2.0.3)
+      awesome_print (> 1.0.0)
+      rspec (> 3.0.0)
     rspec-support (3.13.8)
     rss (0.3.4)
       rexml
@@ -1069,6 +1077,7 @@ DEPENDENCIES
   reactionview (~> 0.6.2)
   resend
   rspec-rails (~> 8.0)
+  rspec-snapshot (= 2.0.3)
   rss
   rswag-api (~> 2.16)
   rswag-specs (~> 2.16)
