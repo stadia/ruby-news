@@ -39,7 +39,7 @@ end
 
 # Utility class to load formatters by type name
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:222
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:225
 class YoutubeRb::Formatters::FormatterLoader
   # Load a formatter by type name
   #
@@ -52,20 +52,20 @@ class YoutubeRb::Formatters::FormatterLoader
   #   formatter = loader.load("json")
   #   output = formatter.format_transcript(transcript)
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:253
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:256
   def load(formatter_type = T.unsafe(nil)); end
 end
 
 # Mapping of format names to formatter classes
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:224
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:227
 YoutubeRb::Formatters::FormatterLoader::TYPES = T.let(T.unsafe(nil), Hash)
 
 # Error raised when an unknown formatter type is requested
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:233
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:236
 class YoutubeRb::Formatters::FormatterLoader::UnknownFormatterType < ::StandardError
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:234
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:237
   def initialize(formatter_type); end
 end
 
@@ -239,7 +239,11 @@ class YoutubeRb::Formatters::WebVTTFormatter < ::YoutubeRb::Formatters::TextBase
   # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:212
   def format_transcript_header(lines); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:216
+  # '-->' inside cue text ends the cue, so the text after it is lost when the output is
+  # parsed. Escape it as the WebVTT spec allows; players render it back as '-->'.
+  # https://www.w3.org/TR/webvtt1/#webvtt-cue-text-span (same as the Python original's #629)
+  #
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/formatters.rb:219
   def format_transcript_helper(index, time_text, snippet); end
 end
 
@@ -252,24 +256,24 @@ module YoutubeRb::Transcript
     # @param preserve_formatting [Boolean] Whether to preserve HTML formatting
     # @return [FetchedTranscript] The fetched transcript
     #
-    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:20
+    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:22
     def fetch(video_id, languages: T.unsafe(nil), preserve_formatting: T.unsafe(nil)); end
 
     # Convenience method to list available transcripts
     # @param video_id [String] YouTube video ID
     # @return [TranscriptList] List of available transcripts
     #
-    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:28
+    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript.rb:30
     def list(video_id); end
   end
 end
 
 # Raised when a video is age restricted
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:154
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:170
 class YoutubeRb::Transcript::AgeRestricted < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:155
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:171
 YoutubeRb::Transcript::AgeRestricted::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when a transcript could not be retrieved
@@ -310,10 +314,10 @@ class YoutubeRb::Transcript::Error < ::StandardError; end
 
 # Raised when consent cookie creation fails
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:172
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:188
 class YoutubeRb::Transcript::FailedToCreateConsentCookie < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:173
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:189
 YoutubeRb::Transcript::FailedToCreateConsentCookie::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Represents a fetched transcript containing multiple snippets
@@ -399,6 +403,51 @@ class YoutubeRb::Transcript::FetchedTranscript
   def video_id; end
 end
 
+# YouTube requests use HTTPS. The HTTP proxy is a fallback for that destination.
+#
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/generic_proxy_config.rb:8
+class YoutubeRb::Transcript::GenericProxyConfig
+  # @param http_url [String, nil] proxy URL used when https_url is not given
+  # @param https_url [String, nil] proxy URL for YouTube's HTTPS requests; takes precedence
+  # @param retries_when_blocked [Integer] TOTAL listing attempts (not extra retries) when YouTube
+  #   answers with HTTP 429 or a bot challenge; 0 and 1 both mean a single attempt. Unlike
+  #   YouTubeTranscriptApi's max_retries, which counts extra attempts per request.
+  # @raise [ArgumentError] for a missing or malformed URL, or a count outside 0..10
+  #
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/generic_proxy_config.rb:17
+  def initialize(http_url: T.unsafe(nil), https_url: T.unsafe(nil), retries_when_blocked: T.unsafe(nil)); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/generic_proxy_config.rb:30
+  def inspect; end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/generic_proxy_config.rb:9
+  def retries_when_blocked; end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/generic_proxy_config.rb:26
+  def to_faraday_options; end
+
+  private
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/generic_proxy_config.rb:36
+  def validate_url(url); end
+end
+
+# Translate HTTP failures before handing the body to a format-specific parser.
+#
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/http_request.rb:8
+module YoutubeRb::Transcript::HttpRequest
+  class << self
+    # @param video_id [String] the video the request belongs to, used for error reporting
+    # @yieldreturn [Faraday::Response] the response of the request made in the block
+    # @return [String, nil] the body of a response that is not a 4xx or 5xx
+    # @raise [IpBlocked] for HTTP 429
+    # @raise [YouTubeRequestFailed] for other 4xx/5xx statuses, and for any Faraday::Error (kept as the cause)
+    #
+    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/http_request.rb:14
+    def body(video_id); end
+  end
+end
+
 # YouTube Innertube API URL template
 # @example
 #   format(INNERTUBE_API_URL, api_key: "key123")
@@ -415,62 +464,62 @@ YoutubeRb::Transcript::INNERTUBE_CONTEXT = T.let(T.unsafe(nil), Hash)
 
 # Raised when an invalid video ID is provided
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:112
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:128
 class YoutubeRb::Transcript::InvalidVideoId < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:113
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:129
 YoutubeRb::Transcript::InvalidVideoId::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when YouTube blocks the IP specifically
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:138
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:154
 class YoutubeRb::Transcript::IpBlocked < ::YoutubeRb::Transcript::RequestBlocked; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:139
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:155
 YoutubeRb::Transcript::IpBlocked::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when no transcripts are available for a video
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:205
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:221
 class YoutubeRb::Transcript::NoTranscriptAvailable < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:206
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:222
 YoutubeRb::Transcript::NoTranscriptAvailable::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when no transcript is found for the requested languages
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:177
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:193
 class YoutubeRb::Transcript::NoTranscriptFound < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript
   # @param video_id [String] the YouTube video ID
   # @param requested_language_codes [Array<String>] the language codes that were requested
   # @param transcript_data [Object] the TranscriptList object with available transcripts
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:189
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:205
   def initialize(video_id, requested_language_codes, transcript_data); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:195
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:211
   def cause_message; end
 
   # @return [Array<String>] the requested language codes
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:181
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:197
   def requested_language_codes; end
 
   # @return [Object] the transcript data (TranscriptList)
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:184
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:200
   def transcript_data; end
 end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:178
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:194
 YoutubeRb::Transcript::NoTranscriptFound::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when a transcript is not translatable
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:162
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:178
 class YoutubeRb::Transcript::NotTranslatable < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:163
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:179
 YoutubeRb::Transcript::NotTranslatable::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Reason messages for playability failures
@@ -501,31 +550,106 @@ YoutubeRb::Transcript::PlayabilityStatus::LOGIN_REQUIRED = T.let(T.unsafe(nil), 
 # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:10
 YoutubeRb::Transcript::PlayabilityStatus::OK = T.let(T.unsafe(nil), String)
 
+# Validate the player response before building downloadable transcript metadata.
+# Failures name the field (issue #8) but never include caption URLs, which carry signatures.
+#
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:9
+class YoutubeRb::Transcript::PlayerData
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:10
+  def initialize(data, video_id); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:20
+  def captions; end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:15
+  def playability; end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:30
+  def tracks; end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:38
+  def translations; end
+
+  private
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:70
+  def entries(key); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:89
+  def https_url?(url); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:82
+  def language_code_problem(code); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:64
+  def object(value, field); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:96
+  def unparsable(detail); end
+
+  class << self
+    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:51
+    def label(name); end
+
+    # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/player_data.rb:42
+    def subreasons(status); end
+  end
+end
+
 # Raised when a PO token is required to fetch the transcript
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:210
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:226
 class YoutubeRb::Transcript::PoTokenRequired < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:211
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:227
 YoutubeRb::Transcript::PoTokenRequired::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when YouTube blocks the request
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:120
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:136
 class YoutubeRb::Transcript::RequestBlocked < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:121
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:137
 YoutubeRb::Transcript::RequestBlocked::BASE_CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:128
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:144
 YoutubeRb::Transcript::RequestBlocked::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
+
+# Only used for reads: watch HTML, the player query and timed text.
+#
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/retry_client.rb:6
+class YoutubeRb::Transcript::RetryClient
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/retry_client.rb:9
+  def initialize(client, max_retries); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/retry_client.rb:14
+  def get(url, &); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/retry_client.rb:18
+  def post(url, &); end
+
+  private
+
+  # A proxy that answers the HTTPS tunnel request with an HTTP status (for example 407 for
+  # bad credentials) surfaces as ConnectionFailed wrapping a Net::HTTP exception. Only its
+  # transient 5xx answers are worth retrying.
+  #
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/retry_client.rb:44
+  def proxy_refused?(error); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/retry_client.rb:24
+  def with_retries; end
+end
+
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/retry_client.rb:7
+YoutubeRb::Transcript::RetryClient::TRANSIENT_STATUSES = T.let(T.unsafe(nil), Array)
 
 # Raised when too many requests are made (HTTP 429)
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:144
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:160
 class YoutubeRb::Transcript::TooManyRequests < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:145
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:161
 YoutubeRb::Transcript::TooManyRequests::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Represents a list of available transcripts for a YouTube video.
@@ -541,7 +665,7 @@ class YoutubeRb::Transcript::TranscriptList
   # @param generated_transcripts [Hash<String, TranscriptMetadata>] auto-generated transcripts by language code
   # @param translation_languages [Array<TranslationLanguage>] available translation languages
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:61
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:59
   def initialize(video_id:, manually_created_transcripts:, generated_transcripts:, translation_languages:); end
 
   # Iterate over all transcripts (manually created first, then generated)
@@ -549,7 +673,7 @@ class YoutubeRb::Transcript::TranscriptList
   # @yield [TranscriptMetadata] each available transcript
   # @return [Enumerator] if no block given
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:72
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:70
   def each(&); end
 
   # Find an automatically generated transcript for the given language codes.
@@ -558,7 +682,7 @@ class YoutubeRb::Transcript::TranscriptList
   # @return [TranscriptMetadata] the found transcript
   # @raise [NoTranscriptFound] if no generated transcript matches
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:97
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:95
   def find_generated_transcript(language_codes); end
 
   # Find a manually created transcript for the given language codes.
@@ -567,7 +691,7 @@ class YoutubeRb::Transcript::TranscriptList
   # @return [TranscriptMetadata] the found transcript
   # @raise [NoTranscriptFound] if no manually created transcript matches
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:106
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:104
   def find_manually_created_transcript(language_codes); end
 
   # Find a transcript for the given language codes.
@@ -577,14 +701,14 @@ class YoutubeRb::Transcript::TranscriptList
   # @return [TranscriptMetadata] the found transcript
   # @raise [NoTranscriptFound] if no transcript matches the requested languages
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:85
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:83
   def find_transcript(language_codes); end
 
   # String representation of the transcript list
   #
   # @return [String] human-readable description of available transcripts
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:113
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:111
   def to_s; end
 
   # @return [String] the video ID this TranscriptList is for
@@ -601,7 +725,7 @@ class YoutubeRb::Transcript::TranscriptList
   # @return [TranscriptMetadata] the found transcript
   # @raise [NoTranscriptFound] if no transcript matches
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:136
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:134
   def find_transcript_in(language_codes, transcript_dicts); end
 
   # Format a list of transcripts for display
@@ -609,14 +733,14 @@ class YoutubeRb::Transcript::TranscriptList
   # @param transcripts [Array<TranscriptMetadata>] transcripts to format
   # @return [String] formatted list or "None"
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:150
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:148
   def format_language_list(transcripts); end
 
   # Format translation languages for display
   #
   # @return [String] formatted list or "None"
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:159
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list.rb:157
   def format_translation_languages; end
 
   class << self
@@ -661,7 +785,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @param video_id [String] the video ID
   # @raise [Various] depending on the playability status
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:104
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:109
   def assert_playability(playability_status_data, video_id); end
 
   # Create a consent cookie from the HTML
@@ -680,7 +804,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @return [Hash] the captions JSON
   # @raise [TranscriptsDisabled] if no captions are available
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:90
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:98
   def extract_captions_json(innertube_data, video_id); end
 
   # Extract the INNERTUBE_API_KEY from the video page HTML
@@ -691,17 +815,16 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @raise [IpBlocked] if a CAPTCHA is detected
   # @raise [YouTubeDataUnparsable] if the key cannot be found
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:75
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:78
   def extract_innertube_api_key(html, video_id); end
 
   # Fetch captions JSON with retry support
   #
   # @param video_id [String] the YouTube video ID
-  # @param try_number [Integer] current retry attempt
   # @return [Hash] the captions JSON
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:53
-  def fetch_captions_json(video_id, try_number: T.unsafe(nil)); end
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:54
+  def fetch_captions_json(video_id); end
 
   # Fetch raw HTML from YouTube
   #
@@ -717,7 +840,7 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   # @param api_key [String] the API key
   # @return [Hash] the API response
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:188
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:191
   def fetch_innertube_data(video_id, api_key); end
 
   # Fetch the video HTML page
@@ -727,16 +850,6 @@ class YoutubeRb::Transcript::TranscriptListFetcher
   #
   # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:152
   def fetch_video_html(video_id); end
-
-  # Raise appropriate errors for HTTP responses
-  #
-  # @param response [Faraday::Response] the HTTP response
-  # @param video_id [String] the video ID
-  # @raise [IpBlocked] for 429 responses
-  # @raise [YouTubeRequestFailed] for other error responses
-  #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript_list_fetcher.rb:211
-  def raise_http_errors(response, video_id); end
 end
 
 # Represents transcript metadata and provides fetch/translate capabilities
@@ -760,13 +873,13 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # @raise [PoTokenRequired] if a PO token is required
   # @raise [YouTubeDataUnparsable] if the response is not a well-formed transcript document
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:168
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:166
   def fetch(preserve_formatting: T.unsafe(nil)); end
 
   # Check if transcript was auto-generated
   # @return [Boolean]
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:217
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:215
   def generated?; end
 
   # @return [Boolean] whether auto-generated
@@ -774,7 +887,7 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:138
   def is_generated; end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:193
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:191
   def is_translatable; end
 
   # @return [String] the language name
@@ -790,13 +903,13 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # String representation of the transcript
   # @return [String]
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:223
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:221
   def to_s; end
 
   # Check if this transcript can be translated
   # @return [Boolean]
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:190
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:188
   def translatable?; end
 
   # Translate this transcript to another language
@@ -805,7 +918,7 @@ class YoutubeRb::Transcript::TranscriptMetadata
   # @raise [NotTranslatable] if the transcript cannot be translated
   # @raise [TranslationLanguageNotAvailable] if the language is not available
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:200
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:198
   def translate(language_code); end
 
   # @return [Array<TranslationLanguage>] available translation languages
@@ -817,14 +930,6 @@ class YoutubeRb::Transcript::TranscriptMetadata
   #
   # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:129
   def video_id; end
-
-  private
-
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:230
-  def fetch_response; end
-
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/transcript.rb:236
-  def raise_http_errors(response); end
 end
 
 # Parses XML transcript data from YouTube
@@ -900,10 +1005,10 @@ end
 
 # Raised when transcripts are disabled for a video
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:149
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:165
 class YoutubeRb::Transcript::TranscriptsDisabled < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:150
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:166
 YoutubeRb::Transcript::TranscriptsDisabled::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Represents a language available for translation
@@ -929,46 +1034,46 @@ end
 
 # Raised when the requested translation language is not available
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:167
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:183
 class YoutubeRb::Transcript::TranslationLanguageNotAvailable < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:168
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:184
 YoutubeRb::Transcript::TranslationLanguageNotAvailable::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when a video is unavailable
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:107
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:123
 class YoutubeRb::Transcript::VideoUnavailable < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:108
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:124
 YoutubeRb::Transcript::VideoUnavailable::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when a video is unplayable
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:76
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:92
 class YoutubeRb::Transcript::VideoUnplayable < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript
   # @param video_id [String] the YouTube video ID
   # @param reason [String, nil] the reason the video is unplayable
   # @param sub_reasons [Array<String>] additional details
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:88
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:104
   def initialize(video_id, reason = T.unsafe(nil), sub_reasons = T.unsafe(nil)); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:94
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:110
   def cause_message; end
 
   # @return [String, nil] the reason the video is unplayable
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:80
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:96
   def reason; end
 
   # @return [Array<String>] additional sub-reasons
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:83
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:99
   def sub_reasons; end
 end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:77
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:93
 YoutubeRb::Transcript::VideoUnplayable::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # YouTube watch URL template
@@ -982,31 +1087,47 @@ YoutubeRb::Transcript::WATCH_URL = T.let(T.unsafe(nil), String)
 # Raised when YouTube data cannot be parsed
 #
 # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:51
-class YoutubeRb::Transcript::YouTubeDataUnparsable < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript; end
+class YoutubeRb::Transcript::YouTubeDataUnparsable < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript
+  # @param video_id [String] the YouTube video ID
+  # @param detail [String, nil] which response or field could not be parsed
+  #
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:62
+  def initialize(video_id, detail = T.unsafe(nil)); end
+
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:67
+  def cause_message; end
+
+  # @return [String, nil] which response or field could not be parsed, for bug reports.
+  #   It never contains full response bodies or caption URLs, only short excerpts
+  #   (page title, the start of a language code, the XML parser's message).
+  #
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:58
+  def detail; end
+end
 
 # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:52
 YoutubeRb::Transcript::YouTubeDataUnparsable::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Raised when a request to YouTube fails
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:57
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:73
 class YoutubeRb::Transcript::YouTubeRequestFailed < ::YoutubeRb::Transcript::CouldNotRetrieveTranscript
   # @param video_id [String] the YouTube video ID
   # @param http_error [StandardError] the HTTP error that occurred
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:65
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:81
   def initialize(video_id, http_error); end
 
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:70
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:86
   def cause_message; end
 
   # @return [String] the reason for the failure
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:61
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:77
   def reason; end
 end
 
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:58
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/errors.rb:74
 YoutubeRb::Transcript::YouTubeRequestFailed::CAUSE_MESSAGE = T.let(T.unsafe(nil), String)
 
 # Main entry point for fetching YouTube transcripts.
@@ -1026,13 +1147,14 @@ YoutubeRb::Transcript::YouTubeRequestFailed::CAUSE_MESSAGE = T.let(T.unsafe(nil)
 #   transcript_list = api.list("dQw4w9WgXcQ")
 #   transcript_list.each { |t| puts t }
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:25
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:27
 class YoutubeRb::Transcript::YouTubeTranscriptApi
   # @param http_client [Faraday::Connection, nil] Custom HTTP client (optional)
-  # @param proxy_config [Object, nil] Proxy configuration (optional)
+  # @param proxy_config [GenericProxyConfig, nil] Proxy for the default client only
+  # @param max_retries [Integer] extra attempts per transient request failure (0..5)
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:31
-  def initialize(http_client: T.unsafe(nil), proxy_config: T.unsafe(nil)); end
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:34
+  def initialize(http_client: T.unsafe(nil), proxy_config: T.unsafe(nil), max_retries: T.unsafe(nil)); end
 
   # Fetch a transcript for a video.
   # This is a convenience method that combines `list` and `find_transcript`.
@@ -1050,7 +1172,7 @@ class YoutubeRb::Transcript::YouTubeTranscriptApi
   #   transcript = api.fetch("dQw4w9WgXcQ", languages: ["en", "es"])
   #   puts transcript.first.text
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:56
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:62
   def fetch(video_id, languages: T.unsafe(nil), preserve_formatting: T.unsafe(nil)); end
 
   # Fetch transcripts for multiple videos.
@@ -1067,12 +1189,12 @@ class YoutubeRb::Transcript::YouTubeTranscriptApi
   #
   # @example Fetch multiple videos
   #   api = YouTubeTranscriptApi.new
-  #   transcripts = api.fetch_all(["video1", "video2", "video3"])
+  #   transcripts = api.fetch_all(["dQw4w9WgXcQ", "8jPQjjsBbIc"])
   #   transcripts.each { |id, t| puts "#{id}: #{t.length} snippets" }
   #
   # @example With error handling
   #   api = YouTubeTranscriptApi.new
-  #   api.fetch_all(["video1", "video2"], continue_on_error: true) do |video_id, result|
+  #   api.fetch_all(["dQw4w9WgXcQ", "8jPQjjsBbIc"], continue_on_error: true) do |video_id, result|
   #     if result.is_a?(StandardError)
   #       puts "Error for #{video_id}: #{result.message}"
   #     else
@@ -1080,7 +1202,7 @@ class YoutubeRb::Transcript::YouTubeTranscriptApi
   #     end
   #   end
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:112
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:118
   def fetch_all(video_ids, languages: T.unsafe(nil), preserve_formatting: T.unsafe(nil), continue_on_error: T.unsafe(nil)); end
 
   # List all available transcripts for a video.
@@ -1102,7 +1224,7 @@ class YoutubeRb::Transcript::YouTubeTranscriptApi
   #     puts "#{transcript.language_code}: #{transcript.language}"
   #   end
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:81
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:87
   def list(video_id); end
 
   private
@@ -1111,11 +1233,18 @@ class YoutubeRb::Transcript::YouTubeTranscriptApi
   #
   # @return [Faraday::Connection] The configured HTTP client
   #
-  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:133
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:139
   def build_default_http_client; end
+
+  # Faraday's ProxyOptions prints its URI and password from #inspect, #to_s and, being a
+  # Struct, from #pretty_print. Redacting this one object covers every holder of the
+  # connection (API, fetcher, transcript metadata, retry wrapper) in console and pp output.
+  #
+  # pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:154
+  def redact_proxy(proxy); end
 end
 
 # Default timeout for HTTP requests in seconds
 #
-# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:27
+# pkg:gem/youtube-transcript-rb#lib/youtube_rb/transcript/api.rb:29
 YoutubeRb::Transcript::YouTubeTranscriptApi::DEFAULT_TIMEOUT = T.let(T.unsafe(nil), Integer)

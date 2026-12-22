@@ -145,7 +145,7 @@ module Dry::Configurable::ClassMethods
   # @api public
   #
   # pkg:gem/dry-configurable#lib/dry/configurable/class_methods.rb:41
-  def setting(*_arg0, **_arg1, &_arg2); end
+  def setting(*, **, &); end
 
   # Returns the defined settings for the class.
   #
@@ -461,7 +461,7 @@ module Dry::Configurable::Initializer
   # @api private
   #
   # pkg:gem/dry-configurable#lib/dry/configurable/instance_methods.rb:14
-  def initialize(*_arg0, **_arg1); end
+  def initialize(*, **); end
 end
 
 # Instance-level API when `Dry::Configurable` is included in a class
@@ -606,12 +606,12 @@ class Dry::Configurable::Settings
 
   # @api private
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:17
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:35
   def initialize(settings = T.unsafe(nil)); end
 
   # @api private
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:28
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:48
   def <<(setting); end
 
   # Returns the setting for the given name, if found.
@@ -620,23 +620,24 @@ class Dry::Configurable::Settings
   #
   # @api public
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:49
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:70
   def [](name); end
 
   # Returns a {Data} class with one member per defined setting, memoized for the lifetime of
-  # the schema. Invalidated when new settings are added.
+  # the schema. Invalidated when new settings are added. Copies of these settings (such as
+  # those of subclasses) share the same Data class until either side adds a setting.
   #
   # @return [Class]
   #
   # @api private
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:40
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:61
   def data_class; end
 
   # @api public
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:72
-  def each(&_arg0); end
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:93
+  def each(&); end
 
   # Returns true if a setting for the given name is defined.
   #
@@ -644,7 +645,7 @@ class Dry::Configurable::Settings
   #
   # @api public
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:58
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:79
   def key?(name); end
 
   # Returns the list of defined setting names.
@@ -653,20 +654,39 @@ class Dry::Configurable::Settings
   #
   # @api public
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:67
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:88
   def keys; end
 
   # @api private
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:14
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:32
   def settings; end
 
   private
 
   # @api private
   #
-  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:22
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:41
   def initialize_copy(source); end
+end
+
+# Builds the {Data} class for {Config#to_data} on first use, then keeps it.
+#
+# A Settings object shares its cache with its copies, which includes the copies given to
+# subclasses. This way, a class and all its subclasses use one Data class, which saves memory
+# in apps with many subclasses. We share the cache, not the Data class itself, because
+# subclasses are usually defined before any config calls `#to_data`, so there is often no Data
+# class yet to copy.
+#
+# When a setting is added, that Settings object gets a new cache (see {Settings#<<}), so its
+# Data class gets the new member, and its copies keep the Data class for their own keys.
+#
+# @api private
+#
+# pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:25
+class Dry::Configurable::Settings::DataClassCache
+  # pkg:gem/dry-configurable#lib/dry/configurable/settings.rb:26
+  def fetch(keys); end
 end
 
 # Methods meant to be used in a testing scenario

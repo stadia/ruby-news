@@ -11,22 +11,22 @@ module Vernier
     # pkg:gem/vernier#lib/vernier/marker.rb:3
     def memory_rss; end
 
-    # pkg:gem/vernier#lib/vernier.rb:24
+    # pkg:gem/vernier#lib/vernier.rb:25
     def profile(mode: T.unsafe(nil), **collector_options); end
 
-    # pkg:gem/vernier#lib/vernier.rb:40
+    # pkg:gem/vernier#lib/vernier.rb:41
     def run(mode: T.unsafe(nil), **collector_options); end
 
-    # pkg:gem/vernier#lib/vernier.rb:45
+    # pkg:gem/vernier#lib/vernier.rb:46
     def start_profile(mode: T.unsafe(nil), **collector_options); end
 
-    # pkg:gem/vernier#lib/vernier.rb:57
+    # pkg:gem/vernier#lib/vernier.rb:58
     def stop_profile; end
 
-    # pkg:gem/vernier#lib/vernier.rb:39
+    # pkg:gem/vernier#lib/vernier.rb:40
     def trace(mode: T.unsafe(nil), **collector_options); end
 
-    # pkg:gem/vernier#lib/vernier.rb:66
+    # pkg:gem/vernier#lib/vernier.rb:67
     def trace_retained(**profile_options, &block); end
   end
 end
@@ -36,7 +36,7 @@ class Vernier::Collector
   # pkg:gem/vernier#lib/vernier/collector.rb:114
   def initialize(mode, options = T.unsafe(nil)); end
 
-  # pkg:gem/vernier#lib/vernier/collector.rb:167
+  # pkg:gem/vernier#lib/vernier/collector.rb:168
   def add_marker(name:, start:, finish:, thread: T.unsafe(nil), phase: T.unsafe(nil), data: T.unsafe(nil)); end
 
   # Get the current time.
@@ -45,24 +45,24 @@ class Vernier::Collector
   # integer nanoseconds.  It's the same time used by Vernier internals and
   # can be used to generate timestamps for custom markers.
   #
-  # pkg:gem/vernier#lib/vernier/collector.rb:163
+  # pkg:gem/vernier#lib/vernier/collector.rb:164
   def current_time; end
 
   # Record an interval with a category and name.  Yields to a block and
   # records the amount of time spent in the block as an interval marker.
   #
-  # pkg:gem/vernier#lib/vernier/collector.rb:179
+  # pkg:gem/vernier#lib/vernier/collector.rb:180
   def record_interval(category, name = T.unsafe(nil)); end
 
-  # pkg:gem/vernier#lib/vernier/collector.rb:140
+  # pkg:gem/vernier#lib/vernier/collector.rb:141
   def stack_table; end
 
-  # pkg:gem/vernier#lib/vernier/collector.rb:192
+  # pkg:gem/vernier#lib/vernier/collector.rb:193
   def stop; end
 
   private
 
-  # pkg:gem/vernier#lib/vernier/collector.rb:142
+  # pkg:gem/vernier#lib/vernier/collector.rb:143
   def add_hook(hook); end
 
   class << self
@@ -117,7 +117,7 @@ class Vernier::Collector::TimeCollector < ::Vernier::Collector
   end
 end
 
-# pkg:gem/vernier#lib/vernier.rb:20
+# pkg:gem/vernier#lib/vernier.rb:21
 class Vernier::Error < ::StandardError; end
 
 # Plan: The heap tracker can be in a few states:
@@ -430,24 +430,28 @@ end
 #
 # pkg:gem/vernier#lib/vernier/output/firefox.rb:13
 class Vernier::Output::Firefox
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:118
-  def initialize(profile); end
+  # embed_sources: include the text of each profiled Ruby source file in
+  # the profile so the profiler's source view works without access to the
+  # original files. Defaults to the profile's embed_sources option.
+  #
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:136
+  def initialize(profile, embed_sources: T.unsafe(nil)); end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:123
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:142
   def output(gzip: T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:201
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:233
   def counter_data; end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:136
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:155
   def data(hide_anonymous_threads); end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:209
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:241
   def marker_schema; end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:134
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:153
   def profile; end
 end
 
@@ -513,78 +517,152 @@ Vernier::Output::Firefox::Categorizer::ORDERED_CATEGORIES = T.let(T.unsafe(nil),
 # pkg:gem/vernier#lib/vernier/output/firefox.rb:15
 Vernier::Output::Firefox::Categorizer::RAILS_COMPONENTS = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/vernier#lib/vernier/output/firefox.rb:276
-class Vernier::Output::Firefox::Thread
+# Bits of the frameTable "flags" column (FrameFlag in profile.ts)
+#
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:124
+Vernier::Output::Firefox::FRAME_FLAG_HAS_CATEGORY = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:125
+Vernier::Output::Firefox::FRAME_FLAG_HAS_LINE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:131
+Vernier::Output::Firefox::FUNC_FLAG_HAS_LINE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:130
+Vernier::Output::Firefox::FUNC_FLAG_HAS_SOURCE = T.let(T.unsafe(nil), Integer)
+
+# Bits of the funcTable "flags" column (FuncFlag in profile.ts)
+#
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:128
+Vernier::Output::Firefox::FUNC_FLAG_IS_JS = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:129
+Vernier::Output::Firefox::FUNC_FLAG_RELEVANT_FOR_JS = T.let(T.unsafe(nil), Integer)
+
+# The processed profile format version this output targets. See
+# docs-developer/CHANGELOG-formats.md in the firefox profiler repository
+# for the list of changes between versions.
+#
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:121
+Vernier::Output::Firefox::PROCESSED_PROFILE_VERSION = T.let(T.unsafe(nil), Integer)
+
+# Tables shared by all threads of the profile: the stack, frame and func
+# tables, the string table and the source table.
+#
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:292
+class Vernier::Output::Firefox::Shared
   include ::Vernier::OutputHelpers
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:287
-  def initialize(ruby_thread_id, profile, categorizer, name:, tid:, samples:, weights:, markers:, started_at:, anonymous:, timestamps: T.unsafe(nil), sample_categories: T.unsafe(nil), stopped_at: T.unsafe(nil), allocations: T.unsafe(nil), is_main: T.unsafe(nil), is_start: T.unsafe(nil)); end
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:302
+  def initialize(profile, categorizer, embed_sources:); end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:508
-  def allocations_table; end
+  # Samples recorded while a thread was idle or stalled on the GVL get a
+  # copy of their stack whose leaf frame carries that category, so the
+  # time shows up as such in the profiler.
+  #
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:340
+  def categorized_stack(stack_idx, raw_category); end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:284
-  def anonymous; end
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:300
+  def categorizer; end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:285
-  def anonymous?; end
+  # Copies a stack from the profile's stack table into the shared table,
+  # which only contains stacks that are actually referenced.
+  #
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:323
+  def convert_stack(stack_idx); end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:401
-  def categorize_filename(filename); end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:410
-  def cfunc_category_and_subcategory; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:434
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:346
   def data; end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:427
-  def filter_filenames(filenames); end
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:329
+  def finalize; end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:418
-  def find_category_and_subcategory(filename, categories); end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:590
-  def frame_table; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:627
-  def func_table; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:284
-  def is_main; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:284
-  def is_start; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:468
-  def markers_table; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:284
-  def profile; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:414
-  def ruby_category_and_subcategory; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:528
-  def samples_table; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:564
-  def stack_table; end
-
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:652
-  def string_table; end
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:317
+  def intern(string); end
 
   private
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:660
-  def gc_category; end
+  # One source per distinct file. Returns the table and the source index
+  # of each func.
+  #
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:491
+  def build_sources(filenames); end
 
-  # pkg:gem/vernier#lib/vernier/output/firefox.rb:664
-  def thread_category; end
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:536
+  def categorize_filename(filename); end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:545
+  def cfunc_category_and_subcategory; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:553
+  def find_category_and_subcategory(filename, categories); end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:434
+  def frame_table_data(funcs, lines, categories, subcategories); end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:463
+  def func_table_data(names, filenames, first_lines, sources); end
+
+  # The text of a Ruby source file, or nil if there is no such file on
+  # disk (cfuncs, eval'd code, -e scripts, files deleted since).
+  #
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:522
+  def read_source(filename); end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:549
+  def ruby_category_and_subcategory; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:417
+  def stack_table_data(frames, parents); end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:530
+  def string_table; end
 end
 
-# pkg:gem/vernier#lib/vernier/output/firefox.rb:279
-Vernier::Output::Firefox::Thread::SAMPLE_CATEGORY_NAMES = T.let(T.unsafe(nil), Hash)
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:295
+Vernier::Output::Firefox::Shared::SAMPLE_CATEGORY_NAMES = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/vernier#lib/vernier/output/firefox.rb:563
+class Vernier::Output::Firefox::Thread
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:567
+  def initialize(ruby_thread_id, profile, shared, name:, tid:, samples:, weights:, markers:, started_at:, anonymous:, timestamps: T.unsafe(nil), sample_categories: T.unsafe(nil), stopped_at: T.unsafe(nil), allocations: T.unsafe(nil), is_main: T.unsafe(nil), is_start: T.unsafe(nil)); end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:671
+  def allocations_table; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:564
+  def anonymous; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:565
+  def anonymous?; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:606
+  def data; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:564
+  def is_main; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:564
+  def is_start; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:631
+  def markers_table; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:564
+  def profile; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:691
+  def samples_table; end
+
+  private
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:729
+  def gc_category; end
+
+  # pkg:gem/vernier#lib/vernier/output/firefox.rb:733
+  def thread_category; end
+end
 
 # pkg:gem/vernier#lib/vernier/output/markdown.rb:7
 class Vernier::Output::Markdown
@@ -671,6 +749,456 @@ Vernier::Output::Markdown::DEFAULT_LINES_PER_FILE = T.let(T.unsafe(nil), Integer
 # pkg:gem/vernier#lib/vernier/output/markdown.rb:8
 Vernier::Output::Markdown::DEFAULT_TOP_N = T.let(T.unsafe(nil), Integer)
 
+# Writes a profile in the pprof format consumed by `go tool pprof` and
+# many other tools:
+#
+#   https://github.com/google/pprof/blob/main/proto/profile.proto
+#
+# The protobuf wire format is written by the small encoder below so that
+# vernier doesn't need to depend on google-protobuf.
+#
+# Mapping from a Vernier::Result:
+#
+# * Each unique (thread, stack, sample category) becomes one pprof Sample,
+#   with labels for the thread name ("thread"), native thread id ("tid")
+#   and, in wall mode, the sample state ("state": running/idle/stalled).
+# * Each frame of the stack table becomes a Location and each function a
+#   Function.
+# * Sample types depend on the profiling mode:
+#     wall:     samples/count, wall/nanoseconds (sample weight × interval)
+#               and, when allocation sampling was enabled,
+#               allocations/count (sampled allocations × allocation interval)
+#     retained: objects/count, retained/bytes
+#     custom:   samples/count
+#
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:28
+class Vernier::Output::Pprof
+  include ::Vernier::OutputHelpers
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:196
+  def initialize(profile); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:200
+  def output(gzip: T.unsafe(nil)); end
+
+  private
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:225
+  def allocation_interval; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:230
+  def allocations?; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:427
+  def build_functions(frame_idxs); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:423
+  def build_locations; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:304
+  def build_sample_types; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:334
+  def build_samples; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:329
+  def comments; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:318
+  def default_sample_type(sample_types); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:237
+  def encode; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:481
+  def encode_function(func_idx); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:449
+  def encode_label(label); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:466
+  def encode_location(frame_idx); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:457
+  def encode_mapping; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:439
+  def encode_sample(sample); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:432
+  def encode_value_type(type, unit); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:421
+  def function_id(func_idx); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:300
+  def intern(string); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:220
+  def interval_nanos; end
+
+  # IDs must be non-zero
+  #
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:420
+  def location_id(frame_idx); end
+
+  # pprof wants the leaf first, which is the order Vernier's stack table
+  # is walked in.
+  #
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:405
+  def location_ids_for(stack_idx); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:216
+  def mode; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:211
+  def profile; end
+end
+
+# Field numbers from profile.proto
+#
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:116
+module Vernier::Output::Pprof::Fields; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:175
+module Vernier::Output::Pprof::Fields::Function; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:179
+Vernier::Output::Pprof::Fields::Function::FILENAME = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:176
+Vernier::Output::Pprof::Fields::Function::ID = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:177
+Vernier::Output::Pprof::Fields::Function::NAME = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:180
+Vernier::Output::Pprof::Fields::Function::START_LINE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:178
+Vernier::Output::Pprof::Fields::Function::SYSTEM_NAME = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:143
+module Vernier::Output::Pprof::Fields::Label; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:144
+Vernier::Output::Pprof::Fields::Label::KEY = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:146
+Vernier::Output::Pprof::Fields::Label::NUM = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:147
+Vernier::Output::Pprof::Fields::Label::NUM_UNIT = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:145
+Vernier::Output::Pprof::Fields::Label::STR = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:170
+module Vernier::Output::Pprof::Fields::Line; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:171
+Vernier::Output::Pprof::Fields::Line::FUNCTION_ID = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:172
+Vernier::Output::Pprof::Fields::Line::LINE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:163
+module Vernier::Output::Pprof::Fields::Location; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:166
+Vernier::Output::Pprof::Fields::Location::ADDRESS = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:164
+Vernier::Output::Pprof::Fields::Location::ID = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:167
+Vernier::Output::Pprof::Fields::Location::LINE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:165
+Vernier::Output::Pprof::Fields::Location::MAPPING_ID = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:150
+module Vernier::Output::Pprof::Fields::Mapping; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:156
+Vernier::Output::Pprof::Fields::Mapping::BUILD_ID = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:155
+Vernier::Output::Pprof::Fields::Mapping::FILENAME = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:154
+Vernier::Output::Pprof::Fields::Mapping::FILE_OFFSET = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:158
+Vernier::Output::Pprof::Fields::Mapping::HAS_FILENAMES = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:157
+Vernier::Output::Pprof::Fields::Mapping::HAS_FUNCTIONS = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:160
+Vernier::Output::Pprof::Fields::Mapping::HAS_INLINE_FRAMES = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:159
+Vernier::Output::Pprof::Fields::Mapping::HAS_LINE_NUMBERS = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:151
+Vernier::Output::Pprof::Fields::Mapping::ID = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:153
+Vernier::Output::Pprof::Fields::Mapping::MEMORY_LIMIT = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:152
+Vernier::Output::Pprof::Fields::Mapping::MEMORY_START = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:117
+module Vernier::Output::Pprof::Fields::Profile; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:128
+Vernier::Output::Pprof::Fields::Profile::COMMENT = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:129
+Vernier::Output::Pprof::Fields::Profile::DEFAULT_SAMPLE_TYPE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:125
+Vernier::Output::Pprof::Fields::Profile::DURATION_NANOS = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:122
+Vernier::Output::Pprof::Fields::Profile::FUNCTION = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:121
+Vernier::Output::Pprof::Fields::Profile::LOCATION = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:120
+Vernier::Output::Pprof::Fields::Profile::MAPPING = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:127
+Vernier::Output::Pprof::Fields::Profile::PERIOD = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:126
+Vernier::Output::Pprof::Fields::Profile::PERIOD_TYPE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:119
+Vernier::Output::Pprof::Fields::Profile::SAMPLE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:118
+Vernier::Output::Pprof::Fields::Profile::SAMPLE_TYPE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:123
+Vernier::Output::Pprof::Fields::Profile::STRING_TABLE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:124
+Vernier::Output::Pprof::Fields::Profile::TIME_NANOS = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:137
+module Vernier::Output::Pprof::Fields::Sample; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:140
+Vernier::Output::Pprof::Fields::Sample::LABEL = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:138
+Vernier::Output::Pprof::Fields::Sample::LOCATION_ID = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:139
+Vernier::Output::Pprof::Fields::Sample::VALUE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:132
+module Vernier::Output::Pprof::Fields::ValueType; end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:133
+Vernier::Output::Pprof::Fields::ValueType::TYPE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:134
+Vernier::Output::Pprof::Fields::ValueType::UNIT = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+class Vernier::Output::Pprof::Label < ::Struct
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+  def key; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+  def key=(_); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+  def num; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+  def num=(_); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+  def str; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+  def str=(_); end
+
+  class << self
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+    def [](*_arg0); end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+    def inspect; end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+    def keyword_init?; end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+    def members; end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:214
+    def new(*_arg0); end
+  end
+end
+
+# pprof requires at least one mapping for locations to belong to. We
+# have no binary addresses, so a single synthetic mapping is used.
+#
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:194
+Vernier::Output::Pprof::MAPPING_ID = T.let(T.unsafe(nil), Integer)
+
+# Minimal protocol buffers (proto3) wire format encoder.
+#
+# Only what profile.proto needs is implemented: varint scalars
+# (int64/uint64/bool), length-delimited strings and sub-messages, and
+# packed repeated varints. Scalar fields set to their default value
+# are omitted, as proto3 does.
+#
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:37
+module Vernier::Output::Pprof::Protobuf
+  private
+
+  # Checks range and converts negative values to their two's complement
+  #
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:69
+  def int_bits(value); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:45
+  def new_buffer; end
+
+  # Appends +value+ (0 <= value < 2**64) as a base-128 varint.
+  #
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:50
+  def varint(buf, value); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:77
+  def write_bool(buf, field, value); end
+
+  # Strings (which must be valid UTF-8) and embedded messages share the
+  # length-delimited wire type. Always written, even when empty, since
+  # this is used for repeated fields and for messages whose presence
+  # matters.
+  #
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:88
+  def write_bytes(buf, field, bytes); end
+
+  # int64 and uint64 both use the varint wire type. Negative int64
+  # values are encoded as their 64-bit two's complement, which is 10
+  # bytes long.
+  #
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:61
+  def write_int(buf, field, value); end
+
+  # Packed repeated int64/uint64. Empty lists are omitted.
+  #
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:104
+  def write_packed_ints(buf, field, values); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:94
+  def write_string(buf, field, string); end
+
+  class << self
+    # Checks range and converts negative values to their two's complement
+    #
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:69
+    def int_bits(value); end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:45
+    def new_buffer; end
+
+    # Appends +value+ (0 <= value < 2**64) as a base-128 varint.
+    #
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:50
+    def varint(buf, value); end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:77
+    def write_bool(buf, field, value); end
+
+    # Strings (which must be valid UTF-8) and embedded messages share the
+    # length-delimited wire type. Always written, even when empty, since
+    # this is used for repeated fields and for messages whose presence
+    # matters.
+    #
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:88
+    def write_bytes(buf, field, bytes); end
+
+    # int64 and uint64 both use the varint wire type. Negative int64
+    # values are encoded as their 64-bit two's complement, which is 10
+    # bytes long.
+    #
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:61
+    def write_int(buf, field, value); end
+
+    # Packed repeated int64/uint64. Empty lists are omitted.
+    #
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:104
+    def write_packed_ints(buf, field, values); end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:94
+    def write_string(buf, field, string); end
+  end
+end
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:41
+Vernier::Output::Pprof::Protobuf::UINT64_MASK = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:39
+Vernier::Output::Pprof::Protobuf::WIRE_LENGTH_DELIMITED = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:38
+Vernier::Output::Pprof::Protobuf::WIRE_VARINT = T.let(T.unsafe(nil), Integer)
+
+# Sample categories recorded by the collector (see enum Category in
+# ext/vernier/vernier.cc).
+#
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:186
+Vernier::Output::Pprof::SAMPLE_STATES = T.let(T.unsafe(nil), Hash)
+
+# pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+class Vernier::Output::Pprof::Sample < ::Struct
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+  def labels; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+  def labels=(_); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+  def location_ids; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+  def location_ids=(_); end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+  def values; end
+
+  # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+  def values=(_); end
+
+  class << self
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+    def [](*_arg0); end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+    def inspect; end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+    def keyword_init?; end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+    def members; end
+
+    # pkg:gem/vernier#lib/vernier/output/pprof.rb:213
+    def new(*_arg0); end
+  end
+end
+
 # pkg:gem/vernier#lib/vernier/output/top.rb:7
 class Vernier::Output::Top
   include ::Vernier::OutputHelpers
@@ -724,16 +1252,22 @@ end
 
 # pkg:gem/vernier#lib/vernier/parsed_profile.rb:7
 class Vernier::ParsedProfile
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:87
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:150
   def initialize(data); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:86
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:149
   def data; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:98
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:170
   def main_thread; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:91
+  # The stack table shared by all threads, or nil for profiles written by
+  # older versions of Vernier, which had one per thread.
+  #
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:156
+  def stack_table; end
+
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:163
   def threads; end
 
   class << self
@@ -746,72 +1280,100 @@ end
 class Vernier::ParsedProfile::StackTable
   include ::Vernier::StackTableHelpers
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:25
-  def initialize(thread_data); end
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:82
+  def initialize(stack_parents:, stack_frames:, frame_funcs:, frame_lines:, func_names:, func_filenames:, func_first_linenos:, strings:); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:39
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:96
   def frame_count; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:45
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:102
   def frame_func_idx(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:46
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:103
   def frame_line_no(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:40
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:97
   def func_count; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:51
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:110
   def func_filename(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:49
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:106
   def func_filename_idx(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:52
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:108
   def func_first_lineno(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:50
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:107
   def func_name(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:48
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:105
   def func_name_idx(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:38
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:114
+  def func_path(idx); end
+
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:95
   def stack_count; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:43
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:100
   def stack_frame_idx(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:42
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:99
   def stack_parent_idx(idx); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:36
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:93
   def strings; end
+
+  class << self
+    # Tables under "shared" in the current format, where stacks are shared
+    # by all threads. See Vernier::Output::Firefox for how they are written.
+    #
+    # pkg:gem/vernier#lib/vernier/parsed_profile.rb:33
+    def from_shared(shared); end
+
+    # Per-thread tables, as written by older versions of Vernier
+    #
+    # pkg:gem/vernier#lib/vernier/parsed_profile.rb:69
+    def from_thread(thread_data); end
+  end
 end
 
-# pkg:gem/vernier#lib/vernier/parsed_profile.rb:57
+# Bits of the frameTable and funcTable "flags" columns. See
+# Vernier::Output::Firefox.
+#
+# pkg:gem/vernier#lib/vernier/parsed_profile.rb:27
+Vernier::ParsedProfile::StackTable::FRAME_FLAG_HAS_LINE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/parsed_profile.rb:29
+Vernier::ParsedProfile::StackTable::FUNC_FLAG_HAS_LINE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/parsed_profile.rb:28
+Vernier::ParsedProfile::StackTable::FUNC_FLAG_HAS_SOURCE = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/vernier#lib/vernier/parsed_profile.rb:119
 class Vernier::ParsedProfile::Thread
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:60
-  def initialize(data); end
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:122
+  def initialize(data, shared_stack_table = T.unsafe(nil)); end
 
   # Emulate hash
   #
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:81
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:144
   def [](name); end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:58
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:120
   def data; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:68
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:131
   def main_thread?; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:72
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:135
   def samples; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:64
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:127
   def stack_table; end
 
-  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:76
+  # pkg:gem/vernier#lib/vernier/parsed_profile.rb:139
   def weights; end
 end
 
@@ -820,10 +1382,10 @@ class Vernier::Result
   # pkg:gem/vernier#lib/vernier/result.rb:6
   def _stack_table; end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:70
+  # pkg:gem/vernier#lib/vernier/result.rb:82
   def each_sample; end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:62
+  # pkg:gem/vernier#lib/vernier/result.rb:74
   def elapsed_seconds; end
 
   # pkg:gem/vernier#lib/vernier/result.rb:8
@@ -841,7 +1403,7 @@ class Vernier::Result
   # pkg:gem/vernier#lib/vernier/result.rb:8
   def hooks=(_arg0); end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:66
+  # pkg:gem/vernier#lib/vernier/result.rb:78
   def inspect; end
 
   # pkg:gem/vernier#lib/vernier/result.rb:12
@@ -856,7 +1418,7 @@ class Vernier::Result
   # pkg:gem/vernier#lib/vernier/result.rb:8
   def pid=(_arg0); end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:79
+  # pkg:gem/vernier#lib/vernier/result.rb:91
   def stack(idx); end
 
   # pkg:gem/vernier#lib/vernier/result.rb:5
@@ -873,31 +1435,37 @@ class Vernier::Result
   # pkg:gem/vernier#lib/vernier/result.rb:10
   def threads; end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:29
+  # pkg:gem/vernier#lib/vernier/result.rb:31
   def to_cpuprofile; end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:24
-  def to_firefox(gzip: T.unsafe(nil)); end
+  # embed_sources: include the text of profiled source files in the profile.
+  # Defaults to the embed_sources option the profile was recorded with.
+  #
+  # pkg:gem/vernier#lib/vernier/result.rb:26
+  def to_firefox(gzip: T.unsafe(nil), embed_sources: T.unsafe(nil)); end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:27
-  def to_gecko(gzip: T.unsafe(nil)); end
+  # pkg:gem/vernier#lib/vernier/result.rb:29
+  def to_gecko(gzip: T.unsafe(nil), embed_sources: T.unsafe(nil)); end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:33
+  # pkg:gem/vernier#lib/vernier/result.rb:39
   def to_markdown(top_n: T.unsafe(nil), lines_per_file: T.unsafe(nil)); end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:87
-  def total_bytes; end
-
-  # pkg:gem/vernier#lib/vernier/result.rb:95
-  def total_samples; end
+  # pkg:gem/vernier#lib/vernier/result.rb:35
+  def to_pprof(gzip: T.unsafe(nil)); end
 
   # pkg:gem/vernier#lib/vernier/result.rb:99
+  def total_bytes; end
+
+  # pkg:gem/vernier#lib/vernier/result.rb:107
+  def total_samples; end
+
+  # pkg:gem/vernier#lib/vernier/result.rb:111
   def total_unique_samples; end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:83
+  # pkg:gem/vernier#lib/vernier/result.rb:95
   def total_weights; end
 
-  # pkg:gem/vernier#lib/vernier/result.rb:37
+  # pkg:gem/vernier#lib/vernier/result.rb:43
   def write(out:, format: T.unsafe(nil)); end
 end
 
