@@ -33,15 +33,15 @@ class Components::PushNotifications::PromptModal < Components::Base
           end
 
           div(class: "border-t border-border-strong/80") do
-            render RubyUI::Button.new(variant: :primary, size: :lg,
+            render(RubyUI::Button.new(variant: :primary, size: :lg,
                     data: { action: "click->push-notifications#enable" },
-                    class: "w-full font-semibold rounded-none") { t("push_notifications.prompt_modal.enable") }
+                    class: "w-full font-semibold rounded-none")) { t("push_notifications.prompt_modal.enable") }
           end
 
           div(class: "border-t border-border-strong/80") do
-            render RubyUI::Button.new(variant: :ghost, size: :lg,
+            render(RubyUI::Button.new(variant: :ghost, size: :lg,
                     data: { action: "click->push-notifications#dismiss" },
-                    class: "w-full font-medium text-content-secondary transition hover:bg-surface") { t("push_notifications.prompt_modal.later") }
+                    class: "w-full font-medium text-content-secondary transition hover:bg-surface")) { t("push_notifications.prompt_modal.later") }
           end
         end
       end

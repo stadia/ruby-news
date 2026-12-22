@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
-# 섬네일 변형의 CDN 직접 URL. HTML 컴포넌트(Components::Base)와 API serializer가 함께 쓴다.
+# 섬네일 변형의 CDN 직접 URL.
 module Thumbnails
   class << self
     # 처리된 변형의 .url 은 public R2 서비스에서 직접 CDN URL을 주므로 리다이렉트
@@ -20,7 +20,7 @@ module Thumbnails
       # 폴백한다. 그 외(프로덕션의 R2 인증 실패·변형 오류 등)는 사이트 전역 LCP
       # 회귀 신호이므로 삼키지 않고 로깅한다("no silent failures").
       unless Rails.env.local?
-        Rails.logger.error("cdn_variant_url failed (#{variant_name}): #{e.class} - #{e.message}")
+        Rails.logger.error("direct_variant_url failed (#{variant_name}): #{e.class} - #{e.message}")
       end
       nil
     end

@@ -90,9 +90,9 @@ class Views::Followings::FollowActions < Views::Base
   end
 
   def follow_status_badge(text, variant:)
-    render RubyUI::Badge.new(
+    render(RubyUI::Badge.new(
       variant: variant,
       class: "inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium"
-    ) { text }
+    )) { text }
   end
 end

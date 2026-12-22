@@ -4,7 +4,7 @@
 module RubyUI
   class AlertDialogCancel < Base
     def view_template(&)
-      render RubyUI::Button.new(**attrs, &)
+      render(RubyUI::Button.new(**attrs), &)
     end
 
     private
