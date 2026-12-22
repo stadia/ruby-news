@@ -28,6 +28,7 @@ class Article < ApplicationRecord
 
   # ── Includes ─────────────────────────────────────────────────────────
   include PgSearch::Model
+  include ParadeDB::Model
   include Discard::Model
   include Fedipub::DataEntity
   include FedipubLikeable
@@ -91,9 +92,9 @@ class Article < ApplicationRecord
         .where("humanize_status->'dropped' <> '[]'::jsonb")
   }
 
-  # TOAST 컬럼(body, summary_body, embedding) 제외 스코프
+  # TOAST 컬럼(body, summary_body, embedding, search_key_text, search_detail_text) 제외 스코프
   scope :without_toast, -> {
-    select(column_names - %w[body summary_body embedding])
+    select(column_names - %w[body summary_body embedding search_key_text search_detail_text])
   }
 
   # ── 일본어 번역 결손 탐지 ─────────────────────────────────────────────
@@ -155,6 +156,9 @@ class Article < ApplicationRecord
   # 생성·윤문·번역·관리자 수정 어느 경로로 저장하든 여기서 고친다.
   before_save :repair_placeholder_links
 
+  # ParadeDB 인덱스가 읽는 요약 평문. 요약을 고치는 콜백이 모두 끝난 뒤에 계산한다.
+  before_save :assign_search_summary_texts, if: :search_summary_sync_needed?
+
   # 요약을 어느 경로로 바꾸든(원 요약 재생성, 관리자 수정) 이전 윤문 기록은 현재 요약에 대한
   # 것이 아니므로 대기로 되돌린다. 윤문 결과를 같은 저장에서 함께 쓰는 경우는 그대로 둔다.
   before_update :reset_humanize_status, if: :humanize_status_stale?
@@ -177,7 +181,8 @@ class Article < ApplicationRecord
 
   # ── Public Instance Methods ──────────────────────────────────────────
 
-  # pg_search가 content와 같은 시점에 저장한다. JSON 키를 빼고 필드 경계와 원문 개행을 보존한다.
+  # articles의 ParadeDB 색인용 요약 평문 열(search_key_text, search_detail_text)과
+  # pg_search_documents가 함께 쓰는 요약 평문을 만든다. JSON 키를 빼고 필드 경계와 원문 개행을 보존한다.
   #: () -> Hash[Symbol, String]
   def search_summary_attributes
     keys = Array.wrap(summary_key) + Array.wrap(summary_key_ja)
@@ -329,6 +334,32 @@ class Article < ApplicationRecord
 
   # ── Private Instance Methods ─────────────────────────────────────────
   private
+
+  SEARCH_SUMMARY_SOURCE_ATTRIBUTES = %w[
+    summary_key summary_key_ja summary_body summary_body_ja summary_detail summary_detail_ja
+  ].freeze
+  SEARCH_SUMMARY_TEXT_ATTRIBUTES = %w[search_key_text search_detail_text].freeze
+
+  #: () -> bool
+  def search_summary_sync_needed?
+    new_record? ||
+      SEARCH_SUMMARY_SOURCE_ATTRIBUTES.any? { |attr| will_save_change_to_attribute?(attr) } ||
+      SEARCH_SUMMARY_TEXT_ATTRIBUTES.any? { |attr| has_attribute?(attr) && self[attr].nil? }
+  end
+
+  #: () -> void
+  def assign_search_summary_texts
+    missing = SEARCH_SUMMARY_SOURCE_ATTRIBUTES.reject { |attr| has_attribute?(attr) }
+    if missing.any? && persisted?
+      loaded = self.class.where(id:).select(missing).take
+      return unless loaded
+
+      missing.each { |attr| self[attr] = loaded[attr] }
+      clear_attribute_changes(missing)
+    end
+
+    assign_attributes(search_summary_attributes)
+  end
 
   # PostgreSQL jsonb 객체 키 순서(바이트 길이, 그다음 바이트 사전순)로 값을 꺼내
   # 저장 직후 평문과 재구축·백필 평문이 같아지게 한다. 비 Hash 값은 SQL jsonb_path_query('$.*')처럼 무시한다.

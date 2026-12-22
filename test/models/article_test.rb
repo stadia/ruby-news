@@ -3,6 +3,110 @@
 require "test_helper"
 
 class ArticleTest < ActiveSupport::TestCase
+  test "저장하면 요약 평문 열을 채운다" do
+    article = articles(:ruby_article)
+    article.update!(summary_key: [ "캐시 적용" ], summary_key_ja: nil,
+                    summary_body: "본문", summary_body_ja: nil, summary_detail: {}, summary_detail_ja: {})
+
+    assert_equal [ "캐시 적용", "본문" ], article.reload.values_at(:search_key_text, :search_detail_text)
+  end
+
+  test "새 기사를 생성하면 자리표시자 링크 교정 후 요약 평문 열을 채운다" do
+    url = "https://example.com/new-article-#{SecureRandom.hex(4)}"
+    article = stub_external_requests(nil) do
+      Article.create!(
+        title: "New Article",
+        url:,
+        origin_url: url,
+        host: "example.com",
+        slug: "new-article-#{SecureRandom.hex(4)}",
+        body: "본문",
+        user: users(:john),
+        summary_key: [ "핵심" ],
+        summary_body: "참고: [문서](https://example.com/placeholder) 내용",
+        summary_detail: { "introduction" => "서론" }
+      )
+    end
+
+    saved = article.reload
+
+    assert_equal "핵심", saved.search_key_text
+    assert_not_includes saved.search_detail_text, "example.com"
+    assert_includes saved.search_detail_text, "문서"
+    assert_includes saved.search_detail_text, "서론"
+  end
+
+  test "without_toast는 검색 평문 열을 읽지 않는다" do
+    article = Article.without_toast.first
+
+    assert_not article.has_attribute?(:search_key_text)
+    assert_not article.has_attribute?(:search_detail_text)
+  end
+
+  test "삭제된 기사를 without_toast로 읽고 요약 외 컬럼을 수정해 저장해도 예외 없이 평문을 유지한다" do
+    article = articles(:ruby_article)
+    article.update!(summary_key: [ "원본 키" ], summary_key_ja: nil,
+                    summary_body: "원본 본문", summary_body_ja: nil,
+                    summary_detail: {}, summary_detail_ja: {}, deleted_at: Time.current)
+
+    partial = Article.without_toast.find(article.id)
+    partial.update!(title_ko: "수정된 제목")
+
+    assert_equal [ "원본 키", "원본 본문" ], article.reload.values_at(:search_key_text, :search_detail_text)
+  end
+
+  test "삭제된 기사를 without_toast로 읽고 요약을 수정해 저장하면 미로드 요약 열을 확보해 평문을 갱신하고 humanize_status를 유지한다" do
+    article = articles(:ruby_article)
+    applied_status = { "outcome" => "applied", "dropped" => [] }
+    article.update!(summary_key: [ "원본 키" ], summary_key_ja: nil,
+                    summary_body: "원본 본문", summary_body_ja: nil,
+                    summary_detail: {}, summary_detail_ja: {},
+                    humanize_status: applied_status, deleted_at: Time.current)
+
+    partial = Article.without_toast.find(article.id)
+    partial.update!(summary_body_ja: "日本語要約")
+
+    saved = article.reload
+
+    assert_equal [ "원본 키", "원본 본문\x1F日本語要約" ],
+      saved.values_at(:search_key_text, :search_detail_text)
+    assert_equal applied_status, saved.humanize_status
+  end
+
+  test "부분 로드 레코드가 저장 직전 DB에서 삭제돼도 MissingAttributeError를 내지 않는다" do
+    url = "https://example.com/deletable-#{SecureRandom.hex(4)}"
+    article = stub_external_requests(nil) do
+      Article.create!(
+        title: "Deletable Article",
+        url:,
+        origin_url: url,
+        host: "example.com",
+        slug: "deletable-#{SecureRandom.hex(4)}",
+        body: "본문",
+        user: users(:john),
+        summary_body: "원본 본문",
+        deleted_at: Time.current
+      )
+    end
+
+    partial = Article.without_toast.find(article.id)
+    Article.where(id: article.id).delete_all
+
+    assert_nothing_raised { partial.update!(summary_body_ja: "日本語要約") }
+  end
+
+  test "평문 열이 nil인 기사는 요약 외 컬럼 저장 시에도 평문을 자가 복구한다" do
+    article = articles(:ruby_article)
+    article.update!(summary_key: [ "원본 키" ], summary_key_ja: nil,
+                    summary_body: "원본 본문", summary_body_ja: nil,
+                    summary_detail: {}, summary_detail_ja: {})
+    article.update_columns(search_key_text: nil, search_detail_text: nil)
+
+    article.reload.update!(title_ko: "제목만 수정")
+
+    assert_equal [ "원본 키", "원본 본문" ], article.reload.values_at(:search_key_text, :search_detail_text)
+  end
+
   include ActiveJob::TestHelper
 
   # Test fixtures setup

@@ -28,6 +28,8 @@ default: &default
     # ef_search는 config/hybrid_search.yml의 candidate_pool 이상, 모자라면 거리순을 지키며 더 훑는다.
     hnsw.ef_search: 100
     hnsw.iterative_scan: strict_order
+    # 공개 범위(deleted_at 등)를 인덱스 밖에서 거르는 것은 의도다. 질의마다 나오는 경고를 끈다.
+    paradedb.planner_warnings: "off"
 
 solid: &solid
   adapter: postgresql
