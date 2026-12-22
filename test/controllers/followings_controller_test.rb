@@ -46,12 +46,32 @@ class FollowingsControllerTest < ActionDispatch::IntegrationTest
       as: :turbo_stream
 
     assert_response :success
-    assert_includes response.body, Views::Followings::FollowActions.dom_id_for(@korean_actor)
-    expected_badge = @john.fedipub_actor.follows?(@korean_actor)&.pending? ?
-      I18n.t("followings.follow_actions.requested") :
-      I18n.t("followings.follow_actions.following")
+    dom_id = Views::Followings::FollowActions.dom_id_for(@korean_actor)
+    doc = Nokogiri::HTML5.fragment(response.body)
+    actions_el = doc.at_css("turbo-stream[target='#{dom_id}'] template")&.inner_html
 
-    assert_includes response.body, expected_badge
+    assert_not_nil actions_el
+
+    badge_texts = Nokogiri::HTML5.fragment(actions_el).css("##{dom_id} span").map { |el| el.text.strip }
+
+    assert_includes badge_texts, I18n.t("followings.follow_actions.following")
+  end
+
+  test "GET lookup renders pending following badge inside follow actions" do
+    following = Fedipub::Following.create!(
+      actor: @john.fedipub_actor,
+      target_actor: @korean_actor,
+      status: :pending
+    )
+    following.update_column(:status, Fedipub::Following.statuses[:pending])
+
+    sign_in_as(@john)
+    get lookup_actors_path(account: @korean_actor.at_address)
+
+    assert_response :success
+    dom_id = Views::Followings::FollowActions.dom_id_for(@korean_actor)
+
+    assert_select "##{dom_id} span", text: I18n.t("followings.follow_actions.requested")
   end
 
   test "POST follow responds with json" do

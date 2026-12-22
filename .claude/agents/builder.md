@@ -33,7 +33,7 @@ class Views::Articles::Show < Views::Base
 
   def view_template
     # RubyUI 컴포넌트 우선
-    render RubyUI::Card.new { ... }
+    render(RubyUI::Card.new) { ... }
   end
 end
 

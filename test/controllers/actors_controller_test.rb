@@ -70,6 +70,6 @@ class ActorsControllerTest < ActionDispatch::IntegrationTest
     assert_select "h1", text: I18n.t("actors.lookup.heading")
     assert_select "input[name='account'][placeholder='#{I18n.t("helpers.placeholder.actor.account")}']"
     assert_select "label[for='account']", text: I18n.t("actors.lookup.account_label")
-    assert_select "button[type='submit']", text: I18n.t("actors.lookup.submit")
+    assert_select "#main-content button[type='submit']", text: I18n.t("actors.lookup.submit")
   end
 end

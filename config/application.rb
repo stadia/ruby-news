@@ -1,3 +1,4 @@
+# typed: false
 # rbs_inline: enabled
 
 require_relative "boot"
@@ -54,5 +55,9 @@ module RubyNews
     config.rails_semantic_logger.rendered = false
     config.rails_semantic_logger.quiet_assets = true
     config.colorize_logging = false
+
+    # phlex-rails 3.0 기본 컴파일러는 SimpleCov에서 뷰/컴포넌트 커버리지를 누락시키므로
+    # 업그레이드 PR에서는 끄고 별도 PR에서 검토 후 켠다.
+    config.phlex.compile = false
   end
 end
