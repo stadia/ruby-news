@@ -155,8 +155,18 @@ class DiscordLinkServiceTest < ActiveSupport::TestCase
   end
 
   test "webhook URL이 없거나 이미 저장된 webhook이면 정리하지 않는다" do
-    assert_empty failed_link_deletes(url: nil)
-    assert_empty failed_link_deletes(url: notification_channels(:acme_discord).webhook_url)
+    warnings = []
+    deleted = nil
+    Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
+      deleted = failed_link_deletes(url: nil)
+    end
+
+    assert_empty deleted
+    assert(warnings.none? { it.include?("Skipped Discord webhook cleanup") })
+
+    notification_channels(:acme_discord).update!(webhook_url: NEW_URL)
+
+    assert_empty failed_link_deletes
   end
 
   test "정리에 실패해도 예외를 던지지 않고 토큰 없이 로그를 남긴다" do
@@ -170,6 +180,19 @@ class DiscordLinkServiceTest < ActiveSupport::TestCase
     warnings = failed_cleanup_warnings(->(_url) { raise DiscordClient::ApiError, "boom" })
 
     assert(warnings.any? { it.include?("Failed to cleanup") && it.include?("guild=GNEW") })
+  end
+
+  test "guild가 없는 응답에서 정리 실패가 나도 2차 예외 없이 로그를 남긴다" do
+    warnings = []
+    result = nil
+    DiscordClient.stub(:delete_webhook, ->(_url) { raise DiscordClient::ApiError, "boom" }) do
+      Rails.logger.stub(:warn, ->(message = nil, *) { warnings << message.to_s }) do
+        result = DiscordLinkService.new.call(oauth.except(:guild), client_id: "dc-123")
+      end
+    end
+
+    assert_equal :missing_target, result.failure
+    assert(warnings.any? { it.include?("Failed to cleanup Discord webhook id=124 guild=:") })
   end
 
   test "API 버전이 다른 같은 webhook과 폐기된 채널을 보호한다" do

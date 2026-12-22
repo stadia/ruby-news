@@ -35,7 +35,7 @@ class DiscordController < ApplicationController
 
   private
 
-  # 빠뜨린 Failure 사유는 NoMatchingPatternError(500)로 드러난다.
+  # 서비스에 Failure 사유를 추가하고 여기에 빠뜨리면 NoMatchingPatternError(500)로 드러난다.
   #: (untyped failure) -> void
   def handle_link_failure(failure)
     case failure

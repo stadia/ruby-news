@@ -61,7 +61,7 @@ class DiscordLinkService < OperationService
   # 정리 실패는 원래 오류를 가리거나 커밋된 연동을 실패로 만들지 않도록 로그만 남긴다.
   # 예외 메시지에는 토큰이 든 URL이 섞일 수 있어 로그에는 webhook·guild id, 예외 클래스,
   # 토큰 없는 삭제 실패 사유(WebhookDeleteFailed#reason)만 쓴다.
-  # URL이 있는데 Discord 형식이 아니면 지울 수 없으므로 생략했다는 사실을 남긴다.
+  # URL이 있는데 Discord 형식이 아니면 DELETE를 보내지 않으므로 생략했다는 사실을 남긴다.
   #: (Hash[Symbol, untyped] oauth, ?untyped url) -> void
   def cleanup_unused_webhook(oauth, url = webhook_url(oauth))
     webhook_id = DiscordClient.webhook_id(url)
@@ -70,7 +70,7 @@ class DiscordLinkService < OperationService
       return
     end
 
-    # 대소문자를 구분하는 LIKE(토큰은 대소문자를 가린다). SQL 문자열을 조립하지 않도록 Arel로 만든다.
+    # 대소문자를 구분하는 LIKE. SQL 문자열을 조립하지 않도록 Arel로 만든다.
     patterns = DiscordClient.webhook_url_like_patterns(webhook_id)
     return if DiscordChannel.where(DiscordChannel.arel_table[:webhook_url].matches_any(patterns, nil, true)).exists?
 
