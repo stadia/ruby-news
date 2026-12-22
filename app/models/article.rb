@@ -157,7 +157,7 @@ class Article < ApplicationRecord
   before_save :repair_placeholder_links
 
   # ParadeDB 인덱스가 읽는 요약 평문. 요약을 고치는 콜백이 모두 끝난 뒤에 계산한다.
-  before_save { assign_attributes(search_summary_attributes) }
+  before_save :assign_search_summary_texts, if: :search_summary_sync_needed?
 
   # 요약을 어느 경로로 바꾸든(원 요약 재생성, 관리자 수정) 이전 윤문 기록은 현재 요약에 대한
   # 것이 아니므로 대기로 되돌린다. 윤문 결과를 같은 저장에서 함께 쓰는 경우는 그대로 둔다.
@@ -336,6 +336,29 @@ class Article < ApplicationRecord
 
   # PostgreSQL jsonb 객체 키 순서(바이트 길이, 그다음 바이트 사전순)로 값을 꺼내
   # 저장 직후 평문과 재구축·백필 평문이 같아지게 한다. 비 Hash 값은 SQL jsonb_path_query('$.*')처럼 무시한다.
+  SEARCH_SUMMARY_SOURCE_ATTRIBUTES = %w[
+    summary_key summary_key_ja summary_body summary_body_ja summary_detail summary_detail_ja
+  ].freeze
+
+  #: () -> bool
+  def search_summary_sync_needed?
+    new_record? || SEARCH_SUMMARY_SOURCE_ATTRIBUTES.any? { |attr| will_save_change_to_attribute?(attr) }
+  end
+
+  #: () -> void
+  def assign_search_summary_texts
+    missing = SEARCH_SUMMARY_SOURCE_ATTRIBUTES.reject { |attr| has_attribute?(attr) }
+    if missing.any? && persisted?
+      loaded = self.class.where(id:).select(missing).take
+      if loaded
+        missing.each { |attr| self[attr] = loaded[attr] }
+        clear_attribute_changes(missing)
+      end
+    end
+
+    assign_attributes(search_summary_attributes)
+  end
+
   #: (untyped detail) -> Array[untyped]
   def search_summary_detail_values(detail)
     return [] unless detail.is_a?(Hash)

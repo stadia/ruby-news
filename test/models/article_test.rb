@@ -18,6 +18,31 @@ class ArticleTest < ActiveSupport::TestCase
     assert_not article.has_attribute?(:search_detail_text)
   end
 
+  test "삭제된 기사를 without_toast로 읽고 요약 변경 없이 저장해도 예외가 나지 않고 평문을 유지한다" do
+    article = articles(:ruby_article)
+    article.update!(summary_key: [ "원본 키" ], summary_key_ja: nil,
+                    summary_body: "원본 본문", summary_body_ja: nil,
+                    summary_detail: {}, summary_detail_ja: {}, deleted_at: Time.current)
+
+    partial = Article.without_toast.find(article.id)
+    partial.save!
+
+    assert_equal [ "원본 키", "원본 본문" ], article.reload.values_at(:search_key_text, :search_detail_text)
+  end
+
+  test "삭제된 기사를 without_toast로 읽고 요약을 수정해 저장하면 미로드 요약 열을 확보해 평문을 갱신한다" do
+    article = articles(:ruby_article)
+    article.update!(summary_key: [ "원본 키" ], summary_key_ja: nil,
+                    summary_body: "원본 본문", summary_body_ja: nil,
+                    summary_detail: {}, summary_detail_ja: {}, deleted_at: Time.current)
+
+    partial = Article.without_toast.find(article.id)
+    partial.update!(summary_body_ja: "日本語要約")
+
+    assert_equal [ "원본 키", "원본 본문\x1F日本語要約" ],
+      article.reload.values_at(:search_key_text, :search_detail_text)
+  end
+
   include ActiveJob::TestHelper
 
   # Test fixtures setup
