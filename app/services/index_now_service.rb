@@ -46,7 +46,7 @@ class IndexNowService < OperationService
       req.options.timeout = 10
     end
 
-    if response.status.between?(200, 299)
+    if response.status.to_i.between?(200, 299)
       logger.info("IndexNow ping success: host=#{host} urls=#{urls.size}")
       Success(host)
     else
