@@ -39,7 +39,9 @@ module Articles
             changes_for(article).tap do |changes|
               next if changes.empty?
 
-              article.update_columns(changes.to_h { [ it.attribute, it.after ] }.merge(updated_at: Time.current))
+              article.assign_attributes(changes.to_h { [ it.attribute, it.after ] })
+              article.assign_attributes(article.search_summary_attributes)
+              article.update_columns(article.changes.transform_values(&:last).merge(updated_at: Time.current))
               article.update_pg_search_document
             end
           end

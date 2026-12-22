@@ -3,6 +3,21 @@
 require "test_helper"
 
 class ArticleTest < ActiveSupport::TestCase
+  test "저장하면 요약 평문 열을 채운다" do
+    article = articles(:ruby_article)
+    article.update!(summary_key: [ "캐시 적용" ], summary_key_ja: nil,
+                    summary_body: "본문", summary_body_ja: nil, summary_detail: {}, summary_detail_ja: {})
+
+    assert_equal [ "캐시 적용", "본문" ], article.reload.values_at(:search_key_text, :search_detail_text)
+  end
+
+  test "without_toast는 검색 평문 열을 읽지 않는다" do
+    article = Article.without_toast.first
+
+    assert_not article.has_attribute?(:search_key_text)
+    assert_not article.has_attribute?(:search_detail_text)
+  end
+
   include ActiveJob::TestHelper
 
   # Test fixtures setup

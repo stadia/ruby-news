@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000002) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
@@ -92,6 +92,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
     t.text "summary_body_ja"
     t.integer "boosters_count", default: 0, null: false
     t.jsonb "humanize_status", comment: "윤문 결과. outcome(applied|skipped|failed|pending)·reason·dropped·stage·error·at"
+    t.text "search_key_text"
+    t.text "search_detail_text"
     t.index ["created_at"], name: "index_articles_on_created_at"
     t.index ["deleted_at", "published_at", "created_at"], name: "index_articles_on_deleted_at_and_published_at_and_created_at", where: "(deleted_at IS NULL)"
     t.index ["deleted_at", "slug", "title_ko", "id"], name: "index_articles_on_deleted_at_and_slug_and_title_ko_and_id", where: "((deleted_at IS NULL) AND (slug IS NOT NULL) AND (title_ko IS NOT NULL))", comment: "Optimized for listing articles with slug and title"
@@ -659,5 +661,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000000) do
   add_foreign_key "ra_news.push_subscriptions", "ra_news.users"
   add_foreign_key "ra_news.refresh_tokens", "ra_news.users"
   add_foreign_key "ra_news.taggings", "ra_news.tags"
+
+  add_paradedb_index :articles, fields: { id: {}, title: { tokenizers: [ParadeDB::Tokenizer.lindera("korean", options: { :stemmer => "english" }), ParadeDB::Tokenizer.ngram("2", "2", options: { :positions => true, :alias => "title_gram" })] }, "(title)::pdb.regex_pattern('[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*[+#]*', 'alias=title_code')" => {}, title_ko: { tokenizers: [ParadeDB::Tokenizer.lindera("korean", options: { :stemmer => "english" }), ParadeDB::Tokenizer.ngram("2", "2", options: { :positions => true, :alias => "title_ko_gram" })] }, "(title_ko)::pdb.regex_pattern('[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*[+#]*', 'alias=title_ko_code')" => {}, title_ja: { tokenizers: [ParadeDB::Tokenizer.lindera("korean", options: { :stemmer => "english" }), ParadeDB::Tokenizer.ngram("2", "2", options: { :positions => true, :alias => "title_ja_gram" })] }, "(title_ja)::pdb.regex_pattern('[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*[+#]*', 'alias=title_ja_code')" => {}, search_key_text: { tokenizers: [ParadeDB::Tokenizer.lindera("korean", options: { :stemmer => "english" }), ParadeDB::Tokenizer.ngram("2", "2", options: { :positions => true, :alias => "search_key_text_gram" })] }, "(search_key_text)::pdb.regex_pattern('[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*[+#]*', 'alias=search_key_text_code')" => {}, search_detail_text: { tokenizers: [ParadeDB::Tokenizer.lindera("korean", options: { :stemmer => "english" }), ParadeDB::Tokenizer.ngram("2", "2", options: { :positions => true, :alias => "search_detail_text_gram" })] }, "(search_detail_text)::pdb.regex_pattern('[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*[+#]*', 'alias=search_detail_text_code')" => {}, body: { tokenizers: [ParadeDB::Tokenizer.lindera("korean", options: { :stemmer => "english" }), ParadeDB::Tokenizer.ngram("2", "2", options: { :positions => true, :alias => "body_gram" })] }, "(body)::pdb.regex_pattern('[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)*[+#]*', 'alias=body_code')" => {} }, name: "articles_search_idx"
 
 end

@@ -160,7 +160,6 @@ class Articles::SearchRankingTest < ActiveSupport::TestCase
     fields = -> { PgSearch::Document.where(searchable: article).pick(:search_key_text, :search_detail_text) }
 
     assert_equal [ "alpha\nC++\x1Fbeta\x1F日本語", "본문\x1F要約\x1F상세\x1F結論" ], fields.call
-    assert_not_includes Article.column_names, "search_detail_text"
 
     article.update!(summary_key: [], summary_key_ja: nil, summary_body: nil, summary_body_ja: nil,
                     summary_detail: {}, summary_detail_ja: { introduction: "変更" })

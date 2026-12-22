@@ -28,6 +28,7 @@ class Article < ApplicationRecord
 
   # ── Includes ─────────────────────────────────────────────────────────
   include PgSearch::Model
+  include ParadeDB::Model
   include Discard::Model
   include Fedipub::DataEntity
   include FedipubLikeable
@@ -93,7 +94,7 @@ class Article < ApplicationRecord
 
   # TOAST 컬럼(body, summary_body, embedding) 제외 스코프
   scope :without_toast, -> {
-    select(column_names - %w[body summary_body embedding])
+    select(column_names - %w[body summary_body embedding search_key_text search_detail_text])
   }
 
   # ── 일본어 번역 결손 탐지 ─────────────────────────────────────────────
@@ -154,6 +155,9 @@ class Article < ApplicationRecord
   # 요약 모델이 관련 기사 링크 주소를 example.com 자리표시자로 쓰는 경우가 있어(#1161),
   # 생성·윤문·번역·관리자 수정 어느 경로로 저장하든 여기서 고친다.
   before_save :repair_placeholder_links
+
+  # ParadeDB 인덱스가 읽는 요약 평문. 요약을 고치는 콜백이 모두 끝난 뒤에 계산한다.
+  before_save { assign_attributes(search_summary_attributes) }
 
   # 요약을 어느 경로로 바꾸든(원 요약 재생성, 관리자 수정) 이전 윤문 기록은 현재 요약에 대한
   # 것이 아니므로 대기로 되돌린다. 윤문 결과를 같은 저장에서 함께 쓰는 경우는 그대로 둔다.
