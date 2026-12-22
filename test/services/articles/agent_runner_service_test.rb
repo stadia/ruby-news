@@ -187,6 +187,48 @@ module Articles
       assert_nil article.updated_content
     end
 
+    test "대소문자만 다른 tag는 하나로 합친다" do
+      article = ArticleStub.new
+
+      ArticleAgent.stub(:new, AgentStub.new(llm_message({ tags: [ "Ruby", "ruby" ] }, "stop"))) do
+        AgentRunnerService.new.call(article:, prompt: "prompt")
+      end
+
+      assert_equal [ "ruby" ], article.tag_list.added
+    end
+
+    test "summary_body가 없으면 키를 만들지 않고 blank면 그대로 넘긴다" do
+      [ { "title_ko" => "제목" }, { "summary_body" => nil }, { "summary_body" => " " } ].each do |payload|
+        article = ArticleStub.new
+
+        ArticleAgent.stub(:new, AgentStub.new(llm_message(payload, "stop"))) do
+          assert_predicate AgentRunnerService.new.call(article:, prompt: "prompt"), :success?
+        end
+        assert_equal payload, article.updated_content
+      end
+    end
+
+    test "summary_body의 escape된 \\r을 정규화한다" do
+      article = ArticleStub.new
+
+      ArticleAgent.stub(:new, AgentStub.new(llm_message({ summary_body: 'a\r\nb' }, "stop"))) do
+        AgentRunnerService.new.call(article:, prompt: "prompt")
+      end
+
+      assert_equal "a\r\nb", article.updated_content["summary_body"]
+    end
+
+    # 개행을 먼저 바꾸므로 백슬래시 두 개 뒤의 n도 개행이 되고 백슬래시 하나가 남는다.
+    test "summary_body는 개행을 먼저 바꾼 뒤 이중 백슬래시를 줄인다" do
+      article = ArticleStub.new
+
+      ArticleAgent.stub(:new, AgentStub.new(llm_message({ summary_body: 'a\\\\nb c\\\\d' }, "stop"))) do
+        AgentRunnerService.new.call(article:, prompt: "prompt")
+      end
+
+      assert_equal "a\\\nb c\\d", article.updated_content["summary_body"]
+    end
+
     # 아래부터는 실제 Article로 저장·폐기·되돌리기까지 확인한다.
     def run_service(article, message)
       ArticleAgent.stub(:new, AgentStub.new(message)) do
@@ -194,18 +236,81 @@ module Articles
       end
     end
 
-    test "스키마에 없는 키는 컬럼을 덮어쓰지 않는다" do
+    test "스키마의 모든 요약·관련 여부 컬럼(title_ko, summary_key, summary_detail, summary_body, is_related)을 저장한다" do
+      article = articles(:ruby_article)
+      payload = {
+        title_ko: "루비 4.0 출시",
+        summary_key: [ "핵심 1", "핵심 2", "핵심 3" ],
+        summary_detail: { "introduction" => "서론 내용", "conclusion" => "결론 내용" },
+        summary_body: "본문 요약",
+        is_related: true
+      }
+
+      assert_predicate run_service(article, llm_message(payload, "stop")), :success?
+
+      saved = Article.find(article.id)
+
+      assert_equal "루비 4.0 출시", saved.title_ko
+      assert_equal [ "핵심 1", "핵심 2", "핵심 3" ], saved.summary_key
+      assert_equal({ "introduction" => "서론 내용", "conclusion" => "결론 내용" }, saved.summary_detail)
+      assert_equal "본문 요약", saved.summary_body
+      assert saved.is_related
+    end
+
+    test "스키마에 없는 키는 경고 로그를 남기고 컬럼을 덮어쓰지 않는다" do
       article = articles(:ruby_article)
       original_url = article.url
       message = llm_message({ title_ko: "새 제목", url: "https://evil.example/x", deleted_at: "2020-01-01", unknown: 1 }, "stop")
 
-      assert_predicate run_service(article, message), :success?
+      warnings = capture_logs(:warn) do
+        assert_predicate run_service(article, message), :success?
+      end
 
       article.reload
 
       assert_equal "새 제목", article.title_ko
       assert_equal original_url, article.url
       refute_predicate article, :discarded?
+      assert_logged warnings, "Ignored unexpected agent response keys", "url", "deleted_at", "unknown"
+    end
+
+    {
+      "error 키만 있는 Hash" => { "error" => "rate_limited" },
+      "중첩된 article 키" => { "article" => { "title_ko" => "제목" } },
+      "camelCase 키" => { "titleKo" => "제목" },
+      "빈 Hash" => {}
+    }.each do |name, payload|
+      test "스키마 키가 하나도 없는 #{name} 응답이면 기사를 폐기하지 않고 Failure를 반환한다" do
+        article = articles(:ruby_article)
+        article.update!(tag_list: [ "existing" ])
+        original_title = article.title_ko
+
+        warnings = capture_logs(:warn) do
+          result = run_service(article, llm_message(payload, "stop"))
+
+          assert_predicate result, :failure?
+          assert_equal :invalid_agent_response, result.failure
+        end
+
+        saved = Article.find(article.id)
+
+        refute_predicate saved, :discarded?
+        assert_equal original_title, saved.title_ko
+        assert_equal [ "existing" ], saved.tag_list
+        assert_logged warnings, "no recognized schema keys"
+      end
+    end
+
+    test "tags 없는 응답에서 update!가 실패하면 예외를 전파하고 속성을 되돌린다" do
+      article = articles(:ruby_article)
+      original_title = article.title_ko
+      article.update_column(:origin_url, "")
+      message = llm_message({ title_ko: "새 제목" }, "stop")
+
+      assert_raises(ActiveRecord::RecordInvalid) { run_service(article, message) }
+
+      assert_equal original_title, article.title_ko
+      refute_predicate article, :changed?
     end
 
     test "update!가 실패하면 예외를 전파하고 메모리에 남은 속성과 tag_list를 되돌린다" do
@@ -248,40 +353,6 @@ module Articles
       end
     end
 
-    test "대소문자만 다른 tag는 하나로 합친다" do
-      article = ArticleStub.new
-
-      run_service(article, llm_message({ tags: [ "Ruby", "ruby" ] }, "stop"))
-
-      assert_equal [ "ruby" ], article.tag_list.added
-    end
-
-    test "summary_body가 없으면 키를 만들지 않고 blank면 그대로 넘긴다" do
-      [ { "title_ko" => "제목" }, { "summary_body" => nil }, { "summary_body" => " " } ].each do |payload|
-        article = ArticleStub.new
-
-        assert_predicate run_service(article, llm_message(payload, "stop")), :success?
-        assert_equal payload, article.updated_content
-      end
-    end
-
-    test "summary_body의 escape된 \\r을 정규화한다" do
-      article = ArticleStub.new
-
-      run_service(article, llm_message({ summary_body: 'a\r\nb' }, "stop"))
-
-      assert_equal "a\r\nb", article.updated_content["summary_body"]
-    end
-
-    # 개행을 먼저 바꾸므로 백슬래시 두 개 뒤의 n도 개행이 되고 백슬래시 하나가 남는다.
-    test "summary_body는 개행을 먼저 바꾼 뒤 이중 백슬래시를 줄인다" do
-      article = ArticleStub.new
-
-      run_service(article, llm_message({ summary_body: 'a\\\\nb c\\\\d' }, "stop"))
-
-      assert_equal "a\\\nb c\\d", article.updated_content["summary_body"]
-    end
-
     { "빈 응답" => nil, "Hash가 아닌 응답" => [ "ruby" ].to_json }.each do |name, content|
       test "#{name}이면 실제 기사를 폐기하고 tag_list를 바꾸지 않는다" do
         article = articles(:ruby_article)
@@ -297,17 +368,23 @@ module Articles
       end
     end
 
-    # 태그 없는 응답이 tag_list 캐시를 만들면 저장할 때 다른 실행이 추가한 태그를 지운다.
-    test "tags가 없는 응답은 그 사이 다른 실행이 추가한 tag를 지우지 않는다" do
-      article = Article.find(articles(:ruby_article).id)
-      article.define_singleton_method(:update!) do |attributes|
-        Article.find(id).update!(tag_list: [ "concurrent" ])
-        super(attributes)
+    # 유효한 태그가 없는 응답이 tag_list 캐시를 만들면 저장할 때 다른 실행이 추가한 태그를 지운다.
+    {
+      "tags 키 없음" => { title_ko: "새 제목" },
+      "공백만 있는 tags 배열" => { title_ko: "새 제목", tags: [ " " ] },
+      "전부 무효한 tags 배열" => { title_ko: "새 제목", tags: [ "", nil, 1, { a: 1 } ] }
+    }.each do |name, payload|
+      test "#{name} 응답은 그 사이 다른 실행이 추가한 tag를 지우지 않는다" do
+        article = Article.find(articles(:ruby_article).id)
+        article.define_singleton_method(:update!) do |attributes|
+          Article.find(id).update!(tag_list: [ "concurrent" ])
+          super(attributes)
+        end
+
+        assert_predicate run_service(article, llm_message(payload, "stop")), :success?
+
+        assert_equal [ "concurrent" ], Article.find(article.id).tag_list
       end
-
-      assert_predicate run_service(article, llm_message({ title_ko: "새 제목" }, "stop")), :success?
-
-      assert_equal [ "concurrent" ], Article.find(article.id).tag_list
     end
   end
 end
