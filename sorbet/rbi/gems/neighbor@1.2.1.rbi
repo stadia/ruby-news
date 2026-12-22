@@ -14,21 +14,21 @@ class Neighbor::Attribute < ::ActiveModel::Type::Value
   def initialize(cast_type:, model:, type:, attribute_name:); end
 
   # pkg:gem/neighbor#lib/neighbor/attribute.rb:3
-  def cast(*_arg0, **_arg1, &_arg2); end
+  def cast(*, **, &); end
 
   # pkg:gem/neighbor#lib/neighbor/attribute.rb:3
-  def deserialize(*_arg0, **_arg1, &_arg2); end
+  def deserialize(*, **, &); end
 
   # pkg:gem/neighbor#lib/neighbor/attribute.rb:3
-  def serialize(*_arg0, **_arg1, &_arg2); end
+  def serialize(*, **, &); end
 
   # pkg:gem/neighbor#lib/neighbor/attribute.rb:3
-  def type(*_arg0, **_arg1, &_arg2); end
+  def type(*, **, &); end
 
   private
 
   # pkg:gem/neighbor#lib/neighbor/attribute.rb:14
-  def cast_value(*_arg0, **_arg1, &_arg2); end
+  def cast_value(*, **, &); end
 
   # pkg:gem/neighbor#lib/neighbor/attribute.rb:18
   def new_cast_type; end
@@ -40,7 +40,7 @@ class Neighbor::Error < ::StandardError; end
 # pkg:gem/neighbor#lib/neighbor/railtie.rb:11
 module Neighbor::GeneratedAttribute
   # pkg:gem/neighbor#lib/neighbor/railtie.rb:12
-  def parse_type_and_options(type, *_arg1, **_arg2); end
+  def parse_type_and_options(type, *, **); end
 end
 
 # pkg:gem/neighbor#lib/neighbor/model.rb:2
@@ -72,21 +72,21 @@ class Neighbor::NormalizedAttribute < ::ActiveModel::Type::Value
   def initialize(cast_type:, model:, attribute_name:); end
 
   # pkg:gem/neighbor#lib/neighbor/normalized_attribute.rb:11
-  def cast(*_arg0, **_arg1, &_arg2); end
+  def cast(*, **, &); end
 
   # pkg:gem/neighbor#lib/neighbor/normalized_attribute.rb:3
-  def deserialize(*_arg0, **_arg1, &_arg2); end
+  def deserialize(*, **, &); end
 
   # pkg:gem/neighbor#lib/neighbor/normalized_attribute.rb:3
-  def serialize(*_arg0, **_arg1, &_arg2); end
+  def serialize(*, **, &); end
 
   # pkg:gem/neighbor#lib/neighbor/normalized_attribute.rb:3
-  def type(*_arg0, **_arg1, &_arg2); end
+  def type(*, **, &); end
 
   private
 
   # pkg:gem/neighbor#lib/neighbor/normalized_attribute.rb:17
-  def cast_value(*_arg0, **_arg1, &_arg2); end
+  def cast_value(*, **, &); end
 end
 
 # pkg:gem/neighbor#lib/neighbor/postgresql.rb:2
@@ -100,7 +100,7 @@ end
 # pkg:gem/neighbor#lib/neighbor/postgresql.rb:48
 module Neighbor::PostgreSQL::ArrayMethods
   # pkg:gem/neighbor#lib/neighbor/postgresql.rb:49
-  def type_cast_array(value, method, *_arg2, **_arg3, &_arg4); end
+  def type_cast_array(value, method, *, **, &); end
 end
 
 # pkg:gem/neighbor#lib/neighbor/postgresql.rb:46

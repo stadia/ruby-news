@@ -974,7 +974,7 @@ class Aws::S3::Bucket
   # @return [PresignedPost]
   # @see PresignedPost
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/bucket.rb:126
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/bucket.rb:129
   def presigned_post(options = T.unsafe(nil)); end
 
   # @example Request syntax with placeholder values
@@ -4883,7 +4883,7 @@ class Aws::S3::BucketWebsite::Collection < ::Aws::Resources::Collection; end
 #
 # See {#initialize} for a full list of supported configuration options.
 #
-# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:73
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:74
 class Aws::S3::Client < ::Seahorse::Client::Base
   include ::Aws::ClientStubs
 
@@ -5342,7 +5342,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   #   @option options [Boolean] :ssl_verify_peer (true)
   #     When `true`, SSL peer certificates are verified when establishing a connection.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:587
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:589
   def initialize(*args); end
 
   # This operation aborts a multipart upload. After a multipart upload is
@@ -5555,13 +5555,13 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload abort_multipart_upload(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:804
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:806
   def abort_multipart_upload(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # @param params ({})
   # @api private
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24675
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24677
   def build_request(operation_name, params = T.unsafe(nil)); end
 
   # Completes a multipart upload by assembling previously uploaded parts.
@@ -6132,7 +6132,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload complete_multipart_upload(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:1379
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:1381
   def complete_multipart_upload(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Creates a copy of an object that is already stored in Amazon S3.
@@ -7330,7 +7330,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload copy_object(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:2584
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:2586
   def copy_object(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This action creates an Amazon S3 bucket. To create an Amazon S3 on
@@ -7707,7 +7707,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload create_bucket(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:2964
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:2966
   def create_bucket(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Creates an S3 Metadata V2 metadata configuration for a general purpose
@@ -7857,7 +7857,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload create_bucket_metadata_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:3116
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:3118
   def create_bucket_metadata_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # We recommend that you create your S3 Metadata configurations by using
@@ -7961,7 +7961,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload create_bucket_metadata_table_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:3222
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:3224
   def create_bucket_metadata_table_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # End of support notice: As of October 1, 2025, Amazon S3 has
@@ -8981,7 +8981,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload create_multipart_upload(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4248
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4250
   def create_multipart_upload(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Creates a session that establishes temporary security credentials to
@@ -9288,7 +9288,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload create_session(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4559
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4561
   def create_session(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Deletes the S3 bucket. All objects (including all object versions and
@@ -9399,7 +9399,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4673
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4675
   def delete_bucket(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -9468,7 +9468,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_analytics_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4743
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4745
   def delete_bucket_analytics_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -9531,7 +9531,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_cors(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4807
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4809
   def delete_bucket_cors(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # This implementation of the DELETE action resets the default encryption
@@ -9637,7 +9637,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_encryption(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4916
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4918
   def delete_bucket_encryption(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -9713,7 +9713,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_intelligent_tiering_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4993
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:4995
   def delete_bucket_intelligent_tiering_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Deletes an S3 Inventory configuration (identified by the inventory ID)
@@ -9840,7 +9840,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_inventory_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5123
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5125
   def delete_bucket_inventory_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Deletes the lifecycle configuration from the specified bucket. Amazon
@@ -9951,7 +9951,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_lifecycle(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5237
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5239
   def delete_bucket_lifecycle(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Deletes an S3 Metadata configuration from a general purpose bucket.
@@ -10023,7 +10023,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_metadata_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5311
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5313
   def delete_bucket_metadata_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # We recommend that you delete your S3 Metadata configurations by using
@@ -10102,7 +10102,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_metadata_table_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5392
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5394
   def delete_bucket_metadata_table_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Deletes a metrics configuration for the Amazon CloudWatch request
@@ -10230,7 +10230,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_metrics_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5523
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5525
   def delete_bucket_metrics_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -10283,7 +10283,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_ownership_controls(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5577
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5579
   def delete_bucket_ownership_controls(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Deletes the policy of a specified bucket.
@@ -10414,7 +10414,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_policy(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5711
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5713
   def delete_bucket_policy(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -10487,7 +10487,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_replication(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5785
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5787
   def delete_bucket_replication(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -10551,7 +10551,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_tagging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5850
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5852
   def delete_bucket_tagging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -10622,7 +10622,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_bucket_website(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5922
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:5924
   def delete_bucket_website(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Removes an object from a bucket. The behavior depends on the bucket's
@@ -10950,7 +10950,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_object(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6253
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6255
   def delete_object(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Deletes a specific annotation from an Amazon S3 object. Use the
@@ -11053,7 +11053,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_object_annotation(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6357
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6359
   def delete_object_annotation(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -11182,7 +11182,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_object_tagging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6487
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6489
   def delete_object_tagging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # This operation enables you to delete multiple objects from a bucket
@@ -11581,7 +11581,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_objects(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6890
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6892
   def delete_objects(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -11644,7 +11644,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload delete_public_access_block(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6954
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6956
   def delete_public_access_block(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns the attribute-based access control (ABAC) property of the
@@ -11683,7 +11683,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_abac(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6994
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:6996
   def get_bucket_abac(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -11782,7 +11782,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_accelerate_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7094
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7096
   def get_bucket_accelerate_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -11881,7 +11881,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_acl(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7194
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7196
   def get_bucket_acl(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -11970,7 +11970,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_analytics_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7284
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7286
   def get_bucket_analytics_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -12093,7 +12093,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_cors(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7408
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7410
   def get_bucket_cors(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -12156,7 +12156,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_default_storage_class(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7472
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7474
   def get_bucket_default_storage_class(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns the default encryption configuration for an Amazon S3 bucket.
@@ -12277,7 +12277,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_encryption(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7596
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7598
   def get_bucket_encryption(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -12370,7 +12370,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_intelligent_tiering_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7690
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7692
   def get_bucket_intelligent_tiering_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns an S3 Inventory configuration (identified by the inventory
@@ -12509,7 +12509,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_inventory_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7832
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7834
   def get_bucket_inventory_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # For an updated version of this API, see
@@ -12628,7 +12628,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_lifecycle(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7952
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:7954
   def get_bucket_lifecycle(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns the lifecycle configuration information set on the bucket. For
@@ -12813,7 +12813,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_lifecycle_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8140
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8142
   def get_bucket_lifecycle_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Using the `GetBucketLocation` operation is no longer a best practice.
@@ -12923,7 +12923,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_location(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8251
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8253
   def get_bucket_location(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -12985,7 +12985,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_logging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8314
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8316
   def get_bucket_logging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Retrieves the S3 Metadata configuration for a general purpose bucket.
@@ -13085,7 +13085,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_metadata_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8416
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8418
   def get_bucket_metadata_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # We recommend that you retrieve your S3 Metadata configurations by
@@ -13176,7 +13176,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_metadata_table_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8509
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8511
   def get_bucket_metadata_table_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Gets a metrics configuration (specified by the metrics configuration
@@ -13320,7 +13320,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_metrics_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8656
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8658
   def get_bucket_metrics_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -13450,7 +13450,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_notification(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8787
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8789
   def get_bucket_notification(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -13568,7 +13568,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_notification_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8906
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8908
   def get_bucket_notification_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -13643,7 +13643,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_ownership_controls(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8982
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:8984
   def get_bucket_ownership_controls(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns the policy of a specified bucket.
@@ -13808,7 +13808,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_policy(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9151
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9153
   def get_bucket_policy(params = T.unsafe(nil), options = T.unsafe(nil), &block); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -13876,7 +13876,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_policy_status(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9220
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9222
   def get_bucket_policy_status(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -14019,7 +14019,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_replication(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9364
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9366
   def get_bucket_replication(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -14088,7 +14088,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_request_payment(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9434
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9436
   def get_bucket_request_payment(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -14177,7 +14177,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_tagging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9524
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9526
   def get_bucket_tagging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -14257,7 +14257,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_versioning(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9605
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9607
   def get_bucket_versioning(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -14352,7 +14352,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_bucket_website(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9701
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:9703
   def get_bucket_website(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Retrieves an object from Amazon S3.
@@ -15033,7 +15033,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:10389
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:10391
   def get_object(params = T.unsafe(nil), options = T.unsafe(nil), &block); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -15222,7 +15222,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_acl(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:10579
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:10581
   def get_object_acl(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Retrieves an annotation from an Amazon S3 object. To use this
@@ -15356,7 +15356,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_annotation(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:10714
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:10716
   def get_object_annotation(params = T.unsafe(nil), options = T.unsafe(nil), &block); end
 
   # Retrieves all of the metadata from an object without returning the
@@ -15751,7 +15751,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_attributes(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11115
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11117
   def get_object_attributes(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -15852,7 +15852,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_legal_hold(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11217
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11219
   def get_object_legal_hold(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -15929,7 +15929,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_lock_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11295
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11297
   def get_object_lock_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -16034,7 +16034,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_retention(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11401
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11403
   def get_object_retention(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -16208,7 +16208,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_tagging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11576
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11578
   def get_object_tagging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -16312,7 +16312,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_object_torrent(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11681
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11683
   def get_object_torrent(params = T.unsafe(nil), options = T.unsafe(nil), &block); end
 
   # Retrieves a single part of an in-progress or completed multipart
@@ -16543,7 +16543,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_part(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11916
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11918
   def get_part(params = T.unsafe(nil), options = T.unsafe(nil), &block); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -16625,7 +16625,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload get_public_access_block(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:11999
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12001
   def get_public_access_block(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # You can use this operation to determine if a bucket exists and if you
@@ -16818,7 +16818,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload head_bucket(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12195
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12197
   def head_bucket(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # The `HEAD` operation retrieves metadata from an object without
@@ -17369,7 +17369,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload head_object(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12751
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12753
   def head_object(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -17473,7 +17473,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_bucket_analytics_configurations(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12856
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12858
   def list_bucket_analytics_configurations(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -17574,7 +17574,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_bucket_intelligent_tiering_configurations(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12958
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:12960
   def list_bucket_intelligent_tiering_configurations(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns a list of S3 Inventory configurations for the bucket. You can
@@ -17732,7 +17732,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_bucket_inventory_configurations(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13119
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13121
   def list_bucket_inventory_configurations(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Lists the metrics configurations for the bucket. The metrics
@@ -17892,7 +17892,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_bucket_metrics_configurations(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13282
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13284
   def list_bucket_metrics_configurations(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -18034,7 +18034,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_buckets(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13425
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13427
   def list_buckets(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns a list of all Amazon S3 directory buckets owned by the
@@ -18124,7 +18124,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_directory_buckets(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13518
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13520
   def list_directory_buckets(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # This operation lists in-progress multipart uploads in a bucket. An
@@ -18574,7 +18574,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_multipart_uploads(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13972
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:13974
   def list_multipart_uploads(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Lists the annotations attached to an Amazon S3 object. Results are
@@ -18698,7 +18698,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_object_annotations(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14097
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14099
   def list_object_annotations(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -18944,7 +18944,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_object_versions(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14344
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14346
   def list_object_versions(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -19186,7 +19186,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_objects(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14587
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14589
   def list_objects(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Returns some or all (up to 1,000) of the objects in a bucket with each
@@ -19536,7 +19536,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_objects_v2(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14941
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:14943
   def list_objects_v2(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Lists the parts that have been uploaded for a specific multipart
@@ -19873,7 +19873,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload list_parts(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15281
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15283
   def list_parts(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Sets the attribute-based access control (ABAC) property of the general
@@ -19947,7 +19947,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_abac(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15356
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15358
   def put_bucket_abac(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -20049,7 +20049,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_accelerate_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15459
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15461
   def put_bucket_accelerate_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # End of support notice: As of October 1, 2025, Amazon S3 has
@@ -20360,7 +20360,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_acl(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15773
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15775
   def put_bucket_acl(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -20499,7 +20499,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_analytics_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15913
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:15915
   def put_bucket_analytics_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -20682,7 +20682,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_cors(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16097
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16099
   def put_bucket_cors(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -20770,7 +20770,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_default_storage_class(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16186
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16188
   def put_bucket_default_storage_class(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # This operation configures default encryption and Amazon S3 Bucket Keys
@@ -21010,7 +21010,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_encryption(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16429
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16431
   def put_bucket_encryption(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -21141,7 +21141,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_intelligent_tiering_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16564
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16566
   def put_bucket_intelligent_tiering_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # This implementation of the `PUT` action adds an S3 Inventory
@@ -21344,7 +21344,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_inventory_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16773
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16775
   def put_bucket_inventory_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -21502,7 +21502,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_lifecycle(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16932
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:16934
   def put_bucket_lifecycle(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Creates a new lifecycle configuration for the bucket or replaces an
@@ -21798,7 +21798,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_lifecycle_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17232
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17234
   def put_bucket_lifecycle_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # End of support notice: As of October 1, 2025, Amazon S3 has
@@ -21999,7 +21999,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_logging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17435
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17437
   def put_bucket_logging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Sets a metrics configuration (specified by the metrics configuration
@@ -22161,7 +22161,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_metrics_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17600
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17602
   def put_bucket_metrics_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -22246,7 +22246,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_notification(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17686
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17688
   def put_bucket_notification(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -22433,7 +22433,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_notification_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17874
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17876
   def put_bucket_notification_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -22522,7 +22522,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_ownership_controls(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17964
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:17966
   def put_bucket_ownership_controls(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Applies an Amazon S3 bucket policy to an Amazon S3 bucket.
@@ -22739,7 +22739,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_policy(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18185
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18187
   def put_bucket_policy(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -23013,7 +23013,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_replication(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18462
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18464
   def put_bucket_replication(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -23113,7 +23113,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_request_payment(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18563
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18565
   def put_bucket_request_payment(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -23274,7 +23274,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_tagging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18725
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18727
   def put_bucket_tagging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -23429,7 +23429,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_versioning(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18881
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:18883
   def put_bucket_versioning(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -23616,7 +23616,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_bucket_website(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:19069
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:19071
   def put_bucket_website(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # End of support notice: As of October 1, 2025, Amazon S3 has
@@ -24781,7 +24781,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_object(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20240
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20242
   def put_object(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # End of support notice: As of October 1, 2025, Amazon S3 has
@@ -25168,7 +25168,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_object_acl(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20631
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20633
   def put_object_acl(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Attaches an annotation to an Amazon S3 object. An annotation is a
@@ -25364,7 +25364,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_object_annotation(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20828
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20830
   def put_object_annotation(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -25488,7 +25488,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_object_legal_hold(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20953
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:20955
   def put_object_legal_hold(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -25614,7 +25614,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_object_lock_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21080
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21082
   def put_object_lock_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -25753,7 +25753,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_object_retention(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21220
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21222
   def put_object_retention(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -25945,7 +25945,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_object_tagging(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21413
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21415
   def put_object_tagging(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -26057,7 +26057,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload put_public_access_block(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21526
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21528
   def put_public_access_block(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Renames an existing object in a directory bucket that uses the S3
@@ -26231,7 +26231,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload rename_object(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21703
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:21705
   def rename_object(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -26611,7 +26611,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload restore_object(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22087
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22089
   def restore_object(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -27012,7 +27012,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload select_object_content(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22494
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22496
   def select_object_content(params = T.unsafe(nil), options = T.unsafe(nil), &block); end
 
   # Updates the annotation table configuration for an Amazon S3 bucket's
@@ -27086,7 +27086,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload update_bucket_metadata_annotation_table_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22587
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22589
   def update_bucket_metadata_annotation_table_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Enables or disables a live inventory table for an S3 Metadata
@@ -27187,7 +27187,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload update_bucket_metadata_inventory_table_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22690
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22692
   def update_bucket_metadata_inventory_table_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Enables or disables journal table record expiration for an S3 Metadata
@@ -27266,7 +27266,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload update_bucket_metadata_journal_table_configuration(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22771
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:22773
   def update_bucket_metadata_journal_table_configuration(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # <note markdown="1"> This operation is not supported for directory buckets or Amazon S3 on
@@ -27515,7 +27515,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload update_object_encryption(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:23023
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:23025
   def update_object_encryption(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Uploads a part in a multipart upload.
@@ -28064,7 +28064,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload upload_part(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:23578
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:23580
   def upload_part(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Uploads a part by copying data from an existing object as data source.
@@ -28663,7 +28663,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload upload_part_copy(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24183
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24185
   def upload_part_copy(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # Polls an API operation until a resource enters a desired state.
@@ -28752,13 +28752,13 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @option options [Proc] :before_attempt
   # @option options [Proc] :before_wait
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24784
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24786
   def wait_until(waiter_name, params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   # @api private
   # @deprecated
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24792
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24794
   def waiter_names; end
 
   # <note markdown="1"> This operation is not supported for directory buckets.
@@ -29239,7 +29239,7 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @overload write_get_object_response(params = {})
   # @param [Hash] params ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24666
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24668
   def write_get_object_response(params = T.unsafe(nil), options = T.unsafe(nil)); end
 
   private
@@ -29247,21 +29247,21 @@ class Aws::S3::Client < ::Seahorse::Client::Base
   # @param [Symbol] waiter_name
   # @param [Hash] options ({})
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24800
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24802
   def waiter(waiter_name, options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24809
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24811
   def waiters; end
 
   class << self
     # @api private
     #
-    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24824
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24826
     def errors_module; end
 
     # @api private
     #
-    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24821
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/client.rb:24823
     def identifier; end
   end
 end
@@ -31490,6 +31490,80 @@ Aws::S3::ClientApi::WriteOffsetBytes = T.let(T.unsafe(nil), Seahorse::Model::Sha
 Aws::S3::ClientApi::Years = T.let(T.unsafe(nil), Seahorse::Model::Shapes::IntegerShape)
 
 # @api private
+# Opens a file below a root directory without following a symbolic link in any path component below that root.
+#
+# Ruby has no `openat`, so every directory between the root and the file is checked with `lstat`, and the file is
+# then opened by path. A directory swapped for a symbolic link between that check and the open would redirect the
+# open, so where the platform reports it, the opened file must be located at the expected path below the root, and
+# elsewhere it must be the listed file. The root directory itself, and its ancestors, are trusted.
+#
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:12
+module Aws::S3::ConfinedFile
+  class << self
+    # Yields the file opened for binary reading and closes it afterwards.
+    #
+    # @param [String] root The directory the file must stay below.
+    # @param [String] relative_path The path of the file below `root`, using `/` as the separator.
+    # @param [File::Stat] listed_stat The `lstat` of the file when the directory was listed.
+    # @return The block's value.
+    # @raise [IOError] If a directory below `root` is a symbolic link, or the opened file is not a regular
+    #   file at the expected path.
+    # @raise [SystemCallError] If the file is a symbolic link or cannot be opened.
+    #
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:42
+    def open(root, relative_path, listed_stat); end
+
+    private
+
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:75
+    def check_directories(root, names); end
+
+    # Where the opened file can be located, a file replaced by a rename since the listing is still uploaded, as in
+    # the Java SDK. Elsewhere it must be the listed file, since a replacement cannot be told apart from a redirected
+    # open.
+    #
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:87
+    def check_opened_file(file, path, root, names, listed_stat); end
+
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:53
+    def open_confined(root, relative_path, listed_stat); end
+
+    # The root is located the same way as the file, so case and Unicode normalization differences between the
+    # given root and the names on disk do not matter.
+    #
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:112
+    def opened_dir_path(root); end
+
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:120
+    def opened_file_path(file, stat); end
+
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:129
+    def opened_path(descriptor); end
+
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:102
+    def same_file?(listed_stat, opened_stat); end
+
+    # Each name is resolved one at a time, so a "." or ".." would step outside the walk.
+    #
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:66
+    def split(relative_path); end
+  end
+end
+
+# From macOS <sys/fcntl.h>.
+#
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:19
+Aws::S3::ConfinedFile::F_GETPATH = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:21
+Aws::S3::ConfinedFile::OPENED_PATH_SOURCE = T.let(T.unsafe(nil), Symbol)
+
+# A FIFO swapped in for the file must not block the open; regular files ignore NONBLOCK.
+#
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/confined_file.rb:14
+Aws::S3::ConfinedFile::OPEN_FLAGS = T.let(T.unsafe(nil), Integer)
+
+# @api private
 #
 # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/default_executor.rb:6
 class Aws::S3::DefaultExecutor
@@ -31779,24 +31853,24 @@ class Aws::S3::DirectoryUploader::FileProducer
   def apply_request_callback(file_path, params); end
 
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:181
-  def build_upload_entry(file_path, key); end
+  def build_upload_entry(file_path, key, stat); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:187
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:190
   def find_directly; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:207
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:210
   def find_recursively; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:238
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:241
   def get_file_stat(full_path); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:247
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:250
   def handle_directory(dir_path, dir_name, key_prefix, ancestors); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:217
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:220
   def include_file?(file_path, file_name); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:223
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:226
   def scan_directory(dir_path, key_prefix: T.unsafe(nil), ancestors: T.unsafe(nil)); end
 end
 
@@ -31808,16 +31882,19 @@ Aws::S3::DirectoryUploader::FileProducer::DONE_MARKER = T.let(T.unsafe(nil), Sym
 
 # @api private
 #
-# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:261
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:264
 class Aws::S3::DirectoryUploader::FileProducer::UploadEntry
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:262
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:265
   def initialize(opts = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:267
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:273
   def params; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:267
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:273
   def path; end
+
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/directory_uploader.rb:275
+  def with_source(&block); end
 end
 
 # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/encryption.rb:21
@@ -36347,49 +36424,59 @@ class Aws::S3::FilePart
   # @option options [required, Integer] :size The maximum number of bytes to
   #   read from the `:offset`.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:19
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:23
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:52
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:56
   def close; end
 
   # @return [Integer]
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:31
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:35
   def first_byte; end
 
   # @return [Integer]
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:34
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:38
   def last_byte; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:39
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:43
   def read(bytes = T.unsafe(nil), output_buffer = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:44
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:48
   def rewind; end
 
   # @return [Integer]
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:37
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:41
   def size; end
 
   # @return [String, Pathname, File, Tempfile]
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:28
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:32
   def source; end
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:58
+  # An open file is reopened by its path, which may now name a different file.
+  #
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:73
+  def check_same_file; end
+
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:62
   def open_file; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:63
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:87
   def read_from_file(bytes, output_buffer); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:72
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:96
   def remaining_bytes; end
 end
+
+# A FIFO swapped in for an open file must not block the reopen; regular files ignore NONBLOCK.
+#
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/file_part.rb:12
+Aws::S3::FilePart::REOPEN_FLAGS = T.let(T.unsafe(nil), Integer)
 
 # @api private
 #
@@ -36833,6 +36920,24 @@ class Aws::S3::MultipartUpload
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/multipart_upload.rb:136
   def client; end
 
+  # Completes the upload, requires a list of completed parts. You can
+  # provide the list of parts with `:part_number` and `:etag` values.
+  #
+  #     upload.complete(multipart_upload: { parts: [
+  #       { part_number: 1, etag:'etag1' },
+  #       { part_number: 2, etag:'etag2' },
+  #       ...
+  #     ]})
+  #
+  # Alternatively, you can pass **`compute_parts: true`** and the part
+  # list will be computed by calling {Client#list_parts}.
+  #
+  #     upload.complete(compute_parts: true)
+  #
+  # @option options [Boolean] :compute_parts (false) When `true`,
+  #   the {Client#list_parts} method will be called to determine
+  #   the list of required part numbers and their ETags.
+  #
   # @example Request syntax with placeholder values
   #
   #   object = multipart_upload.complete({
@@ -37093,23 +37198,6 @@ class Aws::S3::MultipartUpload
   #
   #   [1]: https://docs.aws.amazon.com/AmazonS3/latest/dev/ServerSideEncryptionCustomerKeys.html
   # @return [Object]
-  # Completes the upload, requires a list of completed parts. You can
-  # provide the list of parts with `:part_number` and `:etag` values.
-  #
-  #     upload.complete(multipart_upload: { parts: [
-  #       { part_number: 1, etag:'etag1' },
-  #       { part_number: 2, etag:'etag2' },
-  #       ...
-  #     ]})
-  #
-  # Alternatively, you can pass **`compute_parts: true`** and the part
-  # list will be computed by calling {Client#list_parts}.
-  #
-  #     upload.complete(compute_parts: true)
-  #
-  # @option options [Boolean] :compute_parts (false) When `true`,
-  #   the {Client#list_parts} method will be called to determine
-  #   the list of required part numbers and their ETags.
   #
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/multipart_upload.rb:576
   def complete(options = T.unsafe(nil)); end
@@ -38446,95 +38534,6 @@ class Aws::S3::Object
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object.rb:352
   def content_type; end
 
-  # Make the method redefinable
-  # Copies another object to this object. Use `multipart_copy: true`
-  # for large objects. This is required for objects that exceed 5GB.
-  #
-  # @param [S3::Object, S3::ObjectVersion, S3::ObjectSummary, String, Hash]
-  #   source Where to copy object data from. `source` must be one of the
-  #   following:
-  #
-  #   * {Aws::S3::Object}
-  #   * {Aws::S3::ObjectSummary}
-  #   * {Aws::S3::ObjectVersion}
-  #   * Hash - with `:bucket` and `:key` and optional `:version_id`
-  #   * String - formatted like `"source-bucket-name/uri-escaped-key"`
-  #     or `"source-bucket-name/uri-escaped-key?versionId=version-id"`
-  #
-  # @option options [Boolean] :multipart_copy (false) When `true`,
-  #   the object will be copied using the multipart APIs. This is
-  #   necessary for objects larger than 5GB and can provide
-  #   performance improvements on large objects. Amazon S3 does
-  #   not accept multipart copies for objects smaller than 5MB.
-  #   Object metadata such as Content-Type will be copied, however,
-  #   Checksums are not copied.
-  #
-  # @option options [Integer] :content_length Only used when
-  #   `:multipart_copy` is `true`. Passing this options avoids a HEAD
-  #   request to query the source object size but prevents object metadata
-  #   from being copied. Raises an `ArgumentError` if
-  #   this option is provided when `:multipart_copy` is `false` or not set.
-  #
-  # @option options [S3::Client] :copy_source_client Only used when
-  #   `:multipart_copy` is `true` and the source object is in a
-  #   different region. You do not need to specify this option
-  #   if you have provided `:content_length`.
-  #
-  # @option options [String] :copy_source_region Only used when
-  #   `:multipart_copy` is `true` and the source object is in a
-  #   different region. You do not need to specify this option
-  #   if you have provided a `:source_client` or a `:content_length`.
-  #
-  # @option options [Boolean] :use_source_parts (false) Only used when
-  #   `:multipart_copy` is `true`. Use part sizes defined on the source
-  #   object if any exist. If copying or moving an object that
-  #   is already multipart, this does not re-part the object, instead
-  #   re-using the part definitions on the original. That means the etag
-  #   and any checksums will not change. This is especially useful if the
-  #   source object has parts with varied sizes.
-  #
-  # @option options [String] :tags_directive Only used when
-  #   `:multipart_copy` is `true`. When set to `'COPY'`, source object
-  #   tags are fetched and applied to the destination via PutObjectTagging.
-  #   When set to `'REPLACE'`, the provided `:tagging` value is parsed and
-  #   applied via PutObjectTagging. When not set, `:tagging` (if provided)
-  #   is passed to CreateMultipartUpload directly. Works with or without
-  #   `:content_length` — tags are fetched from source regardless of
-  #   whether HeadObject is skipped.
-  #
-  # @option options [String] :annotations_directive Only used when
-  #   `:multipart_copy` is `true`. When set to `'COPY'`, source object
-  #   annotations are fetched and applied to the destination after the
-  #   multipart upload completes. Works with or without `:content_length`.
-  #
-  # @option options [String] :metadata_directive Only used when
-  #   `:multipart_copy` is `true`. When set to `'REPLACE'`, source metadata
-  #   from HeadObject is not merged into CreateMultipartUpload — only
-  #   caller-supplied values (e.g. `:metadata`, `:content_type`) are used.
-  #   Has no effect when `:content_length` is provided since HeadObject
-  #   is already skipped.
-  #
-  # @example Basic object copy
-  #
-  #   bucket = Aws::S3::Bucket.new('target-bucket')
-  #   object = bucket.object('target-key')
-  #
-  #   # source as String
-  #   object.copy_from('source-bucket/source-key')
-  #
-  #   # source as Hash
-  #   object.copy_from(bucket:'source-bucket', key:'source-key')
-  #
-  #   # source as Aws::S3::Object
-  #   object.copy_from(bucket.object('source-key'))
-  #
-  # @example Managed copy of large objects
-  #
-  #   # uses multipart upload APIs to copy object
-  #   object.copy_from('src-bucket/src-key', multipart_copy: true)
-  #
-  # @see #copy_to
-  #
   # @example Request syntax with placeholder values
   #
   #   object.copy_from({
@@ -39361,6 +39360,94 @@ class Aws::S3::Object
   #   the request fails with the HTTP status code `403 Forbidden` (access
   #   denied).
   # @return [Types::CopyObjectOutput]
+  # Make the method redefinable
+  # Copies another object to this object. Use `multipart_copy: true`
+  # for large objects. This is required for objects that exceed 5GB.
+  #
+  # @param [S3::Object, S3::ObjectVersion, S3::ObjectSummary, String, Hash]
+  #   source Where to copy object data from. `source` must be one of the
+  #   following:
+  #
+  #   * {Aws::S3::Object}
+  #   * {Aws::S3::ObjectSummary}
+  #   * {Aws::S3::ObjectVersion}
+  #   * Hash - with `:bucket` and `:key` and optional `:version_id`
+  #   * String - formatted like `"source-bucket-name/uri-escaped-key"`
+  #     or `"source-bucket-name/uri-escaped-key?versionId=version-id"`
+  #
+  # @option options [Boolean] :multipart_copy (false) When `true`,
+  #   the object will be copied using the multipart APIs. This is
+  #   necessary for objects larger than 5GB and can provide
+  #   performance improvements on large objects. Amazon S3 does
+  #   not accept multipart copies for objects smaller than 5MB.
+  #   Object metadata such as Content-Type will be copied, however,
+  #   Checksums are not copied.
+  #
+  # @option options [Integer] :content_length Only used when
+  #   `:multipart_copy` is `true`. Passing this options avoids a HEAD
+  #   request to query the source object size but prevents object metadata
+  #   from being copied. Raises an `ArgumentError` if
+  #   this option is provided when `:multipart_copy` is `false` or not set.
+  #
+  # @option options [S3::Client] :copy_source_client Only used when
+  #   `:multipart_copy` is `true` and the source object is in a
+  #   different region. You do not need to specify this option
+  #   if you have provided `:content_length`.
+  #
+  # @option options [String] :copy_source_region Only used when
+  #   `:multipart_copy` is `true` and the source object is in a
+  #   different region. You do not need to specify this option
+  #   if you have provided a `:source_client` or a `:content_length`.
+  #
+  # @option options [Boolean] :use_source_parts (false) Only used when
+  #   `:multipart_copy` is `true`. Use part sizes defined on the source
+  #   object if any exist. If copying or moving an object that
+  #   is already multipart, this does not re-part the object, instead
+  #   re-using the part definitions on the original. That means the etag
+  #   and any checksums will not change. This is especially useful if the
+  #   source object has parts with varied sizes.
+  #
+  # @option options [String] :tags_directive Only used when
+  #   `:multipart_copy` is `true`. When set to `'COPY'`, source object
+  #   tags are fetched and applied to the destination via PutObjectTagging.
+  #   When set to `'REPLACE'`, the provided `:tagging` value is parsed and
+  #   applied via PutObjectTagging. When not set, `:tagging` (if provided)
+  #   is passed to CreateMultipartUpload directly. Works with or without
+  #   `:content_length` — tags are fetched from source regardless of
+  #   whether HeadObject is skipped.
+  #
+  # @option options [String] :annotations_directive Only used when
+  #   `:multipart_copy` is `true`. When set to `'COPY'`, source object
+  #   annotations are fetched and applied to the destination after the
+  #   multipart upload completes. Works with or without `:content_length`.
+  #
+  # @option options [String] :metadata_directive Only used when
+  #   `:multipart_copy` is `true`. When set to `'REPLACE'`, source metadata
+  #   from HeadObject is not merged into CreateMultipartUpload — only
+  #   caller-supplied values (e.g. `:metadata`, `:content_type`) are used.
+  #   Has no effect when `:content_length` is provided since HeadObject
+  #   is already skipped.
+  #
+  # @example Basic object copy
+  #
+  #   bucket = Aws::S3::Bucket.new('target-bucket')
+  #   object = bucket.object('target-key')
+  #
+  #   # source as String
+  #   object.copy_from('source-bucket/source-key')
+  #
+  #   # source as Hash
+  #   object.copy_from(bucket:'source-bucket', key:'source-key')
+  #
+  #   # source as Aws::S3::Object
+  #   object.copy_from(bucket.object('source-key'))
+  #
+  # @example Managed copy of large objects
+  #
+  #   # uses multipart upload APIs to copy object
+  #   object.copy_from('src-bucket/src-key', multipart_copy: true)
+  #
+  # @see #copy_to
   #
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object.rb:1660
   def copy_from(source, options = T.unsafe(nil)); end
@@ -39526,16 +39613,16 @@ class Aws::S3::Object
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object.rb:53
   def delete_marker; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:584
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:598
   def deprecated_download_file(destination, options = T.unsafe(nil)); end
 
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object.rb:3759
   def deprecated_identifiers; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:504
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:518
   def deprecated_upload_file(source, options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:427
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:441
   def deprecated_upload_stream(options = T.unsafe(nil), &block); end
 
   # Downloads a file in S3 to a path on disk.
@@ -39604,7 +39691,7 @@ class Aws::S3::Object
   # @see Client#get_object
   # @see Client#head_object
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:571
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:585
   def download_file(*args, &block); end
 
   # An entity tag (ETag) is an opaque identifier assigned by a web server
@@ -40746,13 +40833,21 @@ class Aws::S3::Object
   # Copies and deletes the current object. The object will only be deleted
   # if the copy operation succeeds.
   #
+  # The target must be a different object. A target with the same bucket
+  # name and key as this object raises `ArgumentError` before any request
+  # is made, because the copy would succeed onto the same object and the
+  # delete would then remove the only copy. Buckets and keys are compared
+  # by name, so a target that names this object's bucket through an access
+  # point ARN or alias is not detected.
+  #
   # @param (see Object#copy_to)
   # @option (see Object#copy_to)
   # @return [void]
+  # @raise [ArgumentError] when the target is this object.
   # @see Object#copy_to
   # @see Object#delete
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:156
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:164
   def move_to(target, options = T.unsafe(nil)); end
 
   # @param [String] id
@@ -40859,7 +40954,7 @@ class Aws::S3::Object
   # @return [PresignedPost]
   # @see PresignedPost
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:170
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:184
   def presigned_post(options = T.unsafe(nil)); end
 
   # Allows you to create presigned URL requests for S3 operations. This
@@ -40922,7 +41017,7 @@ class Aws::S3::Object
   # @return [String, Hash] A tuple with a presigned URL and headers that
   #   should be included with the request.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:314
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:328
   def presigned_request(method, params = T.unsafe(nil)); end
 
   # Generates a pre-signed URL for this object.
@@ -40987,7 +41082,7 @@ class Aws::S3::Object
   #
   # @return [String]
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:241
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:255
   def presigned_url(method, params = T.unsafe(nil)); end
 
   # Returns the public (un-signed) URL for this object.
@@ -41013,7 +41108,7 @@ class Aws::S3::Object
   #
   # @return [String]
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:349
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:363
   def public_url(options = T.unsafe(nil)); end
 
   # @example Request syntax with placeholder values
@@ -42106,7 +42201,7 @@ class Aws::S3::Object
   # @see Client#complete_multipart_upload
   # @see Client#upload_part
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:486
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:500
   def upload_file(*args, &block); end
 
   # Uploads a stream in a streaming fashion to the current object in S3.
@@ -42162,7 +42257,7 @@ class Aws::S3::Object
   # @see Client#complete_multipart_upload
   # @see Client#upload_part
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:408
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:422
   def upload_stream(*args, &block); end
 
   # @param [String] id
@@ -42424,10 +42519,10 @@ class Aws::S3::Object::Collection < ::Aws::Resources::Collection
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object.rb:3922
   def batch_delete!(options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:587
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:601
   def delete(*args, &block); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:589
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/customizations/object.rb:603
   def deprecated_delete(options = T.unsafe(nil)); end
 end
 
@@ -42762,31 +42857,35 @@ class Aws::S3::ObjectCopier
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:8
   def initialize(object, options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:13
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:24
   def copy_from(source, options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:17
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:28
   def copy_to(target, options = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:74
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:75
   def apply_source_client(source, options); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:23
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:34
   def copy_object(source, target, options); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:38
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:49
   def copy_source(source); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:54
-  def copy_target(target); end
-
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:87
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:88
   def escape(str); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:64
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:65
   def merge_options(source_or_target, options); end
+
+  class << self
+    # @api private
+    #
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/object_copier.rb:14
+    def copy_target(target); end
+  end
 end
 
 # @api private
@@ -47089,6 +47188,30 @@ class Aws::S3::Plugins::Dualstack::OptionHandler < ::Seahorse::Client::Handler
   def call(context); end
 end
 
+# @api private
+# Validates the configured region and custom endpoint before endpoint
+# resolution so raw config values are never placed in a request host.
+#
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/endpoint_config_validation.rb:9
+class Aws::S3::Plugins::EndpointConfigValidation < ::Seahorse::Client::Plugin
+  class << self
+    # Pass `force_shape_check: true` from callers (such as Bucket#url)
+    # that always resolve with the default provider, whatever
+    # `config.endpoint_provider` is.
+    #
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/endpoint_config_validation.rb:24
+    def validate!(config, force_shape_check: T.unsafe(nil)); end
+  end
+end
+
+# @api private
+#
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/endpoint_config_validation.rb:11
+class Aws::S3::Plugins::EndpointConfigValidation::Handler < ::Seahorse::Client::Handler
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/endpoint_config_validation.rb:12
+  def call(context); end
+end
+
 # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/endpoints.rb:13
 class Aws::S3::Plugins::Endpoints < ::Seahorse::Client::Plugin
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/endpoints.rb:81
@@ -47980,7 +48103,7 @@ class Aws::S3::PresignedPost
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:751
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:755
   def base64(str); end
 
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:689
@@ -47989,24 +48112,24 @@ class Aws::S3::PresignedPost
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:681
   def check_required_values!; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:741
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:745
   def credential_scope(datetime); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:737
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:741
   def hexhmac(key, value); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:733
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:737
   def hmac(key, value); end
 
   # @return [Hash]
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:702
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:706
   def policy(datetime); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:724
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:728
   def signature(datetime, string_to_sign); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:713
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:717
   def signature_fields(datetime); end
 
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/presigned_post.rb:676
@@ -48721,7 +48844,13 @@ class Aws::S3::TransferManager
   # @option options [Boolean] :follow_symlinks (false)
   #   Whether to follow symbolic links when traversing the file tree:
   #
-  #   * `false` (default) - symbolic links are ignored and not uploaded.
+  #   * `false` (default) - symbolic links are ignored and not uploaded. When a file is opened for upload, it
+  #     must be inside the source directory with no symbolic link on the way; a file that fails this check, for
+  #     example because it or a directory above it was replaced with a symbolic link during the upload, fails
+  #     like any other file (see `:ignore_failure`). On JRuby, on Windows, and for hard-linked files on macOS,
+  #     the file must also be the one that was listed, and a narrow race remains: a directory swapped for a
+  #     symbolic link both while it is listed and just before the file is opened can still let an outside file
+  #     through.
   #   * `true` - symbolic links are followed and their target files/directories are uploaded. Symlink cycles
   #     are detected and skipped.
   #
@@ -48759,7 +48888,7 @@ class Aws::S3::TransferManager
   #   * `:failed_uploads` - Number of files that failed to upload
   #   * `:errors` - Array of error objects for failed uploads (only present when failures occur)
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:368
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:374
   def upload_directory(source, bucket:, **options); end
 
   # Uploads a file from disk to S3.
@@ -48835,7 +48964,7 @@ class Aws::S3::TransferManager
   # @see Client#complete_multipart_upload
   # @see Client#upload_part
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:453
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:459
   def upload_file(source, bucket:, key:, **options); end
 
   # Uploads a stream in a streaming fashion to S3.
@@ -48894,12 +49023,12 @@ class Aws::S3::TransferManager
   # @see Client#complete_multipart_upload
   # @see Client#upload_part
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:528
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:534
   def upload_stream(bucket:, key:, **options, &block); end
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:548
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/transfer_manager.rb:554
   def resolve_http_chunk_size(opts); end
 end
 
