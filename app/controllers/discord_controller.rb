@@ -35,22 +35,16 @@ class DiscordController < ApplicationController
 
   private
 
+  # 빠뜨린 Failure 사유는 NoMatchingPatternError(500)로 드러난다.
   #: (untyped failure) -> void
   def handle_link_failure(failure)
-    if failure == :missing_target
+    case failure
+    in :missing_target
       redirect_to oauth_result_path(provider: "discord", success: "false", error: t("oauth.errors.discord_missing_webhook"))
-      return
-    end
-
-    reason, error = failure
-    case reason
-    when :relink_rejected
+    in [ :relink_rejected, error ]
       redirect_relink_rejected("discord", error)
-    when :callback_failed
+    in [ :callback_failed, error ]
       redirect_callback_failure("discord", error)
-    else
-      # 서비스에 새 Failure 사유를 추가하고 여기를 빠뜨리면 500으로 드러나게 하는 안전망이다.
-      raise ArgumentError, "Unknown Discord link failure: #{failure.inspect}"
     end
   end
 end

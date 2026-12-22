@@ -373,16 +373,21 @@ class DiscordControllerTest < ActionDispatch::IntegrationTest
                                     channel_id: "CNEW", channel_name: "winner", status: :active)
     state = start_discord_install
     cleanup_urls = []
+    errors = []
 
-    DiscordChannel.stub(:find_or_initialize_by, ->(*) { DiscordChannel.new(remote_id: "G_SETUP") }) do
-      with_approved_discord_target(approved_discord_oauth, channel_id: "CNEW", cleanup_urls:) do
-        get discord_oauth_callback_path, params: { code: "race", state: }
+    DiscordController.logger.stub(:error, ->(message = nil, *) { errors << message.to_s }) do
+      DiscordChannel.stub(:find_or_initialize_by, ->(*) { DiscordChannel.new(remote_id: "G_SETUP") }) do
+        with_approved_discord_target(approved_discord_oauth, channel_id: "CNEW", cleanup_urls:) do
+          get discord_oauth_callback_path, params: { code: "race", state: }
+        end
       end
     end
 
     assert_redirected_to oauth_result_path(provider: "discord", success: "false", error: I18n.t("oauth.errors.provider_failure"))
     assert_equal [ approved_discord_oauth[:webhook][:url] ], cleanup_urls
     assert_equal "https://discord.com/api/webhooks/9/wintoken", winner.reload.webhook_url
+    # DB 오류는 일시 장애가 아니라 서버 결함이라 warn이 아닌 error로 남긴다.
+    assert(errors.any? { it.include?("discord OAuth callback failed") })
   end
 
   test "a response with a webhook but no guild cleans up the webhook and logs the shape" do
