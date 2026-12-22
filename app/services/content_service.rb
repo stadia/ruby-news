@@ -159,15 +159,15 @@ class ContentService < OperationService
   #: (String url) -> String?
   def faraday_fetch_html(url)
     response = SafeHttp.get_following_redirects(url).response
-    response.body if usable_status?(response.status)
+    response.body if usable_status?(response.status.to_i)
   end
 
-  # 2xx만 본문으로 쓴다. TRANSIENT_STATUSES와 5xx는 일시 실패라 TransientFetchError를 올리고, 그 밖의 4xx와
-  # 따라가지 못한 3xx는 false를 돌려 :no_content(영구 실패)가 되게 한다. 오류 페이지를 요약하지
-  # 않기 위해서다(#1099).
+  # 2xx만 본문으로 쓴다. 0(status가 nil인 미완료 응답 등)·TRANSIENT_STATUSES·5xx는 일시 실패라
+  # TransientFetchError를 올리고, 그 밖의 4xx와 따라가지 못한 3xx는 false를 돌려
+  # :no_content(영구 실패)가 되게 한다. 오류 페이지를 요약하지 않기 위해서다(#1099).
   #: (Integer status) -> bool
   def usable_status?(status)
-    raise TransientFetchError, "HTTP #{status}" if TRANSIENT_STATUSES.include?(status) || status >= 500
+    raise TransientFetchError, "HTTP #{status}" if status.zero? || TRANSIENT_STATUSES.include?(status) || status >= 500
 
     status.between?(200, 299)
   end
@@ -181,7 +181,7 @@ class ContentService < OperationService
     url = fetched.url
     # 리다이렉트 한도에 걸린 3xx는 Location을 검사하지 않았으므로 넘기지 않는다. 그 밖의 상태는
     # 보지 않는다. 직접 요청에 403·503을 주는 안티봇 페이지를 넘기는 것이 Scrapling을 쓰는 이유다.
-    return nil if response.status.between?(300, 399)
+    return nil if response.status.to_i.between?(300, 399)
 
     client = MCPClient.connect(ENV.fetch("SCRAPLING_URL") { "http://localhost::8000/mcp" })
     result = client.call_tool("browser_fetch_once", { url:, extraction_type: "html" })&.[]("structuredContent")

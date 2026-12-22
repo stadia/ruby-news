@@ -28,7 +28,7 @@ module HackerNews
       req.options.open_timeout = HttpTimeouts::OPEN
       req.options.timeout = HttpTimeouts::REQUEST
     end
-    return nil unless response&.success?
+    return nil unless response.success?
 
     body = response.body
     return nil if body.blank?
