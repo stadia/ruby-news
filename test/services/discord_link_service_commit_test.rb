@@ -111,7 +111,7 @@ class DiscordLinkServiceCommitTest < ActiveSupport::TestCase
     end
 
     assert_equal [ OLD_URL ], attempted
-    assert(warnings.any? { it.include?("id=13201") })
+    assert(warnings.any? { it.include?("id=13201") && it.include?("guild=G1320") })
     assert(warnings.none? { it.include?("oldtoken") })
     assert_equal NEW_URL, @channel.reload.webhook_url
     assert_not @channel.channel_change_allowed?

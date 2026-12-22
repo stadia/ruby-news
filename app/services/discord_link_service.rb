@@ -17,27 +17,6 @@ class DiscordLinkService < OperationService
     step persist_channel(oauth)
   end
 
-  # 신규 연동 실패와 커밋된 교체 모두에서 미사용 webhook만 정리한다.
-  # Discord 형식의 URL로만 DELETE를 보내고, 폐기된 채널을 포함해 같은 webhook id를 저장한
-  # 채널이 있으면(API 버전 형식이 달라도) 지우지 않는다.
-  # 정리 실패는 원래 오류를 가리거나 커밋된 연동을 실패로 만들지 않도록 로그만 남긴다.
-  # 예외 메시지에는 토큰이 든 URL이 섞일 수 있어 로그에는 webhook id, 예외 클래스,
-  # 토큰 없는 삭제 실패 사유(WebhookDeleteFailed#reason)만 쓴다.
-  #: (untyped webhook_url) -> void
-  def cleanup_unused_webhook(webhook_url)
-    webhook_id = DiscordClient.webhook_id(webhook_url)
-    return unless webhook_id
-
-    # 대소문자를 구분하는 LIKE(토큰은 대소문자를 가린다). SQL 문자열을 조립하지 않도록 Arel로 만든다.
-    patterns = DiscordClient.webhook_url_like_patterns(webhook_id)
-    return if DiscordChannel.where(DiscordChannel.arel_table[:webhook_url].matches_any(patterns, nil, true)).exists?
-
-    DiscordClient.delete_webhook(webhook_url)
-  rescue StandardError => e
-    reason = e.is_a?(DiscordClient::WebhookDeleteFailed) ? " (#{e.reason})" : ""
-    logger.warn("Failed to cleanup Discord webhook id=#{webhook_id}: #{e.class}#{reason}")
-  end
-
   private
 
   #: (Hash[Symbol, untyped] oauth) -> Dry::Monads::Result
@@ -45,7 +24,7 @@ class DiscordLinkService < OperationService
     return Success(oauth) if oauth[:guild].present? && oauth[:webhook].present?
 
     logger.warn("Discord OAuth response is missing its target guild=#{oauth[:guild].present?} webhook=#{oauth[:webhook].present?}")
-    cleanup_unused_webhook(webhook_url(oauth))
+    cleanup_unused_webhook(oauth)
     Failure(:missing_target)
   end
 
@@ -54,7 +33,7 @@ class DiscordLinkService < OperationService
     DiscordClient.verify_oauth_target!(oauth, client_id:)
     Success(oauth)
   rescue DiscordClient::ApiError => e
-    cleanup_unused_webhook(webhook_url(oauth))
+    cleanup_unused_webhook(oauth)
     Failure([ :callback_failed, e ])
   end
 
@@ -65,15 +44,46 @@ class DiscordLinkService < OperationService
     channel = DiscordChannel.find_or_initialize_by(remote_id: guild[:id])
     NotificationChannelLinks.link!(channel, channel_id: webhook[:channel_id], name: guild[:name],
                                             webhook_url: webhook_url(oauth), channel_name: webhook[:name].presence || "unknown") do |previous_url|
-      ActiveRecord.after_all_transactions_commit { cleanup_unused_webhook(previous_url) }
+      ActiveRecord.after_all_transactions_commit { cleanup_unused_webhook(oauth, previous_url) }
     end
     Success(channel)
   rescue NotificationChannel::RelinkRejected => e
-    cleanup_unused_webhook(webhook_url(oauth))
+    cleanup_unused_webhook(oauth)
     Failure([ :relink_rejected, e ])
   rescue ActiveRecord::ActiveRecordError => e
-    cleanup_unused_webhook(webhook_url(oauth))
+    cleanup_unused_webhook(oauth)
     Failure([ :callback_failed, e ])
+  end
+
+  # 신규 연동 실패와 커밋된 교체 모두에서 미사용 webhook만 정리한다.
+  # Discord 형식의 URL로만 DELETE를 보내고, 폐기된 채널을 포함해 같은 webhook id를 저장한
+  # 채널이 있으면(API 버전 형식이 달라도) 지우지 않는다.
+  # 정리 실패는 원래 오류를 가리거나 커밋된 연동을 실패로 만들지 않도록 로그만 남긴다.
+  # 예외 메시지에는 토큰이 든 URL이 섞일 수 있어 로그에는 webhook·guild id, 예외 클래스,
+  # 토큰 없는 삭제 실패 사유(WebhookDeleteFailed#reason)만 쓴다.
+  # URL이 있는데 Discord 형식이 아니면 DELETE를 보내지 않으므로 생략했다는 사실을 남긴다.
+  #: (Hash[Symbol, untyped] oauth, ?untyped url) -> void
+  def cleanup_unused_webhook(oauth, url = webhook_url(oauth))
+    webhook_id = DiscordClient.webhook_id(url)
+    unless webhook_id
+      logger.warn("Skipped Discord webhook cleanup guild=#{guild_id(oauth)}: not a Discord webhook URL") if url.present?
+      return
+    end
+
+    # 대소문자를 구분하는 LIKE. SQL 문자열을 조립하지 않도록 Arel로 만든다.
+    patterns = DiscordClient.webhook_url_like_patterns(webhook_id)
+    return if DiscordChannel.where(DiscordChannel.arel_table[:webhook_url].matches_any(patterns, nil, true)).exists?
+
+    DiscordClient.delete_webhook(url)
+  rescue StandardError => e
+    reason = e.is_a?(DiscordClient::WebhookDeleteFailed) ? " (#{e.reason})" : ""
+    logger.warn("Failed to cleanup Discord webhook id=#{webhook_id} guild=#{guild_id(oauth)}: #{e.class}#{reason}")
+  end
+
+  #: (Hash[Symbol, untyped] oauth) -> untyped
+  def guild_id(oauth)
+    guild = oauth[:guild]
+    guild.is_a?(Hash) ? guild[:id] : nil
   end
 
   #: (Hash[Symbol, untyped] oauth) -> untyped
