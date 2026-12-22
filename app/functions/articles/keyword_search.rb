@@ -13,7 +13,7 @@ module Articles
     VERSION = /\A[0-9]+(?:\.[0-9]+)*\z/
     # 형태소·어간 분석이 망가뜨리는 이름(C, C++, claude_code, node.js). 인덱스의 *_code 토큰과 맞는다.
     CODE_NAME = /\A(?:c|java|(?=.*[+#_.])[A-Za-z0-9_.+#]+)\z/i
-    # 가나·한자와 전각·반각 문자. 형태소로 나누지 않고 부분 문자열로 찾는다.
+    # 가나·한자와 전각·반각 문자. 2글자 이상이면 형태소로 나누지 않고 2-gram으로 부분 일치한다.
     CJK = /[\p{Hiragana}\p{Katakana}\p{Han}\uFF00-\uFFEF]/
     KOREAN_STOPWORDS = %w[그리고 또는 및 에서].freeze
     # 형태소 분석기가 단어 끝에 따로 떼어 놓는 조사·어미·접미 동사. 구문 검색이 이들까지 요구하지 않도록 질의에서 뗀다.
@@ -22,8 +22,9 @@ module Articles
       하 한 할 해 했 하고 하여 해서 해야 합니다 되 된 될 돼 됐 되고 되어 돼서 었 았 였 다 ㄴ다 는다 입니다 습니다 인 인가 인가요
       게 기 지 고 며 면 으면 면서 으면서 려면 으려면 려고 으려고 도록 어 아 어서 아서 어야 아야 니 나 나요 을까 을까요 은가 는가 는지 은지 던 요
     ].freeze
-    # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어). 다른 어미와 함께일 때만 뗀다(배포하지).
-    AMBIGUOUS_ENDINGS = %w[지 어 아].freeze
+    # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어, 장애인, 믹스인, 쇼피파이, 마이크로).
+    # 다른 조사·어미와 함께일 때만 뗀다(배포하지).
+    AMBIGUOUS_ENDINGS = %w[지 어 아 인 이 로].freeze
     # 일부 일치에 필요한 최소 정보량: 기사 20%에 나오는 단어 하나의 IDF. 운영 측정으로 정한 출발점이다(#1369).
     MIN_INFORMATION = Math.log(5).round(4)
     # 서로 다른 순서로 합산한 float8의 정확한 절반은 반올림 오차로 조금 어긋날 수 있다.
@@ -75,11 +76,21 @@ module Articles
         # 한 단어 질의의 태그는 concept 1에서 이미 셌다. 두 번 세면 태그 점수가 두 배가 된다.
         whole_query_tags = query_tag_names(normalized_term) - (concepts.one? ? concepts.fetch(0) : [])
         documents << tag_hits(whole_query_tags, articles).select("0::real AS score", "0 AS concept", "TRUE AS tagged")
-        if concepts.size > 1
-          documents << title_phrase(articles, concepts, normalized_term)
-                       .reselect("articles.id AS article_id", "#{SCORE} AS score", "0 AS concept", "FALSE AS tagged")
+        if concepts.size > 1 && (phrase_scope = title_phrase(articles, concepts, normalized_term))
+          documents << phrase_scope.reselect("articles.id AS article_id", "#{SCORE} AS score", "0 AS concept", "FALSE AS tagged")
         end
         documents
+      end
+
+      # 읽기 전용 세션에서도 ::pdb.alias(...) 캐스트가 _typmod_cache에 INSERT하지 않도록
+      # 검색에서 쓰는 별칭 typmod를 미리 등록한다.
+      #: () -> void
+      def register_typmods!
+        WEIGHTS.each_key do |field|
+          %w[code gram].each do |suffix|
+            Article.connection.execute("SELECT ''::pdb.alias('#{field}_#{suffix}')")
+          end
+        end
       end
 
       # concept_hits(기사·개념당 1행)와 concept_idf(개념별 IDF = ln(N/df))로 단계를 정한다(#1369).
@@ -142,7 +153,7 @@ module Articles
         return words if korean.empty?
 
         stems = Article.connection.select_rows(Article.sanitize_sql_array([
-          "SELECT word, array_to_json(word::pdb.lindera(korean)::text[]) FROM unnest(ARRAY[?]::text[]) AS word", korean
+          "SELECT word, array_to_json(word::pdb.lindera('korean', 'stemmer=english')::text[]) FROM unnest(ARRAY[?]::text[]) AS word", korean
         ])).to_h do |word, json|
           tokens = JSON.parse(json)
           endings = tokens.many? ? tokens.reverse.take_while { |token| KOREAN_ENDINGS.include?(token) }.reverse : []
@@ -152,7 +163,7 @@ module Articles
         words.map { |word| stems.fetch(word, word) }.reject(&:empty?)
       end
 
-      # AND 조건에 넣으면 결과를 0건으로 만드는 흔한 단어.
+      # 질의 개념에서 제외할 기능어·불용어(조사·접속사·영어 불용어).
       #: (Array[String] words) -> Array[String]
       def stopwords(words)
         latin = words.grep(/\A[A-Za-z]+\z/)
@@ -167,11 +178,15 @@ module Articles
       private
 
       # 질의 순서대로 붙어 나오는 제목. 입력 표기와 대표 표기(레일즈 8 → rails 8)를 함께 찾는다.
-      #: (ActiveRecord::Relation articles, Array[Array[String]] concepts, String normalized_term) -> ActiveRecord::Relation
+      # *_code 토크나이저는 ASCII만 추출하므로 C 계열 질의에서는 ASCII 구문만 남기고, 없으면 건너뛴다.
+      #: (ActiveRecord::Relation articles, Array[Array[String]] concepts, String normalized_term) -> ActiveRecord::Relation?
       def title_phrase(articles, concepts, normalized_term)
         # 형태소 필드에서는 "modern c"가 "Modern C++"에도 맞으므로 C 계열이 있으면 기술명 토큰으로 찾는다.
         code = concepts.flatten.any? { |name| name.match?(/\Ac[+#]*\z/) }
         phrases = [ normalized_term, concepts.map(&:first).join(" ") ].uniq
+        phrases = phrases.select(&:ascii_only?) if code
+        return nil if phrases.empty?
+
         articles.merge(phrases.product(TITLES).map do |phrase, field|
           Article.unscoped.search(field, field_alias: ("#{field}_code" if code)).phrase(boost(field, phrase))
         end.reduce(:or))
@@ -185,7 +200,12 @@ module Articles
         return code.regex(boost(field, "#{Regexp.escape(name)}(\\.[0-9]+)*")) if name.match?(VERSION)
         # "Node JS" 안의 js는 Node.js를 가리킨다.
         return code.near(boost(field, ParadeDB.prox_not("js", "node", pre_distance: 1))) if name == "js"
-        return code.phrase(boost(field, name)) if name.match?(CODE_NAME)
+        if name.match?(CODE_NAME)
+          # 점·밑줄이 든 이름은 더 긴 식별자 안의 세그먼트(Rails.logger.info, solid_queue_jobs 등)도 찾는다.
+          return code.regex(boost(field, "(?:.*[._])?#{Regexp.escape(name)}(?:[._].*)?")) if name.match?(/[._]/)
+
+          return code.phrase(boost(field, name))
+        end
         return articles.search(field, field_alias: "#{field}_gram").phrase(boost(field, name)) if name.length > 1 && name.match?(CJK)
 
         articles.search(field).phrase(boost(field, name))

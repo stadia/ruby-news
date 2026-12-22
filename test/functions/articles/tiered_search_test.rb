@@ -19,10 +19,11 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
   end
 
   test "같은 단계에서 제목 → 핵심 요약 → 상세 요약 → 본문 순으로 정렬한다" do
-    body = create_article(body: "Kamal 배포")
-    detail = create_article(search_detail_text: "Kamal 배포")
-    key = create_article(search_key_text: "Kamal 배포")
+    # id desc만으로 통과하지 않도록 기대 순서(높은 가중치 먼저)와 같은 순서로 생성한다.
     title = create_article(title: "Kamal 배포")
+    key = create_article(search_key_text: "Kamal 배포")
+    detail = create_article(search_detail_text: "Kamal 배포")
+    body = create_article(body: "Kamal 배포")
 
     assert_equal [ title, key, detail, body ], ranked("kamal")
   end
@@ -125,6 +126,74 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     modern_c = create_article(title: "Modern C guide")
 
     assert_equal [ modern_c ], full_matches("Modern C")
+  end
+
+  test "C 계열과 한글이 섞인 질의는 C만으로 전체 일치가 되지 않는다" do
+    create_article(title: "C++ 튜토리얼")
+    matched = create_article(title: "C++ 성능 최적화")
+
+    assert_equal [ matched ], full_matches("C++ 성능")
+  end
+
+  test "점·밑줄이 든 기술명은 더 긴 식별자 안의 세그먼트도 찾는다" do
+    cases = {
+      "Rails.logger" => "Rails.logger.info 사용법",
+      "claude_code" => "CLAUDE_CODE_USE_BEDROCK 설정",
+      "solid_queue" => "solid_queue_jobs 테이블",
+      "rubyonrails.org" => "guides.rubyonrails.org 개편",
+      "ruby_llm" => "ruby_llm.chat 호출 예"
+    }
+
+    cases.each do |term, title|
+      article = create_article(title:)
+
+      assert_includes full_matches(term), article, "#{term} -> #{title}"
+    end
+  end
+
+  test "조사·어미 제거가 명사 끝 글자를 자르지 않는다" do
+    assert_equal %w[장애인 믹스인 드레인 쇼피파이 마이크로],
+      Articles::KeywordSearch.strip_endings(%w[장애인 믹스인 드레인 쇼피파이 마이크로])
+
+    create_article(title: "Rails 서비스 장애 대응 회고")
+
+    assert_empty ranked("장애인")
+  end
+
+  test "typmod 등록 뒤 읽기 전용 트랜잭션에서도 검색이 예외 없이 동작한다" do
+    Articles::KeywordSearch.register_typmods!
+    article = create_article(title: "레일즈 배포와 solid_queue ブラウザ")
+
+    Article.transaction do
+      Article.connection.execute("SET LOCAL transaction_read_only = on")
+
+      assert_includes ranked("레일즈 배포"), article
+      assert_includes ranked("solid_queue"), article
+      assert_includes ranked("ブラウザ"), article
+    end
+  end
+
+  test "MIN_INFORMATION 경계 미만인 흔한 단어 하나만 맞은 기사는 일부 일치에서 제외한다" do
+    # 기본 채움 20건 + 아래 6건 = 총 26건. df=6이면 ln(26/6)=1.466 < ln(5)=1.6094.
+    common = 6.times.map { create_article(body: "commonminprobe") }
+    rare = create_article(body: "rareminprobe")
+
+    ids = ranked("commonminprobe rareminprobe")
+
+    assert_equal [ rare ], ids
+    assert_empty(ids & common)
+  end
+
+  test "벡터 순위가 BM25 점수를 넘지 않고 근거 부족 벡터 후보는 tier 0에서 벡터 순서를 지킨다" do
+    high = create_article(title: "Kamal 배포")
+    low = create_article(body: "Kamal 배포")
+    weak_near = create_article(body: "commonvecprobe")
+    weak_far = create_article(body: "commonvecprobe")
+    6.times { create_article(body: "commonvecprobe") }
+
+    assert_equal [ high, low ], ranked("Kamal", neighbors: [ low, high ])
+    assert_equal [ high, low, weak_near, weak_far ],
+      ranked("Kamal commonvecprobe", semantic: [ weak_near, weak_far ])
   end
 
   test "질의 전체 태그는 공백·점을 밑줄로 쓴 표기도 전체 일치로 찾는다" do

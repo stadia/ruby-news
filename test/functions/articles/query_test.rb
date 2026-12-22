@@ -18,7 +18,7 @@ class Articles::QueryTest < ActiveSupport::TestCase
     end
 
     RubyLLM.stub(:embed, ->(*) { raise StandardError, "offline" }) do
-      # 일부 일치 자격은 IDF 합으로 정하므로(search_ranking_test) 여기서는 전체 일치와 별칭 중복만 본다.
+      # 일부 일치 자격은 IDF 합으로 정하므로(tiered_search_test) 여기서는 전체 일치와 별칭 중복만 본다.
       6.times do |index|
         term = words.first(index + 1).join(" ")
         result = Articles::Query.index_html(term).pluck(:id)
