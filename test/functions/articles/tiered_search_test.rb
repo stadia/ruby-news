@@ -135,13 +135,14 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     assert_equal [ matched ], full_matches("C++ 성능")
   end
 
-  test "점·밑줄이 든 기술명은 더 긴 식별자 안의 세그먼트도 찾는다" do
+  test "점·밑줄이 든 기술명은 더 긴 식별자 안의 세그먼트와 심볼을 찾고 제목 순위를 유지한다" do
     cases = {
       "Rails.logger" => "Rails.logger.info 사용법",
       "claude_code" => "CLAUDE_CODE_USE_BEDROCK 설정",
       "solid_queue" => "solid_queue_jobs 테이블",
       "rubyonrails.org" => "guides.rubyonrails.org 개편",
-      "ruby_llm" => "ruby_llm.chat 호출 예"
+      "ruby_llm" => "ruby_llm.chat 호출 예",
+      "Array#each_slice" => "Ruby Array#each_slice 사용법"
     }
 
     cases.each do |term, title|
@@ -149,19 +150,42 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
 
       assert_includes full_matches(term), article, "#{term} -> #{title}"
     end
+
+    # 경계 없는 확장 식별자는 매칭하지 않는다.
+    non_match = create_article(title: "solid_queued와 claude_coder 안내")
+
+    assert_not_includes full_matches("solid_queue"), non_match
+    assert_not_includes full_matches("claude_code"), non_match
+
+    # 점·밑줄 이름도 제목 정확 일치가 태그만 맞은 글보다 앞선다(BM25 유지).
+    tag_only = create_article(title: "AI 도구 모음", tags: [ "claude_code" ], published_at: @date + 1.day)
+    titled = create_article(title: "claude_code 실전 가이드")
+    ids = ranked("claude_code")
+
+    assert_operator ids.index(titled), :<, ids.index(tag_only)
   end
 
-  test "조사·어미 제거가 명사 끝 글자를 자르지 않는다" do
-    assert_equal %w[장애인 믹스인 드레인 쇼피파이 마이크로],
-      Articles::KeywordSearch.strip_endings(%w[장애인 믹스인 드레인 쇼피파이 마이크로])
+  test "버전 검색은 사전 릴리스 표기도 찾고 앞뒤 다른 숫자는 제외한다" do
+    beta = create_article(title: "Rails 8.0.0.beta1 출시")
+    rc = create_article(title: "Ruby 4.0rc1 공개")
+    wrong = create_article(title: "Ruby 4.05 안내")
 
-    create_article(title: "Rails 서비스 장애 대응 회고")
-
-    assert_empty ranked("장애인")
+    assert_includes full_matches("8.0"), beta
+    assert_includes full_matches("4.0"), rc
+    assert_not_includes full_matches("4.0"), wrong
   end
 
-  test "typmod 등록 뒤 읽기 전용 트랜잭션에서도 검색이 예외 없이 동작한다" do
-    Articles::KeywordSearch.register_typmods!
+  test "조사 이·로·인이 붙은 질의도 어간이 나오는 기사를 찾는다" do
+    assert_equal %w[성능 서버 도구], Articles::KeywordSearch.strip_endings(%w[성능이 서버로 도구인])
+
+    rails = create_article(title: "Rails 배포 가이드")
+
+    assert_includes full_matches("레일즈로 배포"), rails
+  end
+
+  test "마이그레이션으로 typmod를 등록하면 읽기 전용 트랜잭션에서도 검색이 예외 없이 동작한다" do
+    require Rails.root.join("db/migrate/20261222000003_register_paradedb_search_typmods")
+    RegisterParadedbSearchTypmods.new.up
     article = create_article(title: "레일즈 배포와 solid_queue ブラウザ")
 
     Article.transaction do
@@ -173,22 +197,20 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     end
   end
 
-  test "MIN_INFORMATION 경계 미만인 흔한 단어 하나만 맞은 기사는 일부 일치에서 제외한다" do
-    # 기본 채움 20건 + 아래 6건 = 총 26건. df=6이면 ln(26/6)=1.466 < ln(5)=1.6094.
-    common = 6.times.map { create_article(body: "commonminprobe") }
-    rare = create_article(body: "rareminprobe")
+  test "MIN_INFORMATION 경계 미만이면 절반 이상 일치해도 일부 일치에서 제외한다" do
+    # 기본 채움 20건 + 아래 14건 = 총 34건. 각 개념 df=7이면 IDF = ln(34/7) = 1.580 < ln(5) = 1.6094.
+    # 두 개념의 IDF가 같아 절반(50%) 조건은 통과하므로 MIN_INFORMATION 조건만으로 탈락해야 한다.
+    7.times { create_article(body: "commonminprobe1") }
+    7.times { create_article(body: "commonminprobe2") }
 
-    ids = ranked("commonminprobe rareminprobe")
-
-    assert_equal [ rare ], ids
-    assert_empty(ids & common)
+    assert_empty ranked("commonminprobe1 commonminprobe2")
   end
 
-  test "벡터 순위가 BM25 점수를 넘지 않고 근거 부족 벡터 후보는 tier 0에서 벡터 순서를 지킨다" do
+  test "벡터 순위가 BM25 점수를 넘지 않고 근거 부족 벡터 후보는 tier 0에서 점수와 무관하게 벡터 순서를 지킨다" do
     high = create_article(title: "Kamal 배포")
     low = create_article(body: "Kamal 배포")
     weak_near = create_article(body: "commonvecprobe")
-    weak_far = create_article(body: "commonvecprobe")
+    weak_far = create_article(title: "commonvecprobe commonvecprobe")
     6.times { create_article(body: "commonvecprobe") }
 
     assert_equal [ high, low ], ranked("Kamal", neighbors: [ low, high ])

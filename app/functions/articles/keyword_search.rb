@@ -22,9 +22,8 @@ module Articles
       하 한 할 해 했 하고 하여 해서 해야 합니다 되 된 될 돼 됐 되고 되어 돼서 었 았 였 다 ㄴ다 는다 입니다 습니다 인 인가 인가요
       게 기 지 고 며 면 으면 면서 으면서 려면 으려면 려고 으려고 도록 어 아 어서 아서 어야 아야 니 나 나요 을까 을까요 은가 는가 는지 은지 던 요
     ].freeze
-    # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어, 장애인, 믹스인, 쇼피파이, 마이크로).
-    # 다른 조사·어미와 함께일 때만 뗀다(배포하지).
-    AMBIGUOUS_ENDINGS = %w[지 어 아 인 이 로].freeze
+    # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어). 다른 어미와 함께일 때만 뗀다(배포하지).
+    AMBIGUOUS_ENDINGS = %w[지 어 아].freeze
     # 일부 일치에 필요한 최소 정보량: 기사 20%에 나오는 단어 하나의 IDF. 운영 측정으로 정한 출발점이다(#1369).
     MIN_INFORMATION = Math.log(5).round(4)
     # 서로 다른 순서로 합산한 float8의 정확한 절반은 반올림 오차로 조금 어긋날 수 있다.
@@ -80,17 +79,6 @@ module Articles
           documents << phrase_scope.reselect("articles.id AS article_id", "#{SCORE} AS score", "0 AS concept", "FALSE AS tagged")
         end
         documents
-      end
-
-      # 읽기 전용 세션에서도 ::pdb.alias(...) 캐스트가 _typmod_cache에 INSERT하지 않도록
-      # 검색에서 쓰는 별칭 typmod를 미리 등록한다.
-      #: () -> void
-      def register_typmods!
-        WEIGHTS.each_key do |field|
-          %w[code gram].each do |suffix|
-            Article.connection.execute("SELECT ''::pdb.alias('#{field}_#{suffix}')")
-          end
-        end
       end
 
       # concept_hits(기사·개념당 1행)와 concept_idf(개념별 IDF = ln(N/df))로 단계를 정한다(#1369).
@@ -196,13 +184,16 @@ module Articles
       def match_field(field, name)
         articles = Article.unscoped
         code = articles.search(field, field_alias: "#{field}_code")
-        # 4.0은 4.0.10과 맞고 3.4.0·4.05와는 맞지 않는다.
-        return code.regex(boost(field, "#{Regexp.escape(name)}(\\.[0-9]+)*")) if name.match?(VERSION)
+        # 4.0은 4.0.10·4.0rc1·4.0.0.beta1과 맞고 3.4.0·4.05와는 맞지 않는다.
+        return code.regex(boost(field, "#{Regexp.escape(name)}(?:\\.[0-9]+)*(?:[.-]?(?:alpha|beta|rc|pre)[0-9]*)?")) if name.match?(VERSION)
         # "Node JS" 안의 js는 Node.js를 가리킨다.
         return code.near(boost(field, ParadeDB.prox_not("js", "node", pre_distance: 1))) if name == "js"
         if name.match?(CODE_NAME)
-          # 점·밑줄이 든 이름은 더 긴 식별자 안의 세그먼트(Rails.logger.info, solid_queue_jobs 등)도 찾는다.
-          return code.regex(boost(field, "(?:.*[._])?#{Regexp.escape(name)}(?:[._].*)?")) if name.match?(/[._]/)
+          # 정확 일치(BM25 점수·# 포함 심볼)와 점·밑줄 세그먼트 일치(Rails.logger.info, solid_queue_jobs)를 함께 허용한다.
+          if name.match?(/[._]/)
+            segment = code.regex(boost(field, "(?:.*[._])?#{Regexp.escape(name)}(?:[._].*)?"))
+            return code.phrase(boost(field, name)).or(segment)
+          end
 
           return code.phrase(boost(field, name))
         end
