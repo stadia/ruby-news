@@ -16,17 +16,6 @@ module Articles
     # 가나·한자와 전각·반각 문자. 2글자 이상이면 형태소로 나누지 않고 2-gram으로 부분 일치한다.
     CJK = /[\p{Hiragana}\p{Katakana}\p{Han}\uFF00-\uFFEF]/
     KOREAN_STOPWORDS = %w[그리고 또는 및 에서].freeze
-    # 형태소 분석기가 단어 끝에 따로 떼어 놓는 조사·어미·접미 동사. 구문 검색이 이들까지 요구하지 않도록 질의에서 뗀다.
-    KOREAN_ENDINGS = %w[
-      은 는 이 가 을 를 의 에 에서 서의 에게 께 로 으로 와 과 랑 이랑 들 도 만 까지 부터 보다 처럼 마다 조차 이란 란 라는 이라는 라고 이라고 인데 세요
-      하 한 할 해 했 하고 하여 해서 해야 합니다 되 된 될 돼 됐 되고 되어 돼서 었 았 였 다 ㄴ다 는다 입니다 습니다 인 인가 인가요
-      게 기 지 고 며 면 으면 면서 으면서 려면 으려면 려고 으려고 도록 어 아 어서 아서 어야 아야 니 나 나요 을까 을까요 은가 는가 는지 은지 던 요
-    ].freeze
-    # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어). 다른 어미와 함께일 때만 뗀다(배포하지).
-    AMBIGUOUS_ENDINGS = %w[지 어 아].freeze
-    # 동사 어간에 바로 붙으면 질문의 술어다(줄이려면, 쓸 수 있을까). 주제어보다 드물어 IDF 자격을 차지한다.
-    # 나요는 "죽나요"처럼 핵심 동사에 붙어 주제어를 지울 수 있어 제외한다.
-    QUESTION_ENDINGS = %w[려면 으려면 을까 을까요 는가 는지].freeze
     # 일부 일치에 필요한 최소 정보량: 기사 20%에 나오는 단어 하나의 IDF. 운영 측정으로 정한 출발점이다(#1369).
     MIN_INFORMATION = Math.log(5).round(4)
     # 서로 다른 순서로 합산한 float8의 정확한 절반은 반올림 오차로 조금 어긋날 수 있다.
@@ -149,26 +138,6 @@ module Articles
         [ normalized_term, normalized_term.gsub(/[[:space:].]+/, "_") ].uniq
       end
 
-      # 한국어 단어 끝의 조사·어미를 뗀다(에이전트가 → 에이전트). 조사·어미만으로 된 단어(하는)는 버린다.
-      # 형태소로 나뉘지 않는 단어(고, 회의)는 그대로 둔다.
-      # drop_predicates가 참이면 어미 앞 토큰이 하나인 질문의 술어(줄이려면)를 다른 단어가 있을 때 버린다.
-      #: (Array[String] words, ?drop_predicates: bool) -> Array[String]
-      def strip_endings(words, drop_predicates: true)
-        korean = words.grep(/\p{Hangul}/).uniq
-        return words if korean.empty?
-
-        predicates = []
-        sql = "SELECT word, array_to_json(word::pdb.lindera('korean', 'stemmer=english')::text[]) FROM unnest(ARRAY[?]::text[]) AS word"
-        stems = Article.connection.select_rows(Article.sanitize_sql_array([ sql, korean ])).to_h do |word, json|
-          tokens = JSON.parse(json)
-          endings = tokens.many? ? tokens.reverse.take_while { |token| KOREAN_ENDINGS.include?(token) }.reverse : []
-          endings = [] if endings.one? && AMBIGUOUS_ENDINGS.include?(endings.first)
-          predicates << word if drop_predicates && tokens.size - endings.size == 1 && QUESTION_ENDINGS.include?(endings.first)
-          [ word, word.delete_suffix(endings.join) ]
-        end
-        [ words - predicates, words ].map { |kept| kept.map { |word| stems.fetch(word, word) }.reject(&:empty?) }.find(&:any?) || []
-      end
-
       # 질의 개념에서 제외할 기능어·불용어(조사·접속사·영어 불용어).
       #: (Array[String] words) -> Array[String]
       def stopwords(words)
@@ -239,7 +208,7 @@ module Articles
       def explicit_words(tokens)
         phrases, plain = tokens.map { |token| token.delete_prefix("-") }.partition { |token| token.match?(/\A".*"\z/) }
         words = plain.map { |word| Articles::SearchAliases.strip_punctuation(word.delete('"')).downcase }
-        (phrases.map { |phrase| phrase.delete('"').strip } + strip_endings(words - stopwords(words), drop_predicates: false)).grep(/[[:alnum:]_]/)
+        (phrases.map { |phrase| phrase.delete('"').strip } + Articles::KoreanEndings.strip(words - stopwords(words), drop_predicates: false)).grep(/[[:alnum:]_]/)
       end
     end
   end

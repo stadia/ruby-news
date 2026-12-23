@@ -201,8 +201,23 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     assert_not_includes full_matches("4.0"), wrong
   end
 
+  test "조사가 붙은 기술명·버전과 세 언어가 섞인 질의도 경계를 지킨다" do
+    cpp = create_article(title: "C++ 안내")
+    version = create_article(title: "Ruby 4.0 안내")
+    queue = create_article(title: "solid_queue 안내")
+    mixed = create_article(title: "Rails 성능", title_ja: "ブラウザーの改善")
+    create_article(title: "C 안내")
+    create_article(title: "Ruby 4.05 안내")
+    create_article(title: "solid_queued 안내")
+    create_article(title: "Rails 성능")
+
+    { "C++로" => cpp, "4.0으로" => version, "solid_queue를" => queue, "레일즈로 ブラウザ 성능이" => mixed }.each do |term, article|
+      assert_equal [ article ], full_matches(term), term
+    end
+  end
+
   test "조사 이·로·인이 붙은 질의도 어간이 나오는 기사를 찾는다" do
-    assert_equal %w[성능 서버 도구], Articles::KeywordSearch.strip_endings(%w[성능이 서버로 도구인])
+    assert_equal %w[성능 서버 도구], Articles::KoreanEndings.strip(%w[성능이 서버로 도구인])
 
     rails = create_article(title: "Rails 배포 가이드")
 

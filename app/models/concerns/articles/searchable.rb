@@ -124,7 +124,7 @@ module Articles
 
       #: (Array[String] words, drop_predicates: bool) -> Array[Array[String]]
       def extract_concepts(words, drop_predicates:)
-        concepts = Articles::SearchAliases.concepts(Articles::KeywordSearch.strip_endings(words, drop_predicates:))
+        concepts = Articles::SearchAliases.concepts(Articles::KoreanEndings.strip(words, drop_predicates:))
         dropped = Articles::KeywordSearch.stopwords(concepts.select(&:one?).flatten)
         concepts.reject { |names| names.one? && dropped.include?(names.fetch(0)) }
       end
