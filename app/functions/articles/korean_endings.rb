@@ -18,7 +18,8 @@ module Articles
     # 조사·어미 표기와 같지만 명사로도 쓰이는 첫 토큰(이란은 → 이란).
     NOUN_LIKE_ENDINGS = %w[이란].freeze
     # 동사 어간에 바로 붙으면 질문의 술어다(줄이려면, 쓸 수 있을까). 주제어보다 드물어 IDF 자격을 차지한다.
-    QUESTION_ENDINGS = %w[려면 으려면 을까 을까요 나요 는가 는지].freeze
+    # 나요는 "죽나요"처럼 핵심 동사에 붙어 주제어를 지울 수 있어 제외한다.
+    QUESTION_ENDINGS = %w[려면 으려면 을까 을까요 는가 는지].freeze
     # 외래어 명사의 끝 글자이기도 한 조사(마이크로, 쇼피파이, 믹스인). 말뭉치에서 어간이 이 비율 이상 붙어 나오면 명사로 본다.
     # 운영 측정에서 명사는 0.80 이상, 적용 대상 조사(로·이·인)는 최대 0.24였다(#1419). 기사가 적으면 비율을 믿지 않고 조사로 본다.
     NOUN_FINALS = %w[로 이 인].freeze
@@ -28,10 +29,11 @@ module Articles
     class << self
       # 한국어 단어 끝의 조사·어미를 형태소 분석으로 뗀다(에이전트가 → 에이전트).
       # 조사·어미만으로 된 단어(하는, 까지는)는 버리되 명사와 표기가 겹치는 첫 토큰(이란은 → 이란)은 남긴다.
-      # 형태소로 나뉘지 않는 단어(고, 회의)는 그대로 두고, 질문의 술어(줄이려면)는 다른 단어가 있으면 버린다.
+      # 형태소로 나뉘지 않는 단어(고, 회의)는 그대로 두고, drop_predicates가 참이면
+      # 어미 앞 토큰이 하나인 질문의 술어(줄이려면)를 다른 단어가 있을 때 버린다.
       # 로·이·인으로 끝나고 한글 어간이 남으면 말뭉치 집계 조회로 명사 끝 글자 여부를 판별한다.
-      #: (Array[String] words) -> Array[String]
-      def strip(words)
+      #: (Array[String] words, ?drop_predicates: bool) -> Array[String]
+      def strip(words, drop_predicates: true)
         korean = words.grep(/\p{Hangul}/).uniq
         return words if korean.empty?
 
@@ -41,7 +43,7 @@ module Articles
         ])).to_h do |word, json|
           tokens = JSON.parse(json)
           endings = endings_of(tokens)
-          predicates << word if endings.size < tokens.size && QUESTION_ENDINGS.include?(endings.first)
+          predicates << word if drop_predicates && tokens.size - endings.size == 1 && QUESTION_ENDINGS.include?(endings.first)
           [ word, stem_of(word, endings) ]
         end
         [ words - predicates, words ].map { |kept| kept.map { |word| stems.fetch(word, word) }.reject(&:empty?) }.find(&:any?) || []

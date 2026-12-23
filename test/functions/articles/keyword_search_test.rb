@@ -148,11 +148,20 @@ class Articles::KeywordSearchTest < ActiveSupport::TestCase
     assert_empty Articles::KoreanEndings.strip(%w[하는 까지는 까지도 부터는 보다는 으로는 에게는 조차도 에서는])
   end
 
-  test "질문의 술어는 다른 단어가 있을 때만 버리고 하다가 붙은 명사는 남긴다" do
+  test "질문의 술어는 다른 단어가 있을 때만 버리고 하다가 붙은 명사와 복합 동사는 남긴다" do
     assert_equal %w[응답 시간], Articles::KoreanEndings.strip(%w[응답 시간을 줄이려면])
     assert_equal %w[서버 배포], Articles::KoreanEndings.strip(%w[서버를 배포하려면])
+    assert_equal %w[컨테이너 배포시키], Articles::KoreanEndings.strip(%w[컨테이너를 배포시키려면])
     assert_equal %w[줄이], Articles::KoreanEndings.strip(%w[줄이려면])
     assert_equal %w[줄이], Articles::KoreanEndings.strip(%w[하는 줄이려면])
+    assert_equal %w[성능 줄이], Articles::KoreanEndings.strip(%w[성능 줄이려면], drop_predicates: false)
+  end
+
+  test "불용어와 술어만 있는 질의는 술어 어간을 복원하고 Ruby on Rails 별칭은 유지한다" do
+    assert_equal [ [ [ "줄이" ] ], "on 줄이려면" ], Articles::Searchable.normalize_concepts("on 줄이려면")
+    assert_equal [ [ [ "줄이" ] ], "how to 줄이려면" ], Articles::Searchable.normalize_concepts("how to 줄이려면")
+    assert_equal [ [ Articles::SearchAliases::GROUPS.find { it.include?("rails") } ], "ruby on rails" ],
+      Articles::Searchable.normalize_concepts("Ruby on Rails")
   end
 
   test "복수·인용·연결 어미도 떼고 명사 끝 글자는 떼지 않는다" do
