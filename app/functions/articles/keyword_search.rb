@@ -24,6 +24,9 @@ module Articles
     ].freeze
     # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어). 다른 어미와 함께일 때만 뗀다(배포하지).
     AMBIGUOUS_ENDINGS = %w[지 어 아].freeze
+    # 동사 어간에 바로 붙으면 질문의 술어다(줄이려면, 쓸 수 있을까). 주제어보다 드물어 IDF 자격을 차지한다.
+    # 나요는 "죽나요"처럼 핵심 동사에 붙어 주제어를 지울 수 있어 제외한다.
+    QUESTION_ENDINGS = %w[려면 으려면 을까 을까요 는가 는지].freeze
     # 일부 일치에 필요한 최소 정보량: 기사 20%에 나오는 단어 하나의 IDF. 운영 측정으로 정한 출발점이다(#1369).
     MIN_INFORMATION = Math.log(5).round(4)
     # 서로 다른 순서로 합산한 float8의 정확한 절반은 반올림 오차로 조금 어긋날 수 있다.
@@ -32,10 +35,11 @@ module Articles
 
     class << self
       # 이름(별칭) 중 하나라도 어느 필드에든 나오는 기사. 필드 가중치는 pdb.score에 반영된다.
-      #: (ActiveRecord::Relation articles, Array[String] names) -> ActiveRecord::Relation
-      def match(articles, names)
+      # flat이면 BM25 대신 필드 가중치만 점수로 남긴다(호출부가 개념 IDF를 곱한다).
+      #: (ActiveRecord::Relation articles, Array[String] names, ?flat: bool) -> ActiveRecord::Relation
+      def match(articles, names, flat: false)
         active = names.one? ? names : Articles::SearchAliases.match_names(names)
-        articles.merge(active.product(WEIGHTS.keys).map { |name, field| match_field(field, name.downcase) }.reduce(:or))
+        articles.merge(active.product(WEIGHTS.keys).map { |name, field| match_field(field, name.downcase, flat:) }.reduce(:or))
       end
 
       # 모든 개념이 나오는 기사(엄격한 AND).
@@ -48,9 +52,7 @@ module Articles
       #: (ActiveRecord::Relation articles, String term) -> Array[ActiveRecord::Relation]
       def explicit_sources(articles, term)
         groups = [ [] ]
-        term.tr("()", "  ").scan(/-?"[^"]*"|[^[:space:]]+/) do |token|
-          token.casecmp?("or") ? groups << [] : groups.last << token
-        end
+        term.tr("()", "  ").scan(/-?"[^"]*"|[^[:space:]]+/) { |token| token.casecmp?("or") ? groups << [] : groups.last << token }
         groups.filter_map do |tokens|
           # --yjit 같은 명령줄 옵션은 제외어가 아니라 찾을 단어다.
           excluded = explicit_words(tokens.grep(/\A-(?!-)/))
@@ -63,19 +65,31 @@ module Articles
         end
       end
 
+      # 별칭은 표기마다 BM25 IDF가 달라 드문 표기(레일즈)가 흔한 표기(rails)를 몇 배로 앞선다.
+      # 버전은 정규식 매칭이라 IDF 없는 상수 점수만 받아 다른 단어에 묻힌다.
+      # 이런 개념은 필드 가중치에 개념 전체의 IDF를 곱해 점수를 낸다.
+      #: (Array[String] names) -> bool
+      def flat_score?(names)
+        names.many? || names.fetch(0).match?(VERSION)
+      end
+
       # 개념별 문서·태그 후보를 UNION ALL로 모은다. 열 순서: article_id, score, concept, tagged.
       # concept 1..n은 각 개념, 0은 질의 전체 태그와 제목 구문(그 자체로 전체 일치), NULL은 호출부가 붙이는 벡터 후보.
       #: (Array[Array[String]] concepts, String normalized_term, articles: ActiveRecord::Relation) -> Array[ActiveRecord::Relation]
       def sources(concepts, normalized_term, articles:)
         documents = concepts.each_with_index.flat_map do |names, index|
           concept = Arel.sql("CAST(? AS integer) AS concept", index + 1)
-          [ match(articles, names).reselect("articles.id AS article_id", "#{SCORE} AS score", concept, "FALSE AS tagged"),
-            tag_hits(names, articles).select("0::real AS score", concept, "TRUE AS tagged") ]
+          flat = flat_score?(names)
+          # 별칭 개념은 표기별로 소스를 나눠 best(MAX)가 맞은 표기 중 최고 점수 하나만 남기게 한다(별칭 병기 중복 합산 방지).
+          groups = flat && names.many? ? Articles::SearchAliases.match_names(names).map { |name| [ name ] } : [ names ]
+          groups.map { |group| match(articles, group, flat:).reselect("articles.id AS article_id", "#{SCORE} AS score", concept, "FALSE AS tagged") } +
+            [ tag_hits(names, articles).select("0::real AS score", concept, "TRUE AS tagged") ]
         end
         # 한 단어 질의의 태그는 concept 1에서 이미 셌다. 두 번 세면 태그 점수가 두 배가 된다.
         whole_query_tags = query_tag_names(normalized_term) - (concepts.one? ? concepts.fetch(0) : [])
         documents << tag_hits(whole_query_tags, articles).select("0::real AS score", "0 AS concept", "TRUE AS tagged")
-        if concepts.size > 1 && (phrase_scope = title_phrase(articles, concepts, normalized_term))
+        # 다단어 질의와 밑줄 식별자(solid_queue → "Solid Queue")는 제목 구문 일치 후보를 함께 모은다.
+        if (phrase_scope = title_phrase(articles, concepts, normalized_term))
           documents << phrase_scope.reselect("articles.id AS article_id", "#{SCORE} AS score", "0 AS concept", "FALSE AS tagged")
         end
         documents
@@ -86,12 +100,13 @@ module Articles
       # tier 1 일부 일치: 일치 IDF 합이 질의 IDF 합(df=0 개념 제외)의 절반 이상이고 MIN_INFORMATION 이상이며
       #   숫자·버전이 아닌 개념이 하나 이상 맞은 경우. 흔한 단어 하나만 맞은 기사를 거른다.
       # tier 0 의미 전용: 벡터 후보만 있거나 키워드 근거가 부족한 벡터 후보.
-      # matched는 일치 개념 수(전체 일치는 size), score는 BM25 합에 태그 점수를 더한 값이다.
-      #: (Integer size, ?numeric: Array[Integer]) -> ActiveRecord::Relation
-      def tier_hits(size, numeric: [])
+      # matched는 일치 개념 수(전체 일치는 size), score는 문서 점수(BM25 또는 flat 개념의 필드 가중치 × IDF) 합에 태그 점수를 더한 값이다.
+      # flat은 문서 점수가 필드 가중치뿐인 개념 번호다(flat_score?).
+      #: (Integer size, ?numeric: Array[Integer], ?flat: Array[Integer]) -> ActiveRecord::Relation
+      def tier_hits(size, numeric: [], flat: [])
         # 값은 모두 바인드로 넘긴다. SQL 조각에 남는 보간은 아래 상수 문자열뿐이다.
         binds = { size:, minimum_information: MIN_INFORMATION, half_tolerance: IDF_HALF_TOLERANCE,
-                  tag_weight: TAG_WEIGHT, numeric: "{#{numeric.join(",")}}" }
+                  tag_weight: TAG_WEIGHT, numeric: "{#{numeric.join(",")}}", flat: "{#{flat.join(",")}}" }
         count = "COUNT(concept) FILTER (WHERE concept > 0)"
         # float 합산 순서가 실행 계획에 따라 바뀌면 같은 값끼리도 1 ULP 차이로 순서가 흔들린다.
         idf = "COALESCE(SUM(idf ORDER BY concept), 0)"
@@ -99,7 +114,8 @@ module Articles
         full = "(BOOL_OR(concept = 0) OR #{count} = :size)"
         partial = "(#{idf} >= #{query_idf} * 0.5 - :half_tolerance " \
                   "AND #{idf} >= :minimum_information AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
-        score = "SUM(score + CASE WHEN tagged THEN :tag_weight * COALESCE(idf, #{query_idf}) ELSE 0 END ORDER BY concept)"
+        score = "SUM(score * CASE WHEN concept = ANY(CAST(:flat AS integer[])) THEN idf ELSE 1 END " \
+                "+ CASE WHEN tagged THEN :tag_weight * COALESCE(idf, #{query_idf}) ELSE 0 END ORDER BY concept)"
         Article.unscoped.from("(SELECT * FROM concept_hits LEFT JOIN concept_idf USING (concept)) AS concept_hits")
                .group(:article_id)
                .having("BOOL_OR(concept IS NULL) OR #{full} OR #{partial}", binds)
@@ -135,20 +151,22 @@ module Articles
 
       # 한국어 단어 끝의 조사·어미를 뗀다(에이전트가 → 에이전트). 조사·어미만으로 된 단어(하는)는 버린다.
       # 형태소로 나뉘지 않는 단어(고, 회의)는 그대로 둔다.
-      #: (Array[String] words) -> Array[String]
-      def strip_endings(words)
+      # drop_predicates가 참이면 어미 앞 토큰이 하나인 질문의 술어(줄이려면)를 다른 단어가 있을 때 버린다.
+      #: (Array[String] words, ?drop_predicates: bool) -> Array[String]
+      def strip_endings(words, drop_predicates: true)
         korean = words.grep(/\p{Hangul}/).uniq
         return words if korean.empty?
 
-        stems = Article.connection.select_rows(Article.sanitize_sql_array([
-          "SELECT word, array_to_json(word::pdb.lindera('korean', 'stemmer=english')::text[]) FROM unnest(ARRAY[?]::text[]) AS word", korean
-        ])).to_h do |word, json|
+        predicates = []
+        sql = "SELECT word, array_to_json(word::pdb.lindera('korean', 'stemmer=english')::text[]) FROM unnest(ARRAY[?]::text[]) AS word"
+        stems = Article.connection.select_rows(Article.sanitize_sql_array([ sql, korean ])).to_h do |word, json|
           tokens = JSON.parse(json)
           endings = tokens.many? ? tokens.reverse.take_while { |token| KOREAN_ENDINGS.include?(token) }.reverse : []
           endings = [] if endings.one? && AMBIGUOUS_ENDINGS.include?(endings.first)
+          predicates << word if drop_predicates && tokens.size - endings.size == 1 && QUESTION_ENDINGS.include?(endings.first)
           [ word, word.delete_suffix(endings.join) ]
         end
-        words.map { |word| stems.fetch(word, word) }.reject(&:empty?)
+        [ words - predicates, words ].map { |kept| kept.map { |word| stems.fetch(word, word) }.reject(&:empty?) }.find(&:any?) || []
       end
 
       # 질의 개념에서 제외할 기능어·불용어(조사·접속사·영어 불용어).
@@ -157,62 +175,71 @@ module Articles
         latin = words.grep(/\A[A-Za-z]+\z/)
         return words & KOREAN_STOPWORDS if latin.empty?
 
-        english = Article.connection.select_values(Article.sanitize_sql_array([
-          "SELECT word FROM unnest(ARRAY[?]::text[]) AS word WHERE numnode(websearch_to_tsquery('english', word)) = 0", latin
-        ]))
-        words & (KOREAN_STOPWORDS | english)
+        sql = "SELECT word FROM unnest(ARRAY[?]::text[]) AS word WHERE numnode(websearch_to_tsquery('english', word)) = 0"
+        words & (KOREAN_STOPWORDS | Article.connection.select_values(Article.sanitize_sql_array([ sql, latin ])))
       end
 
       private
 
-      # 질의 순서대로 붙어 나오는 제목. 입력 표기와 대표 표기(레일즈 8 → rails 8)를 함께 찾는다.
+      # 질의 순서대로 붙어 나오는 제목. 입력 표기, 대표 표기(레일즈 8 → rails 8),
+      # 불용어가 없고 앞뒤 밑줄이 아닌 밑줄 식별자의 공백 표기(solid_queue → solid queue)를 함께 찾는다.
       # *_code 토크나이저는 ASCII만 추출하므로 C 계열 질의에서는 ASCII 구문만 남기고, 없으면 건너뛴다.
       #: (ActiveRecord::Relation articles, Array[Array[String]] concepts, String normalized_term) -> ActiveRecord::Relation?
       def title_phrase(articles, concepts, normalized_term)
         # 형태소 필드에서는 "modern c"가 "Modern C++"에도 맞으므로 C 계열이 있으면 기술명 토큰으로 찾는다.
         code = concepts.flatten.any? { |name| name.match?(/\Ac[+#]*\z/) }
-        phrases = [ normalized_term, concepts.map(&:first).join(" ") ].uniq
+        base = concepts.map { |names| names.fetch(0) }
+        spaced = base.map { |name| spaced_identifier(name) }
+        return nil if concepts.one? && spaced == base
+
+        phrases = concepts.one? ? [ spaced.fetch(0) ] : [ normalized_term, spaced.join(" "), base.join(" ") ].uniq
         phrases = phrases.select(&:ascii_only?) if code
         return nil if phrases.empty?
 
         articles.merge(phrases.product(TITLES).map do |phrase, field|
-          Article.unscoped.search(field, field_alias: ("#{field}_code" if code)).phrase(boost(field, phrase))
+          Article.unscoped.search(field, field_alias: ("#{field}_code" if code)).phrase(weigh(field, phrase))
         end.reduce(:or))
       end
 
-      #: (Symbol field, String name) -> ActiveRecord::Relation
-      def match_field(field, name)
-        articles = Article.unscoped
-        code = articles.search(field, field_alias: "#{field}_code")
+      #: (String name) -> String
+      def spaced_identifier(name)
+        parts = name.split("_", -1)
+        parts.size > 1 && parts.none?(&:empty?) && stopwords(parts.grep(/\A[a-z]+\z/)).empty? ? parts.join(" ") : name
+      end
+
+      #: (Symbol field, String name, ?flat: bool) -> ActiveRecord::Relation
+      def match_field(field, name, flat: false)
+        code = Article.unscoped.search(field, field_alias: "#{field}_code")
         # 4.0은 4.0.10·4.0rc1·4.0.0.beta1과 맞고 3.4.0·4.05와는 맞지 않는다.
-        return code.regex(boost(field, "#{Regexp.escape(name)}(?:\\.[0-9]+)*(?:[.-]?(?:alpha|beta|rc|pre)[0-9]*)?")) if name.match?(VERSION)
+        return code.regex(weigh(field, "#{Regexp.escape(name)}(?:\\.[0-9]+)*(?:[.-]?(?:alpha|beta|rc|pre)[0-9]*)?")) if name.match?(VERSION)
         # "Node JS" 안의 js는 Node.js를 가리킨다.
-        return code.near(boost(field, ParadeDB.prox_not("js", "node", pre_distance: 1))) if name == "js"
+        return code.near(weigh(field, ParadeDB.prox_not("js", "node", pre_distance: 1), flat:)) if name == "js"
         if name.match?(CODE_NAME)
           # 정확 일치(BM25 점수·# 포함 심볼)와 점·밑줄 세그먼트 일치(Rails.logger.info, solid_queue_jobs)를 함께 허용한다.
-          if name.match?(/[._]/)
-            segment = code.regex(boost(field, "(?:.*[._])?#{Regexp.escape(name)}(?:[._].*)?"))
-            return code.phrase(boost(field, name)).or(segment)
-          end
+          # flat 상수 점수 모드에서 #이 없는 이름은 segment regex 하나만으로 정확 일치까지 포함해 2배 합산을 막는다.
+          segment = code.regex(weigh(field, "(?:.*[._])?#{Regexp.escape(name)}(?:[._].*)?")) if name.match?(/[._]/)
+          return segment if segment && flat && !name.include?("#")
 
-          return code.phrase(boost(field, name))
+          phrase = code.phrase(weigh(field, name, flat:))
+          return segment ? phrase.or(segment) : phrase
         end
-        return articles.search(field, field_alias: "#{field}_gram").phrase(boost(field, name)) if name.length > 1 && name.match?(CJK)
+        return Article.unscoped.search(field, field_alias: "#{field}_gram").phrase(weigh(field, name, flat:)) if name.length > 1 && name.match?(CJK)
 
-        articles.search(field).phrase(boost(field, name))
+        Article.unscoped.search(field).phrase(weigh(field, name, flat:))
       end
 
-      #: (Symbol field, untyped query) -> untyped
-      def boost(field, query)
-        ParadeDB.boost(query, WEIGHTS.fetch(field))
+      # flat이면 상수 점수, 아니면 BM25 부스트. 정규식 매칭은 원래 상수 점수라 flat: false를 쓴다.
+      #: (Symbol field, untyped query, ?flat: bool) -> untyped
+      def weigh(field, query, flat: false)
+        flat ? ParadeDB.constant(query, WEIGHTS.fetch(field)) : ParadeDB.boost(query, WEIGHTS.fetch(field))
       end
 
-      # 따옴표 안은 구문 그대로, 밖은 구두점·불용어·조사를 뺀 단어로 읽는다.
+      # 따옴표 안은 구문 그대로, 밖은 구두점·불용어·조사를 뺀 단어로 읽는다. 명시적 문법은 제외어 유실을 막기 위해 술어를 버리지 않는다.
       #: (Array[String] tokens) -> Array[String]
       def explicit_words(tokens)
         phrases, plain = tokens.map { |token| token.delete_prefix("-") }.partition { |token| token.match?(/\A".*"\z/) }
         words = plain.map { |word| Articles::SearchAliases.strip_punctuation(word.delete('"')).downcase }
-        (phrases.map { |phrase| phrase.delete('"').strip } + strip_endings(words - stopwords(words))).grep(/[[:alnum:]_]/)
+        (phrases.map { |phrase| phrase.delete('"').strip } + strip_endings(words - stopwords(words), drop_predicates: false)).grep(/[[:alnum:]_]/)
       end
     end
   end
