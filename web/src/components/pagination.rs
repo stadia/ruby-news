@@ -16,7 +16,7 @@ const CHEVRON_DOUBLE_RIGHT: &str = "m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7
 
 // RubyUI::Button ghost/outline(md) 클래스. Rails 토큰(accent·background·ring)은 SPA 토큰으로 옮겼다.
 // 터치 기기는 44px, 마우스(pointer: fine)는 Rails와 같은 36px.
-// 좁은 화면은 320px에서도 줄임표 둘과 세 자리 번호까지 한 줄에 들어가도록 좌우 여백을 줄인다.
+// 좁은 화면은 좌우 여백을 줄이고, 프로필처럼 더 좁은 컨테이너(320px)에서도 44px 터치 영역을 유지하며 넘치지 않게 줄바꿈을 허용한다.
 const ITEM_BASE: &str = "whitespace-nowrap inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-1 sm:px-4 py-2 h-9 text-sm min-h-11 min-w-11 pointer-fine:min-h-0 pointer-fine:min-w-0";
 const GHOST: &str = "hover:bg-surface-hover hover:text-content";
 const OUTLINE: &str =
@@ -89,7 +89,7 @@ pub fn Pagination(href_base: String, page: u32, pages: u32) -> impl IntoView {
     view! {
         <div class="pagy mt-auto">
             <nav aria-label=i18n.t("pagination.aria_label") class="mx-auto flex w-full justify-center bg-surface rounded-xl p-2 md:p-3 border border-border-strong">
-                <ul class="flex flex-row items-center gap-0.5 sm:gap-1">
+                <ul class="flex flex-row flex-wrap items-center justify-center gap-x-0.5 gap-y-1 sm:gap-1">
                     // TailwindMerge가 없어 맨 `hidden`은 ITEM_BASE의 `inline-flex`에 진다. `max-sm:`으로 숨긴다.
                     {item(href(1), false, "max-sm:hidden", view! { <Icon path=CHEVRON_DOUBLE_LEFT class="h-4 w-4 mr-1" />{i18n.t("pagination.first")} }.into_any())}
                     // Rails는 좁은 화면에서 글자를 display:none으로 숨겨 링크 이름이 사라진다. sr-only로 이름을 남긴다.

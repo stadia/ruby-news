@@ -2408,12 +2408,16 @@ fn pagination_renders_nothing_for_a_single_page() {
     assert!(container.query_selector("nav, a").unwrap().is_none());
 }
 
-/// 좁은 화면에서는 처음·마지막을 숨긴다. 기본 클래스의 `inline-flex`가 맨 `hidden`을 이기므로 `max-sm:`으로만 숨길 수 있다.
+/// 좁은 화면에서는 처음·마지막을 숨기고, 프로필처럼 더 좁은 컨테이너에서도 넘치지 않도록 줄바꿈을 허용한다.
+/// 기본 클래스의 `inline-flex`가 맨 `hidden`을 이기므로 `max-sm:`으로만 숨길 수 있다.
 #[wasm_bindgen_test]
 fn pagination_hides_first_and_last_on_narrow_screens() {
     let container = render(
         || view! { <Pagination href_base="/articles?search=rails&".to_string() page=5 pages=10 /> },
     );
+    let list = container.query_selector("nav ul").unwrap().unwrap();
+    assert!(list.class_list().contains("flex-wrap"));
+    assert!(list.class_list().contains("justify-center"));
     let links = container.query_selector_all("a").unwrap();
     let hidden: Vec<String> = (0..links.length())
         .map(|index| {
