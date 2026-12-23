@@ -2408,6 +2408,26 @@ fn pagination_renders_nothing_for_a_single_page() {
     assert!(container.query_selector("nav, a").unwrap().is_none());
 }
 
+/// 좁은 화면에서는 처음·마지막을 숨긴다. 기본 클래스의 `inline-flex`가 맨 `hidden`을 이기므로 `max-sm:`으로만 숨길 수 있다.
+#[wasm_bindgen_test]
+fn pagination_hides_first_and_last_on_narrow_screens() {
+    let container = render(
+        || view! { <Pagination href_base="/articles?search=rails&".to_string() page=5 pages=10 /> },
+    );
+    let links = container.query_selector_all("a").unwrap();
+    let hidden: Vec<String> = (0..links.length())
+        .map(|index| {
+            links
+                .item(index)
+                .unwrap()
+                .unchecked_into::<web_sys::Element>()
+        })
+        .filter(|link| link.class_list().contains("max-sm:hidden"))
+        .map(|link| link.text_content().unwrap())
+        .collect();
+    assert_eq!(hidden, ["처음", "마지막"]);
+}
+
 #[wasm_bindgen_test]
 async fn article_search_google_tab_does_not_call_the_search_api() {
     let _cse = cse_sandbox();

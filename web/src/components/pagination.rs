@@ -16,7 +16,8 @@ const CHEVRON_DOUBLE_RIGHT: &str = "m5.25 4.5 7.5 7.5-7.5 7.5m6-15 7.5 7.5-7.5 7
 
 // RubyUI::Button ghost/outline(md) 클래스. Rails 토큰(accent·background·ring)은 SPA 토큰으로 옮겼다.
 // 터치 기기는 44px, 마우스(pointer: fine)는 Rails와 같은 36px.
-const ITEM_BASE: &str = "whitespace-nowrap inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 h-9 text-sm min-h-11 min-w-11 pointer-fine:min-h-0 pointer-fine:min-w-0";
+// 좁은 화면은 320px에서도 줄임표 둘과 세 자리 번호까지 한 줄에 들어가도록 좌우 여백을 줄인다.
+const ITEM_BASE: &str = "whitespace-nowrap inline-flex items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-1 sm:px-4 py-2 h-9 text-sm min-h-11 min-w-11 pointer-fine:min-h-0 pointer-fine:min-w-0";
 const GHOST: &str = "hover:bg-surface-hover hover:text-content";
 const OUTLINE: &str =
     "border border-input bg-app shadow-sm hover:bg-surface-hover hover:text-content";
@@ -58,7 +59,7 @@ fn item(href: Option<String>, active: bool, extra: &str, children: AnyView) -> i
 fn ellipsis(label: String) -> impl IntoView {
     view! {
         <li>
-            <span aria-hidden="true" class="flex h-9 w-9 items-center justify-center">
+            <span aria-hidden="true" class="flex h-9 w-4 sm:w-9 items-center justify-center">
                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-4 w-4">
                     <circle cx="12" cy="12" r="1"></circle>
                     <circle cx="19" cy="12" r="1"></circle>
@@ -88,15 +89,16 @@ pub fn Pagination(href_base: String, page: u32, pages: u32) -> impl IntoView {
     view! {
         <div class="pagy mt-auto">
             <nav aria-label=i18n.t("pagination.aria_label") class="mx-auto flex w-full justify-center bg-surface rounded-xl p-2 md:p-3 border border-border-strong">
-                <ul class="flex flex-row items-center gap-1">
-                    {item(href(1), false, "hidden sm:inline-flex", view! { <Icon path=CHEVRON_DOUBLE_LEFT class="h-4 w-4 mr-1" />{i18n.t("pagination.first")} }.into_any())}
+                <ul class="flex flex-row items-center gap-0.5 sm:gap-1">
+                    // TailwindMerge가 없어 맨 `hidden`은 ITEM_BASE의 `inline-flex`에 진다. `max-sm:`으로 숨긴다.
+                    {item(href(1), false, "max-sm:hidden", view! { <Icon path=CHEVRON_DOUBLE_LEFT class="h-4 w-4 mr-1" />{i18n.t("pagination.first")} }.into_any())}
                     // Rails는 좁은 화면에서 글자를 display:none으로 숨겨 링크 이름이 사라진다. sr-only로 이름을 남긴다.
                     {item(prev, false, "", view! { <Icon path=CHEVRON_LEFT class="h-4 w-4 sm:mr-1" /><span class="sr-only sm:not-sr-only">{i18n.t("pagination.prev")}</span> }.into_any())}
                     {(start > 1).then(|| ellipsis(more.clone()))}
                     {numbers}
                     {(end < pages).then(|| ellipsis(more.clone()))}
                     {item(next, false, "", view! { <span class="sr-only sm:not-sr-only">{i18n.t("pagination.next")}</span><Icon path=CHEVRON_RIGHT class="h-4 w-4 sm:ml-1" /> }.into_any())}
-                    {item(href(pages), false, "hidden sm:inline-flex", view! { {i18n.t("pagination.last")}<Icon path=CHEVRON_DOUBLE_RIGHT class="h-4 w-4 ml-1" /> }.into_any())}
+                    {item(href(pages), false, "max-sm:hidden", view! { {i18n.t("pagination.last")}<Icon path=CHEVRON_DOUBLE_RIGHT class="h-4 w-4 ml-1" /> }.into_any())}
                 </ul>
             </nav>
         </div>
