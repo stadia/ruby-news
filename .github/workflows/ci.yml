@@ -33,6 +33,7 @@ jobs:
     needs: web_changes
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: web

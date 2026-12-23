@@ -44,6 +44,7 @@ cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
 cargo test                                      # 단위·계약 테스트
 wasm-pack test --headless --chrome --test web   # 컴포넌트 브라우저 테스트
 trunk build --release                           # dist/
+python3 scripts/check_built_css.py              # 빌드된 CSS 표시 상태·넘침 검증
 ```
 
 ## 계약 fixture
