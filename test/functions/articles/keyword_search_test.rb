@@ -114,12 +114,38 @@ class Articles::KeywordSearchTest < ActiveSupport::TestCase
 
     assert_equal %w[마이크로 쇼피파이 믹스인 성능], Articles::KoreanEndings.strip(%w[마이크로 쇼피파이 믹스인 성능이])
     assert_equal %w[마이크로], Articles::KoreanEndings.strip(%w[마이크로는])
+    assert_equal %w[AI 루비 레일즈], Articles::KoreanEndings.strip(%w[AI로 루비로 레일즈로])
   end
 
-  test "조사와 표기가 같은 명사(이란)는 검색어에서 사라지지 않는다" do
+  test "명사 끝 글자 판별은 0.7 비율과 최소 10건 경계를 지킨다" do
+    ids = pad_search_corpus(10).rows.flatten
+    # 마이크로 7/10(0.70, 남김), 믹스인 6/10(0.60, 뗌), 쇼피파이 9/9(10건 미만, 뗌)
+    index_articles(ids[0, 6], "마이크로 믹스인 쇼피파이")
+    index_articles([ ids[6] ], "마이크로 믹스 쇼피파이")
+    index_articles(ids[7, 2], "마이크 믹스 쇼피파이")
+    index_articles([ ids[9] ], "마이크 믹스")
+
+    assert_equal %w[마이크로 믹스 쇼피파], Articles::KoreanEndings.strip(%w[마이크로 믹스인 쇼피파이])
+  end
+
+  test "마이크로와 이란은 검색이 실제 결과에서 대상 기사만 포함한다" do
+    ids = pad_search_corpus(10).rows.flatten
+    index_articles(ids, "마이크로 서비스 아키텍처")
+    mike_only = @first.tap { it.update_columns(body: "마이크 성능 테스트", title_ko: "마이크 기사", deleted_at: nil) }
+    iran = @second.tap { it.update_columns(body: "이란 개발자 커뮤니티", title_ko: "이란 기사", deleted_at: nil) }
+
+    micro_hits = Article.kept.confirmed.tiered_search_for("마이크로").ids
+    iran_hits = Article.kept.confirmed.tiered_search_for("이란은").ids
+
+    assert_not_includes micro_hits, mike_only.id
+    assert_includes micro_hits, ids.first
+    assert_includes iran_hits, iran.id
+  end
+
+  test "조사와 표기가 같은 명사(이란)는 남기고 겹조사와 접미 동사만 있는 단어는 버린다" do
     assert_equal %w[이란], Articles::KoreanEndings.strip(%w[이란은])
     assert_equal [ [ [ "이란" ] ], "이란은" ], Articles::Searchable.normalize_concepts("이란은")
-    assert_empty Articles::KoreanEndings.strip(%w[하는])
+    assert_empty Articles::KoreanEndings.strip(%w[하는 까지는 까지도 부터는 보다는 으로는 에게는 조차도 에서는])
   end
 
   test "질문의 술어는 다른 단어가 있을 때만 버리고 하다가 붙은 명사는 남긴다" do

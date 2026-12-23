@@ -15,17 +15,21 @@ module Articles
     ].concat(VERB_SUFFIXES).freeze
     # 혼자 남으면 명사의 끝 글자일 때가 많다(커버리지, 웨어). 다른 어미와 함께일 때만 뗀다(배포하지).
     AMBIGUOUS_ENDINGS = %w[지 어 아].freeze
+    # 조사·어미 표기와 같지만 명사로도 쓰이는 첫 토큰(이란은 → 이란).
+    NOUN_LIKE_ENDINGS = %w[이란].freeze
     # 동사 어간에 바로 붙으면 질문의 술어다(줄이려면, 쓸 수 있을까). 주제어보다 드물어 IDF 자격을 차지한다.
     QUESTION_ENDINGS = %w[려면 으려면 을까 을까요 나요 는가 는지].freeze
     # 외래어 명사의 끝 글자이기도 한 조사(마이크로, 쇼피파이, 믹스인). 말뭉치에서 어간이 이 비율 이상 붙어 나오면 명사로 본다.
-    # 운영 측정에서 명사는 0.8 이상, 조사는 0.6 미만이었다(#1419). 기사가 적으면 비율을 믿지 않고 조사로 본다.
+    # 운영 측정에서 명사는 0.80 이상, 적용 대상 조사(로·이·인)는 최대 0.24였다(#1419). 기사가 적으면 비율을 믿지 않고 조사로 본다.
     NOUN_FINALS = %w[로 이 인].freeze
     NOUN_FINAL_RATIO = 0.7
     NOUN_FINAL_MIN_ARTICLES = 10
 
     class << self
-      # 한국어 단어 끝의 조사·어미를 뗀다(에이전트가 → 에이전트). 조사·어미만으로 된 단어(하는)는 버린다.
-      # 형태소로 나뉘지 않는 단어(고, 회의)는 그대로 둔다. 질문의 술어(줄이려면)는 다른 단어가 있으면 버린다.
+      # 한국어 단어 끝의 조사·어미를 형태소 분석으로 뗀다(에이전트가 → 에이전트).
+      # 조사·어미만으로 된 단어(하는, 까지는)는 버리되 명사와 표기가 겹치는 첫 토큰(이란은 → 이란)은 남긴다.
+      # 형태소로 나뉘지 않는 단어(고, 회의)는 그대로 두고, 질문의 술어(줄이려면)는 다른 단어가 있으면 버린다.
+      # 로·이·인으로 끝나고 한글 어간이 남으면 말뭉치 집계 조회로 명사 끝 글자 여부를 판별한다.
       #: (Array[String] words) -> Array[String]
       def strip(words)
         korean = words.grep(/\p{Hangul}/).uniq
@@ -47,14 +51,13 @@ module Articles
 
       #: (Array[String] tokens) -> Array[String]
       def endings_of(tokens)
-        return [] if tokens.one?
+        return [] unless tokens.many?
 
         endings = tokens.reverse.take_while { |token| KOREAN_ENDINGS.include?(token) }.reverse
         return [] if endings.one? && AMBIGUOUS_ENDINGS.include?(endings.fetch(0))
 
-        # 조사는 단어를 시작하지 못한다. 어미뿐이어도 맨 앞이 두 글자 이상의 조사 표기면 명사다(이란은).
-        noun = endings.size == tokens.size && tokens.fetch(0).length > 1 && VERB_SUFFIXES.exclude?(tokens.fetch(0))
-        noun ? endings.drop(1) : endings
+        # 조사는 단어를 시작하지 못한다. 어미뿐이어도 명사와 표기가 겹치는 첫 토큰이면 명사로 남긴다(이란은 → 이란).
+        endings.size == tokens.size && NOUN_LIKE_ENDINGS.include?(tokens.fetch(0)) ? endings.drop(1) : endings
       end
 
       #: (String word, Array[String] endings) -> String
@@ -66,12 +69,20 @@ module Articles
 
       #: (String stem, String ending) -> bool
       def noun_final?(stem, ending)
-        return false if stem.empty?
+        # 어간이 한글로 끝나지 않거나(AI로, Rails이) 이미 아는 별칭(루비로, 레일즈로)이면 조사다.
+        return false if stem.empty? || !stem.match?(/\p{Hangul}\z/) || Articles::SearchAliases::BY_WORDS.key?([ stem.downcase ])
 
-        # COUNT를 두 번 하면 ParadeDB가 느린 집계 계획을 골라 한 조회로 센다.
-        stems, nouns = [ stem, stem + ending ].map { |name| Articles::KeywordSearch.match(Article.kept, [ name ]).select(:id).to_sql }
-        total, attached = Article.unscoped.from("(#{stems} OFFSET 0) AS stems")
-                                 .joins("LEFT JOIN (#{nouns} OFFSET 0) AS nouns ON nouns.id = stems.id")
+        # COUNT를 두 번 하면 ParadeDB가 느린 집계 계획을 골라 OFFSET 0 장벽을 둔 한 조회로 센다.
+        stems_rel, nouns_rel = [ stem, stem + ending ].map do |name|
+          Articles::KeywordSearch.match(Article.kept, [ name ]).select(:id).offset(0)
+        end
+        stems_table = Arel::Table.new(:stems)
+        nouns_table = Arel::Table.new(:nouns)
+        nouns_join = stems_table.join(nouns_rel.arel.as("nouns"), Arel::Nodes::OuterJoin)
+                                .on(nouns_table[:id].eq(stems_table[:id]))
+                                .join_sources
+        total, attached = Article.unscoped.from(stems_rel, :stems)
+                                 .joins(nouns_join)
                                  .pick(Arel.sql("COUNT(*)"), Arel.sql("COUNT(nouns.id)"))
         return false if total.to_i < NOUN_FINAL_MIN_ARTICLES
 
