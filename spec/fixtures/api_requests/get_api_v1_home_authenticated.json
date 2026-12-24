@@ -1,0 +1,9 @@
+{
+  "method": "GET",
+  "path": "/api/v1/home",
+  "headers": {},
+  "auth": "session",
+  "state": [
+    "article_reactions"
+  ]
+}

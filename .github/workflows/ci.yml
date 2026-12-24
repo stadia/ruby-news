@@ -311,6 +311,17 @@ jobs:
             exit 1
           fi
 
+      # 스냅샷을 RSpec 밖의 HTTP 서버에서도 재현할 수 있는지 본다. 상태를 비우므로 별도 DB를 쓴다.
+      - name: Check API parity over HTTP
+        env:
+          RAILS_ENV: test
+          PARITY_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_parity_test
+          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+          PGGSSENCMODE: disable
+        run: |
+          TEST_DATABASE_URL="$PARITY_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary
+          bin/api-parity-rails
+
       - name: Run tests with coverage
         env:
           RAILS_ENV: test

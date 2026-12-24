@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/v1/home",
+  "headers": {
+    "accept": "application/json"
+  },
+  "state": [
+    "article_comment"
+  ]
+}

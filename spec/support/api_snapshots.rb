@@ -11,6 +11,7 @@ module ApiSnapshots
   DIRECTORY = File.expand_path('../fixtures/api_snapshots', __dir__).freeze
   REQUEST_DIRECTORY = File.expand_path('../fixtures/api_requests', __dir__).freeze
   REQUEST_KEYS = %w[method path headers].freeze
+  OPTIONAL_REQUEST_KEYS = %w[body auth state redact].freeze
   ENVELOPE_PARTS = %w[status headers body_kind body].freeze
   HEADERS = %w[content-type cache-control retry-after].freeze
   SECRET_KEY = /token|password|csrf|secret|authorization|cookie|signature|credential|api.?key/i
@@ -98,7 +99,7 @@ module ApiSnapshots
       fail_snapshot!("missing request: #{name}.json") unless File.file?(request_path(name))
 
       request = JSON.parse(File.read(request_path(name)))
-      unsupported = request.keys - REQUEST_KEYS
+      unsupported = request.keys - REQUEST_KEYS - OPTIONAL_REQUEST_KEYS
       fail_snapshot!("unsupported request keys: #{unsupported.join(', ')}") if unsupported.any?
       missing = REQUEST_KEYS - request.keys
       fail_snapshot!("missing request keys: #{missing.join(', ')}") if missing.any?
@@ -226,8 +227,10 @@ module ApiSnapshots
   def expect_same_request(response, name)
     expected = ApiSnapshots.read_request!(name)
     actual = response.request
-    same = actual.request_method == expected['method'] && actual.fullpath == expected['path'] &&
-      expected['headers'].all? { |key, value| actual.headers[key] == value }
+    same = actual.request_method == expected['method'] && actual.original_fullpath == expected['path'] &&
+      expected['headers'].all? { |key, value| actual.headers[key] == value } &&
+      actual.raw_post.to_s == expected['body'].to_s &&
+      actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
   end
 

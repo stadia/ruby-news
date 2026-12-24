@@ -4,11 +4,12 @@
 
 # 실행 중인 서버의 API 응답을 커밋된 스냅샷과 비교한다. 자세한 사용법은 docs/api-snapshots.md.
 #
-#   bin/api-parity http://127.0.0.1:3000 [시나리오 ...]
+#   PARITY_DATABASE_URL=postgres://localhost:5432/news_parity_test bin/api-parity http://127.0.0.1:3000 [시나리오 ...]
 
 ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
 require "bundler/setup"
 require_relative "../spec/support/api_parity"
+require_relative "../spec/support/api_parity_upstream"
 
 base_url, *names = ARGV
 unless base_url&.match?(%r{\Ahttps?://[^/]+/?\z})
@@ -16,4 +17,10 @@ unless base_url&.match?(%r{\Ahttps?://[^/]+/?\z})
   exit 2
 end
 
-exit ApiParity.run(base_url, names)
+database_url = ENV["PARITY_DATABASE_URL"]
+if database_url
+  exit ApiParityUpstream.serve { ApiParity.run(base_url, names, database_url:) }
+else
+  warn "PARITY_DATABASE_URL이 없어 DB 상태와 외부 응답을 준비하지 않는다."
+  exit ApiParity.run(base_url, names)
+end

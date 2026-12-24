@@ -35,12 +35,12 @@ RSpec.describe ApiParity do
     [ described_class.run(base_url, names, out:), out.string ]
   end
 
-  it 'HTTP로 띄운 Rails가 모든 시나리오를 통과하고 명령의 종료 코드는 0이다' do
+  it 'HTTP로 띄운 Rails가 시나리오를 통과하고 명령의 종료 코드는 0이다' do
     fix_snapshot_article_times
     articles(:ruby_article).update_columns(summary_body: "## 성능 향상\n\nYJIT 개선")
 
     serve(Rails.application) do |url|
-      output, status = Open3.capture2e(Rails.root.join('bin/api-parity').to_s, url)
+      output, status = Open3.capture2e(Rails.root.join('bin/api-parity').to_s, url, detail, not_found)
 
       expect(output).to include("PASS #{detail}", "PASS #{not_found}")
       expect(status.exitstatus).to eq(0)
@@ -49,7 +49,7 @@ RSpec.describe ApiParity do
 
   it '하나라도 다르면 명령의 종료 코드가 0이 아니다' do
     serve(replica(not_found)) do |url|
-      output, status = Open3.capture2e(Rails.root.join('bin/api-parity').to_s, url)
+      output, status = Open3.capture2e(Rails.root.join('bin/api-parity').to_s, url, detail, not_found)
 
       expect(output).to include("FAIL #{detail}", "PASS #{not_found}")
       expect(status.exitstatus).to eq(1)
@@ -103,22 +103,59 @@ RSpec.describe ApiParity do
 
   it '요청 파일에 모르는 항목이 있으면 무시하지 않고 실패한다' do
     Dir.mktmpdir do |directory|
-      File.write(File.join(directory, "#{detail}.json"), '{"method":"GET","path":"/","body":{}}')
+      File.write(File.join(directory, "#{detail}.json"), '{"method":"GET","path":"/","query":{}}')
       stub_const('ApiSnapshots::REQUEST_DIRECTORY', directory)
 
-      expect(run('http://127.0.0.1:1', detail)).to match([ false, /unsupported request keys: body/ ])
+      expect(run('http://127.0.0.1:1', detail)).to match([ false, /unsupported request keys: query/ ])
     end
   end
 
   it 'RSpec이 보낸 요청이 요청 파일과 다르면 스냅샷 검증이 실패한다' do
-    request = Data.define(:request_method, :fullpath, :headers)
+    request = Data.define(:request_method, :original_fullpath, :headers, :raw_post)
     response = Data.define(:request)
-    actual = request.new('GET', '/api/v1/articles/ruby-3-4-features', { 'accept' => 'application/json' })
+    actual = request.new('GET', '/api/v1/articles/ruby-3-4-features', { 'accept' => 'application/json' }, '')
 
     expect { expect_same_request(response.new(actual), detail) }.not_to raise_error
-    [ { request_method: 'POST' }, { fullpath: '/api/v1/articles/other' }, { headers: {} } ].each do |change|
+    [ { request_method: 'POST' }, { original_fullpath: '/api/v1/articles/other' }, { headers: {} }, { raw_post: '{}' },
+      { headers: { 'accept' => 'application/json', 'authorization' => 'Bearer token' } } ].each do |change|
       expect { expect_same_request(response.new(actual.with(**change)), detail) }
         .to raise_error(RSpec::Expectations::ExpectationNotMetError, /request mismatch/)
+    end
+  end
+
+  it '모든 스냅샷은 요청 파일이 있거나 HTTP로 재현할 수 없는 시나리오다' do
+    names = ->(directory) { Dir.children(directory).map { |file| File.basename(file, '.json') } }
+
+    # 제외 사유는 docs/api-snapshots.md에 적는다.
+    expect(names.call(ApiSnapshots::DIRECTORY) - names.call(ApiSnapshots::REQUEST_DIRECTORY)).to contain_exactly(
+      'get_api_v1_sidebar_internal_error', 'post_api_v1_auth_login_rate_limited'
+    )
+    expect(names.call(ApiSnapshots::REQUEST_DIRECTORY) - names.call(ApiSnapshots::DIRECTORY)).to be_empty
+  end
+
+  it '테스트 DB가 아니면 상태 초기화를 거부한다' do
+    url = URI.parse(ENV.fetch('TEST_DATABASE_URL', 'postgres://localhost:5432/ra-news_test'))
+    url.path = '/postgres'
+    out = StringIO.new
+
+    expect(described_class.run('http://127.0.0.1:1', [ detail ], database_url: url.to_s, out:)).to be(false)
+    expect(out.string).to include('refusing to reset a non-test database')
+  end
+
+  it '로컬이 아닌 DB 서버도 거부한다' do
+    connection = instance_double(PG::Connection, db: 'news_test', host: 'db.example.com', close: nil)
+    allow(PG).to receive(:connect).and_return(connection)
+    out = StringIO.new
+
+    expect(described_class.run('http://127.0.0.1:1', [ detail ], database_url: 'postgres://db.example.com/news_test', out:)).to be(false)
+    expect(out.string).to include('refusing to reset a non-test database')
+  end
+
+  it '로그인에 실패하면 인증 없이 요청하지 않고 실패한다' do
+    app = ->(_env) { [ 401, { 'content-type' => 'application/json' }, [ '{}' ] ] }
+
+    serve(app) do |url|
+      expect(run(url, 'get_api_v1_home_authenticated')).to match([ false, /login failed: 401/ ])
     end
   end
 end

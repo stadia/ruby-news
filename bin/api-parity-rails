@@ -1,0 +1,14 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+# rbs_inline: disabled
+
+# 비교 조건(시각·외부 응답·오류 화면)을 맞춘 Rails를 띄우고 bin/api-parity로 검사한다.
+#
+#   PARITY_DATABASE_URL=postgres://localhost:5432/news_parity_test bin/api-parity-rails [시나리오 ...]
+
+ENV["RAILS_ENV"] = "test"
+ENV["TEST_DATABASE_URL"] = ENV.fetch("PARITY_DATABASE_URL")
+require_relative "../config/environment"
+require_relative "../spec/support/api_parity_rails"
+
+exit ApiParityRails.serve { |url| system(File.expand_path("api-parity", __dir__), url, *ARGV) }

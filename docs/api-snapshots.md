@@ -79,15 +79,36 @@ bundle exec tapioca gem --verify
 Rails와 Rust 구현에 똑같이 쓸 수 있다. 로컬 테스트 서버에만 쓰고 운영 서버에는 실행하지 않는다.
 
 ```sh
-bin/api-parity http://127.0.0.1:3000                                   # 요청 파일이 있는 모든 시나리오
-bin/api-parity http://127.0.0.1:3000 get_api_v1_articles_slug_detail  # 하나만
+export PARITY_DATABASE_URL=postgres://postgres:postgres@localhost:5432/ra-news_parity_test
+TEST_DATABASE_URL="$PARITY_DATABASE_URL" RAILS_ENV=test bin/rails db:create:primary db:schema:load:primary  # 최초 1회
+
+bin/api-parity-rails                                          # 조건을 맞춘 Rails를 띄워 전체 검사 (CI와 같음)
+bin/api-parity http://127.0.0.1:3000                          # 이미 떠 있는 서버를 검사
+bin/api-parity http://127.0.0.1:3000 get_api_v1_home_empty    # 하나만
 ```
 
 - 종료 코드: 모두 통과 0, 하나라도 불일치·접속 실패·파일 누락 1, 잘못된 인자 2.
 - 비교와 민감정보 규칙은 RSpec과 같은 `ApiSnapshots.verify!`를 쓴다. 불일치 시 범주만 출력하고,
   `UPDATE_SNAPSHOTS`와 무관하게 스냅샷을 쓰지 않는다. 리다이렉트는 따라가지 않는다.
-- 서버의 DB는 시나리오와 같은 상태여야 한다. 지금은 `spec/lib/api_parity_spec.rb`가 fixture를 넣은
-  Rails를 HTTP로 띄워 검증한다. 별도 서버의 데이터·시각·외부 응답 재현은 #1444에서 다룬다.
+- **`PARITY_DATABASE_URL`의 DB는 시나리오마다 전부 비워진다.** 이름이 `_test`로 끝나고 서버가 로컬일 때만
+  동작한다. RSpec이 쓰는 DB와 같은 DB를 동시에 쓰지 않는다. 값이 없으면 DB와 외부 응답을 준비하지 않는다.
+
+### 비교 대상 서버가 맞출 조건
+
+Rails는 `spec/support/api_parity_rails.rb`가 맞춘다. 다른 구현은 같은 조건을 자기 방식으로 맞춘다.
+
+| 조건 | 값 |
+|---|---|
+| DB | `PARITY_DATABASE_URL`과 같은 DB |
+| 현재 시각 | `2026-11-29T12:00:00+09:00`에 고정. 홈의 48시간·24시간 창과 목록의 최근 기사 제외가 현재 시각에 의존하고, 스냅샷에 절대 시각이 있어 데이터를 실행 시각에 맞출 수 없다 |
+| 임베딩 | Gemini API 주소를 `http://127.0.0.1:3944/gemini`로 바꾼다 |
+| 외부 페이지 | URL 검사 후 `http://127.0.0.1:3944/external?url=<원래 URL>`로 요청한다 |
+| Job | 등록만 하고 실행하지 않는다 |
+| CSRF·오류 화면 | 운영과 같게 켠다 |
+| 의미 검색 후보 수 | 운영 값 100 (Rails test 환경은 10) |
+
+`127.0.0.1:3944`는 `bin/api-parity`가 실행하는 동안 띄우는 가짜 외부 서버다(`spec/support/api_parity_upstream.rb`,
+포트는 `PARITY_UPSTREAM_PORT`). 정해 둔 요청 외에는 502로 답한다. 비교용 Rails는 로컬이 아닌 TCP 연결도 막는다.
 
 ### 요청 형식
 
@@ -96,28 +117,36 @@ bin/api-parity http://127.0.0.1:3000 get_api_v1_articles_slug_detail  # 하나�
 
 ```json
 {
-  "method": "GET",
-  "path": "/api/v1/articles/ruby-3-4-features",
-  "headers": {"accept": "application/json"}
+  "method": "POST",
+  "path": "/api/v1/articles",
+  "headers": {"accept": "application/json", "content-type": "application/json"},
+  "auth": "bearer",
+  "body": "{\"article\":{\"url\":\"https://example.com/new-article\"}}"
 }
 ```
 
-- 세 항목 모두 필수다. `path`는 인코딩된 쿼리 문자열까지 포함한다. 모르는 항목은 무시하지 않고 실패한다.
-- 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 method·path·headers와 같은지도 검사한다.
-
-기존 24개 시나리오를 검토한 결과는 다음과 같다. 필요한 항목은 해당 시나리오를 옮길 때 추가한다.
-
-| 시나리오 | 수 | 요청 형식 |
+| 항목 | 필수 | 뜻 |
 |---|---|---|
-| 비로그인 GET(기사 목록·상세·404·검색 4개, 홈 3개, 없는 경로), HEAD, 비로그인 로그아웃, 사이드바 500 | 14 | 현재 형식으로 충분 (기사 상세 200·404는 적용함) |
-| 기사 등록 3개, 좋아요의 잘못된 JSON, 로그인 4개 | 8 | `body` 추가. 깨진 JSON도 보내야 하므로 객체가 아닌 원문 문자열로 둔다 |
-| 로그인한 홈 | 1 | 인증 추가 |
-| 좋아요 취소의 CSRF 거부 | 1 | 인증(세션 쿠키) 추가. 서버의 CSRF 검사도 켜야 한다 |
+| `method`, `path`, `headers` | 예 | `path`는 인코딩된 쿼리 문자열까지 포함한다 |
+| `body` | 아니요 | 본문 원문 문자열. 깨진 JSON도 보내야 해서 객체로 두지 않는다 |
+| `auth` | 아니요 | `session`(쿠키) 또는 `bearer`(JWT). 도구가 fixture 사용자 john으로 로그인한다 |
+| `state` | 아니요 | `base.sql` 다음에 차례로 넣을 `spec/fixtures/api_states/<이름>.sql` 목록 |
+| `redact` | 아니요 | spec의 `redact:`와 같은 마스킹 경로 |
 
-- 인증은 토큰이나 쿠키 원문 대신 fixture 사용자를 가리키는 값(예: `"as": "john"`)으로 적고, 도구가 실행할 때
-  로그인한다. 기사 등록 3개와 좋아요의 잘못된 JSON에도 필요하다.
-- 토큰 로그인은 spec 인자로만 주는 `redact`도 요청 파일에 적어야 한다.
-- 검색 후보, 강제 500, 레이트리밋처럼 stub으로 만든 조건은 요청 형식으로 해결되지 않는다(#1444).
+- 모르는 항목은 무시하지 않고 실패한다.
+- 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 요청(메서드·경로·헤더·본문·Bearer 여부)과
+  같은지도 검사한다. 세션 로그인 여부는 비교하지 않는다.
+- 상태 SQL은 fixture와 따로 관리한다. fixture나 스키마를 바꿔 어긋나면 CI의 `Check API parity over HTTP`가 실패한다.
+
+### HTTP 비교 범위
+
+기존 24개 시나리오 중 22개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 2개는 RSpec에서만 검증한다.
+
+| 제외한 시나리오 | 이유 |
+|---|---|
+| `get_api_v1_sidebar_internal_error` | 내부 예외를 강제로 일으킨 응답이라 HTTP 요청만으로 만들 수 없다 |
+| `post_api_v1_auth_login_rate_limited` | 횟수 카운터가 서버 내부 저장소에 있어 구현마다 다르고, DB 초기화로 되돌릴 수 없어 반복 실행 결과가 달라진다 |
 
 ## 도입 범위 및 후속 작업
 

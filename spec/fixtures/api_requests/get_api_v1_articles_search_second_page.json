@@ -1,0 +1,9 @@
+{
+  "method": "GET",
+  "path": "/api/v1/articles/search?q=vectoronlyprobe&page=2",
+  "headers": {},
+  "state": [
+    "recent_articles",
+    "recent_embeddings"
+  ]
+}

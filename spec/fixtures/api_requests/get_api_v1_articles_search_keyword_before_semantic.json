@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/v1/articles/search?q=ruby",
+  "headers": {},
+  "state": [
+    "article_embeddings"
+  ]
+}
