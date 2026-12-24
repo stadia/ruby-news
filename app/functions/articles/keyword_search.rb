@@ -89,7 +89,8 @@ module Articles
       # tier 1 일부 일치: 일치 IDF 합이 질의 IDF 합(df=0 개념 제외)의 절반 이상이고 MIN_INFORMATION 이상이며
       #   숫자·버전이 아닌 개념이 하나 이상 맞은 경우. 흔한 단어 하나만 맞은 기사를 거른다.
       # tier 0 의미 전용: 벡터 후보만 있거나 키워드 근거가 부족한 벡터 후보.
-      # matched는 일치 개념 수(전체 일치는 size), score는 문서 점수(BM25 또는 flat 개념의 필드 가중치 × IDF) 합에 태그 점수를 더한 값이다.
+      # matched는 일치 개념 수(전체 일치는 size), score는 개념별 점수의 합이다:
+      #   일반 개념은 BM25 + 태그 점수(TAG_WEIGHT × IDF), flat 개념은 (필드 가중치 + 태그 가중치) × IDF로 계산한다(반올림 동점 유지).
       # flat은 문서 점수가 필드 가중치뿐인 개념 번호다(flat_score?).
       #: (Integer size, ?numeric: Array[Integer], ?flat: Array[Integer]) -> ActiveRecord::Relation
       def tier_hits(size, numeric: [], flat: [])
@@ -103,8 +104,10 @@ module Articles
         full = "(BOOL_OR(concept = 0) OR #{count} = :size)"
         partial = "(#{idf} >= #{query_idf} * 0.5 - :half_tolerance " \
                   "AND #{idf} >= :minimum_information AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
-        score = "SUM(score * CASE WHEN concept = ANY(CAST(:flat AS integer[])) THEN idf ELSE 1 END " \
-                "+ CASE WHEN tagged THEN :tag_weight * COALESCE(idf, #{query_idf}) ELSE 0 END ORDER BY concept)"
+        # flat 개념은 가중치를 먼저 더하고 IDF를 한 번만 곱한다. 18×idf + 3×idf는 21×idf와 끝자리가 달라 동점이 깨진다(#1437).
+        score = "SUM(CASE WHEN concept = ANY(CAST(:flat AS integer[])) " \
+                "THEN (score + CASE WHEN tagged THEN :tag_weight ELSE 0 END) * idf " \
+                "ELSE score + CASE WHEN tagged THEN :tag_weight * COALESCE(idf, #{query_idf}) ELSE 0 END END ORDER BY concept)"
         Article.unscoped.from("(SELECT * FROM concept_hits LEFT JOIN concept_idf USING (concept)) AS concept_hits")
                .group(:article_id)
                .having("BOOL_OR(concept IS NULL) OR #{full} OR #{partial}", binds)

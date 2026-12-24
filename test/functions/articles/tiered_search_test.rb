@@ -113,6 +113,22 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     assert_equal ranked("Rails 캐시"), ranked("레일즈 캐시")
   end
 
+  test "별칭 개념은 필드와 태그의 가중치 합이 같으면 동점이라 최근접 순서를 따른다" do
+    common = { title: "Rails", title_ko: "Rails", title_ja: "Rails", search_detail_text: "Rails", body: "Rails" }
+    fields = create_article(**common, search_key_text: "Rails") # 18 + 3 = 21
+    tagged = create_article(**common, tags: [ "rails" ]) # 18 + 태그 3 = 21
+    pair = [ fields, tagged ]
+    create_article(body: "Rails")
+
+    # IDF에 따라 오차가 우연히 사라지므로 전체 기사 수를 바꿔 가며 본다(df=3, N=24..28에서 양·음 오차 모두 발생).
+    5.times do
+      create_article
+
+      assert_equal pair, ranked("rails", neighbors: pair).first(2)
+      assert_equal pair.reverse, ranked("rails", neighbors: pair.reverse).first(2)
+    end
+  end
+
   test "버전이 제목에 맞은 기사가 본문에만 맞은 기사보다 앞선다" do
     20.times { create_article(body: "캐시 소식") }
     version = create_article(title: "8 버전", body: "캐시")
