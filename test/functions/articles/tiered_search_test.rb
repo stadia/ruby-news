@@ -113,6 +113,71 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     assert_equal ranked("Rails 캐시"), ranked("레일즈 캐시")
   end
 
+  test "별칭 단일 질의에서 같은 필드에 맞은 출시 글은 빈도가 낮은 최신 글보다 앞선다" do
+    # 운영 순위 7→50을 모사한다. 기사 ID·발행일·제목의 버전 숫자에 특별한 가중치를 주지 않는다.
+    body = ->(frequency) { ([ "PostgreSQL" ] * frequency + [ "feature" ] * (32 - frequency)).join(" ") }
+    release = create_article(title: "PostgreSQL 18 release", body: body.call(4), published_at: @date - 1.day)
+    stronger = Array.new(6) { create_article(title: "PostgreSQL 17 release", body: body.call(8)) }
+    weaker = Array.new(43) { create_article(title: "PostgreSQL 17 release", body: body.call(1)) }
+    all = [ release, *stronger, *weaker ]
+
+    %w[postgresql postgres].each do |term|
+      ids = ranked(term, neighbors: [ *weaker, *stronger, release ])
+
+      assert_equal all.sort, ids.sort, term
+      assert_equal stronger.sort, ids.first(6).sort, term
+      assert_equal release, ids.fetch(6), term
+    end
+  end
+
+  test "별칭의 빈도가 같으면 짧은 필드가 긴 필드보다 앞선다" do
+    short = create_article(body: "Rails deployment", published_at: @date - 1.day)
+    long = create_article(body: "Rails #{'deployment ' * 250}", published_at: @date + 1.day)
+
+    assert_equal [ short, long ], ranked("rails", neighbors: [ long, short ])
+  end
+
+  test "같은 빈도와 길이의 별칭은 표기별 출현 문서 수가 달라도 동점이다" do
+    # 같은 필드에서 희귀 표기와 흔한 표기의 df를 의도적으로 다르게 만든다.
+    20.times { create_article(body: "PostgreSQL feature") }
+    common = create_article(body: "PostgreSQL feature")
+    rare = create_article(body: "Postgres feature")
+    stronger = create_article(body: "PostgreSQL PostgreSQL")
+
+    %w[postgresql postgres].each do |term|
+      assert_equal stronger, ranked(term, neighbors: [ rare, common ]).first, term
+      [ [ common, rare ], [ rare, common ] ].each do |neighbors|
+        ids = ranked(term, neighbors:).select { |id| [ common, rare ].include?(id) }
+
+        assert_equal neighbors, ids, term
+      end
+    end
+  end
+
+  test "별칭 병기는 표기별 빈도를 합산한 것처럼 보상하지 않는다" do
+    single = create_article(body: "PostgreSQL PostgreSQL feature", published_at: @date - 1.day)
+    bilingual = create_article(body: "PostgreSQL Postgres feature", published_at: @date + 1.day)
+
+    assert_equal [ single, bilingual ], ranked("postgresql", neighbors: [ bilingual, single ])
+  end
+
+  test "별칭 빈도 보정은 기존 필드와 태그 점수 우선순위를 넘지 않는다" do
+    title = create_article(title: "Rails guide", published_at: @date - 1.day)
+    tag = create_article(tags: [ "rails" ])
+    body = create_article(body: ("Rails " * 100).strip, published_at: @date + 1.day)
+
+    assert_equal [ title, tag, body ], ranked("rails", neighbors: [ body, tag, title ])
+  end
+
+  test "호출자 범위에서 별칭 개념 IDF가 0이어도 같은 필드의 빈도를 구분한다" do
+    strong = create_article(body: "PostgreSQL PostgreSQL feature", published_at: @date - 1.day)
+    weak = create_article(body: "PostgreSQL index feature", published_at: @date + 1.day)
+    scope = Article.kept.confirmed.where(id: [ strong, weak ]).tiered_search_for("postgresql", vector_ids: [ weak, strong ])
+
+    assert_equal [ strong, weak ], scope.pluck(:id)
+    assert_equal [ 0.0 ], scope.pluck(Arel.sql("(SELECT idf FROM concept_idf)")).uniq
+  end
+
   test "버전이 제목에 맞은 기사가 본문에만 맞은 기사보다 앞선다" do
     20.times { create_article(body: "캐시 소식") }
     version = create_article(title: "8 버전", body: "캐시")
