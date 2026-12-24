@@ -165,7 +165,7 @@ GEM
     cruise (0.3.1-x86_64-linux-gnu)
     csv (3.3.7)
     date (3.7.1)
-    debug (1.13.0)
+    debug (1.13.2)
       irb (~> 1.17)
       reline (>= 0.3.8)
     deepl-rb (4.1.0)
@@ -696,7 +696,7 @@ GEM
     rbi (0.5.0)
       prism (~> 1.0)
       rbs (>= 4.0.1)
-    rbs (4.3.0)
+    rbs (4.4.0)
       logger
       prism (>= 1.6.0)
       tsort
