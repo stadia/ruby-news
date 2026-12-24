@@ -17,13 +17,20 @@ Ruby-News 프로젝트는 한국어 전문 검색 및 벡터 검색을 위해 �
 docker run -d --name ra-pg --platform linux/amd64 -p 5433:5432 \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres ghcr.io/stadia/ra-pg:18
 
+# 기본 연결 포트는 5432이므로 컨테이너 주소를 지정한다. bin/dev와 bin/rails test도 이 값을 쓴다
+export DATABASE_URL=postgres://postgres:postgres@localhost:5433/ra-news_development
 export TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/ra-news_test
+
+# 개발 DB. 빈 DB면 schema.rb를 로드하고, 이미 있으면 남은 마이그레이션만 적용한다
+bin/rails db:create db:migrate
+
+# 테스트 DB. schema:load는 기존 테이블과 데이터를 지우므로 테스트 전용 DB에만 실행한다
 RAILS_ENV=test bin/rails db:create:primary db:schema:load:primary
 ```
 
 ## 전체 마이그레이션 재생
 
-빈 DB에 과거 마이그레이션을 처음부터 돌릴 때만 `textsearch_ko` 바이너리가 필요하다. 마이그레이션이 확장을 켰다가 `20261222000004`에서 제거하므로, 이미 마이그레이션한 DB에서 `CREATE EXTENSION textsearch_ko`를 직접 실행하지 않는다. `ra-pg` 이미지에는 바이너리가 들어 있다. 절차는 `AGENTS.md`의 `db/schema.rb` 항목을 따른다.
+빈 DB에 과거 마이그레이션을 처음부터 돌릴 때만 `textsearch_ko` 바이너리가 필요하다. 마이그레이션이 확장을 켰다가 `20261222000004`에서 제거하므로, 이미 마이그레이션한 DB에서 `CREATE EXTENSION textsearch_ko`를 직접 실행하지 않는다. `ra-pg` 이미지에는 바이너리가 들어 있다. 절차는 `AGENTS.md`의 `db/schema.rb` 항목을 따르되, 위 컨테이너를 쓰면 `TEST_DATABASE_URL`을 `postgres://postgres:postgres@localhost:5433/ra-news_schema_check`로 바꾼다.
 
 아래는 이미지를 쓰지 않는 경우의 수동 설치 절차다. mecab-ko와 `textsearch_ko` 단계는 재생할 때만 필요하고, `pg_search`는 따로 설치해야 한다.
 
