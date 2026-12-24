@@ -1,0 +1,14 @@
+{
+  "body": {
+    "likeable_slug": "thread-root",
+    "likeable_type": "Post",
+    "liked": true,
+    "likes_count": 1
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 201
+}

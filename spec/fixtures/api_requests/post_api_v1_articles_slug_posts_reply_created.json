@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/articles/ruby-3-4-features/posts",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "jane_article_comment"
+  ],
+  "redact": [
+    [
+      "post",
+      "slug"
+    ],
+    [
+      "post",
+      "permalink"
+    ]
+  ],
+  "body": "{\"post\":{\"body\":\"\\u003cp\\u003e답글\\u003c/p\\u003e\",\"parent_id\":900000040}}"
+}

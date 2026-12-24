@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "path": "/api/v1/posts",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "post_thread"
+  ],
+  "redact": [
+    [
+      "post",
+      "slug"
+    ],
+    [
+      "post",
+      "permalink"
+    ]
+  ],
+  "body": "{\"post\":{\"body\":\"\\u003cp\\u003e답글\\u003c/p\\u003e\",\"parent_id\":900000010}}"
+}

@@ -1,0 +1,50 @@
+{
+  "body": {
+    "post": {
+      "article": {
+        "slug": "ruby-3-4-features",
+        "title": "Ruby 3.4의 놀라운 새 기능들"
+      },
+      "article_slug": "ruby-3-4-features",
+      "author_actor_path": null,
+      "author_address": "@john@localhost",
+      "author_avatar_url": null,
+      "author_host": null,
+      "author_name": "존 도",
+      "author_username": "john",
+      "body": "<p>새 댓글</p>alert(1)<img src=\"x\">",
+      "body_html": "<p>새 댓글</p>alert(1)<img src=\"x\">",
+      "boosted": false,
+      "boosted_by": null,
+      "boosts_count": 0,
+      "children_count": 0,
+      "created_at": "2026-11-29T12:00:00.000+09:00",
+      "deletable": true,
+      "depth": 0,
+      "id": 1,
+      "liked": false,
+      "likes_count": 0,
+      "media_attachments": [],
+      "owned": true,
+      "parent_author_name": null,
+      "parent_id": null,
+      "parent_slug": null,
+      "permalink": "[REDACTED]",
+      "post_type": "comment",
+      "published_at": "2026-11-29T12:00:00.000+09:00",
+      "replyable": true,
+      "slug": "[REDACTED]",
+      "status": "published",
+      "summary": null,
+      "tags": [],
+      "title": null,
+      "updated_at": "2026-11-29T12:00:00.000+09:00"
+    }
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 201
+}

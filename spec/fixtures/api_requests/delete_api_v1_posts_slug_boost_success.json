@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/posts/thread-root/boost",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "post_thread",
+    "post_reactions"
+  ]
+}

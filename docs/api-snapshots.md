@@ -33,7 +33,7 @@ bundle exec tapioca gem --verify
 해당 버전의 MatchSnapshot serializer/file 프로토콜에 JSON 및 엄격한 파일 어댑터를 전달한다.
 기존 젬의 글로벌 matcher hook이나 ENV 변경은 하지 않는다.
 
-기준 JSON 70개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
+기준 JSON 105개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
 검증·갱신했고, 서로 다른 두 seed로 갱신 없이 재검증했다.
 `Gemfile.lock` 변경에 맞춰 `RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`으로
 새 gem RBI(`rspec`, `rspec-snapshot`, `awesome_print`)를 함께 커밋한다.
@@ -64,6 +64,8 @@ bundle exec tapioca gem --verify
   cursor 값의 계약은 아직 스냅샷화하지 않고 실제 다음 페이지 요청으로 검증한다.
 - 비밀 필드 원문은 저장하지 않는다. 승인한 경로만 `redact: [ [ 'refresh_token' ] ]`로
   비어 있지 않은 문자열을 [REDACTED]로 치환한다. null·누락·타입 변화는 숨기지 않는다.
+  비밀이 아니어도 요청마다 무작위로 정해지는 새 글·댓글의 `slug`와 그 값이 든 `permalink`는 같은 방식으로 치환하고,
+  `permalink`가 `/posts/<slug>`인지는 Request Spec에서 단언한다(HTTP 비교는 확인하지 않는다).
   Authorization 헤더와 Set-Cookie는 저장하지 않으며, 헤더의 토큰·쿠키 값(쿠키 이름과 무관하게
   모든 비-빈 값)이 본문에 복제되면 거부한다. 해당 토큰 존재/형식/세션 인증은 별도 단언한다.
   422 `validation_failed` 응답(`error`·`fields`·`messages`)의 허용된 `fields` 키(`password`,
@@ -160,13 +162,13 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 
 ### HTTP 비교 범위
 
-스냅샷 70개 중 64개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
-빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 6개는 RSpec에서만 검증한다.
+스냅샷 105개 중 98개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 7개는 RSpec에서만 검증한다.
 
 | 제외한 시나리오 | 이유 |
 |---|---|
 | `get_api_v1_sidebar_internal_error` | 내부 예외를 강제로 일으킨 응답이라 HTTP 요청만으로 만들 수 없다 |
-| `post_api_v1_auth_login_rate_limited`, `post_api_v1_auth_signup_rate_limited` | 횟수 카운터가 서버 내부 저장소에 있어 구현마다 다르고, DB 초기화로 되돌릴 수 없어 반복 실행 결과가 달라진다 |
+| `post_api_v1_auth_login_rate_limited`, `post_api_v1_auth_signup_rate_limited`, `post_api_v1_articles_rate_limited` | 횟수 카운터가 서버 내부 저장소에 있어 구현마다 다르고, DB 초기화로 되돌릴 수 없어 반복 실행 결과가 달라진다 |
 | `get_api_v1_auth_oauth_signup_success`, `post_api_v1_auth_oauth_signup_created`, `post_api_v1_auth_oauth_signup_invalid` | 외부 OAuth 로그인을 마친 콜백이 세션을 먼저 만들어야 해서 요청 하나로 재현할 수 없다 |
 
 ## 도입 범위 및 후속 작업
@@ -186,6 +188,14 @@ Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
 - 같은 상태 코드의 다른 사유(아바타·locale·새 비밀번호 검증 실패, 미확인 계정의 재설정 등)와 토큰 재사용 거부,
   세션 유지는 기존 단언으로 검증한다.
 
+#1447에서 글·댓글·좋아요·부스트 쓰기 API 12개와 `POST /api/v1/articles`의 400·401·429를 더했다.
+새 글의 id는 상태를 넣을 때 시퀀스를 처음부터 다시 세어 1로 정해진다. 적용하지 않은 응답은 다음과 같다.
+
+- `DELETE` 6개의 401: RSpec은 CSRF 검사가 꺼져 있어 401이지만, 운영에서는 Content-Type도 Bearer 토큰도 없는
+  요청이 CSRF 검사에서 먼저 422로 거부된다(`delete_api_v1_articles_slug_like_invalid_csrf`와 같은 응답).
+- 글·댓글 작성의 429: 기사 등록과 같은 메서드(`render_rate_limit_error`)로 답해 기사 등록 하나만 남긴다.
+- 같은 상태 코드의 다른 사유(다른 기사의 댓글·삭제된 부모에 단 답글, 중간 초안, 깊이 제한, 남의 초안 블로그 등)는 기존 단언으로 검증한다.
+
 다음 목록은 현재 Swagger에 있는 모든 API v1 operation과 문서화된 상태/인증을 기록한
 인벤토리다. 일부 대표 시나리오만 적용했으며, 나머지는 모두 후속 작업 대상이다.
 Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한다.
@@ -196,19 +206,19 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `PATCH /api/v1/account` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 200/422(현재 비밀번호 불일치) |
 | `PUT /api/v1/account/password` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 200/422/401 |
 | `GET /api/v1/articles` | 200 | cookie_auth / bearer_auth / anonymous | 200 첫 목록 (cursor 연속성은 별도 단언) |
-| `POST /api/v1/articles` | 201, 200, 422, 400, 401, 429 | cookie_auth / bearer_auth | 201/200/422 대표 |
+| `POST /api/v1/articles` | 201, 200, 422, 400, 401, 429 | cookie_auth / bearer_auth | 201/200/422/400/401/429 |
 | `GET /api/v1/articles/others` | 200 | cookie_auth / bearer_auth / anonymous | 200 |
 | `GET /api/v1/articles/search` | 200, 400 | cookie_auth / bearer_auth / anonymous | 200 순위/2페이지/범위 밖, 400 |
 | `GET /api/v1/articles/tag/{keyword}` | 200 | cookie_auth / bearer_auth / anonymous | 200 |
-| `POST /api/v1/articles/{article_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
-| `DELETE /api/v1/articles/{article_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
-| `POST /api/v1/articles/{article_id}/like` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
-| `DELETE /api/v1/articles/{article_id}/like` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
+| `POST /api/v1/articles/{article_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 201/401 |
+| `DELETE /api/v1/articles/{article_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 200 |
+| `POST /api/v1/articles/{article_id}/like` | 201, 401 | cookie_auth / bearer_auth | 201/401 |
+| `DELETE /api/v1/articles/{article_id}/like` | 200, 401 | cookie_auth / bearer_auth | 200, 422(CSRF) |
 | `GET /api/v1/articles/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 대표 |
 | `GET /api/v1/articles/{slug}/markdown` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
-| `POST /api/v1/articles/{slug}/posts` | 201, 422, 400, 429, 401, 404 | cookie_auth / bearer_auth | 미적용 |
+| `POST /api/v1/articles/{slug}/posts` | 201, 422, 400, 429, 401, 404 | cookie_auth / bearer_auth | 201(댓글·답글)/422(빈 본문·답글 대상 오류)/400/401/404 |
 | `GET /api/v1/articles/{slug}/posts` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200(댓글·답글)/404 |
-| `DELETE /api/v1/articles/{slug}/posts/{id}` | 200, 404, 403, 401 | cookie_auth / bearer_auth | 미적용 |
+| `DELETE /api/v1/articles/{slug}/posts/{id}` | 200, 404, 403, 401 | cookie_auth / bearer_auth | 200/403/404 |
 | `GET /api/v1/articles/{slug}/similar` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
 | `POST /api/v1/auth/confirmation` | 200, 429 | anonymous | 200(미확인 계정·없는 이메일) |
 | `POST /api/v1/auth/login` | 200, 401, 429 | anonymous | 200(토큰/세션)/401/429 |
@@ -234,13 +244,13 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `PUT /api/v1/followings/{id}/accept` | 200, 401, 403, 404, 422 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/home` | 200 | cookie_auth / bearer_auth / anonymous | 200 대표 4개 |
 | `GET /api/v1/meta` | 200, 400, 404 | cookie_auth / bearer_auth / anonymous | 200(기사 경로 공개 대표 사례)/400/404. 다른 경로별 `og`·`json_ld` 구성 차이는 기존 단언으로 검증 |
-| `POST /api/v1/posts` | 201, 401, 400, 422, 404, 429 | cookie_auth / bearer_auth | 미적용 |
-| `POST /api/v1/posts/{post_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
-| `DELETE /api/v1/posts/{post_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
-| `POST /api/v1/posts/{post_id}/like` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
-| `DELETE /api/v1/posts/{post_id}/like` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
+| `POST /api/v1/posts` | 201, 401, 400, 422, 404, 429 | cookie_auth / bearer_auth | 201(새 글·답글)/422(빈 본문·답글 대상 오류)/400/401/404 |
+| `POST /api/v1/posts/{post_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 201/401 |
+| `DELETE /api/v1/posts/{post_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 200 |
+| `POST /api/v1/posts/{post_id}/like` | 201, 401 | cookie_auth / bearer_auth | 201/401 |
+| `DELETE /api/v1/posts/{post_id}/like` | 200, 401 | cookie_auth / bearer_auth | 200 |
 | `GET /api/v1/posts/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
-| `DELETE /api/v1/posts/{slug}` | 200, 403, 404, 401 | cookie_auth / bearer_auth | 미적용 |
+| `DELETE /api/v1/posts/{slug}` | 200, 403, 404, 401 | cookie_auth / bearer_auth | 200/403/404 |
 | `GET /api/v1/sidebar` | 200 | anonymous | 200/500 |
 | `GET /api/v1/users/{username}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
 | `GET /api/v1/users/{username}/blog/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |

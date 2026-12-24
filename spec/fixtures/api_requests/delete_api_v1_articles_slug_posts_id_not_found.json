@@ -1,0 +1,11 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/articles/dQw4w9WgXcQ/posts/900000001",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "article_comment"
+  ]
+}
