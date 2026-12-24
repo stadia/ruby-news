@@ -1,0 +1,19 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+# rbs_inline: disabled
+
+# 실행 중인 서버의 API 응답을 커밋된 스냅샷과 비교한다. 자세한 사용법은 docs/api-snapshots.md.
+#
+#   bin/api-parity http://127.0.0.1:3000 [시나리오 ...]
+
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require_relative "../spec/support/api_parity"
+
+base_url, *names = ARGV
+unless base_url&.match?(%r{\Ahttps?://[^/]+/?\z})
+  warn "usage: bin/api-parity <http(s)://host[:port]> [scenario ...]"
+  exit 2
+end
+
+exit ApiParity.run(base_url, names)
