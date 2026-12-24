@@ -1,0 +1,22 @@
+{
+  "body": {
+    "items": [
+      {
+        "actor": {
+          "avatar_url": null,
+          "handle": "@jane",
+          "name": "제인 스미스",
+          "profile_path": "/@jane"
+        },
+        "id": "00000000-0000-4000-8000-000000000003",
+        "status": "accepted"
+      }
+    ]
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

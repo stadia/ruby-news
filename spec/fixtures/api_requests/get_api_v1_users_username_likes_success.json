@@ -1,0 +1,11 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/john/likes?page=1",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "profile_likes"
+  ]
+}

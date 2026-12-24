@@ -160,18 +160,17 @@ RSpec.describe 'Users', type: :request do
                },
                required: %w[items page pages count]
 
+        let(:owner) { users(:john) }
         let(:Authorization) { auth_token(owner) }
         let(:username) { owner.username }
         let(:page) { 1 }
 
-        before do
-          Like.create!(actor: owner.fedipub_actor, likeable: articles(:ruby_article))
-          Like.create!(actor: owner.fedipub_actor, likeable: Post.create!(body: '<p>좋아한 글</p>', user: users(:jane)))
-        end
+        before { load_api_state('get_api_v1_users_username_likes_success') }
 
         run_test! do |response|
           expect(response.parsed_body['items'].map { |item| item['kind'] }).to eq(%w[post article])
           expect(response.parsed_body).to include('page' => 1, 'pages' => 1, 'count' => 2)
+          expect_api_snapshot(response, 'get_api_v1_users_username_likes_success')
         end
       end
 
@@ -180,16 +179,19 @@ RSpec.describe 'Users', type: :request do
 
         let(:username) { owner.username }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_likes_unauthorized') }
       end
 
       response '403', '다른 사용자' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:Authorization) { auth_token(users(:jane)) }
+        let(:Authorization) { auth_token(users(:john)) }
         let(:username) { owner.username }
 
-        run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'forbidden')
+          expect_api_snapshot(response, 'get_api_v1_users_username_likes_forbidden')
+        end
       end
 
       response '404', '없는 사용자' do
@@ -198,7 +200,7 @@ RSpec.describe 'Users', type: :request do
         let(:Authorization) { auth_token(owner) }
         let(:username) { 'no-such-user' }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_likes_not_found') }
       end
     end
   end
@@ -246,19 +248,15 @@ RSpec.describe 'Users', type: :request do
                  },
                  required: %w[items]
 
+          let(:owner) { users(:john) }
           let(:Authorization) { auth_token(owner) }
           let(:username) { owner.username }
 
-          before do
-            if direction == 'followers'
-              Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: owner.fedipub_actor, status: 'accepted')
-            else
-              Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: users(:jane).fedipub_actor, status: 'accepted')
-            end
-          end
+          before { load_api_state("get_api_v1_users_username_#{direction}_success") }
 
           run_test! do |response|
             expect(response.parsed_body['items'].size).to eq(1)
+            expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_success")
           end
         end
 
@@ -267,16 +265,19 @@ RSpec.describe 'Users', type: :request do
 
           let(:username) { owner.username }
 
-          run_test!
+          run_test! { |response| expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_unauthorized") }
         end
 
         response '403', '다른 사용자' do
           schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-          let(:Authorization) { auth_token(users(:jane)) }
+          let(:Authorization) { auth_token(users(:john)) }
           let(:username) { owner.username }
 
-          run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
+          run_test! do |response|
+            expect(response.parsed_body).to eq('error' => 'forbidden')
+            expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_forbidden")
+          end
         end
 
         response '404', '없는 사용자' do
@@ -285,7 +286,7 @@ RSpec.describe 'Users', type: :request do
           let(:Authorization) { auth_token(owner) }
           let(:username) { 'no-such-user' }
 
-          run_test!
+          run_test! { |response| expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_not_found") }
         end
       end
     end

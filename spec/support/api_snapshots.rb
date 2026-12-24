@@ -404,6 +404,8 @@ module ApiSnapshots
     ApiSnapshots.verify_test_transaction!(ar_connection, raw_connection)
     states = ApiSnapshots.read_request!(name).fetch('state', [])
     ApiSnapshots.load_state!(raw_connection, ApiSnapshots.state_files!(states, name))
+    # raw 연결로 넣은 SQL은 쿼리 캐시를 비우지 않아, 앞선 요청의 조회 결과가 남는다.
+    ar_connection.clear_query_cache
   end
 
   def extract_request_headers(headers, keys, expected_headers:, raw_post:)
