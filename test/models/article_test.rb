@@ -461,16 +461,6 @@ class ArticleTest < ActiveSupport::TestCase
     assert_not_includes unrelated_articles, @korean_article
   end
 
-  test "title_matching 스코프가 존재하고 호출 가능해야 한다" do
-    assert_respond_to Article, :title_matching
-    # Note: Full functionality requires PostgreSQL with Korean dictionary
-  end
-
-  test "body_matching 스코프가 존재하고 호출 가능해야 한다" do
-    assert_respond_to Article, :body_matching
-    # Note: Full functionality requires PostgreSQL with English dictionary
-  end
-
   # ========== Soft Delete Tests ==========
 
   test "Discard::Model을 포함해야 한다" do

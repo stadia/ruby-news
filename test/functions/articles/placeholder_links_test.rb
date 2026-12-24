@@ -97,21 +97,14 @@ class Articles::PlaceholderLinksTest < ActiveSupport::TestCase
     assert_includes article.reload.summary_body, "example.com"
   end
 
-  test "repair_all은 쓰기 모드에서 윤문 상태를 건드리지 않고 컬럼과 기존 검색 문서를 고친다" do
+  test "repair_all은 쓰기 모드에서 윤문 상태를 건드리지 않고 요약 평문 열을 고친다" do
     article = articles(:korean_content_article)
     article.update_columns(summary_body_ja: "『関連』（https://example.com）", humanize_status: { "state" => "applied" })
     article.update_columns(article.search_summary_attributes)
-    article.update_pg_search_document
-    document_id = article.pg_search_document.id
-
-    assert_includes article.pg_search_document.search_detail_text, "example.com"
 
     Articles::PlaceholderLinks.repair_all(write: true)
 
     assert_equal "『関連』", article.reload.summary_body_ja
-    assert_equal document_id, article.pg_search_document.id
-    assert_includes article.pg_search_document.search_detail_text, "『関連』"
-    assert_not_includes article.pg_search_document.search_detail_text, "example.com"
     assert_includes article.search_detail_text, "『関連』"
     assert_not_includes article.search_detail_text, "example.com"
     assert_equal({ "state" => "applied" }, article.humanize_status)

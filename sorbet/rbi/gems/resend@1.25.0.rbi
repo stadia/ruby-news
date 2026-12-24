@@ -46,16 +46,16 @@ end
 # pkg:gem/resend#lib/resend/version.rb:3
 module Resend
   class << self
-    # pkg:gem/resend#lib/resend.rb:61
+    # pkg:gem/resend#lib/resend.rb:62
     def api_key; end
 
-    # pkg:gem/resend#lib/resend.rb:61
+    # pkg:gem/resend#lib/resend.rb:62
     def api_key=(_arg0); end
 
-    # pkg:gem/resend#lib/resend.rb:67
+    # pkg:gem/resend#lib/resend.rb:68
     def config; end
 
-    # pkg:gem/resend#lib/resend.rb:63
+    # pkg:gem/resend#lib/resend.rb:64
     def configure; end
   end
 end
@@ -194,7 +194,7 @@ end
 
 # @deprecated Use Segments instead
 #
-# pkg:gem/resend#lib/resend.rb:71
+# pkg:gem/resend#lib/resend.rb:72
 Resend::Audiences = Resend::Segments
 
 # automations api wrapper
@@ -2338,6 +2338,36 @@ class Resend::Response
   #
   # pkg:gem/resend#lib/resend/response.rb:113
   def respond_to_missing?(method_name, include_private = T.unsafe(nil)); end
+end
+
+# security checks api wrapper
+#
+# pkg:gem/resend#lib/resend/security_checks.rb:5
+module Resend::SecurityChecks
+  class << self
+    # https://resend.com/docs/api-reference/security-checks/retrieve-security-check
+    #
+    # pkg:gem/resend#lib/resend/security_checks.rb:13
+    def get(security_check_id); end
+
+    # https://resend.com/docs/api-reference/security-checks/list-security-checks
+    #
+    # pkg:gem/resend#lib/resend/security_checks.rb:8
+    def list; end
+
+    # Retrieve the API keys, apps, or client versions that a security check flags.
+    # Up to 250 findings. `finding_count` on the check is the full number.
+    #
+    # https://resend.com/docs/api-reference/security-checks/list-security-check-findings
+    #
+    # pkg:gem/resend#lib/resend/security_checks.rb:25
+    def list_findings(security_check_id); end
+
+    # https://resend.com/docs/api-reference/security-checks/run-security-checks
+    #
+    # pkg:gem/resend#lib/resend/security_checks.rb:35
+    def recheck; end
+  end
 end
 
 # Segments api wrapper
