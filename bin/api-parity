@@ -11,7 +11,7 @@ require "bundler/setup"
 require_relative "../spec/support/api_parity"
 
 base_url, *names = ARGV
-unless base_url&.match?(%r{\Ahttps?://[^/]+/?\z})
+unless ApiParity.parse_base_url(base_url)
   warn "usage: bin/api-parity <http(s)://host[:port]> [scenario ...]"
   exit 2
 end

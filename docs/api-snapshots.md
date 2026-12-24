@@ -102,8 +102,13 @@ bin/api-parity http://127.0.0.1:3000 get_api_v1_articles_slug_detail  # 하나�
 }
 ```
 
-- 세 항목 모두 필수다. `path`는 인코딩된 쿼리 문자열까지 포함한다. 모르는 항목은 무시하지 않고 실패한다.
-- 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 method·path·headers와 같은지도 검사한다.
+- 세 항목 모두 필수이며 최상위는 JSON 객체여야 한다. 현재 범위에서는 읽기 전용 메서드(`GET`, `HEAD`)와
+  `/api/v1/`로 시작하는 경로(인코딩된 쿼리 문자열 포함, 공백·CR/LF 불가), 문자열 헤더만 허용하며,
+  네트워크 요청 전에 최종 URI의 scheme·host·port가 지정한 base URL 출처와 일치하는지 확인한다.
+  잘못된 요청 파일·알 수 없는 키·잘못된 시나리오명은 원문 없이 고정 오류 범주만 출력하고 남은 시나리오를 계속 검사한다.
+- 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 `method`·`path` 및 계약 헤더
+  (`accept`, `content-type`, `accept-language`와 요청 파일에 선언된 헤더)의 누락·추가를 양방향으로 검사한다.
+  전송 계층 기본 헤더(`host`, `user-agent` 등)는 비교 범위에서 제외한다.
 
 기존 24개 시나리오를 검토한 결과는 다음과 같다. 필요한 항목은 해당 시나리오를 옮길 때 추가한다.
 
