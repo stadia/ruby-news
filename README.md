@@ -146,7 +146,6 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
 - PostgreSQL 14+ with 확장:
   - pg_search (ParadeDB BM25 기사 검색)
   - pg_bigm (검색어 제안)
-  - textsearch_ko (과거 마이그레이션 재생용)
   - pgvector (벡터 임베딩)
 - Node.js (Tailwind 빌드용)
 - Redis (옵션: 캐시/백그라운드 처리 구성에 따라)
