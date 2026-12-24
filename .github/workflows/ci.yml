@@ -53,7 +53,7 @@ jobs:
       - name: Install trunk and wasm-pack
         uses: taiki-e/install-action@v2
         with:
-          tool: trunk@0.22.2,wasm-pack@0.15.1
+          tool: trunk@0.22.3,wasm-pack@0.15.2
 
       - name: Format
         run: cargo fmt --check
