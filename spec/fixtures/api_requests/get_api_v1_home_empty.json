@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/v1/home",
+  "headers": {},
+  "state": [
+    "no_articles"
+  ]
+}

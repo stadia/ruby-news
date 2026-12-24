@@ -75,19 +75,47 @@ bundle exec tapioca gem --verify
 
 ## HTTP로 띄운 서버와 비교
 
-`bin/api-parity`는 요청 파일을 base URL에 보내고 응답을 스냅샷과 비교한다. Rails를 부팅하지 않으므로
-Rails와 Rust 구현에 똑같이 쓸 수 있다. 로컬 테스트 서버에만 쓰고 운영 서버에는 실행하지 않는다.
+`bin/api-parity`는 요청 파일을 로컬 테스트 서버(`127.0.0.1`, `localhost`, `[::1]`)에 보내고 응답을 스냅샷과 비교한다.
+Rails를 부팅하지 않으므로 Rails와 Rust 구현에 똑같이 쓸 수 있다. 비로컬 호스트는 시작 단계에서 거부한다.
 
 ```sh
-bin/api-parity http://127.0.0.1:3000                                   # 요청 파일이 있는 모든 시나리오
-bin/api-parity http://127.0.0.1:3000 get_api_v1_articles_slug_detail  # 하나만
+PARITY_DB=postgres://postgres:postgres@localhost:5432/ra-news_parity_test
+TEST_DATABASE_URL="$PARITY_DB" RAILS_ENV=test bin/rails db:create:primary db:schema:load:primary  # 최초 1회
+
+PARITY_DATABASE_URL="$PARITY_DB" bin/api-parity-rails                                          # 조건을 맞춘 Rails를 띄워 전체 검사 (CI와 같음)
+PARITY_DATABASE_URL="$PARITY_DB" bin/api-parity http://127.0.0.1:3000                          # 이미 떠 있는 서버를 검사
+PARITY_DATABASE_URL="$PARITY_DB" bin/api-parity http://127.0.0.1:3000 get_api_v1_home_empty    # 하나만
 ```
 
-- 종료 코드: 모두 통과 0, 하나라도 불일치·접속 실패·파일 누락 1, 잘못된 인자 2.
+- 종료 코드: 모두 통과 0, 하나라도 불일치·접속 실패·파일 누락·잠금 충돌 1, 잘못된 인자(비로컬 URL·비전용 DB 등) 2.
 - 비교와 민감정보 규칙은 RSpec과 같은 `ApiSnapshots.verify!`를 쓴다. 불일치 시 범주만 출력하고,
   `UPDATE_SNAPSHOTS`와 무관하게 스냅샷을 쓰지 않는다. 리다이렉트는 따라가지 않는다.
-- 서버의 DB는 시나리오와 같은 상태여야 한다. 지금은 `spec/lib/api_parity_spec.rb`가 fixture를 넣은
-  Rails를 HTTP로 띄워 검증한다. 별도 서버의 데이터·시각·외부 응답 재현은 #1444에서 다룬다.
+- **`PARITY_DATABASE_URL`의 DB는 시나리오마다 전부 비워진다.** DB 이름이 `_parity_test`로 끝나고
+  호스트와 실제 연결된 IP가 모두 루프백(`127.0.0.1`, `::1`, `localhost`)일 때만 동작한다.
+  일반 테스트 DB(`ra-news_test`)는 거부되며, 실행 중에는 PostgreSQL 세션 advisory lock으로
+  동시 실행이 같은 parity DB를 덮어쓰지 못하게 막는다. 일반 RSpec의 자식 CLI 테스트는
+  `PARITY_DATABASE_URL`을 명시적으로 비워 셸 환경 변수가 섞이지 않게 격리한다.
+  값이 없으면 DB와 외부 응답을 준비하지 않는다.
+
+### 비교 대상 서버가 맞출 조건
+
+Rails는 `spec/support/api_parity_rails.rb`가 맞춘다. 다른 구현은 같은 조건을 자기 방식으로 맞춘다.
+
+| 조건 | 값 |
+|---|---|
+| DB | `PARITY_DATABASE_URL`과 같은 parity 전용 DB(`*_parity_test`) |
+| 현재 시각 | `2026-11-29T12:00:00+09:00`에 고정. 홈의 48시간·24시간 창과 목록의 최근 기사 제외가 현재 시각에 의존하고, 스냅샷에 절대 시각이 있어 데이터를 실행 시각에 맞출 수 없다 |
+| 임베딩 | Gemini API 주소를 `http://127.0.0.1:3944/gemini`로 바꾼다 |
+| 외부 페이지 | URL 검사 후 `http://127.0.0.1:3944/external?url=<원래 URL>`로 요청한다 |
+| Job | 등록만 하고 실행하지 않는다 |
+| CSRF·오류 화면 | 운영과 같게 켠다 |
+| 의미 검색 후보 수 | 운영 값 100 (Rails test 환경은 10) |
+
+`127.0.0.1:3944`는 `bin/api-parity`가 실행하는 동안 띄우는 가짜 외부 서버다(`spec/support/api_parity_upstream.rb`,
+포트는 `PARITY_UPSTREAM_PORT`). 정해 둔 요청 외에는 502로 답한다.
+`bin/api-parity-rails`는 Rails 부팅 전에 `PARITY_DATABASE_URL`을 검증하고 Ruby 소켓 계층(`TCPSocket.open`/`new`,
+`Socket.tcp`)에서 루프백 외 TCP 연결을 차단한다(네이티브 C 라이브러리 직접 호출은 OS 네트워크 격리 대상이며,
+PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 
 ### 요청 형식
 
@@ -96,33 +124,38 @@ bin/api-parity http://127.0.0.1:3000 get_api_v1_articles_slug_detail  # 하나�
 
 ```json
 {
-  "method": "GET",
-  "path": "/api/v1/articles/ruby-3-4-features",
-  "headers": {"accept": "application/json"}
+  "method": "POST",
+  "path": "/api/v1/articles",
+  "headers": {"accept": "application/json", "content-type": "application/json"},
+  "auth": "bearer",
+  "body": "{\"article\":{\"url\":\"https://example.com/new-article\"}}"
 }
 ```
 
-- 세 항목 모두 필수이며 최상위는 JSON 객체여야 한다. 현재 범위에서는 읽기 전용 메서드(`GET`, `HEAD`)와
-  `/api/v1/`로 시작하는 경로(인코딩된 쿼리 문자열 포함, 공백·CR/LF 불가), 문자열 헤더만 허용하며,
-  네트워크 요청 전에 최종 URI의 scheme·host·port가 지정한 base URL 출처와 일치하는지 확인한다.
-  잘못된 요청 파일·알 수 없는 키·잘못된 시나리오명은 원문 없이 고정 오류 범주만 출력하고 남은 시나리오를 계속 검사한다.
-- 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 `method`·`path` 및 계약 헤더
-  (`accept`, `content-type`, `accept-language`와 요청 파일에 선언된 헤더)의 누락·추가를 양방향으로 검사한다.
-  전송 계층 기본 헤더(`host`, `user-agent` 등)는 비교 범위에서 제외한다.
-
-기존 24개 시나리오를 검토한 결과는 다음과 같다. 필요한 항목은 해당 시나리오를 옮길 때 추가한다.
-
-| 시나리오 | 수 | 요청 형식 |
+| 항목 | 필수 | 설명 |
 |---|---|---|
-| 비로그인 GET(기사 목록·상세·404·검색 4개, 홈 3개, 없는 경로), HEAD, 비로그인 로그아웃, 사이드바 500 | 14 | 현재 형식으로 충분 (기사 상세 200·404는 적용함) |
-| 기사 등록 3개, 좋아요의 잘못된 JSON, 로그인 4개 | 8 | `body` 추가. 깨진 JSON도 보내야 하므로 객체가 아닌 원문 문자열로 둔다 |
-| 로그인한 홈 | 1 | 인증 추가 |
-| 좋아요 취소의 CSRF 거부 | 1 | 인증(세션 쿠키) 추가. 서버의 CSRF 검사도 켜야 한다 |
+| `method`, `path`, `headers` | 예 | `method`는 허용 HTTP 메서드, `path`는 `/api/v1/`로 시작하는 경로(인코딩된 쿼리 포함, 공백·CR/LF 불가), `headers`는 문자열 맵(CR/LF 불가) |
+| `body` | 아니요 | 본문 원문 문자열. 깨진 JSON도 보내야 해서 객체로 두지 않는다 |
+| `auth` | 아니요 | `session`(쿠키) 또는 `bearer`(JWT). 도구가 fixture 사용자 john으로 로그인하며 빈 토큰·쿠키는 실패 처리한다 |
+| `state` | 아니요 | `base.sql` 다음에 차례로 넣을 `spec/fixtures/api_states/<이름>.sql` 목록 |
+| `redact` | 아니요 | spec의 `redact:`와 같은 마스킹 경로 |
+| `expect_headers` | 아니요 | 응답 헤더의 원문 없는 계약 검증(`present`, `absent`, `bearer`). 예: 세션 로그인의 `authorization: absent`, `set-cookie: present` |
 
-- 인증은 토큰이나 쿠키 원문 대신 fixture 사용자를 가리키는 값(예: `"as": "john"`)으로 적고, 도구가 실행할 때
-  로그인한다. 기사 등록 3개와 좋아요의 잘못된 JSON에도 필요하다.
-- 토큰 로그인은 spec 인자로만 주는 `redact`도 요청 파일에 적어야 한다.
-- 검색 후보, 강제 500, 레이트리밋처럼 stub으로 만든 조건은 요청 형식으로 해결되지 않는다(#1444).
+- 시나리오명, 요청 JSON 구조·타입·허용 값, 최종 URI 출처(scheme·host·port 및 `/api/v1/`), 상태 SQL 파일 존재 여부를
+  DB 초기화와 네트워크 호출 전에 모두 검증한다. 오류가 있으면 원문 없이 고정 오류 범주만 출력하고 남은 시나리오를 계속 검사한다.
+- 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 요청(메서드·경로·계약 헤더 `accept`/`content-type`/`accept-language` 및
+  요청 파일 선언 헤더의 양방향 일치·본문·Bearer 여부)과 `expect_headers` 계약을 함께 검사한다. 전송 계층 기본 헤더(`host`, `user-agent` 등)는 제외한다.
+- 상태 SQL은 fixture와 따로 관리한다. fixture나 스키마를 바꿔 어긋나면 CI의 `Check API parity over HTTP`(전체 + 쓰기·인증 시나리오 역순)가 실패한다.
+
+### HTTP 비교 범위
+
+기존 24개 시나리오 중 22개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 2개는 RSpec에서만 검증한다.
+
+| 제외한 시나리오 | 이유 |
+|---|---|
+| `get_api_v1_sidebar_internal_error` | 내부 예외를 강제로 일으킨 응답이라 HTTP 요청만으로 만들 수 없다 |
+| `post_api_v1_auth_login_rate_limited` | 횟수 카운터가 서버 내부 저장소에 있어 구현마다 다르고, DB 초기화로 되돌릴 수 없어 반복 실행 결과가 달라진다 |
 
 ## 도입 범위 및 후속 작업
 

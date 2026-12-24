@@ -1,0 +1,5 @@
+{
+  "method": "HEAD",
+  "path": "/api/v1/no-such-endpoint",
+  "headers": {}
+}
