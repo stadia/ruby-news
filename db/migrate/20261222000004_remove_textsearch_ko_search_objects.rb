@@ -7,7 +7,12 @@
 class RemoveTextsearchKoSearchObjects < ActiveRecord::Migration[8.1]
   def up
     drop_table :pg_search_documents, if_exists: true
-    execute "DROP FUNCTION IF EXISTS pg_search_documents_before_insert_update_row_tr()"
+    # 운영에는 ra_news 스키마로 옮기기 전의 함수가 public에도 남아 있다.
+    execute <<~SQL
+      DROP FUNCTION IF EXISTS
+        ra_news.pg_search_documents_before_insert_update_row_tr(),
+        public.pg_search_documents_before_insert_update_row_tr()
+    SQL
     disable_extension "textsearch_ko"
   end
 
