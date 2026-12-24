@@ -1,3 +1,0 @@
-# 루트 .dockerignore 대신 적용된다(BuildKit). COPY 하는 파일만 보낸다.
-*
-!mecab-ko-dic-2.1.1-20180720.tar.gz
