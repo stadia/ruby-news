@@ -146,9 +146,13 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 - 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 요청(메서드·경로·계약 헤더 `accept`/`content-type`/`accept-language` 및
   요청 파일 선언 헤더의 양방향 일치·본문·Bearer 여부)과 `expect_headers` 계약을 함께 검사한다. 전송 계층 기본 헤더(`host`, `user-agent` 등)는 제외한다.
 - 응답에 요청 호스트가 들어가는 API(`meta`의 canonical 등)는 `headers`에 `host`를 적는다.
+  `get_api_v1_meta_article`의 canonical 기준 스킴은 `http://`이므로, HTTPS로 띄운 서버가 `https://` canonical을
+  반환하면 의도대로 본문 불일치가 발생한다.
 - 새 시나리오의 spec은 데이터를 따로 만들지 않고 `before { load_api_state('<시나리오>') }`로 요청 파일의 `state`를
   불러온다. 상태 SQL의 id가 fixture와 같아 `articles(:ruby_article)` 같은 접근자를 그대로 쓸 수 있다.
-- 상태 SQL은 fixture와 따로 관리한다. fixture나 스키마를 바꿔 어긋나면 CI의 `Check API parity over HTTP`(전체 + 쓰기·인증 시나리오 역순)가 실패한다.
+  `load_api_state`는 실행 전에 `Rails.env.test?`, 로컬 `_test` DB 연결, 열린 테스트 트랜잭션을 확인한다.
+- 상태 SQL은 YAML fixture와 따로 관리하며, HTTP 비교는 YAML fixture와 SQL을 직접 대조하지 않는다.
+  스키마나 직렬화가 바뀌어 상태 SQL·응답 스냅샷과 어긋나면 CI의 `Check API parity over HTTP`(전체 + 쓰기·인증 시나리오 역순)가 실패한다.
 
 ### HTTP 비교 범위
 
@@ -166,8 +170,8 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 홈 비로그인·로그인·댓글·빈 목록, 로그인 토큰/세션·실패·레이트리밋·로그아웃,
 Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
 
-#1445에서 로그인 없이 읽는 API 11개의 성공·오류 응답과 검색 400을 더했다. 이 API들은 로그인하면
-`liked`·`owned`·`deletable` 같은 값만 달라지고 모양은 같아, 로그인 응답은 스냅샷 대신 기존 단언으로 검증한다.
+#1445에서는 공개 대표 사례(비로그인 읽기 API 11개의 성공·오류 응답과 검색 400)를 스냅샷에 추가했다.
+로그인 상태에 따른 `liked`·`owned`·`deletable` 및 본인 초안 접근 같은 인증별 차이는 기존 단언으로 검증한다.
 
 다음 목록은 현재 Swagger에 있는 모든 API v1 operation과 문서화된 상태/인증을 기록한
 인벤토리다. 일부 대표 시나리오만 적용했으며, 나머지는 모두 후속 작업 대상이다.
@@ -216,7 +220,7 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `DELETE /api/v1/followings/{id}` | 204, 401, 403, 404 | cookie_auth / bearer_auth | 미적용 |
 | `PUT /api/v1/followings/{id}/accept` | 200, 401, 403, 404, 422 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/home` | 200 | cookie_auth / bearer_auth / anonymous | 200 대표 4개 |
-| `GET /api/v1/meta` | 200, 400, 404 | cookie_auth / bearer_auth / anonymous | 200(기사 경로)/400/404. 다른 경로는 값만 다르고 모양이 같아 기존 단언으로 검증 |
+| `GET /api/v1/meta` | 200, 400, 404 | cookie_auth / bearer_auth / anonymous | 200(기사 경로 공개 대표 사례)/400/404. 다른 경로별 `og`·`json_ld` 구성 차이는 기존 단언으로 검증 |
 | `POST /api/v1/posts` | 201, 401, 400, 422, 404, 429 | cookie_auth / bearer_auth | 미적용 |
 | `POST /api/v1/posts/{post_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
 | `DELETE /api/v1/posts/{post_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 미적용 |

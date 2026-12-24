@@ -9,9 +9,7 @@ RSpec.describe 'User blog posts', type: :request do
 
   fixtures :users, :fedipub_actors
 
-  let(:blog) { Post.find_by!(slug: 'api-blog-thread') }
-
-  before { load_api_state('get_api_v1_users_username_blog_slug_thread') }
+  let(:blog) { Post.published_blog.find_by!(slug: 'api-blog-thread') }
 
   path '/api/v1/users/{username}/blog/{slug}' do
     get '블로그 스레드 조회' do
@@ -33,6 +31,7 @@ RSpec.describe 'User blog posts', type: :request do
 
         let(:username) { 'john' }
         let(:slug) { blog.slug.upcase }
+        before { load_api_state('get_api_v1_users_username_blog_slug_thread') }
 
         run_test! do |response|
           body = JSON.parse(response.body)
@@ -49,6 +48,7 @@ RSpec.describe 'User blog posts', type: :request do
 
         let(:username) { 'no-such-user' }
         let(:slug) { blog.slug }
+        before { load_api_state('get_api_v1_users_username_blog_slug_not_found') }
 
         run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_blog_slug_not_found') }
       end
