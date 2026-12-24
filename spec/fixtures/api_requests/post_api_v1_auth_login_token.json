@@ -10,5 +10,8 @@
     [
       "refresh_token"
     ]
-  ]
+  ],
+  "expect_headers": {
+    "authorization": "bearer"
+  }
 }
