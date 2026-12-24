@@ -46,10 +46,14 @@ RSpec.describe 'API V1 Auth Tokens', type: :request do
         before { load_api_state('post_api_v1_auth_refresh_success') }
 
         run_test! do |response|
-          expect(response.parsed_body['access_token']).to be_present
-          expect(response.parsed_body['refresh_token']).not_to eq('snapshot-refresh-token')
-          expect(users(:john).refresh_tokens.active.pluck(:token_digest))
-            .to eq([ RefreshToken.digest(response.parsed_body['refresh_token']) ])
+          access_token = response.parsed_body['access_token']
+          refresh_token = response.parsed_body['refresh_token']
+          expect(access_token.is_a?(String) && !access_token.empty?).to be(true), 'expected access_token to be present'
+          expect(refresh_token.is_a?(String) && !refresh_token.empty? && refresh_token != 'snapshot-refresh-token')
+            .to be(true), 'expected refresh_token to rotate'
+          active_digests = users(:john).refresh_tokens.active.pluck(:token_digest)
+          expect(active_digests == [ RefreshToken.digest(refresh_token) ])
+            .to be(true), 'expected active refresh token digest to match rotated token'
           expect_api_snapshot(response, 'post_api_v1_auth_refresh_success', redact: [ [ 'access_token' ], [ 'refresh_token' ] ])
         end
       end

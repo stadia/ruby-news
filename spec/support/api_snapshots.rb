@@ -1,6 +1,7 @@
 # typed: false
 # frozen_string_literal: true
 
+require 'ipaddr'
 require 'json'
 require 'fileutils'
 # Use only the matcher's serializer + file protocol. The gem's FileOperator
@@ -11,6 +12,7 @@ module ApiSnapshots
   DIRECTORY = File.expand_path('../fixtures/api_snapshots', __dir__).freeze
   REQUEST_DIRECTORY = File.expand_path('../fixtures/api_requests', __dir__).freeze
   STATE_DIRECTORY = File.expand_path('../fixtures/api_states', __dir__).freeze
+  LOCAL_HOSTS = %w[localhost 127.0.0.1 ::1].freeze
   NAME_PATTERN = /\A(?:get|post|patch|put|delete|head)_api_v1_[a-z0-9_]+\z/
   STATE_NAME_PATTERN = /\A[a-z0-9_]+\z/
   REQUEST_KEYS = %w[method path headers].freeze
@@ -22,6 +24,13 @@ module ApiSnapshots
   TEST_CLIENT_DEFAULT_ACCEPT = 'text/xml,application/xml,application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,image/png,*/*;q=0.5'
   ENVELOPE_PARTS = %w[status headers body_kind body].freeze
   HEADERS = %w[content-type cache-control retry-after].freeze
+  VALIDATION_ERROR_KEYS = %w[password password_confirmation current_password reset_password_token].freeze
+  VALIDATION_ERROR_MESSAGES = [
+    '올바르지 않은 값입니다',
+    '이 일치하지 않습니다',
+    '을 입력해 주세요',
+    '내용을 입력해 주세요'
+  ].freeze
   SECRET_KEY = /token|password|csrf|secret|authorization|cookie|signature|credential|api.?key/i
   SECRET_VALUE = %r{
     \bBearer\s+\S+ |
@@ -105,6 +114,26 @@ module ApiSnapshots
       SQL
       connection.exec("TRUNCATE #{tables.join(', ')} RESTART IDENTITY CASCADE")
       sql_files.each { |path| connection.exec(File.read(path)) }
+    end
+
+    def verify_test_transaction!(ar_connection, raw_connection)
+      in_test = defined?(Rails) && Rails.env.test?
+      in_transaction = ar_connection.open_transactions.positive? &&
+        defined?(PG::Constants::PQTRANS_INTRANS) && raw_connection.transaction_status == PG::Constants::PQTRANS_INTRANS
+      local_test_db = raw_connection.db.to_s.end_with?('_test') &&
+        LOCAL_HOSTS.include?(raw_connection.host) &&
+        loopback_address?(raw_connection.hostaddr)
+      return if in_test && in_transaction && local_test_db
+
+      fail_snapshot!('refusing to load API state outside a local test transaction')
+    end
+
+    def loopback_address?(address)
+      return false unless address.is_a?(String) && !address.empty?
+
+      IPAddr.new(address).loopback?
+    rescue IPAddr::InvalidAddressError
+      false
     end
 
     def state_files!(states, name)
@@ -234,9 +263,10 @@ module ApiSnapshots
         [ 'text', body ]
       end
 
+      validation_error = validation_failed_response?(response.status, value)
       secrets = response_secrets(response, value, redact)
       { 'status' => response.status, 'headers' => sanitize(headers, [], [], secrets),
-        'body_kind' => kind, 'body' => sanitize(value, [], redact, secrets) }
+        'body_kind' => kind, 'body' => sanitize(value, [], redact, secrets, validation_error:) }
     rescue JSON::ParserError, EncodingError
       fail_snapshot!('invalid snapshot response encoding or JSON')
     end
@@ -295,12 +325,26 @@ module ApiSnapshots
       SECRET_VALUE.match?(value) || secrets.any? { |secret| value.include?(secret) }
     end
 
-    # 검증 오류의 fields.password 등은 비밀 값이 아니라 속성별 오류 문구다.
-    def error_messages?(path, value)
-      path == [ 'fields' ] && value.is_a?(Array) && value.all?(String)
+    def validation_failed_response?(status, body)
+      status == 422 &&
+        body.is_a?(Hash) &&
+        body.keys.sort == %w[error fields messages] &&
+        body['error'] == 'validation_failed' &&
+        body['messages'].is_a?(Array) &&
+        body['messages'].all?(String)
     end
 
-    def sanitize(value, path, redact, secrets)
+    # 422 validation_failed 응답의 허용된 fields 키 아래 공개 오류 문구만 민감 필드 키 검사에서 예외로 둔다.
+    def error_messages?(path, key, value, validation_error)
+      validation_error &&
+        path == [ 'fields' ] &&
+        VALIDATION_ERROR_KEYS.include?(key) &&
+        value.is_a?(Array) &&
+        value.any? &&
+        value.all? { |message| VALIDATION_ERROR_MESSAGES.include?(message) }
+    end
+
+    def sanitize(value, path, redact, secrets, validation_error: false)
       if redact.include?(path) && !value.nil?
         unless value.is_a?(String) && !value.empty?
           fail_snapshot!('unexpected redacted field type or empty value')
@@ -312,13 +356,14 @@ module ApiSnapshots
       when Hash
         value.to_h do |key, child|
           child_path = path + [ key ]
-          if sensitive_value?(key, secrets) || (SECRET_KEY.match?(key) && !redact.include?(child_path) && !error_messages?(path, child))
+          if sensitive_value?(key, secrets) ||
+             (SECRET_KEY.match?(key) && !redact.include?(child_path) && !error_messages?(path, key, child, validation_error))
             fail_snapshot!('unexpected sensitive field in snapshot')
           end
-          [ key, sanitize(child, child_path, redact, secrets) ]
+          [ key, sanitize(child, child_path, redact, secrets, validation_error:) ]
         end
       when Array
-        value.map.with_index { |child, index| sanitize(child, path + [ index ], redact, secrets) }
+        value.map.with_index { |child, index| sanitize(child, path + [ index ], redact, secrets, validation_error:) }
       when String
         fail_snapshot!('unexpected sensitive value in snapshot') if sensitive_value?(value, secrets)
         value
@@ -354,8 +399,11 @@ module ApiSnapshots
   # HTTP 비교와 같은 상태를 테스트 트랜잭션에 넣는다. SQL의 id가 fixture와 같아 articles(:ruby_article) 등을 그대로 쓴다.
   # fixture 접근자가 이전 값을 캐시하지 않도록 예제에서 가장 먼저 부른다.
   def load_api_state(name)
+    ar_connection = ActiveRecord::Base.connection
+    raw_connection = ar_connection.raw_connection
+    ApiSnapshots.verify_test_transaction!(ar_connection, raw_connection)
     states = ApiSnapshots.read_request!(name).fetch('state', [])
-    ApiSnapshots.load_state!(ActiveRecord::Base.connection.raw_connection, ApiSnapshots.state_files!(states, name))
+    ApiSnapshots.load_state!(raw_connection, ApiSnapshots.state_files!(states, name))
   end
 
   def extract_request_headers(headers, keys, expected_headers:, raw_post:)

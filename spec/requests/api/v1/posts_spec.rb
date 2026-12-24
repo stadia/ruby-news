@@ -110,7 +110,8 @@ RSpec.describe 'Posts', type: :request do
         end
 
         context '블로그 slug' do
-          let(:slug) { 'api-blog-thread' }
+          let(:blog) { Post.published_blog.find_by!(slug: 'api-blog-thread') }
+          let(:slug) { blog.slug }
           before { load_api_state('get_api_v1_posts_slug_not_found') }
 
           run_test! { |response| expect_api_snapshot(response, 'get_api_v1_posts_slug_not_found') }

@@ -169,6 +169,10 @@ RSpec.describe 'Sessions', type: :request do
   # SPA는 CSRF 면제를 받으려고 본문 없이도 JSON 요청으로 보낸다.
   it '세션 쿠키로 보낸 JSON 로그아웃은 세션을 끝낸다' do
     post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }, as: :json
+    expect(response).to have_http_status(:ok)
+    get api_v1_account_path, headers: { 'Accept' => 'application/json' }
+    expect(response).to have_http_status(:ok)
+
     delete api_v1_auth_logout_path, headers: { 'Accept' => 'application/json', 'Content-Type' => 'application/json' }
     logout = response
 

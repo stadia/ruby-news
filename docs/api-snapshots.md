@@ -66,8 +66,9 @@ bundle exec tapioca gem --verify
   비어 있지 않은 문자열을 [REDACTED]로 치환한다. null·누락·타입 변화는 숨기지 않는다.
   Authorization 헤더와 Set-Cookie는 저장하지 않으며, 헤더의 토큰·쿠키 값(쿠키 이름과 무관하게
   모든 비-빈 값)이 본문에 복제되면 거부한다. 해당 토큰 존재/형식/세션 인증은 별도 단언한다.
-  검증 오류의 `fields.password`처럼 최상위 `fields` 바로 아래에 있는 문자열 배열은 비밀 값이 아니라
-  오류 문구이므로 키 이름만으로 거부하지 않는다.
+  422 `validation_failed` 응답(`error`·`fields`·`messages`)의 허용된 `fields` 키(`password`,
+  `password_confirmation`, `current_password`, `reset_password_token`) 아래 명시적으로 허용한
+  공개 오류 문구 배열만 키 이름 검사 예외로 두며, 임의 문자열이나 다른 상태·구조는 거부한다.
   예상치 못한 민감 필드, 서명 URL 또는 알려진 토큰의 반복 노출은 거부한다.
   일반 문자열의 임의 비밀을 탐지할 수 있는 완전한 DLP는 아니므로 합성 fixture만 사용하고,
   새 시나리오의 본문을 검토한다.
@@ -149,9 +150,13 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 - 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 요청(메서드·경로·계약 헤더 `accept`/`content-type`/`accept-language` 및
   요청 파일 선언 헤더의 양방향 일치·본문·Bearer 여부)과 `expect_headers` 계약을 함께 검사한다. 전송 계층 기본 헤더(`host`, `user-agent` 등)는 제외한다.
 - 응답에 요청 호스트가 들어가는 API(`meta`의 canonical 등)는 `headers`에 `host`를 적는다.
+  `get_api_v1_meta_article`의 canonical 기준 스킴은 `http://`이므로, HTTPS로 띄운 서버가 `https://` canonical을
+  반환하면 의도대로 본문 불일치가 발생한다.
 - 새 시나리오의 spec은 데이터를 따로 만들지 않고 `before { load_api_state('<시나리오>') }`로 요청 파일의 `state`를
   불러온다. 상태 SQL의 id가 fixture와 같아 `articles(:ruby_article)` 같은 접근자를 그대로 쓸 수 있다.
-- 상태 SQL은 fixture와 따로 관리한다. fixture나 스키마를 바꿔 어긋나면 CI의 `Check API parity over HTTP`(전체 + 쓰기·인증 시나리오 역순)가 실패한다.
+  `load_api_state`는 실행 전에 `Rails.env.test?`, 로컬 `_test` DB 연결, 열린 테스트 트랜잭션을 확인한다.
+- 상태 SQL은 YAML fixture와 따로 관리하며, HTTP 비교는 YAML fixture와 SQL을 직접 대조하지 않는다.
+  스키마나 직렬화가 바뀌어 상태 SQL·응답 스냅샷과 어긋나면 CI의 `Check API parity over HTTP`(전체 + 쓰기·인증 시나리오 역순)가 실패한다.
 
 ### HTTP 비교 범위
 
@@ -170,8 +175,8 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 홈 비로그인·로그인·댓글·빈 목록, 로그인 토큰/세션·실패·레이트리밋·로그아웃,
 Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
 
-#1445에서 로그인 없이 읽는 API 11개의 성공·오류 응답과 검색 400을 더했다. 이 API들은 로그인하면
-`liked`·`owned`·`deletable` 같은 값만 달라지고 모양은 같아, 로그인 응답은 스냅샷 대신 기존 단언으로 검증한다.
+#1445에서는 공개 대표 사례(비로그인 읽기 API 11개의 성공·오류 응답과 검색 400)를 스냅샷에 추가했다.
+로그인 상태에 따른 `liked`·`owned`·`deletable` 및 본인 초안 접근 같은 인증별 차이는 기존 단언으로 검증한다.
 
 #1446에서 인증·계정 API 10개와 로그인 상태의 로그아웃 204를 더했다. 적용하지 않은 응답은 다음과 같다.
 
@@ -228,7 +233,7 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `DELETE /api/v1/followings/{id}` | 204, 401, 403, 404 | cookie_auth / bearer_auth | 미적용 |
 | `PUT /api/v1/followings/{id}/accept` | 200, 401, 403, 404, 422 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/home` | 200 | cookie_auth / bearer_auth / anonymous | 200 대표 4개 |
-| `GET /api/v1/meta` | 200, 400, 404 | cookie_auth / bearer_auth / anonymous | 200(기사 경로)/400/404. 다른 경로는 값만 다르고 모양이 같아 기존 단언으로 검증 |
+| `GET /api/v1/meta` | 200, 400, 404 | cookie_auth / bearer_auth / anonymous | 200(기사 경로 공개 대표 사례)/400/404. 다른 경로별 `og`·`json_ld` 구성 차이는 기존 단언으로 검증 |
 | `POST /api/v1/posts` | 201, 401, 400, 422, 404, 429 | cookie_auth / bearer_auth | 미적용 |
 | `POST /api/v1/posts/{post_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
 | `DELETE /api/v1/posts/{post_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
