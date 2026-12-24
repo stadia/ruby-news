@@ -9,6 +9,8 @@ require 'rspec/snapshot/matchers/match_snapshot'
 
 module ApiSnapshots
   DIRECTORY = File.expand_path('../fixtures/api_snapshots', __dir__).freeze
+  REQUEST_DIRECTORY = File.expand_path('../fixtures/api_requests', __dir__).freeze
+  REQUEST_KEYS = %w[method path headers].freeze
   ENVELOPE_PARTS = %w[status headers body_kind body].freeze
   HEADERS = %w[content-type cache-control retry-after].freeze
   SECRET_KEY = /token|password|csrf|secret|authorization|cookie|signature|credential|api.?key/i
@@ -86,6 +88,23 @@ module ApiSnapshots
       fail_snapshot!(mismatch_message(name, file, actual, serializer)) unless matcher.matches?(actual)
     rescue JSON::GeneratorError, EncodingError
       fail_snapshot!('invalid snapshot response encoding or JSON')
+    end
+
+    def request_path(name)
+      File.join(REQUEST_DIRECTORY, "#{name}.json")
+    end
+
+    def read_request!(name)
+      fail_snapshot!("missing request: #{name}.json") unless File.file?(request_path(name))
+
+      request = JSON.parse(File.read(request_path(name)))
+      unsupported = request.keys - REQUEST_KEYS
+      fail_snapshot!("unsupported request keys: #{unsupported.join(', ')}") if unsupported.any?
+      missing = REQUEST_KEYS - request.keys
+      fail_snapshot!("missing request keys: #{missing.join(', ')}") if missing.any?
+      request
+    rescue JSON::ParserError
+      fail_snapshot!("invalid request JSON: #{name}.json")
     end
 
     def fail_snapshot!(message)
@@ -199,7 +218,17 @@ module ApiSnapshots
 
   # Explicit opt-in at the end of existing Request Spec assertions.
   def expect_api_snapshot(response, name, **options)
+    expect_same_request(response, name) if File.file?(ApiSnapshots.request_path(name))
     ApiSnapshots.verify!(response, name, **options)
+  end
+
+  # HTTP 비교 도구가 보낼 요청 파일이 이 spec의 실제 요청과 어긋나지 않게 한다.
+  def expect_same_request(response, name)
+    expected = ApiSnapshots.read_request!(name)
+    actual = response.request
+    same = actual.request_method == expected['method'] && actual.fullpath == expected['path'] &&
+      expected['headers'].all? { |key, value| actual.headers[key] == value }
+    ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
   end
 
   # Fix fixture values in the transaction, not in shared fixture YAML:
