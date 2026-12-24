@@ -1,0 +1,10 @@
+{
+  "body": {
+    "error": "invalid_json"
+  },
+  "body_kind": "json",
+  "headers": {
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 400
+}

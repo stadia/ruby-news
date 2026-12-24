@@ -2,12 +2,19 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 require_relative '../../../support/article_comment_schema'
 require_relative '../../../support/article_item_schema'
 require_relative '../../../support/home_recent_articles'
 
 RSpec.describe 'API V1 Articles', type: :request do
+  include ApiSnapshots
   include HomeRecentArticles
+  include ActiveSupport::Testing::TimeHelpers
+
+  around(:each, :api_snapshot_time) do |example|
+    travel_to(Time.zone.parse('2026-11-29 12:00:00')) { example.run }
+  end
 
   fixtures :articles, :users, :sites, :fedipub_actors
 
@@ -76,9 +83,12 @@ RSpec.describe 'API V1 Articles', type: :request do
                },
                required: %w[articles pagination]
 
-        before { fill_home_with_recent_articles }
+        before do
+          fix_snapshot_article_times
+          fill_home_with_recent_articles
+        end
 
-        run_test! do |response|
+        run_test!(api_snapshot_time: true) do |response|
           body = JSON.parse(response.body)
           expect(body['articles'].pluck('slug')).not_to include(start_with('recent-article-'))
           item = body['articles'].find { |a| a['slug'] == 'ruby-3-4-features' }
@@ -88,6 +98,7 @@ RSpec.describe 'API V1 Articles', type: :request do
           # SPA는 시각 문자열의 벽시계 값을 그대로 보이므로(I18n::format_time_short) 서버 시간대(+09:00)가 계약이다.
           expect(item['published_at']).to end_with('+09:00')
           expect(body['pagination']['count']).to eq(Article.kept.confirmed.related.where.not(host: HomeRecentArticles::HOST).count)
+          expect_api_snapshot(response, 'get_api_v1_articles_index')
         end
       end
     end
@@ -122,14 +133,16 @@ RSpec.describe 'API V1 Articles', type: :request do
         let(:payload) { { article: { url: 'https://example.com/new-article' } } }
 
         before do
-          allow(SafeHttp).to receive(:fetch).and_return(Struct.new(:body, :status, :headers).new('<html><title>새 글</title></html>', 200, {}))
+          allow(SafeHttp).to receive(:fetch).and_return(Struct.new(:body, :status, :headers).new('<html><title>Snapshot article</title></html>', 200, {}))
         end
 
         run_test! do |response|
           article = Article.find_by!(url: 'https://example.com/new-article')
           expect(response.parsed_body).to eq('slug' => article.slug, 'status' => 'created')
+          expect(article.slug).to eq('snapshot-article')
           expect(users(:john).likes?(article)).to be(true)
           expect(ArticleJob).to have_been_enqueued.with(article.id)
+          expect_api_snapshot(response, 'post_api_v1_articles_created')
         end
       end
 
@@ -144,6 +157,7 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('slug' => articles(:ruby_article).slug, 'status' => 'exists')
+          expect_api_snapshot(response, 'post_api_v1_articles_duplicate')
         end
       end
 
@@ -157,6 +171,7 @@ RSpec.describe 'API V1 Articles', type: :request do
           expect(body['error']).to eq('validation_failed')
           expect(body.dig('fields', 'url')).not_to be_empty
           expect(body['messages']).not_to be_empty
+          expect_api_snapshot(response, 'post_api_v1_articles_invalid_url')
         end
       end
 
@@ -299,7 +314,10 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[article]
 
         let(:slug) { articles(:ruby_article).slug }
-        before { articles(:ruby_article).update_columns(summary_body: "## 성능 향상\n\nYJIT 개선") }
+        before do
+          fix_snapshot_article_times
+          articles(:ruby_article).update_columns(summary_body: "## 성능 향상\n\nYJIT 개선")
+        end
         run_test! do |response|
           article = JSON.parse(response.body)['article']
           expect(article['slug']).to eq('ruby-3-4-features')
@@ -307,6 +325,7 @@ RSpec.describe 'API V1 Articles', type: :request do
           expect(article['body_html']).to include('<h2', '성능 향상')
           expect(article['liked']).to be(false)
           expect(article).not_to have_key('comment_url')
+          expect_api_snapshot(response, 'get_api_v1_articles_slug_detail')
         end
       end
 
@@ -343,7 +362,9 @@ RSpec.describe 'API V1 Articles', type: :request do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
         let(:slug) { articles(:deleted_article).slug }
-        run_test!
+        run_test! do |response|
+          expect_api_snapshot(response, 'get_api_v1_articles_slug_not_found')
+        end
       end
     end
   end
@@ -600,6 +621,47 @@ RSpec.describe 'API V1 Articles', type: :request do
   describe '기사 목록 API 추가 케이스' do
     before { fill_home_with_recent_articles }
 
+    it 'keyset 커서로 다음 페이지를 이어 동률 경계까지 순서대로 중복 없이 반환한다' do
+      fix_snapshot_article_times
+      # 홈 밖에 16개를 추가해 기본 15개 한도를 넘기고, 15~17번째에 같은 published_at을 둬 ID 타이브레이커를 검증한다.
+      fixed = Time.zone.parse('2026-11-29 12:00:00')
+      rows = Array.new(16) do |i|
+        url = "https://older.example/#{i}"
+        published_at = case i
+        when 12..14 then fixed - 20.days
+        when 15 then fixed - 21.days
+        else fixed - (4 + i).days
+        end
+        { url:, origin_url: url, slug: "older-#{i}", title: "Older #{i}", title_ko: "이전 기사 #{i}",
+          host: 'older.example', is_related: true, user_id: users(:john).id,
+          published_at:, created_at: 4.days.ago, updated_at: fixed }
+      end
+      Article.insert_all!(rows)
+      get '/api/v1/articles'
+      expect(response).to have_http_status(:ok)
+      first = response.parsed_body
+      cursor = first.fetch('pagination').fetch('next_page')
+      expect(cursor.is_a?(String) && !cursor.empty?).to be(true)
+
+      get '/api/v1/articles', params: { page: cursor }
+      expect(response).to have_http_status(:ok)
+      second = response.parsed_body
+      expect(second.dig('pagination', 'next_page')).to be_nil
+      expect(second.dig('pagination', 'count')).to eq(first.dig('pagination', 'count'))
+      first_slugs = first.fetch('articles').pluck('slug')
+      second_slugs = second.fetch('articles').pluck('slug')
+      slugs = first_slugs + second_slugs
+      tied_slugs = Article.where(slug: %w[older-12 older-13 older-14]).order(id: :desc).pluck(:slug)
+      expect(slugs.uniq.size).to eq(first.dig('pagination', 'count'))
+      expect(slugs.size).to eq(slugs.uniq.size)
+      expect(first_slugs.last).to eq(tied_slugs.first)
+      expect(second_slugs.first(2)).to eq(tied_slugs.drop(1))
+      expect(slugs).to eq(
+        [ articles(:ruby_article).slug, articles(:korean_content_article).slug ] +
+          (0..11).map { |i| "older-#{i}" } + tied_slugs + [ 'older-15' ]
+      )
+    end
+
     it '문자열로 저장된 핵심 요약도 단일 항목 배열로 반환한다' do
       source = articles(:ruby_article)
       source.update_columns(summary_key: '문자열 핵심 요약')
@@ -722,6 +784,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '벡터 전용 후보의 순서를 그대로 따른다' do
+      fix_snapshot_article_times
       a, b, c = articles(:ruby_article), articles(:korean_content_article), articles(:youtube_ruby_talk)
       c.update_columns(title_ko: '루비콘프 키노트') # 검색 후보는 확인된(title_ko 있는) 기사만이다.
       # id DESC([c, a, b])와 의도적으로 다른 순서([b, c, a])로 지정해 in_order_of 적용을 검증한다.
@@ -730,6 +793,23 @@ RSpec.describe 'API V1 Articles', type: :request do
       get '/api/v1/articles/search', params: { q: 'vectoronlyprobe' }
 
       expect(response.parsed_body['articles'].pluck('slug')).to eq([ b.slug, c.slug, a.slug ])
+      expect_api_snapshot(response, 'get_api_v1_articles_search_ranked')
+    end
+
+    it '키워드 일치 기사를 의미 전용 후보보다 앞에 둔다' do
+      fix_snapshot_article_times
+      ruby = articles(:ruby_article)
+      korean = articles(:korean_content_article)
+      allow(Articles::HybridSearch).to receive(:neighbors).and_return(
+        Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: [ korean.id, ruby.id ])
+      )
+
+      get '/api/v1/articles/search', params: { q: 'ruby' }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body.fetch('articles').pluck('slug')).to eq([ ruby.slug, korean.slug ])
+      expect(response.parsed_body.slice('count', 'page', 'pages')).to eq('count' => 2, 'page' => 1, 'pages' => 1)
+      expect_api_snapshot(response, 'get_api_v1_articles_search_keyword_before_semantic')
     end
 
     context '후보가 20개일 때' do
@@ -738,11 +818,19 @@ RSpec.describe 'API V1 Articles', type: :request do
         allow(Articles::HybridSearch).to receive(:neighbors).and_return(Articles::HybridSearch::Neighbors.new(ranked_ids: [], semantic_ids: Article.where(host: HomeRecentArticles::HOST).order(:id).ids))
       end
 
-      it '2페이지에 5건을 준다' do
+      it '2페이지에 5건을 준다', :api_snapshot_time do
         get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: 2 }
-        body = response.parsed_body
+        second_response = response
+        body = second_response.parsed_body
         expect(body['articles'].size).to eq(5)
         expect(body.slice('count', 'page', 'pages')).to eq('count' => 20, 'page' => 2, 'pages' => 2)
+
+        get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: 1 }
+        first_page = response.parsed_body.fetch('articles').pluck('slug')
+        second_page = body.fetch('articles').pluck('slug')
+        expect(first_page + second_page).to eq(Array.new(20) { |i| "recent-article-#{i}" })
+        expect(first_page & second_page).to be_empty
+        expect_api_snapshot(second_response, 'get_api_v1_articles_search_second_page')
       end
 
       it '범위를 넘는 페이지는 빈 articles와 실제 pages를 주고 suggestions는 비운다' do
@@ -754,6 +842,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         expect(response.parsed_body['pages']).to eq(2)
         expect(response.parsed_body['suggestions']).to eq([])
         expect(Articles::Search).not_to have_received(:suggest)
+        expect_api_snapshot(response, 'get_api_v1_articles_search_out_of_range')
       end
 
       it '양의 u32 정수가 아닌 page는 1페이지다' do

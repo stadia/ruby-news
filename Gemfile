@@ -104,6 +104,8 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "climate_control"
+  # 2.1+ requires amazing_print < 3; keep the application's existing version.
+  gem "rspec-snapshot", "2.0.3", require: false
   gem "selenium-webdriver"
 end
 
