@@ -77,10 +77,13 @@ class RubyLLM::Agent
     sig do
       params(
         value: T.untyped,
+        validate: T.untyped,
+        retries: T.untyped,
+        json_schema: T.untyped,
         block: T.nilable(T.proc.bind(T.class_of(Schematist::Schema)).void)
       ).returns(T.untyped)
     end
-    def schema(value = nil, &block); end
+    def schema(value = nil, validate: nil, retries: nil, **json_schema, &block); end
   end
 end
 

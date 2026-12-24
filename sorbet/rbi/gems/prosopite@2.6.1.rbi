@@ -8,157 +8,157 @@
 # pkg:gem/prosopite#lib/prosopite/version.rb:3
 module Prosopite
   class << self
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def add_footer; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def add_footer=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:81
+    # pkg:gem/prosopite#lib/prosopite.rb:77
     def allow_list=(value); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def allow_stack_paths; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def allow_stack_paths=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:102
+    # pkg:gem/prosopite#lib/prosopite.rb:98
     def backtrace_cleaner; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def backtrace_cleaner=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def browser_console; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def browser_console=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:232
+    # pkg:gem/prosopite#lib/prosopite.rb:228
     def create_notifications; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def custom_logger=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:110
+    # pkg:gem/prosopite#lib/prosopite.rb:106
     def disabled?; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def display_max_n_queries; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def display_max_n_queries=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def display_query_count; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def display_query_count=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def enabled=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:106
+    # pkg:gem/prosopite#lib/prosopite.rb:102
     def enabled?; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:288
+    # pkg:gem/prosopite#lib/prosopite.rb:284
     def fingerprint(query, db_adapter = T.unsafe(nil)); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:199
+    # pkg:gem/prosopite#lib/prosopite.rb:195
     def finish; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def focus_stack_paths; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def focus_stack_paths=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def github_annotations; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def github_annotations=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:71
+    # pkg:gem/prosopite#lib/prosopite.rb:67
     def ignore_location_paths; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:73
+    # pkg:gem/prosopite#lib/prosopite.rb:69
     def ignore_location_paths=(paths); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def ignore_pauses=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def ignore_queries; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def ignore_queries=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:428
+    # pkg:gem/prosopite#lib/prosopite.rb:424
     def ignore_query?(sql); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def json_report; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def json_report=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:224
+    # pkg:gem/prosopite#lib/prosopite.rb:220
     def local_raise?; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def min_duration_ms; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def min_duration_ms=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def min_n_queries; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def min_n_queries=(_arg0); end
 
     # Many thanks to https://github.com/genkami/fluent-plugin-query-fingerprint/
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:300
+    # pkg:gem/prosopite#lib/prosopite.rb:296
     def mysql_fingerprint(query, ansi_quotes: T.unsafe(nil)); end
 
     # Runs the block in a scan of its own and returns its N+1 queries, without sending
     # them anywhere or raising, e.g. for test assertions
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:141
+    # pkg:gem/prosopite#lib/prosopite.rb:137
     def n_plus_one_queries; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:373
+    # pkg:gem/prosopite#lib/prosopite.rb:369
     def notification_message(notification); end
 
     # A pause applies to the whole scan, in every fiber and thread taking part in it
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:167
+    # pkg:gem/prosopite#lib/prosopite.rb:163
     def pause; end
 
     # Pauses scans while the code instrumented as this Active Support event runs,
     # e.g. 'factory_bot.run_factory' for the factories of FactoryBot
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:186
+    # pkg:gem/prosopite#lib/prosopite.rb:182
     def pause_during(event); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def prosopite_logger=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def rails_logger=(_arg0); end
 
     # Unless it's set, the Rails log is where N+1 queries go when no other logger is set
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:420
+    # pkg:gem/prosopite#lib/prosopite.rb:416
     def rails_logger?; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def raise=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:228
+    # pkg:gem/prosopite#lib/prosopite.rb:224
     def raise?; end
 
     # Records a query of another source than Active Record, e.g. a cache, a search engine
@@ -167,16 +167,16 @@ module Prosopite
     # stack are N+1 queries. Returns whether the query was recorded, which it isn't outside
     # a scan, during a pause or when it's ignored.
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:463
+    # pkg:gem/prosopite#lib/prosopite.rb:459
     def record_query(query, adapter:, duration_ms: T.unsafe(nil)); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def record_todo; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:56
+    # pkg:gem/prosopite#lib/prosopite.rb:52
     def record_todo=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:424
+    # pkg:gem/prosopite#lib/prosopite.rb:420
     def red(str); end
 
     # Registers the adapter of this name for the queries of a source, with how to
@@ -185,52 +185,52 @@ module Prosopite
     # queries, a callable that takes the queries of an N+1 and returns an array of strings.
     # Registering it again replaces it.
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:494
+    # pkg:gem/prosopite#lib/prosopite.rb:490
     def register_adapter(name, fingerprint:, fixes: T.unsafe(nil)); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:190
+    # pkg:gem/prosopite#lib/prosopite.rb:186
     def resume; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:87
+    # pkg:gem/prosopite#lib/prosopite.rb:83
     def sample_rate; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:89
+    # pkg:gem/prosopite#lib/prosopite.rb:85
     def sample_rate=(rate); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:118
+    # pkg:gem/prosopite#lib/prosopite.rb:114
     def scan(context = T.unsafe(nil)); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:195
+    # pkg:gem/prosopite#lib/prosopite.rb:191
     def scan?; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:350
+    # pkg:gem/prosopite#lib/prosopite.rb:346
     def send_notifications; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:216
+    # pkg:gem/prosopite#lib/prosopite.rb:212
     def start_raise; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def stderr_logger=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:220
+    # pkg:gem/prosopite#lib/prosopite.rb:216
     def stop_raise; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:434
+    # pkg:gem/prosopite#lib/prosopite.rb:430
     def subscribe; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:46
+    # pkg:gem/prosopite#lib/prosopite.rb:42
     def suggest_fixes=(_arg0); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:114
+    # pkg:gem/prosopite#lib/prosopite.rb:110
     def suggest_fixes?; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:162
+    # pkg:gem/prosopite#lib/prosopite.rb:158
     def tc; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:69
+    # pkg:gem/prosopite#lib/prosopite.rb:65
     def todo_file; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:96
+    # pkg:gem/prosopite#lib/prosopite.rb:92
     def todo_file=(path); end
 
     private
@@ -238,17 +238,17 @@ module Prosopite
     # The call stacks of single SQL queries are kept for fix suggestions, the ones of
     # other single queries aren't, so that they don't take their place
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:539
+    # pkg:gem/prosopite#lib/prosopite.rb:535
     def add_query(state, query, location_key, duration_ms, call_stack, field, single_caller:); end
 
     # Merges the entry into the file, under a lock, as parallel test processes record together
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:742
-    def add_todo_entry(entry); end
+    # pkg:gem/prosopite#lib/prosopite.rb:776
+    def add_todo_entry(entry, db_adapter); end
 
     # Workflow commands that show the N+1 queries on the code in GitHub Actions, once each
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:677
+    # pkg:gem/prosopite#lib/prosopite.rb:685
     def annotate_github(notifications); end
 
     # The first frame of the application in the call stack of a query. For a query that ran
@@ -256,108 +256,116 @@ module Prosopite
     # after them are of the code that ran the operation, or that runs around every field,
     # like extensions.
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:642
+    # pkg:gem/prosopite#lib/prosopite.rb:650
     def app_frame(kaller, field); end
 
     # Ignores the N+1 queries in the todo file, or records them to it
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:711
+    # pkg:gem/prosopite#lib/prosopite.rb:719
     def apply_todo; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:577
+    # pkg:gem/prosopite#lib/prosopite.rb:585
     def begin_pause; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:618
+    # pkg:gem/prosopite#lib/prosopite.rb:626
     def build_notifications; end
 
     # Ends the scan of the state without reporting it
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:777
+    # pkg:gem/prosopite#lib/prosopite.rb:817
     def discard(state); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:585
+    # pkg:gem/prosopite#lib/prosopite.rb:593
     def end_pause(state); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:690
+    # pkg:gem/prosopite#lib/prosopite.rb:698
     def escape_github(value); end
 
     # Filters for the N+1 queries to report, which assertions don't use
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:703
+    # pkg:gem/prosopite#lib/prosopite.rb:711
     def filter_notifications; end
 
     # Extensions may override fingerprint(query) without the adapter, as before 2.3.0
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:787
+    # pkg:gem/prosopite#lib/prosopite.rb:827
     def fingerprint_query(query, db_adapter); end
 
     # Computed for the N+1 queries left after the filters, as they take some time
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:652
+    # pkg:gem/prosopite#lib/prosopite.rb:660
     def fixes(queries, location_key, adapter, loads); end
 
     # graphql-ruby resolves the fields without a method of their own from the same frames,
     # and in fibers with its Dataloader, where the call stack has no frames of the
     # application. So the field is what tells where their queries ran.
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:517
+    # pkg:gem/prosopite#lib/prosopite.rb:513
     def graphql_field; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:647
+    # pkg:gem/prosopite#lib/prosopite.rb:655
     def graphql_path; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:765
+    # pkg:gem/prosopite#lib/prosopite.rb:805
     def ignored_path!(ignored_paths, ignore_regexp, path); end
+
+    # pkg:gem/prosopite#lib/prosopite.rb:752
+    def index_todo_entries(entries); end
 
     # true for log/prosopite.log, or a path, or a logger
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:569
+    # pkg:gem/prosopite#lib/prosopite.rb:577
     def log_to_file(notifications_str); end
 
     # Strings are patterns too, like for String#match?
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:772
+    # pkg:gem/prosopite#lib/prosopite.rb:812
     def patterns_regexp(patterns); end
 
     # pg_query is optional, as its native extension can be hard to install
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:556
+    # pkg:gem/prosopite#lib/prosopite.rb:552
     def pg_query?; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:737
-    def read_todo_entries(path); end
+    # pg_query 18 fingerprints the alias of a table instead of its name, and leaves out its
+    # schema, like the query ids of PostgreSQL 18. Then the same query under other aliases
+    # isn't one N+1, and queries of other tables under one alias are, so tables keep the
+    # fingerprints of earlier versions, which todo files have too
+    #
+    # pkg:gem/prosopite#lib/prosopite.rb:568
+    def pg_query_fingerprint(query); end
 
     # The fingerprint of a query that an extension recorded is the one of its adapter, not
     # of a database, whatever the name of the adapter
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:797
+    # pkg:gem/prosopite#lib/prosopite.rb:837
     def recorded_fingerprint(query, adapter); end
 
     # Fibers and threads that inherited the state, like threads created during
     # the scan, can keep it for their lifetime, so empty it
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:803
+    # pkg:gem/prosopite#lib/prosopite.rb:843
     def release(state); end
 
     # The state of the scan of the current fiber: set by the fiber that started it,
     # copied by ActionController::Live to the thread of its action, and passed on
     # to the fibers spawned in the same thread
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:668
+    # pkg:gem/prosopite#lib/prosopite.rb:676
     def scan_state; end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:761
+    # pkg:gem/prosopite#lib/prosopite.rb:801
     def scanning?(state); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:756
+    # pkg:gem/prosopite#lib/prosopite.rb:796
     def scanning_state; end
 
     # Calculate the location key with as few allocations as possible
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:522
+    # pkg:gem/prosopite#lib/prosopite.rb:518
     def stack_location_key(group, field, call_stack); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:589
+    # pkg:gem/prosopite#lib/prosopite.rb:597
     def start_scan(context); end
 
     # A plain copy of a string of an extension, which it may change later, as valid text.
@@ -365,42 +373,45 @@ module Prosopite
     # be e.g. the binary keys of a cache. Their bytes are read as UTF-8, which binary
     # strings often are, e.g. the ones read from a socket.
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:509
+    # pkg:gem/prosopite#lib/prosopite.rb:505
     def text(string); end
 
-    # pkg:gem/prosopite#lib/prosopite.rb:733
+    # pkg:gem/prosopite#lib/prosopite.rb:745
     def todo_entries; end
 
     # The file of the N+1, without its line, so that unrelated changes don't affect it, or
     # the GraphQL field that graphql-ruby resolved without running code of the application
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:728
+    # pkg:gem/prosopite#lib/prosopite.rb:740
     def todo_location(kaller, field); end
+
+    # pkg:gem/prosopite#lib/prosopite.rb:758
+    def todo_match?(index, entry, db_adapter); end
 
     # A line of JSON for each N+1, under a lock, as parallel test processes write together
     #
-    # pkg:gem/prosopite#lib/prosopite.rb:695
+    # pkg:gem/prosopite#lib/prosopite.rb:703
     def write_json_report(notifications); end
   end
 end
 
-# pkg:gem/prosopite#lib/prosopite.rb:8
+# pkg:gem/prosopite#lib/prosopite.rb:9
 Prosopite::DEFAULT_ALLOW_LIST = T.let(T.unsafe(nil), Array)
 
 # An Active Support subscriber that pauses scans during its event, see Prosopite.pause_during
 #
-# pkg:gem/prosopite#lib/prosopite.rb:33
+# pkg:gem/prosopite#lib/prosopite.rb:29
 class Prosopite::EventPause
-  # pkg:gem/prosopite#lib/prosopite.rb:38
+  # pkg:gem/prosopite#lib/prosopite.rb:34
   def finish(_name, _id, _payload); end
 
-  # pkg:gem/prosopite#lib/prosopite.rb:34
+  # pkg:gem/prosopite#lib/prosopite.rb:30
   def start(_name, _id, _payload); end
 end
 
 # Ruby 3.2+ can pass values on to the fibers spawned by the current one
 #
-# pkg:gem/prosopite#lib/prosopite.rb:14
+# pkg:gem/prosopite#lib/prosopite.rb:15
 Prosopite::FIBER_STORAGE = T.let(T.unsafe(nil), TrueClass)
 
 # Suggests fixes for an N+1 from the associations whose loading runs queries like its
@@ -512,20 +523,78 @@ Prosopite::Fixes::TRAILING_COMMENTS = T.let(T.unsafe(nil), Regexp)
 # The call stacks of queries that ran once, kept to show where records were loaded, take
 # memory, so only this many are kept per scan
 #
-# pkg:gem/prosopite#lib/prosopite.rb:18
+# pkg:gem/prosopite#lib/prosopite.rb:19
 Prosopite::MAX_SINGLE_CALLERS = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/prosopite#lib/prosopite.rb:30
+# pkg:gem/prosopite#lib/prosopite.rb:26
 class Prosopite::NPlusOneQueriesError < ::StandardError; end
 
-# pkg:gem/prosopite#lib/prosopite.rb:20
+# pkg:gem/prosopite#lib/prosopite.rb:21
 Prosopite::TODO_HEADER = T.let(T.unsafe(nil), String)
 
-# What tells the entries of the todo file apart. Only the N+1 queries that extensions
-# record have an adapter.
+# Active Record can spell out table.* column by column. A migration then changes
+# the SELECT, even in a query whose N+1 is already in the todo file.
 #
-# pkg:gem/prosopite#lib/prosopite.rb:27
-Prosopite::TODO_KEYS = T.let(T.unsafe(nil), Array)
+# pkg:gem/prosopite#lib/prosopite/todo_query.rb:4
+class Prosopite::TodoQuery
+  # pkg:gem/prosopite#lib/prosopite/todo_query.rb:69
+  def initialize(query, range, columns, db_adapter); end
+
+  # pkg:gem/prosopite#lib/prosopite/todo_query.rb:67
+  def columns; end
+
+  # A longer explicit select or pluck may be a new N+1. For plain lists,
+  # check the model's full set of columns without loading any schemas.
+  #
+  # pkg:gem/prosopite#lib/prosopite/todo_query.rb:95
+  def enumerated?; end
+
+  # pkg:gem/prosopite#lib/prosopite/todo_query.rb:67
+  def list; end
+
+  # Try the fingerprint of today's query with just the added columns
+  # removed. The rest, including joins, conditions and expressions, still
+  # has to match the fingerprint recorded in the file.
+  #
+  # pkg:gem/prosopite#lib/prosopite/todo_query.rb:77
+  def with_recorded_columns(entry); end
+
+  private
+
+  # pkg:gem/prosopite#lib/prosopite/todo_query.rb:114
+  def unquote(identifier); end
+
+  class << self
+    # Only commas and FROM at the top level separate columns. A custom select
+    # can contain e.g. COALESCE(a, b), a quoted string or a subquery.
+    #
+    # pkg:gem/prosopite#lib/prosopite/todo_query.rb:20
+    def fields(query, db_adapter); end
+
+    # pkg:gem/prosopite#lib/prosopite/todo_query.rb:45
+    def parse(query, db_adapter); end
+  end
+end
+
+# Backslashes escape quotes in MySQL and in PostgreSQL's E'...' strings.
+#
+# pkg:gem/prosopite#lib/prosopite/todo_query.rb:8
+Prosopite::TodoQuery::ESCAPED_STRING = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/prosopite#lib/prosopite/todo_query.rb:16
+Prosopite::TodoQuery::FIELD = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/prosopite#lib/prosopite/todo_query.rb:5
+Prosopite::TodoQuery::IDENTIFIER = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/prosopite#lib/prosopite/todo_query.rb:15
+Prosopite::TodoQuery::MYSQL_TOKEN = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/prosopite#lib/prosopite/todo_query.rb:6
+Prosopite::TodoQuery::SELECT = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/prosopite#lib/prosopite/todo_query.rb:9
+Prosopite::TodoQuery::TOKEN = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/prosopite#lib/prosopite/version.rb:4
 Prosopite::VERSION = T.let(T.unsafe(nil), String)
