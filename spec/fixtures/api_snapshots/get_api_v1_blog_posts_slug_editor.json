@@ -1,0 +1,16 @@
+{
+  "body": {
+    "body": "<action-text-attachment url=\"/a.png\" alt=\"\" caption=\"설명\" content-type=\"image/*\" filename=\"a.png\" presentation=\"gallery\"></action-text-attachment>",
+    "id": "bp-edit",
+    "permalink": "/@john/blog/bp-edit",
+    "status": "draft",
+    "tag_list": [],
+    "title": "편집 글"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

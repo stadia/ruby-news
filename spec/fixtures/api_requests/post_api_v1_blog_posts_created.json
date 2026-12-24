@@ -1,0 +1,15 @@
+{
+  "method": "POST",
+  "path": "/api/v1/blog_posts",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "redact": [
+    [
+      "id"
+    ]
+  ],
+  "body": "{\"post\":{\"title\":\"\",\"body\":\"\\u003cp\\u003e새 본문\\u003c/p\\u003e\"}}"
+}

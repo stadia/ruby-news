@@ -1,0 +1,13 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/blog_posts/bp-pub/publish",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "blog_editor"
+  ],
+  "body": "{\"post\":\"발행\"}"
+}

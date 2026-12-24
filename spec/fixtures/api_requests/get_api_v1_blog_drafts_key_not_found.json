@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/v1/blog_drafts/abcdef0123456789",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer"
+}
