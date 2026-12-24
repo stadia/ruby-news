@@ -399,9 +399,6 @@ class Article
     sig { params(args: T.untyped, blk: T.untyped).returns(::Fedipub::Actor) }
     def build_fedipub_actor(*args, &blk); end
 
-    sig { params(args: T.untyped, blk: T.untyped).returns(::PgSearch::Document) }
-    def build_pg_search_document(*args, &blk); end
-
     sig { params(args: T.untyped, blk: T.untyped).returns(::Site) }
     def build_site(*args, &blk); end
 
@@ -419,12 +416,6 @@ class Article
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Fedipub::Actor) }
     def create_fedipub_actor!(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(::PgSearch::Document) }
-    def create_pg_search_document(*args, &blk); end
-
-    sig { params(args: T.untyped, blk: T.untyped).returns(::PgSearch::Document) }
-    def create_pg_search_document!(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(::Site) }
     def create_site(*args, &blk); end
@@ -476,12 +467,6 @@ class Article
     sig { params(ids: T::Array[T.untyped]).returns(T::Array[T.untyped]) }
     def notification_delivery_ids=(ids); end
 
-    sig { returns(T.nilable(::PgSearch::Document)) }
-    def pg_search_document; end
-
-    sig { params(value: T.nilable(::PgSearch::Document)).void }
-    def pg_search_document=(value); end
-
     sig { returns(T::Array[T.untyped]) }
     def post_ids; end
 
@@ -499,9 +484,6 @@ class Article
     sig { returns(T.nilable(::Fedipub::Actor)) }
     def reload_fedipub_actor; end
 
-    sig { returns(T.nilable(::PgSearch::Document)) }
-    def reload_pg_search_document; end
-
     sig { returns(T.nilable(::Site)) }
     def reload_site; end
 
@@ -516,9 +498,6 @@ class Article
 
     sig { void }
     def reset_fedipub_actor; end
-
-    sig { void }
-    def reset_pg_search_document; end
 
     sig { void }
     def reset_site; end
@@ -673,6 +652,12 @@ class Article
     def having(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def humanize_not_applied(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def humanize_partially_applied(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def in_order_of(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
@@ -771,6 +756,9 @@ class Article
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def structurally_compatible?(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
+    def tiered_search_for(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateAssociationRelation) }
     def undiscarded(*args, &blk); end
@@ -1127,186 +1115,6 @@ class Article
     sig { void }
     def fedipub_actor_id_will_change!; end
 
-    sig { returns(T.nilable(::ActiveSupport::TimeWithZone)) }
-    def grounding_checked_at; end
-
-    sig { params(value: T.nilable(::ActiveSupport::TimeWithZone)).returns(T.nilable(::ActiveSupport::TimeWithZone)) }
-    def grounding_checked_at=(value); end
-
-    sig { returns(T::Boolean) }
-    def grounding_checked_at?; end
-
-    sig { returns(T.nilable(::ActiveSupport::TimeWithZone)) }
-    def grounding_checked_at_before_last_save; end
-
-    sig { returns(T.untyped) }
-    def grounding_checked_at_before_type_cast; end
-
-    sig { returns(T::Boolean) }
-    def grounding_checked_at_came_from_user?; end
-
-    sig { returns(T.nilable([T.nilable(::ActiveSupport::TimeWithZone), T.nilable(::ActiveSupport::TimeWithZone)])) }
-    def grounding_checked_at_change; end
-
-    sig { returns(T.nilable([T.nilable(::ActiveSupport::TimeWithZone), T.nilable(::ActiveSupport::TimeWithZone)])) }
-    def grounding_checked_at_change_to_be_saved; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_checked_at_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(::ActiveSupport::TimeWithZone)) }
-    def grounding_checked_at_in_database; end
-
-    sig { returns(T.nilable([T.nilable(::ActiveSupport::TimeWithZone), T.nilable(::ActiveSupport::TimeWithZone)])) }
-    def grounding_checked_at_previous_change; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_checked_at_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(::ActiveSupport::TimeWithZone)) }
-    def grounding_checked_at_previously_was; end
-
-    sig { returns(T.nilable(::ActiveSupport::TimeWithZone)) }
-    def grounding_checked_at_was; end
-
-    sig { void }
-    def grounding_checked_at_will_change!; end
-
-    sig { returns(T::Boolean) }
-    def grounding_flagged; end
-
-    sig { params(value: T::Boolean).returns(T::Boolean) }
-    def grounding_flagged=(value); end
-
-    sig { returns(T::Boolean) }
-    def grounding_flagged?; end
-
-    sig { returns(T.nilable(T::Boolean)) }
-    def grounding_flagged_before_last_save; end
-
-    sig { returns(T.untyped) }
-    def grounding_flagged_before_type_cast; end
-
-    sig { returns(T::Boolean) }
-    def grounding_flagged_came_from_user?; end
-
-    sig { returns(T.nilable([T::Boolean, T::Boolean])) }
-    def grounding_flagged_change; end
-
-    sig { returns(T.nilable([T::Boolean, T::Boolean])) }
-    def grounding_flagged_change_to_be_saved; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_flagged_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(T::Boolean)) }
-    def grounding_flagged_in_database; end
-
-    sig { returns(T.nilable([T::Boolean, T::Boolean])) }
-    def grounding_flagged_previous_change; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_flagged_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(T::Boolean)) }
-    def grounding_flagged_previously_was; end
-
-    sig { returns(T.nilable(T::Boolean)) }
-    def grounding_flagged_was; end
-
-    sig { void }
-    def grounding_flagged_will_change!; end
-
-    sig { returns(T.untyped) }
-    def grounding_issues; end
-
-    sig { params(value: T.untyped).returns(T.untyped) }
-    def grounding_issues=(value); end
-
-    sig { returns(T::Boolean) }
-    def grounding_issues?; end
-
-    sig { returns(T.untyped) }
-    def grounding_issues_before_last_save; end
-
-    sig { returns(T.untyped) }
-    def grounding_issues_before_type_cast; end
-
-    sig { returns(T::Boolean) }
-    def grounding_issues_came_from_user?; end
-
-    sig { returns(T.nilable([T.untyped, T.untyped])) }
-    def grounding_issues_change; end
-
-    sig { returns(T.nilable([T.untyped, T.untyped])) }
-    def grounding_issues_change_to_be_saved; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_issues_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.untyped) }
-    def grounding_issues_in_database; end
-
-    sig { returns(T.nilable([T.untyped, T.untyped])) }
-    def grounding_issues_previous_change; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_issues_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.untyped) }
-    def grounding_issues_previously_was; end
-
-    sig { returns(T.untyped) }
-    def grounding_issues_was; end
-
-    sig { void }
-    def grounding_issues_will_change!; end
-
-    sig { returns(T.nilable(::Float)) }
-    def grounding_score; end
-
-    sig { params(value: T.nilable(::Float)).returns(T.nilable(::Float)) }
-    def grounding_score=(value); end
-
-    sig { returns(T::Boolean) }
-    def grounding_score?; end
-
-    sig { returns(T.nilable(::Float)) }
-    def grounding_score_before_last_save; end
-
-    sig { returns(T.untyped) }
-    def grounding_score_before_type_cast; end
-
-    sig { returns(T::Boolean) }
-    def grounding_score_came_from_user?; end
-
-    sig { returns(T.nilable([T.nilable(::Float), T.nilable(::Float)])) }
-    def grounding_score_change; end
-
-    sig { returns(T.nilable([T.nilable(::Float), T.nilable(::Float)])) }
-    def grounding_score_change_to_be_saved; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_score_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(::Float)) }
-    def grounding_score_in_database; end
-
-    sig { returns(T.nilable([T.nilable(::Float), T.nilable(::Float)])) }
-    def grounding_score_previous_change; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def grounding_score_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable(::Float)) }
-    def grounding_score_previously_was; end
-
-    sig { returns(T.nilable(::Float)) }
-    def grounding_score_was; end
-
-    sig { void }
-    def grounding_score_will_change!; end
-
     sig { returns(T.nilable(::String)) }
     def host; end
 
@@ -1351,6 +1159,51 @@ class Article
 
     sig { void }
     def host_will_change!; end
+
+    sig { returns(T.untyped) }
+    def humanize_status; end
+
+    sig { params(value: T.untyped).returns(T.untyped) }
+    def humanize_status=(value); end
+
+    sig { returns(T::Boolean) }
+    def humanize_status?; end
+
+    sig { returns(T.untyped) }
+    def humanize_status_before_last_save; end
+
+    sig { returns(T.untyped) }
+    def humanize_status_before_type_cast; end
+
+    sig { returns(T::Boolean) }
+    def humanize_status_came_from_user?; end
+
+    sig { returns(T.nilable([T.untyped, T.untyped])) }
+    def humanize_status_change; end
+
+    sig { returns(T.nilable([T.untyped, T.untyped])) }
+    def humanize_status_change_to_be_saved; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def humanize_status_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.untyped) }
+    def humanize_status_in_database; end
+
+    sig { returns(T.nilable([T.untyped, T.untyped])) }
+    def humanize_status_previous_change; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def humanize_status_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.untyped) }
+    def humanize_status_previously_was; end
+
+    sig { returns(T.untyped) }
+    def humanize_status_was; end
+
+    sig { void }
+    def humanize_status_will_change!; end
 
     sig { returns(::Integer) }
     def id; end
@@ -1779,19 +1632,10 @@ class Article
     def restore_fedipub_actor_id!; end
 
     sig { void }
-    def restore_grounding_checked_at!; end
-
-    sig { void }
-    def restore_grounding_flagged!; end
-
-    sig { void }
-    def restore_grounding_issues!; end
-
-    sig { void }
-    def restore_grounding_score!; end
-
-    sig { void }
     def restore_host!; end
+
+    sig { void }
+    def restore_humanize_status!; end
 
     sig { void }
     def restore_id!; end
@@ -1819,6 +1663,12 @@ class Article
 
     sig { void }
     def restore_published_at!; end
+
+    sig { void }
+    def restore_search_detail_text!; end
+
+    sig { void }
+    def restore_search_key_text!; end
 
     sig { void }
     def restore_site_id!; end
@@ -1910,35 +1760,17 @@ class Article
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_fedipub_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
-    sig { returns(T.nilable([T.nilable(::ActiveSupport::TimeWithZone), T.nilable(::ActiveSupport::TimeWithZone)])) }
-    def saved_change_to_grounding_checked_at; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def saved_change_to_grounding_checked_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable([T::Boolean, T::Boolean])) }
-    def saved_change_to_grounding_flagged; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def saved_change_to_grounding_flagged?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable([T.untyped, T.untyped])) }
-    def saved_change_to_grounding_issues; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def saved_change_to_grounding_issues?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { returns(T.nilable([T.nilable(::Float), T.nilable(::Float)])) }
-    def saved_change_to_grounding_score; end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def saved_change_to_grounding_score?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
     sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
     def saved_change_to_host; end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_host?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable([T.untyped, T.untyped])) }
+    def saved_change_to_humanize_status; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def saved_change_to_humanize_status?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { returns(T.nilable([::Integer, ::Integer])) }
     def saved_change_to_id; end
@@ -1993,6 +1825,18 @@ class Article
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_published_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def saved_change_to_search_detail_text; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def saved_change_to_search_detail_text?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def saved_change_to_search_key_text; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def saved_change_to_search_key_text?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { returns(T.nilable([T.nilable(::Integer), T.nilable(::Integer)])) }
     def saved_change_to_site_id; end
@@ -2089,6 +1933,96 @@ class Article
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def saved_change_to_user_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def search_detail_text; end
+
+    sig { params(value: T.nilable(::String)).returns(T.nilable(::String)) }
+    def search_detail_text=(value); end
+
+    sig { returns(T::Boolean) }
+    def search_detail_text?; end
+
+    sig { returns(T.nilable(::String)) }
+    def search_detail_text_before_last_save; end
+
+    sig { returns(T.untyped) }
+    def search_detail_text_before_type_cast; end
+
+    sig { returns(T::Boolean) }
+    def search_detail_text_came_from_user?; end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def search_detail_text_change; end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def search_detail_text_change_to_be_saved; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def search_detail_text_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def search_detail_text_in_database; end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def search_detail_text_previous_change; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def search_detail_text_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def search_detail_text_previously_was; end
+
+    sig { returns(T.nilable(::String)) }
+    def search_detail_text_was; end
+
+    sig { void }
+    def search_detail_text_will_change!; end
+
+    sig { returns(T.nilable(::String)) }
+    def search_key_text; end
+
+    sig { params(value: T.nilable(::String)).returns(T.nilable(::String)) }
+    def search_key_text=(value); end
+
+    sig { returns(T::Boolean) }
+    def search_key_text?; end
+
+    sig { returns(T.nilable(::String)) }
+    def search_key_text_before_last_save; end
+
+    sig { returns(T.untyped) }
+    def search_key_text_before_type_cast; end
+
+    sig { returns(T::Boolean) }
+    def search_key_text_came_from_user?; end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def search_key_text_change; end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def search_key_text_change_to_be_saved; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def search_key_text_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def search_key_text_in_database; end
+
+    sig { returns(T.nilable([T.nilable(::String), T.nilable(::String)])) }
+    def search_key_text_previous_change; end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def search_key_text_previously_changed?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { returns(T.nilable(::String)) }
+    def search_key_text_previously_was; end
+
+    sig { returns(T.nilable(::String)) }
+    def search_key_text_was; end
+
+    sig { void }
+    def search_key_text_will_change!; end
 
     sig { returns(T.nilable(::Integer)) }
     def site_id; end
@@ -2832,19 +2766,10 @@ class Article
     def will_save_change_to_fedipub_actor_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def will_save_change_to_grounding_checked_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def will_save_change_to_grounding_flagged?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def will_save_change_to_grounding_issues?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
-    def will_save_change_to_grounding_score?(from: T.unsafe(nil), to: T.unsafe(nil)); end
-
-    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_host?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def will_save_change_to_humanize_status?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
@@ -2872,6 +2797,12 @@ class Article
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_published_at?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def will_save_change_to_search_detail_text?(from: T.unsafe(nil), to: T.unsafe(nil)); end
+
+    sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
+    def will_save_change_to_search_key_text?(from: T.unsafe(nil), to: T.unsafe(nil)); end
 
     sig { params(from: T.untyped, to: T.untyped).returns(T::Boolean) }
     def will_save_change_to_site_id?(from: T.unsafe(nil), to: T.unsafe(nil)); end
@@ -2984,6 +2915,12 @@ class Article
     def having(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def humanize_not_applied(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def humanize_partially_applied(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def in_order_of(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
@@ -3082,6 +3019,9 @@ class Article
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def structurally_compatible?(*args, &blk); end
+
+    sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
+    def tiered_search_for(*args, &blk); end
 
     sig { params(args: T.untyped, blk: T.untyped).returns(PrivateRelation) }
     def undiscarded(*args, &blk); end

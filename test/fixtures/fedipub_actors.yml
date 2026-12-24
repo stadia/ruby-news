@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+_fixture:
+  model_class: Fedipub::Actor
+
 john_actor:
   entity_id: <%= ActiveRecord::FixtureSet.identify(:john) %>
   entity_type: User

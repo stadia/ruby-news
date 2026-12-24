@@ -26,8 +26,8 @@ module Articles
     class << self
       # 이미 저장된 기사를 고친다(#1161 데이터 정정). write: false면 바꿀 내용만 돌려준다.
       # 저장은 update_columns로 한다. 요약 변경으로 윤문 상태가 대기로 되돌아가 재윤문되지
-      # 않도록 콜백을 건너뛰고, 캐시 키용 updated_at·요약 평문 열(search_key_text, search_detail_text)·
-      # 검색 문서(pg_search_documents)만 함께 갱신한다.
+      # 않도록 콜백을 건너뛰고, 캐시 키용 updated_at·요약 평문 열(search_key_text, search_detail_text)만
+      # 함께 갱신한다.
       #: (write: bool) -> Array[Change]
       def repair_all(write:)
         condition = ATTRIBUTES.map { "#{it} ~ 'example\\.(com|org|net)'" }.join(" OR ")
@@ -43,7 +43,6 @@ module Articles
               article.assign_attributes(changes.to_h { [ it.attribute, it.after ] })
               article.assign_attributes(article.search_summary_attributes)
               article.update_columns(article.changes.transform_values(&:last).merge(updated_at: Time.current))
-              article.update_pg_search_document
             end
           end
         end

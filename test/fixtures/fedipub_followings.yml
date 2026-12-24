@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+_fixture:
+  model_class: Fedipub::Following
+
 john_follows_jane:
   actor_id: <%= ActiveRecord::FixtureSet.identify(:john_actor, :fedipub_actors) %>
   target_actor_id: <%= ActiveRecord::FixtureSet.identify(:jane_actor, :fedipub_actors) %>

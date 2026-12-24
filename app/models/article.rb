@@ -27,7 +27,6 @@ class Article < ApplicationRecord
   friendly_id :slug, use: :slugged
 
   # ── Includes ─────────────────────────────────────────────────────────
-  include PgSearch::Model
   include ParadeDB::Model
   include Discard::Model
   include Fedipub::DataEntity
@@ -45,15 +44,6 @@ class Article < ApplicationRecord
   # SQLite는 벡터 임베딩을 지원하지 않으므로 PostgreSQL에서만 활성화
   # PostgreSQL은 컬럼 타입(halfvec)을 자동 감지하므로 type: 지정 불필요(SQLite 전용 옵션)
   has_neighbors :embedding, dimensions: 3072
-
-  multisearchable against: [
-    :title, :title_ko, :title_ja,
-    :summary_key, :summary_key_ja,
-    :summary_detail, :summary_detail_ja,
-    :body, :summary_body, :summary_body_ja
-  ],
-                   if: ->(record) { record.deleted_at.nil? },
-                   additional_attributes: :search_summary_attributes
 
   store_accessor :summary_detail, :introduction, :conclusion, prefix: :summary
   store_accessor :summary_detail_ja, :introduction, :conclusion, prefix: :summary_ja
@@ -126,9 +116,6 @@ class Article < ApplicationRecord
     select(:id, :title_ko, :slug, :host, :is_related, :published_at, :created_at, :updated_at)
   }
 
-  pg_search_scope :title_matching, against: [ :title, :title_ko ], using: { tsearch: { dictionary: "korean" } }
-  pg_search_scope :body_matching, against: [ :body, :summary_body ], using: { tsearch: { dictionary: "korean" } }
-
   # ── Validations ──────────────────────────────────────────────────────
   validates :title, length: { maximum: TITLE_MAX_LENGTH }, allow_blank: true
   # 경로·쿼리는 대소문자를 구분하므로(YouTube 영상 ID 등) 유니크 인덱스·기존 기사 조회와 같은
@@ -181,8 +168,8 @@ class Article < ApplicationRecord
 
   # ── Public Instance Methods ──────────────────────────────────────────
 
-  # articles의 ParadeDB 색인용 요약 평문 열(search_key_text, search_detail_text)과
-  # pg_search_documents가 함께 쓰는 요약 평문을 만든다. JSON 키를 빼고 필드 경계와 원문 개행을 보존한다.
+  # ParadeDB 색인용 요약 평문 열(search_key_text, search_detail_text)의 값이다.
+  # JSON 키를 빼고 필드 경계와 원문 개행을 보존한다.
   #: () -> Hash[Symbol, String]
   def search_summary_attributes
     keys = Array.wrap(summary_key) + Array.wrap(summary_key_ja)

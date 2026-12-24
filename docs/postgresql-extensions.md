@@ -6,16 +6,34 @@ Ruby-News 프로젝트는 한국어 전문 검색 및 벡터 검색을 위해 �
 
 - **pg_search**(ParadeDB): 기사 검색용 BM25 인덱스. `shared_preload_libraries`에 `pg_search`를 넣고 재시작해야 한다. 아래 수동 설치 절차에는 없으므로 확장이 모두 든 `ra-pg` 이미지(PostgreSQL 18)를 쓰거나 [공식 설치 안내](https://www.paradedb.com/docs/operate/deploy/self-hosted/extension)를 따른다
 - **pg_bigm**: 바이그램 기반 검색어 제안
-- **textsearch_ko**: 한국어 형태소 분석 (mecab-ko 기반)
+- **textsearch_ko**: 검색에는 쓰지 않는다. 빈 DB에 과거 마이그레이션 전체를 돌릴 때만 필요하다 (mecab-ko 기반)
 - **pgvector**: 벡터 임베딩 및 유사도 검색
 
-## 전제 조건
+## 빠른 시작: 현재 앱 (권장)
+
+필요한 확장이 모두 든 `ra-pg` 이미지를 쓴다. `db/schema.rb`를 로드하므로 `textsearch_ko`를 활성화하지 않는다.
+
+```bash
+docker run -d --name ra-pg --platform linux/amd64 -p 5433:5432 \
+  -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres ghcr.io/stadia/ra-pg:18
+
+export TEST_DATABASE_URL=postgres://postgres:postgres@localhost:5433/ra-news_test
+RAILS_ENV=test bin/rails db:create:primary db:schema:load:primary
+```
+
+## 전체 마이그레이션 재생
+
+빈 DB에 과거 마이그레이션을 처음부터 돌릴 때만 `textsearch_ko` 바이너리가 필요하다. 마이그레이션이 확장을 켰다가 `20261222000004`에서 제거하므로, 이미 마이그레이션한 DB에서 `CREATE EXTENSION textsearch_ko`를 직접 실행하지 않는다. `ra-pg` 이미지에는 바이너리가 들어 있다. 절차는 `AGENTS.md`의 `db/schema.rb` 항목을 따른다.
+
+아래는 이미지를 쓰지 않는 경우의 수동 설치 절차다. mecab-ko와 `textsearch_ko` 단계는 재생할 때만 필요하고, `pg_search`는 따로 설치해야 한다.
+
+## 수동 설치 전제 조건
 
 - macOS (Apple Silicon 또는 Intel)
 - Homebrew 설치
 - PostgreSQL 14 설치 (`brew install postgresql@14`)
 
-## 빠른 시작
+## 수동 설치 요약
 
 ```bash
 # 1. PostgreSQL 확장 디렉토리로 이동
@@ -31,12 +49,12 @@ make USE_PGXS=1
 sudo make install USE_PGXS=1
 cd ..
 
-# 3. mecab-ko 및 사전 설치
+# 3. mecab-ko 및 사전 설치 (전체 마이그레이션 재생용)
 brew unlink mecab  # 기존 mecab이 있다면
 brew install mecab-ko-dic
 echo "dicdir = ${BREW_PREFIX}/lib/mecab/dic/mecab-ko-dic" | sudo tee "${BREW_PREFIX}/etc/mecabrc"
 
-# 4. textsearch_ko 설치 (패치 필요)
+# 4. textsearch_ko 설치 (전체 마이그레이션 재생용, 패치 필요)
 git clone https://github.com/i0seph/textsearch_ko.git
 cd textsearch_ko
 
@@ -85,7 +103,7 @@ make USE_PGXS=1
 sudo make install USE_PGXS=1
 ```
 
-### 2. mecab-ko 및 사전 설치
+### 2. mecab-ko 및 사전 설치 (전체 마이그레이션 재생용)
 
 textsearch_ko는 mecab-ko (한국어 형태소 분석기)를 사용합니다.
 
@@ -113,7 +131,7 @@ echo "테스트" | mecab
 # EOS
 ```
 
-### 3. textsearch_ko 소스 빌드 및 패치
+### 3. textsearch_ko 소스 빌드 및 패치 (전체 마이그레이션 재생용)
 
 textsearch_ko는 PostgreSQL이 mecab 설정을 찾을 수 있도록 소스 코드 패치가 필요합니다.
 
@@ -345,14 +363,14 @@ RUN cd /tmp && \
 
 ## 검증
 
-모든 확장이 제대로 설치되었는지 확인:
+현재 앱에 필요한 확장이 설치되었는지 확인 (전체 마이그레이션을 재생하려면 `textsearch_ko`도 있어야 한다):
 
 ```bash
 # Rails 콘솔에서
 bin/rails runner "
   puts ActiveRecord::Base.connection.execute(\"
     SELECT * FROM pg_available_extensions 
-    WHERE name IN ('pg_bigm', 'textsearch_ko', 'vector')
+    WHERE name IN ('pg_search', 'pg_bigm', 'vector')
   \").to_a
 "
 ```
@@ -363,7 +381,7 @@ bin/rails runner "
 -- 설치된 확장 목록 확인
 
 SELECT * FROM pg_available_extensions 
-WHERE name IN ('pg_bigm', 'textsearch_ko', 'vector');
+WHERE name IN ('pg_search', 'pg_bigm', 'vector');
 ```
 
 ## 참고 자료
