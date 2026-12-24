@@ -1,6 +1,84 @@
 # 쓰기 API의 응답 밖 동작 (#1449)
 
-[API 응답 스냅샷](api-snapshots.md)은 HTTP 응답만 비교한다. 이 문서는 응답에 드러나지 않는 DB 변경과 Job 등록을 비교하는 방법을 적는다.
+[API 응답 스냅샷](api-snapshots.md)은 HTTP 응답만 비교한다. 이 문서는 응답에 드러나지 않는 DB 변경, Job 등록,
+메일, 연합(ActivityPub) 발송의 기준과 비교 방법, Rails와 Rust를 함께 운영할 때의 인증 호환 조건을 적는다.
+
+## 쓰기 API별 부수 효과
+
+성공 응답 기준이다. HTTP 비교의 쓰기 시나리오를 모두 실행해 관찰한 DB 변경·Job에, 그 상태로는 드러나지 않는
+조건부 동작을 코드에서 찾아 더했다. 401·403·404와 검증 실패(400·422)는 관찰한 시나리오에서 DB와 Job을 바꾸지 않았다.
+바뀌는 행의 `updated_at`은 생략한다.
+
+표의 "연합 `X`"는 `fedipub_activities`에 `action = X`인 행을 넣고 `Fedipub::NotifyInboxJob`(큐 `federation`)을 등록한다는 뜻이다.
+실제 전송은 Job이 한다.
+
+### 기사·좋아요·부스트
+
+| API | DB | Job·메일·연합 |
+|---|---|---|
+| `POST /articles` (201) | `articles` 추가, 등록자의 `likes` 추가, `articles.likers_count`와 `fedipub_actors.likees_count` +1 | `ArticleJob`, `ArticleThumbnailJob`. `title_ko`가 없는 새 기사는 연합하지 않는다 |
+| `POST /articles` (200 중복) | 없음 | 없음 |
+| `POST /articles/{id}/like` | `likes` 추가, `likers_count`·`likees_count` +1 | 연합 `Like`, 썸네일이 없으면 `ArticleThumbnailJob` |
+| `DELETE /articles/{id}/like` | `likes` 삭제, 두 카운터 -1 | 앞서 보낸 `Like`가 있으면 연합 `Undo` |
+| `POST /articles/{id}/boost` | `boosts` 추가, `boosters_count`·`boostees_count` +1 | 연합 `Announce`, 썸네일이 없으면 `ArticleThumbnailJob` |
+| `DELETE /articles/{id}/boost` | `boosts` 삭제, 두 카운터 -1 | 앞서 보낸 `Announce`가 있으면 연합 `Undo` |
+| `POST`·`DELETE /posts/{id}/{like,boost}` | 기사와 같고 카운터는 `posts`에 있다 | 기사와 같고 `ArticleThumbnailJob`은 없다 |
+
+이미 누른 좋아요·부스트를 다시 요청하면 유니크 인덱스에 걸려 기존 행을 쓰므로 새로 바뀌는 것이 없다.
+
+### 글·댓글
+
+| API | DB | Job·메일·연합 |
+|---|---|---|
+| `POST /posts` | `posts` 추가. 답글이면 조상의 `rgt`(nested set) 갱신 | 연합 `Create`. 다른 로컬 회원의 글에 단 답글이면 `ReplyNotificationJob` |
+| `POST /articles/{slug}/posts` | 위와 같고 `articles.posts_count` +1 | 위와 같고 썸네일이 없으면 `ArticleThumbnailJob` |
+| `DELETE /posts/{slug}` | `posts.deleted_at` 기록(소프트 삭제) | 연합 `Delete` |
+| `DELETE /articles/{slug}/posts/{id}` | 댓글과 그 답글을 `posts`에서 삭제, `articles.posts_count` 감소 | 삭제한 글마다 연합 `Delete` |
+
+### 블로그
+
+초안은 연합하지 않는다.
+
+| API | DB | Job·메일·연합 |
+|---|---|---|
+| `POST /blog_posts` | `posts`에 초안 추가 | 없음 |
+| `PATCH /blog_posts/{slug}` | `title`, `body` | 발행한 글이면 연합 `Update` |
+| `PATCH /blog_posts/{slug}/publish` | `title`, `body`, `slug`, `status`, `published_at` | 첫 발행이면 연합 `Create` |
+| `DELETE /blog_posts/{slug}` | `deleted_at` 기록 | 발행한 글이면 연합 `Delete` |
+| `PATCH /blog_posts/{slug}/undiscard` | `deleted_at` 비움 | 발행한 글이면 연합 `Undo` |
+| `DELETE /blog_posts/{slug}/permanent` | `posts` 삭제, 다른 글의 `lft`·`rgt` 갱신 | 발행한 글이면 연합 `Delete` |
+| `POST /blog_drafts` | 없음. `Rails.cache`에 1주 보관 | 없음 |
+
+### 팔로우
+
+| API | DB | Job·메일·연합 |
+|---|---|---|
+| `PUT /followings/{id}/accept` | `fedipub_followings.status`. 이미 수락했으면 없음 | 연합 `Accept`(요청한 쪽에게만) |
+| `DELETE /followings/{id}` | `fedipub_followings` 삭제 | 로컬 회원이 건 팔로우면 연합 `Undo` |
+
+### 인증·계정
+
+메일은 Job을 거치지 않고 요청 안에서 바로 보낸다(Devise의 `deliver_now`).
+
+| API | DB | Job·메일·연합 |
+|---|---|---|
+| `POST /auth/login` | 토큰 로그인만 `refresh_tokens` 추가. `session_only`는 없음 | 없음 |
+| `POST /auth/refresh` | 쓴 토큰의 `revoked_at` 기록, 새 `refresh_tokens` 추가(한 트랜잭션, 행 잠금) | 없음 |
+| `DELETE /auth/logout` | Bearer만 `jwt_denylists` 추가, 회원의 유효한 `refresh_tokens` 전부 `revoked_at` 기록 | 로그인 상태였으면 아래 `Update` 참고 |
+| `POST /auth/signup` | `users`, `fedipub_actors` 추가 | 확인 메일 |
+| `POST /auth/oauth_signup` | `users`, `oauth_accounts`, `fedipub_actors` 추가(앞의 둘은 한 트랜잭션) | 제공자가 이메일을 확인하지 않았으면 확인 메일 |
+| `POST /auth/confirmation` | 토큰이 없거나 만료됐으면 `confirmation_token`, `confirmation_sent_at` | 미확인 계정이면 확인 메일. 토큰을 새로 만들면 아래 `Update` 참고 |
+| `POST /auth/password` | `reset_password_token`(digest), `reset_password_sent_at` | 등록된 이메일이면 재설정 메일, 아래 `Update` 참고 |
+| `PUT /auth/password` | `encrypted_password`, 재설정 토큰 두 열 비움 | 아래 `Update` 참고 |
+| `PATCH /account` | `users`의 바뀐 열. 이메일은 `unconfirmed_email`에 두고 확인 뒤 바꾼다. 아바타는 `active_storage_*` | 이메일을 바꾸면 새 주소로 확인 메일. 아바타를 지우면 `ActiveStorage::PurgeJob`. 아래 `Update` 참고 |
+| `PUT /account/password` | `encrypted_password` | 아래 `Update` 참고 |
+
+이미 있는 회원 행을 저장하면 바뀐 열이 없어도 연합 `Update`가 생긴다(fedipub의 `after_update`). 그래서 계정 수정·비밀번호 변경뿐 아니라
+로그아웃(기억하기 정보를 지우며 저장한다), 재설정 메일 요청, 토큰을 새로 만든 확인 메일 요청에서도 `Update`가 나간다.
+커밋 뒤에는 `fedipub_actors.extensions`(아바타 정보)도 맞춘다.
+
+그 밖에 기사를 저장하면 RSS 캐시를 지우고, `slug`와 `title_ko`가 있는 기사면 `IndexNowJob`을 30초 뒤로 등록한다.
+로컬 actor의 키 쌍과 `uuid`는 처음 쓸 때 만들어 저장한다.
 
 ## 비교 방법
 
@@ -33,3 +111,49 @@ RSpec(`spec/lib/api_effects_spec.rb`)도 같은 기준 파일로 Rails를 검사
 # 이름을 준 시나리오의 기준 파일을 새로 쓴다. 로컬에서만 되며, 내용을 검토한 뒤 커밋한다.
 UPDATE_EFFECTS=true PARITY_DATABASE_URL="$PARITY_DB" bin/api-parity-rails post_api_v1_articles_slug_like_created
 ```
+
+## 함께 운영하는 동안의 인증 호환
+
+Rails와 Rust가 같은 DB를 쓰고, 같은 출처에서 API를 하나씩 Rust로 옮기는 것을 전제로 정했다.
+
+| 수단 | 결정 | 근거 |
+|---|---|---|
+| JWT 액세스 토큰 | 양쪽이 서로의 토큰을 받는다 | 모바일은 로그인 한 번으로 모든 API를 부른다. 상태가 폐기 목록뿐이고 그 목록이 공유 DB에 있어 맞추기 쉽다 |
+| refresh token | 양쪽이 서로의 토큰을 받는다 | 유효 기간이 30일이라 받지 않으면 갱신을 옮기거나 되돌릴 때 모바일 사용자가 로그아웃된다. 검증에 필요한 값이 모두 공유 DB에 있다 |
+| 세션 쿠키 | Rust는 받지도 발급하지도 않는다. 쿠키로 인증하는 요청은 Rails로 보낸다 | 아래 "세션 쿠키" 참고 |
+
+### JWT 조건
+
+- HS256이고 비밀키가 같다. Rails는 credentials의 `devise_jwt_secret_key`, 환경 변수 `DEVISE_JWT_SECRET_KEY`, `secret_key_base` 순으로 쓴다.
+  Rust에는 같은 값을 비밀 저장소로 전달한다.
+- 클레임: `sub`(회원 id **문자열**), `scp`(`"user"`), `aud`(`JWT_AUD` 요청 헤더 값, 로그인 때 없으면 null), `iat`, `exp`(발급 후 15분), `jti`(UUID). `iss`는 없다.
+- 검증: 서명과 `exp`, `jti` 존재 여부, `scp`가 `"user"`인지, `aud`가 요청의 `JWT_AUD` 헤더와 같은지, 회원이 있고 로그인할 수 있는 상태인지를 본다.
+- 폐기: `jwt_denylists`에 `jti`가 있으면 거부한다. 로그아웃은 `jti`와 `exp`를 이 테이블에 넣는다. 결과를 따로 캐시하면 다른 쪽의 로그아웃이 늦게 반영된다.
+- 전달: 로그인은 `Authorization: Bearer` 응답 헤더로, 갱신은 본문의 `access_token`으로 준다.
+
+### refresh token 조건
+
+- 원문은 무작위 64바이트의 URL-safe base64(패딩 없음)이고 DB에는 SHA-256 hex만 `refresh_tokens.token_digest`에 저장한다. 비밀키는 쓰지 않는다.
+- `revoked_at`이 null이고 `expires_at`(발급 후 30일)이 지나지 않아야 한다.
+- 갱신은 행을 잠그고(`SELECT … FOR UPDATE`) 다시 확인한 뒤, 기존 토큰 폐기와 새 토큰 발급을 한 트랜잭션에서 한다.
+  양쪽에 같은 토큰이 동시에 와도 한 번만 성공해야 한다.
+- Bearer 로그아웃은 그 회원의 유효한 refresh token을 모두 폐기한다.
+
+### 세션 쿠키
+
+운영의 세션 쿠키 `_session_id`에는 세션 ID만 있고 내용은 Rails 캐시(Solid Cache, 별도 DB)에 Ruby 객체로 직렬화돼 있다.
+Rust가 직접 읽으려면 다음을 모두 다시 구현하고 Rails·Devise를 올릴 때마다 맞춰야 한다.
+
+- Rails 캐시 항목과 Ruby 직렬화 형식 해석, 세션 ID 해시로 만든 캐시 키
+- 비밀번호가 바뀌면 세션을 끊는 salt 검사와 1주 무활동 만료(요청마다 마지막 접속 시각을 세션에 다시 쓴다)
+- 서명된 `remember_user_token` 쿠키로 하는 자동 로그인, 쿠키 요청의 CSRF 토큰 검증
+
+세션을 만들고 끝내는 화면과 OAuth 콜백도 아직 Rails에 있다. 그래서 함께 운영하는 동안에는 프록시가 인증 수단으로 요청을 나눈다.
+
+- `Authorization: Bearer`가 있는 요청과 쿠키가 없는 요청만 Rust로 보낸다. Rails는 둘 다 있으면 세션을 먼저 쓰므로,
+  클라이언트는 Bearer를 보낼 때 다른 회원의 세션 쿠키를 함께 보내지 않아야 한다.
+- 그 밖에 `_session_id`나 `remember_user_token` 쿠키가 있는 요청은 Rails로 보낸다. 로그인하지 않은 방문자도 세션 쿠키가 있으면 Rails로 간다.
+- 세션을 만들거나 끝내는 API(`session_only` 로그인, 쿠키 로그아웃, 가입, OAuth 가입, `PUT /auth/password`)는 Rails에 둔다.
+
+감수한 점: 로그인한 웹 사용자의 요청은 Rust를 거치지 않아 그 부분의 실제 부하 검증이 늦어진다. Rails를 걷어내기 전에
+두 구현이 모두 읽을 수 있는 세션 저장 형식으로 옮길지 다시 정한다.
