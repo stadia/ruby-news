@@ -2,6 +2,8 @@
 # frozen_string_literal: true
 
 require 'socket'
+require 'net/http'
+require_relative 'api_effects'
 require_relative 'api_parity_upstream'
 
 # 스냅샷과 같은 조건의 Rails 서버. 다른 구현도 여기와 같은 조건을 자기 방식으로 맞춘다.
@@ -18,6 +20,16 @@ module ApiParityRails
     def resolve(_host)
       [ '93.184.216.34' ]
     end
+  end
+
+  # Job을 실행하지 않고 비교 도구에 알린다. 알리지 못하면 요청이 실패해 누락을 숨기지 않는다.
+  class ReportingQueueAdapter
+    def enqueue(job)
+      body = JSON.generate(ApiEffects.job_entry(job.serialize))
+      Net::HTTP.post(URI("#{ApiParityUpstream::URL}/jobs"), body, 'content-type' => 'application/json').value
+    end
+
+    def enqueue_at(job, _timestamp) = enqueue(job)
   end
 
   # Ruby 소켓 계층(TCPSocket·Socket.tcp)에서 루프백 외 연결이 나가기 전에 실패시킨다.
@@ -70,10 +82,10 @@ module ApiParityRails
     def prepare
       block_external_tcp!
       travel_to(Time.zone.parse(NOW))
-      # 운영처럼 오류를 JSON 봉투로 그리고 CSRF를 검사한다. Job은 등록만 하고 실행하지 않는다.
+      # 운영처럼 오류를 JSON 봉투로 그리고 CSRF를 검사한다. Job은 등록 사실만 알리고 실행하지 않는다.
       Rails.application.env_config.merge!('action_dispatch.show_exceptions' => :all, 'action_dispatch.show_detailed_exceptions' => false)
       ActionController::Base.allow_forgery_protection = true
-      ActiveJob::Base.queue_adapter = :test
+      ActiveJob::Base.queue_adapter = ReportingQueueAdapter.new
       RubyLLM.configure do |config|
         config.gemini_api_base = "#{ApiParityUpstream::URL}/gemini"
         config.gemini_api_key = 'parity'

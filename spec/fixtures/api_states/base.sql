@@ -5,10 +5,11 @@ INSERT INTO users (id, email, encrypted_password, name, username, roles, created
   (929809110, 'korean@example.com', '$2a$12$fLpEoTu5H4mja1tgMhAWx.xEoSS91Es4o3Tfz31HOx34HqKNObTf6', '김철수', 'korean_user', '{user}', '2026-11-29 03:00:00', '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
   (980204181, 'jane@example.com', '$2a$12$fLpEoTu5H4mja1tgMhAWx.xEoSS91Es4o3Tfz31HOx34HqKNObTf6', '제인 스미스', 'jane', '{user}', '2026-11-29 03:00:00', '2026-11-29 03:00:00', '2026-11-29 03:00:00');
 
-INSERT INTO fedipub_actors (id, entity_id, entity_type, local, created_at, updated_at) VALUES
-  (27076042, 830138774, 'User', true, '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
-  (586318487, 929809110, 'User', true, '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
-  (221750053, 980204181, 'User', true, '2026-11-29 03:00:00', '2026-11-29 03:00:00');
+-- uuid가 없으면 처음 쓰일 때 무작위로 만들어져 연합 활동의 주소가 실행마다 달라진다.
+INSERT INTO fedipub_actors (id, uuid, entity_id, entity_type, local, created_at, updated_at) VALUES
+  (27076042, '00000000-0000-4000-8000-000000000101', 830138774, 'User', true, '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
+  (586318487, '00000000-0000-4000-8000-000000000102', 929809110, 'User', true, '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
+  (221750053, '00000000-0000-4000-8000-000000000103', 980204181, 'User', true, '2026-11-29 03:00:00', '2026-11-29 03:00:00');
 
 INSERT INTO sites (id, name, base_uri, path, url, created_at, updated_at) VALUES
   (255368223, 'Rails Blog', 'https://weblog.rubyonrails.org', '/feed.xml', 'https://weblog.rubyonrails.org/feed.xml', '2026-11-29 03:00:00', '2026-11-29 03:00:00'),

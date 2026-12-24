@@ -5,6 +5,8 @@ require 'ipaddr'
 require 'net/http'
 require 'pg'
 require 'rspec/expectations'
+require_relative 'api_effects'
+require_relative 'api_parity_upstream'
 require_relative 'api_snapshots'
 
 # 요청 파일을 로컬 테스트 서버(base URL)에 보내고 응답을 API 스냅샷과 비교한다. Rails를 부팅하지 않는다.
@@ -48,16 +50,19 @@ module ApiParity
     end
 
     # database_url이 있으면 parity 전용 DB를 잠그고 시나리오마다 비운 뒤 상태 SQL을 넣는다.
-    def run(base_url, names, database_url: nil, out: $stdout)
+    # update_effects는 이름을 준 시나리오의 부수 효과 기준 파일을 새로 쓴다.
+    def run(base_url, names, database_url: nil, update_effects: false, out: $stdout)
       base_uri = parse_base_url(base_url)
       unless base_uri
         out.puts 'FAIL: invalid base URL'
         return false
       end
 
+      ApiSnapshots.fail_snapshot!('updating effects needs a parity database and scenario names') if update_effects && (names.empty? || !database_url)
+
       with_database_lock(database_url) do |connection|
         names = scenario_names if names.empty?
-        results = names.map { |name| run_scenario(base_uri, name, connection, out) }
+        results = names.map { |name| run_scenario(base_uri, name, connection, update_effects, out) }
         results.any? && results.all?
       end
     rescue RSpec::Expectations::ExpectationNotMetError => e
@@ -67,16 +72,19 @@ module ApiParity
 
     private
 
-    def run_scenario(base_uri, name, connection, out)
+    def run_scenario(base_uri, name, connection, update_effects, out)
       label = ApiSnapshots.valid_name?(name) ? name : '<invalid>'
       request = ApiSnapshots.read_request!(name)
       uri = resolve_uri(base_uri, request.fetch('path'))
       sql_files = ApiSnapshots.state_files!(request.fetch('state', []), name) if connection
       reset_database!(connection, sql_files) if connection
-      response = fetch(base_uri, uri, request)
+      auth = with_network_errors { auth_headers(base_uri, request['auth']) }
+      before = effects_baseline(connection) if connection && (update_effects || ApiEffects.exist?(name))
+      response = with_network_errors { send_request(uri, request.fetch('method'), request.fetch('headers').merge(auth), request['body']) }
       ApiSnapshots.verify_response_headers!(response, request.fetch('expect_headers', {}), name)
       # env를 비워 UPDATE_SNAPSHOTS가 있어도 기준 파일을 덮어쓰지 않는다.
       ApiSnapshots.verify!(response, name, env: {}, redact: request.fetch('redact', []))
+      verify_effects!(connection, name, before, update_effects) if before
       out.puts "PASS #{label}"
       true
     rescue RSpec::Expectations::ExpectationNotMetError => e
@@ -152,9 +160,19 @@ module ApiParity
       ApiSnapshots.fail_snapshot!('invalid request path')
     end
 
-    def fetch(base_uri, uri, request)
-      headers = request.fetch('headers').merge(auth_headers(base_uri, request['auth']))
-      send_request(uri, request.fetch('method'), headers, request['body'])
+    # 로그인이 남긴 DB 변경과 Job은 요청의 부수 효과가 아니므로 로그인 뒤를 기준으로 삼는다.
+    def effects_baseline(connection)
+      ApiParityUpstream.take_jobs
+      ApiEffects.capture(connection)
+    end
+
+    def verify_effects!(connection, name, before, update)
+      effects = ApiEffects.diff(before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs)
+      ApiEffects.verify!(effects, name, update:)
+    end
+
+    def with_network_errors
+      yield
     rescue *NETWORK_ERRORS, ArgumentError => e
       ApiSnapshots.fail_snapshot!("request failed: #{e.class}")
     end

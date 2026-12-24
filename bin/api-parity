@@ -24,8 +24,8 @@ if database_url && !database_url.empty?
     exit 2
   end
 
-  exit ApiParityUpstream.serve { ApiParity.run(base_url, names, database_url:) }
+  exit ApiParityUpstream.serve { ApiParity.run(base_url, names, database_url:, update_effects: ENV["UPDATE_EFFECTS"] == "true") }
 else
-  warn "PARITY_DATABASE_URL이 없어 DB 상태와 외부 응답을 준비하지 않는다."
+  warn "PARITY_DATABASE_URL이 없어 DB 상태와 외부 응답을 준비하지 않고, DB 변경과 Job도 비교하지 않는다."
   exit ApiParity.run(base_url, names)
 end

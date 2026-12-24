@@ -1,0 +1,86 @@
+{
+  "database": {
+    "articles": {
+      "inserted": [
+        {
+          "body": null,
+          "boosters_count": 0,
+          "created_at": "2026-11-29T03:00:00",
+          "deleted_at": null,
+          "embedding": null,
+          "federated_url": null,
+          "fedipub_actor_id": null,
+          "host": "example.com",
+          "humanize_status": null,
+          "id": 1,
+          "is_posted": false,
+          "is_related": false,
+          "is_youtube": false,
+          "likers_count": 1,
+          "origin_url": "https://example.com/new-article",
+          "posts_count": 0,
+          "published_at": "2026-11-29T03:00:00",
+          "search_detail_text": "",
+          "search_key_text": "",
+          "site_id": null,
+          "slug": "snapshot-article",
+          "social_post_ids": {},
+          "summary_body": null,
+          "summary_body_ja": null,
+          "summary_detail": null,
+          "summary_detail_ja": null,
+          "summary_key": null,
+          "summary_key_ja": null,
+          "title": "Snapshot article",
+          "title_ja": null,
+          "title_ko": null,
+          "updated_at": "2026-11-29T03:00:00",
+          "url": "https://example.com/new-article",
+          "user_id": 830138774
+        }
+      ]
+    },
+    "fedipub_actors": {
+      "updated": [
+        {
+          "changes": {
+            "likees_count": [
+              0,
+              1
+            ]
+          },
+          "id": 27076042
+        }
+      ]
+    },
+    "likes": {
+      "inserted": [
+        {
+          "actor_id": 27076042,
+          "created_at": "2026-11-29T03:00:00",
+          "id": 1,
+          "likeable_id": 1,
+          "likeable_type": "Article"
+        }
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "arguments": [
+        1
+      ],
+      "job": "ArticleJob",
+      "queue": "default",
+      "scheduled_at": null
+    },
+    {
+      "arguments": [
+        1
+      ],
+      "job": "ArticleThumbnailJob",
+      "queue": "default",
+      "scheduled_at": null
+    }
+  ]
+}
