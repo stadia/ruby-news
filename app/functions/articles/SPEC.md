@@ -33,7 +33,7 @@ depends-on: [ruby-news-domain]
 2. 일부 일치: 일치 IDF 합이 질의 IDF 합(df=0 개념 제외)의 절반 이상이고 `KeywordSearch::MIN_INFORMATION`(ln 5, 기사 20%에 나오는 단어 하나) 이상이며, 숫자·버전이 아닌 개념이 하나 이상 맞는다.
 3. 의미 전용: 벡터 후보만 있거나 키워드 근거가 부족한 벡터 후보.
 
-개념별 `IDF = ln(N/df)`에서 N은 호출자 스코프의 공개 기사 수, df는 문서·태그·별칭 중 하나라도 맞은 고유 기사 수다. 단계 안에서는 BM25 점수, 의미 전용의 코사인 순서, 벡터 최근접 순위, 발행일, ID 순으로 정렬한다. 점수는 개념마다 맞은 필드의 BM25에 필드 가중치(`KeywordSearch::WEIGHTS`)를 곱해 더한 값이다. 별칭이 있는 개념과 버전은 BM25 대신 필드 가중치 × 개념 IDF를 쓴다(`KeywordSearch.flat_score?`). BM25는 표기마다 IDF가 달라 드문 표기 `레일즈`가 `rails`를 앞서고, 버전은 정규식 매칭이라 IDF가 없기 때문이다. 태그는 색인 밖에 있어 `TAG_WEIGHT × IDF`를 준다. 고정 점수를 주면 흔한 단어에서 태그만 맞은 기사가 제목 일치보다 앞선다.
+개념별 `IDF = ln(N/df)`에서 N은 호출자 스코프의 공개 기사 수, df는 문서·태그·별칭 중 하나라도 맞은 고유 기사 수다. 단계 안에서는 BM25 점수, 의미 전용의 코사인 순서, 벡터 최근접 순위, 발행일, ID 순으로 정렬한다. 일반 개념의 점수는 맞은 필드의 BM25에 필드 가중치(`KeywordSearch::WEIGHTS`)를 곱해 더한 뒤 태그가 맞으면 `TAG_WEIGHT × IDF`를 더한 값이다(태그는 색인 밖에 있고, 고정 점수를 주면 흔한 단어에서 태그만 맞은 기사가 제목 일치보다 앞선다). 별칭이 있는 개념과 버전은 BM25 대신 `(필드 가중치 + 태그 가중치) × IDF`를 쓴다(`KeywordSearch.flat_score?`). BM25는 표기마다 IDF가 달라 드문 표기 `레일즈`가 `rails`를 앞서고, 버전은 정규식 매칭이라 IDF가 없기 때문이며, 필드와 태그에 IDF를 따로 곱해 더하면 부동소수점 반올림으로 가중치 합이 같은 기사의 동점이 깨진다.
 
 API(`Articles::Search.index_html`)는 `COUNT(*) OVER ()`로 전체 건수와 페이지 ID를 한 번에 읽고, SPA 셸(`Articles::Search.page_articles`)은 해당 페이지만 조회한다. `HybridSearch.neighbors`는 임베딩 요청과 HNSW 조회를 한 번만 해서 최근접 순위(`ranked_ids`)와 임계값 안의 후보(`semantic_ids`)를 함께 돌려준다. 임베딩 장애 시 의미 전용 단계와 최근접 보정만 빠진다.
 
