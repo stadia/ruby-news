@@ -157,8 +157,7 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
 
 ```bash
 bundle install
-bin/rails db:setup  # db:create + db:schema:load + seed
-bin/rails db:migrate
+bin/rails db:create db:migrate  # db:setup·db:prepare는 개발 환경에서 막혀 있다
 ```
 
 > pgvector 확장이 활성화되어 있어야 합니다.  
