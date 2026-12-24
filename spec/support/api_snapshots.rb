@@ -10,8 +10,15 @@ require 'rspec/snapshot/matchers/match_snapshot'
 module ApiSnapshots
   DIRECTORY = File.expand_path('../fixtures/api_snapshots', __dir__).freeze
   REQUEST_DIRECTORY = File.expand_path('../fixtures/api_requests', __dir__).freeze
+  NAME_PATTERN = /\A(?:get|post|patch|put|delete|head)_api_v1_[a-z0-9_]+\z/
+  STATE_NAME_PATTERN = /\A[a-z0-9_]+\z/
   REQUEST_KEYS = %w[method path headers].freeze
-  OPTIONAL_REQUEST_KEYS = %w[body auth state redact].freeze
+  OPTIONAL_REQUEST_KEYS = %w[body auth state redact expect_headers].freeze
+  ALLOWED_REQUEST_METHODS = %w[GET HEAD POST PATCH PUT DELETE].freeze
+  ALLOWED_AUTH_MODES = %w[session bearer].freeze
+  ALLOWED_HEADER_ASSERTIONS = %w[present absent bearer].freeze
+  REQUEST_HEADERS = %w[accept content-type accept-language].freeze
+  TEST_CLIENT_DEFAULT_ACCEPT = 'text/xml,application/xml,application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,image/png,*/*;q=0.5'
   ENVELOPE_PARTS = %w[status headers body_kind body].freeze
   HEADERS = %w[content-type cache-control retry-after].freeze
   SECRET_KEY = /token|password|csrf|secret|authorization|cookie|signature|credential|api.?key/i
@@ -47,9 +54,7 @@ module ApiSnapshots
     attr_reader :snapshot_path
 
     def initialize(directory, name, env)
-      unless name.match?(/\A(?:get|post|patch|put|delete|head)_api_v1_[a-z0-9_]+\z/)
-        ApiSnapshots.fail_snapshot!('invalid snapshot name')
-      end
+      ApiSnapshots.validate_name!(name)
 
       @snapshot_path = File.join(directory, "#{name}.json")
       @update = env['UPDATE_SNAPSHOTS'] == 'true'
@@ -91,21 +96,40 @@ module ApiSnapshots
       fail_snapshot!('invalid snapshot response encoding or JSON')
     end
 
+    def valid_name?(name)
+      name.is_a?(String) && name.match?(NAME_PATTERN)
+    end
+
+    def validate_name!(name)
+      fail_snapshot!('invalid snapshot name') unless valid_name?(name)
+    end
+
     def request_path(name)
+      validate_name!(name)
       File.join(REQUEST_DIRECTORY, "#{name}.json")
     end
 
     def read_request!(name)
-      fail_snapshot!("missing request: #{name}.json") unless File.file?(request_path(name))
+      path = request_path(name)
+      fail_snapshot!("missing request: #{name}.json") unless File.file?(path)
 
-      request = JSON.parse(File.read(request_path(name)))
-      unsupported = request.keys - REQUEST_KEYS - OPTIONAL_REQUEST_KEYS
-      fail_snapshot!("unsupported request keys: #{unsupported.join(', ')}") if unsupported.any?
-      missing = REQUEST_KEYS - request.keys
-      fail_snapshot!("missing request keys: #{missing.join(', ')}") if missing.any?
+      request = JSON.parse(File.read(path))
+      validate_request!(request, name)
       request
-    rescue JSON::ParserError
+    rescue JSON::ParserError, EncodingError
       fail_snapshot!("invalid request JSON: #{name}.json")
+    end
+
+    def verify_response_headers!(response, assertions, name)
+      return if assertions.empty?
+
+      normalized = normalized_response_headers(response.headers)
+      assertions.each do |header, rule|
+        value = normalized[header.downcase]
+        next if header_matches_rule?(header.downcase, value, rule)
+
+        fail_snapshot!("response header contract mismatch: #{name}.json (#{header.downcase})")
+      end
     end
 
     def fail_snapshot!(message)
@@ -113,6 +137,69 @@ module ApiSnapshots
     end
 
     private
+
+    def validate_request!(request, name)
+      fail_snapshot!("invalid request structure: #{name}.json") unless request.is_a?(Hash)
+      fail_snapshot!("unsupported request keys: #{name}.json") if (request.keys - REQUEST_KEYS - OPTIONAL_REQUEST_KEYS).any?
+      fail_snapshot!("missing request keys: #{name}.json") if (REQUEST_KEYS - request.keys).any?
+      fail_snapshot!("unsupported request method: #{name}.json") unless ALLOWED_REQUEST_METHODS.include?(request['method'])
+      fail_snapshot!("invalid request path: #{name}.json") unless valid_request_path?(request['path'])
+      fail_snapshot!("invalid request headers: #{name}.json") unless valid_request_headers?(request['headers'])
+      validate_optional_request_fields!(request, name)
+    end
+
+    def validate_optional_request_fields!(request, name)
+      fail_snapshot!("invalid request body: #{name}.json") if request.key?('body') && !request['body'].is_a?(String)
+      fail_snapshot!("unsupported request auth: #{name}.json") if request.key?('auth') && !ALLOWED_AUTH_MODES.include?(request['auth'])
+      fail_snapshot!("invalid request state: #{name}.json") if request.key?('state') && !valid_request_states?(request['state'])
+      fail_snapshot!("invalid request redact: #{name}.json") if request.key?('redact') && !valid_request_redact?(request['redact'])
+      return unless request.key?('expect_headers') && !valid_expect_headers?(request['expect_headers'])
+
+      fail_snapshot!("invalid request expect_headers: #{name}.json")
+    end
+
+    def valid_request_path?(path)
+      path.is_a?(String) && path.start_with?('/api/v1/') && !path.match?(/[\r\n\s]/)
+    end
+
+    def valid_request_headers?(headers)
+      return false unless headers.is_a?(Hash)
+
+      headers.all? do |key, value|
+        key.is_a?(String) && !key.empty? && value.is_a?(String) && !key.match?(/[\r\n]/) && !value.match?(/[\r\n]/)
+      end
+    end
+
+    def valid_request_states?(states)
+      states.is_a?(Array) && states.all? { |state| state.is_a?(String) && state.match?(STATE_NAME_PATTERN) }
+    end
+
+    def valid_request_redact?(redact)
+      redact.is_a?(Array) && redact.all? do |path|
+        path.is_a?(Array) && path.any? && path.all? { |part| part.is_a?(String) || part.is_a?(Integer) }
+      end
+    end
+
+    def valid_expect_headers?(expect_headers)
+      return false unless expect_headers.is_a?(Hash)
+
+      expect_headers.all? do |key, rule|
+        key.is_a?(String) && !key.empty? && !key.match?(/[\r\n]/) && ALLOWED_HEADER_ASSERTIONS.include?(rule)
+      end
+    end
+
+    def normalized_response_headers(headers)
+      headers.each_pair.each_with_object({}) { |(key, value), out| out[key.downcase] = value }
+    end
+
+    def header_matches_rule?(header, value, rule)
+      case rule
+      when 'absent' then value.nil? || (value.respond_to?(:empty?) && value.empty?)
+      when 'present' then header == 'set-cookie' ? cookie_secrets(value).any? : !value.to_s.strip.empty?
+      when 'bearer' then value.to_s.match?(/\ABearer \S+\z/)
+      else false
+      end
+    end
 
     def envelope(response, redact:)
       headers = response.headers.each_pair.filter_map do |key, value|
@@ -219,19 +306,43 @@ module ApiSnapshots
 
   # Explicit opt-in at the end of existing Request Spec assertions.
   def expect_api_snapshot(response, name, **options)
-    expect_same_request(response, name) if File.file?(ApiSnapshots.request_path(name))
+    if File.file?(ApiSnapshots.request_path(name))
+      expected = ApiSnapshots.read_request!(name)
+      expect_same_request(response, name, expected:)
+      ApiSnapshots.verify_response_headers!(response, expected.fetch('expect_headers', {}), name)
+    end
     ApiSnapshots.verify!(response, name, **options)
   end
 
   # HTTP 비교 도구가 보낼 요청 파일이 이 spec의 실제 요청과 어긋나지 않게 한다.
-  def expect_same_request(response, name)
-    expected = ApiSnapshots.read_request!(name)
+  def expect_same_request(response, name, expected: ApiSnapshots.read_request!(name))
     actual = response.request
+    expected_headers = expected.fetch('headers').transform_keys(&:downcase)
+    keys = ApiSnapshots::REQUEST_HEADERS | expected_headers.keys
+    actual_headers = extract_request_headers(actual.headers, keys, expected_headers:, raw_post: actual.raw_post.to_s)
     same = actual.request_method == expected['method'] && actual.original_fullpath == expected['path'] &&
-      expected['headers'].all? { |key, value| actual.headers[key] == value } &&
+      actual_headers == expected_headers &&
       actual.raw_post.to_s == expected['body'].to_s &&
       actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
+  end
+
+  def extract_request_headers(headers, keys, expected_headers:, raw_post:)
+    source = headers.is_a?(Hash) ? headers.transform_keys(&:downcase) : headers
+    keys.each_with_object({}) do |key, found|
+      value = source[key]
+      next if value.nil? || value.empty?
+      next if test_client_default_header?(key, value, expected_headers:, raw_post:)
+
+      found[key] = value
+    end
+  end
+
+  def test_client_default_header?(key, value, expected_headers:, raw_post:)
+    return false if expected_headers.key?(key)
+
+    (key == 'accept' && value == ApiSnapshots::TEST_CLIENT_DEFAULT_ACCEPT) ||
+      (key == 'content-type' && raw_post.empty? && value == 'application/x-www-form-urlencoded')
   end
 
   # Fix fixture values in the transaction, not in shared fixture YAML:

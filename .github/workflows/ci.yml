@@ -321,6 +321,12 @@ jobs:
         run: |
           TEST_DATABASE_URL="$PARITY_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary
           bin/api-parity-rails
+          bin/api-parity-rails \
+            post_api_v1_auth_login_token \
+            post_api_v1_auth_login_session \
+            post_api_v1_articles_created \
+            get_api_v1_home_authenticated \
+            delete_api_v1_articles_slug_like_invalid_csrf
 
       - name: Run tests with coverage
         env:

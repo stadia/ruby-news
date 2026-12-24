@@ -2,7 +2,7 @@
 # frozen_string_literal: true
 # rbs_inline: disabled
 
-# 실행 중인 서버의 API 응답을 커밋된 스냅샷과 비교한다. 자세한 사용법은 docs/api-snapshots.md.
+# 실행 중인 로컬 테스트 서버의 API 응답을 커밋된 스냅샷과 비교한다. 자세한 사용법은 docs/api-snapshots.md.
 #
 #   PARITY_DATABASE_URL=postgres://localhost:5432/news_parity_test bin/api-parity http://127.0.0.1:3000 [시나리오 ...]
 
@@ -12,13 +12,18 @@ require_relative "../spec/support/api_parity"
 require_relative "../spec/support/api_parity_upstream"
 
 base_url, *names = ARGV
-unless base_url&.match?(%r{\Ahttps?://[^/]+/?\z})
-  warn "usage: bin/api-parity <http(s)://host[:port]> [scenario ...]"
+unless ApiParity.parse_base_url(base_url)
+  warn "usage: bin/api-parity <http(s)://127.0.0.1|localhost|[::1][:port]> [scenario ...]"
   exit 2
 end
 
 database_url = ENV["PARITY_DATABASE_URL"]
-if database_url
+if database_url && !database_url.empty?
+  unless ApiParity.valid_database_url?(database_url)
+    warn "PARITY_DATABASE_URL must point to a local *_parity_test PostgreSQL database"
+    exit 2
+  end
+
   exit ApiParityUpstream.serve { ApiParity.run(base_url, names, database_url:) }
 else
   warn "PARITY_DATABASE_URL이 없어 DB 상태와 외부 응답을 준비하지 않는다."

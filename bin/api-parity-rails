@@ -6,9 +6,22 @@
 #
 #   PARITY_DATABASE_URL=postgres://localhost:5432/news_parity_test bin/api-parity-rails [시나리오 ...]
 
-ENV["RAILS_ENV"] = "test"
-ENV["TEST_DATABASE_URL"] = ENV.fetch("PARITY_DATABASE_URL")
-require_relative "../config/environment"
+ENV["BUNDLE_GEMFILE"] ||= File.expand_path("../Gemfile", __dir__)
+require "bundler/setup"
+require_relative "../spec/support/api_parity"
 require_relative "../spec/support/api_parity_rails"
+
+database_url = ENV["PARITY_DATABASE_URL"]
+unless ApiParity.valid_database_url?(database_url)
+  warn "PARITY_DATABASE_URL must point to a local *_parity_test PostgreSQL database"
+  exit 2
+end
+
+# Rails 부팅·초기화 단계부터 루프백 외 Ruby TCP 연결을 차단한다.
+ApiParityRails.block_external_tcp!
+
+ENV["RAILS_ENV"] = "test"
+ENV["TEST_DATABASE_URL"] = database_url
+require_relative "../config/environment"
 
 exit ApiParityRails.serve { |url| system(File.expand_path("api-parity", __dir__), url, *ARGV) }
