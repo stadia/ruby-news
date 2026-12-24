@@ -8242,8 +8242,8 @@ class ActiveRecord::Base
   extend ::ActsAsTaggableOn::Taggable
   extend ::ActsAsTaggableOn::Tagger::ClassMethods
   extend ::CollectiveIdea::Acts::NestedSet
-  extend ::HairTrigger::Base
   extend ::Neighbor::Model
+  extend ::GlobalID::Identification::ClassMethods
   extend ::Devise::Models
   extend ::RubyLLM::ActiveRecord::ActsAs::ClassMethods
   extend ::ActiveStorage::Attached::Model::ClassMethods
@@ -8675,6 +8675,15 @@ class ActiveRecord::Base
 
     # pkg:gem/activerecord#lib/active_record/base.rb:315
     def _find_callbacks=(value); end
+
+    # pkg:gem/activerecord#lib/active_record/base.rb:336
+    def _global_id_app; end
+
+    # pkg:gem/activerecord#lib/active_record/base.rb:336
+    def _global_id_app=(value); end
+
+    # pkg:gem/activerecord#lib/active_record/base.rb:336
+    def _global_id_app?; end
 
     # pkg:gem/activerecord#lib/active_record/base.rb:315
     def _initialize_callbacks; end
@@ -9343,6 +9352,12 @@ class ActiveRecord::Base
 
     # pkg:gem/activerecord#lib/active_record/base.rb:299
     def __class_attr__destroy_association_async_job=(new_value); end
+
+    # pkg:gem/activerecord#lib/active_record/base.rb:336
+    def __class_attr__global_id_app; end
+
+    # pkg:gem/activerecord#lib/active_record/base.rb:336
+    def __class_attr__global_id_app=(new_value); end
 
     # pkg:gem/activerecord#lib/active_record/base.rb:324
     def __class_attr__reflections; end
@@ -10893,7 +10908,6 @@ class ActiveRecord::ConnectionAdapters::AbstractAdapter
   include ::ActiveRecord::ConnectionAdapters::DatabaseLimits
   include ::ActiveRecord::ConnectionAdapters::QueryCache
   include ::ActiveRecord::ConnectionAdapters::Savepoints
-  include ::HairTrigger::Adapter
   extend ::ActiveSupport::Callbacks::ClassMethods
   extend ::ActiveSupport::DescendantsTracker
   extend ::ActiveRecord::ConnectionAdapters::Quoting::ClassMethods
@@ -17096,6 +17110,9 @@ class ActiveRecord::ConnectionAdapters::PostgreSQL::TableDefinition < ::ActiveRe
   # pkg:gem/activerecord#lib/active_record/connection_adapters/postgresql/schema_definitions.rb:235
   def unlogged; end
 
+  # pkg:gem/activerecord#lib/active_record/connection_adapters/postgresql_adapter.rb:1210
+  def vector(*names, **options); end
+
   private
 
   # pkg:gem/activerecord#lib/active_record/connection_adapters/postgresql/schema_definitions.rb:276
@@ -17254,6 +17271,7 @@ class ActiveRecord::ConnectionAdapters::PostgreSQLAdapter < ::ActiveRecord::Conn
   include ::ActiveRecord::ConnectionAdapters::PostgreSQL::SchemaStatements
   include ::ActiveRecord::ConnectionAdapters::PostgreSQL::DatabaseStatements
   extend ::ActiveRecord::ConnectionAdapters::PostgreSQL::Quoting::ClassMethods
+  extend ::ParadeDB::Vector::PostgreSQLAdapterPatch
   extend ::Neighbor::PostgreSQL::RegisterTypes
 
   # Initializes and connects a PostgreSQL adapter.
@@ -28140,6 +28158,8 @@ end
 
 # pkg:gem/activerecord#lib/active_record/log_subscriber.rb:4
 class ActiveRecord::LogSubscriber < ::ActiveSupport::LogSubscriber
+  include ::RailsSemanticLogger::Extensions::ActiveSupport::QuerySource
+
   # pkg:gem/activerecord#lib/active_record/log_subscriber.rb:7
   def backtrace_cleaner; end
 
@@ -28818,8 +28838,6 @@ end
 #
 # pkg:gem/activerecord#lib/active_record/migration.rb:570
 class ActiveRecord::Migration
-  include ::HairTrigger::Migrator
-
   # pkg:gem/activerecord#lib/active_record/migration.rb:805
   def initialize(name = T.unsafe(nil), version = T.unsafe(nil)); end
 
@@ -28871,7 +28889,7 @@ class ActiveRecord::Migration
   # options passed in.
   #
   # pkg:gem/activerecord#lib/active_record/migration.rb:1124
-  def proper_table_name(*args); end
+  def proper_table_name(name, options = T.unsafe(nil)); end
 
   # Used to specify an operation that can be run in one direction or another.
   # Call the methods +up+ and +down+ of the yielded object to run a block
@@ -37756,9 +37774,6 @@ end
 #
 # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:10
 class ActiveRecord::SchemaDumper
-  include ::HairTrigger::SchemaDumper::TrailerWithTriggersSupport
-  include ::HairTrigger::SchemaDumper
-
   # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:74
   def initialize(connection, options = T.unsafe(nil)); end
 
@@ -37789,17 +37804,8 @@ class ActiveRecord::SchemaDumper
   # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:17
   def ignore_tables=(val); end
 
-  # pkg:gem/activerecord#lib/active_record/base.rb:336
-  def previous_schema; end
-
-  # pkg:gem/activerecord#lib/active_record/base.rb:336
-  def previous_schema=(_arg0); end
-
-  # pkg:gem/activerecord#lib/active_record/base.rb:336
-  def previous_schema?; end
-
-  # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:114
-  def trailer(stream); end
+  # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:134
+  def tables(stream); end
 
   # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:41
   def unique_ignore_pattern; end
@@ -37877,8 +37883,8 @@ class ActiveRecord::SchemaDumper
   # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:72
   def table_name=(_arg0); end
 
-  # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:134
-  def tables(stream); end
+  # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:114
+  def trailer(stream); end
 
   # (enum) types are only supported by PostgreSQL
   #
@@ -37918,15 +37924,6 @@ class ActiveRecord::SchemaDumper
     # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:17
     def ignore_tables=(val); end
 
-    # pkg:gem/activerecord#lib/active_record/base.rb:336
-    def previous_schema; end
-
-    # pkg:gem/activerecord#lib/active_record/base.rb:336
-    def previous_schema=(value); end
-
-    # pkg:gem/activerecord#lib/active_record/base.rb:336
-    def previous_schema?; end
-
     # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:41
     def unique_ignore_pattern; end
 
@@ -37934,12 +37931,6 @@ class ActiveRecord::SchemaDumper
     def unique_ignore_pattern=(val); end
 
     private
-
-    # pkg:gem/activerecord#lib/active_record/base.rb:336
-    def __class_attr_previous_schema; end
-
-    # pkg:gem/activerecord#lib/active_record/base.rb:336
-    def __class_attr_previous_schema=(new_value); end
 
     # pkg:gem/activerecord#lib/active_record/schema_dumper.rb:52
     def generate_options(config); end
