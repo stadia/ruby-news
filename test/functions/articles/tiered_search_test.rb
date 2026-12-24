@@ -104,6 +104,32 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     assert_operator ids.index(titled), :<, ids.index(tag_only)
   end
 
+  test "드문 별칭 표기(레일즈)로 쓴 제목이 주제가 맞는 제목보다 앞서지 않는다" do
+    20.times { create_article(body: "Rails 소식") }
+    topic = create_article(title: "Rails 소식", title_ko: "Rails 소식", search_key_text: "캐시")
+    spelling = create_article(title: "Rails 소식", title_ko: "레일즈 소식", body: "캐시")
+
+    assert_equal [ topic, spelling ], ranked("Rails 캐시").first(2)
+    assert_equal ranked("Rails 캐시"), ranked("레일즈 캐시")
+  end
+
+  test "버전이 제목에 맞은 기사가 본문에만 맞은 기사보다 앞선다" do
+    20.times { create_article(body: "캐시 소식") }
+    version = create_article(title: "8 버전", body: "캐시")
+    word = create_article(search_key_text: "캐시를 소개하는 채움 문장 하나", body: "8 버전")
+
+    assert_equal [ version, word ], ranked("캐시 8").first(2)
+  end
+
+  test "밑줄 이름은 공백으로 쓴 제목도 찾아 본문만 맞은 기사보다 앞세운다" do
+    title = create_article(title: "Solid Queue 소개")
+    body = create_article(search_detail_text: "solid_queue 설정", body: "solid_queue solid_queue")
+    create_article(title: "Solid 원칙과 Queue", body: "Solid Queue")
+
+    assert_equal [ title, body ], ranked("solid_queue")
+    assert_nothing_raised { ranked("_") }
+  end
+
   test "질의가 제목에 붙어 나오는 기사가 흩어져 나오는 기사보다 앞선다" do
     scattered = create_article(title: "AI Code Audits with Claude", published_at: @date + 1.day)
     phrase = create_article(title: "Claude Code 실전 가이드 모음")
@@ -175,8 +201,23 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     assert_not_includes full_matches("4.0"), wrong
   end
 
+  test "조사가 붙은 기술명·버전과 세 언어가 섞인 질의도 경계를 지킨다" do
+    cpp = create_article(title: "C++ 안내")
+    version = create_article(title: "Ruby 4.0 안내")
+    queue = create_article(title: "solid_queue 안내")
+    mixed = create_article(title: "Rails 성능", title_ja: "ブラウザーの改善")
+    create_article(title: "C 안내")
+    create_article(title: "Ruby 4.05 안내")
+    create_article(title: "solid_queued 안내")
+    create_article(title: "Rails 성능")
+
+    { "C++로" => cpp, "4.0으로" => version, "solid_queue를" => queue, "레일즈로 ブラウザ 성능이" => mixed }.each do |term, article|
+      assert_equal [ article ], full_matches(term), term
+    end
+  end
+
   test "조사 이·로·인이 붙은 질의도 어간이 나오는 기사를 찾는다" do
-    assert_equal %w[성능 서버 도구], Articles::KeywordSearch.strip_endings(%w[성능이 서버로 도구인])
+    assert_equal %w[성능 서버 도구], Articles::KoreanEndings.strip(%w[성능이 서버로 도구인])
 
     rails = create_article(title: "Rails 배포 가이드")
 
@@ -277,6 +318,54 @@ class Articles::TieredSearchTest < ActiveSupport::TestCase
     near, far = create_article, create_article
 
     assert_equal [ hit, far, near ], ranked("Kamal", semantic: [ far, hit, near ])
+  end
+
+  test "밑줄 공백 치환은 불용어·앞뒤 밑줄 식별자를 오탐하지 않고 조사·물음표가 붙은 이름은 찾는다" do
+    has_many_false = create_article(title: "Ruby has many faces")
+    respond_to_false = create_article(title: "How to respond to incidents")
+    method_false = create_article(title: "Choosing a payment method")
+    why_false = create_article(title: "Why Rails is great")
+    solid_queue = create_article(title: "Solid Queue 도입기")
+
+    assert_not_includes full_matches("has_many"), has_many_false
+    assert_not_includes full_matches("respond_to"), respond_to_false
+    assert_not_includes full_matches("__method__"), method_false
+    assert_not_includes full_matches("_why"), why_false
+    assert_includes full_matches("solid_queue를"), solid_queue
+    assert_includes full_matches("solid_queue?"), solid_queue
+  end
+
+  test "별칭을 여러 표기로 병기한 요약·본문보다 제목 일치가 앞서고 Node.js와 NodeJS 제목은 같은 점수를 받는다" do
+    titled = create_article(title: "Rails 가이드")
+    mentioned = create_article(search_detail_text: "레일즈(Rails, RoR) 요약", body: "레일즈 Rails RoR 본문")
+
+    ids = ranked("rails")
+
+    assert_operator ids.index(titled), :<, ids.index(mentioned)
+
+    node_dot = create_article(title: "Node.js 가이드")
+    node_plain = create_article(title: "NodeJS 가이드")
+    scores = Article.kept.confirmed.tiered_search_for("node.js")
+                    .where(id: [ node_dot, node_plain ])
+                    .pluck(:id, "search_hits.score").to_h
+
+    assert_in_delta scores.fetch(node_dot), scores.fetch(node_plain), 0.001
+  end
+
+  test "불용어와 술어만 있는 질의와 명시적 문법 제외어가 술어 어간을 잃지 않는다" do
+    prevent_article = create_article(title: "Rails 메모리 누수를 막는 법")
+    other_rails = create_article(title: "Rails 라우팅 소개")
+    crash_article = create_article(title: "Rails 서버가 죽는 원인")
+
+    assert_includes ranked("on 막으려면"), prevent_article
+    assert_includes Article.kept.full_text_search_for("on 막으려면").ids, prevent_article
+    assert_includes ranked("rails 왜 죽나요"), crash_article
+
+    excluded_ids = Article.kept.full_text_search_for("rails -라우팅 -막으려면").ids
+
+    assert_not_includes excluded_ids, prevent_article
+    assert_not_includes excluded_ids, other_rails
+    assert_includes excluded_ids, crash_article
   end
 
   private

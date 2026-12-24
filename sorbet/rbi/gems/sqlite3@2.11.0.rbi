@@ -10,6 +10,7 @@ module Process
   extend ::SQLite3::ForkSafety::CoreExt
   extend ::SemanticLogger::CoreExt::Process
   extend ::ActiveSupport::ForkTracker::CoreExt
+  extend ::RailsSemanticLogger::Metrics::ActionCableServer::AfterFork
 end
 
 # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -17,6 +18,9 @@ module SQLite3
   class << self
     # pkg:gem/sqlite3#lib/sqlite3.rb:4
     def libversion; end
+
+    # pkg:gem/sqlite3#lib/sqlite3.rb:4
+    def ractor_safe?; end
 
     # pkg:gem/sqlite3#lib/sqlite3.rb:4
     def sqlcipher?; end
@@ -552,7 +556,7 @@ class SQLite3::Database
   # is allowed to proceed. Returning 1 causes an authorization error to
   # occur, and returning 2 causes the access to be silently denied.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:205
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:207
   def authorizer(&block); end
 
   # Installs (or removes) a block that will be invoked for every access
@@ -566,7 +570,7 @@ class SQLite3::Database
   # Given a statement, return a result set.
   # This is not intended for general consumption
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:780
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:782
   def build_result_set(stmt); end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -577,10 +581,10 @@ class SQLite3::Database
   # This is an alternative to #busy_timeout, which holds the GVL
   # while SQLite sleeps and retries.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:683
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:685
   def busy_handler_timeout=(milliseconds); end
 
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:385
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:387
   def busy_timeout(_arg0); end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -606,7 +610,7 @@ class SQLite3::Database
   # to allow it to be used in idioms like
   # <tt>abort? and rollback or commit</tt>.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:659
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:661
   def commit; end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -651,7 +655,7 @@ class SQLite3::Database
   # See also #create_aggregate_handler for a more object-oriented approach to
   # aggregate functions.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:459
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:461
   def create_aggregate(name, arity, step = T.unsafe(nil), finalize = T.unsafe(nil), text_rep = T.unsafe(nil), &block); end
 
   # This is another approach to creating an aggregate function (see
@@ -702,7 +706,7 @@ class SQLite3::Database
   #   db.create_aggregate_handler( LengthsAggregateHandler )
   #   puts db.get_first_value( "select lengths(name) from A" )
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:555
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:557
   def create_aggregate_handler(handler); end
 
   # Creates a new function for use in SQL statements. It will be added as
@@ -731,7 +735,7 @@ class SQLite3::Database
   #
   #   puts db.get_first_value( "select maim(name) from table" )
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:412
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:414
   def create_function(name, arity, text_rep = T.unsafe(nil), &block); end
 
   # Define an aggregate function named +name+ using a object template
@@ -745,7 +749,7 @@ class SQLite3::Database
   # already provide a suitable +clone+.
   # The functions arity is the arity of the +step+ method.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:611
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:613
   def define_aggregator(name, aggregator); end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -764,7 +768,7 @@ class SQLite3::Database
   #
   # Fetch the encoding set on this database
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:197
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:199
   def encoding; end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -788,7 +792,7 @@ class SQLite3::Database
   # See also #execute2, #query, and #execute_batch for additional ways of
   # executing statements.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:246
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:248
   def execute(sql, bind_vars = T.unsafe(nil), &block); end
 
   # Executes the given SQL statement, exactly as with #execute. However, the
@@ -802,7 +806,7 @@ class SQLite3::Database
   # See also #execute, #query, and #execute_batch for additional ways of
   # executing statements.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:271
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:273
   def execute2(sql, *bind_vars); end
 
   # Executes all SQL statements in the given string. By contrast, the other
@@ -816,7 +820,7 @@ class SQLite3::Database
   # See also #execute_batch2 for additional ways of
   # executing statements.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:295
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:297
   def execute_batch(sql, bind_vars = T.unsafe(nil)); end
 
   # Executes all SQL statements in the given string. By contrast, the other
@@ -833,7 +837,7 @@ class SQLite3::Database
   # See also #execute_batch for additional ways of
   # executing statements.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:328
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:330
   def execute_batch2(sql, &block); end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -843,7 +847,7 @@ class SQLite3::Database
   # to "main".  Main return `nil` or an empty string if the database is
   # temporary or in-memory.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:228
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:230
   def filename(db_name = T.unsafe(nil)); end
 
   # A convenience method for obtaining the first row of a result set, and
@@ -851,7 +855,7 @@ class SQLite3::Database
   #
   # See also #get_first_value.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:367
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:369
   def get_first_row(sql, *bind_vars); end
 
   # A convenience method for obtaining the first value of the first row of a
@@ -860,10 +864,10 @@ class SQLite3::Database
   #
   # See also #get_first_row.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:376
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:378
   def get_first_value(sql, *bind_vars); end
 
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:728
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:730
   def initialize_extensions(extensions); end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -893,7 +897,7 @@ class SQLite3::Database
   #
   #   db.load_extension(SQLean::VSV)
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:719
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:721
   def load_extension(extension_specifier); end
 
   # Returns a Statement object representing the given SQL. This does not
@@ -901,7 +905,7 @@ class SQLite3::Database
   #
   # The Statement can then be executed using Statement#execute.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:214
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:216
   def prepare(sql); end
 
   # This is a convenience method for creating a statement, binding
@@ -916,13 +920,13 @@ class SQLite3::Database
   # with a block, +close+ will be invoked implicitly when the block
   # terminates.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:350
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:352
   def query(sql, bind_vars = T.unsafe(nil)); end
 
   # Returns +true+ if the database has been open in readonly mode
   # A helper to check before performing any operation
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:675
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:677
   def readonly?; end
 
   # A boolean that indicates whether rows in result sets should be returned
@@ -942,7 +946,7 @@ class SQLite3::Database
   # to allow it to be used in idioms like
   # <tt>abort? and rollback or commit</tt>.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:668
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:670
   def rollback; end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -976,7 +980,7 @@ class SQLite3::Database
   # transaction explicitly, either by calling #commit, or by calling
   # #rollback.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:636
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:638
   def transaction(mode = T.unsafe(nil)); end
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
@@ -1029,17 +1033,17 @@ end
 # only needs something that responds to +new+ (a fresh aggregator for each
 # aggregate invocation) and +arity+.
 #
-# pkg:gem/sqlite3#lib/sqlite3/database.rb:585
+# pkg:gem/sqlite3#lib/sqlite3/database.rb:587
 class SQLite3::Database::AggregatorFactory
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:586
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:588
   def initialize(template); end
 
   # this is what sqlite3_obj_method_arity did before
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:595
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:597
   def arity; end
 
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:590
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:592
   def new; end
 end
 
@@ -1052,32 +1056,32 @@ end
 # This class will almost _always_ be instantiated indirectly, by working
 # with the create methods mentioned above.
 #
-# pkg:gem/sqlite3#lib/sqlite3/database.rb:752
+# pkg:gem/sqlite3#lib/sqlite3/database.rb:754
 class SQLite3::Database::FunctionProxy
   # Create a new FunctionProxy that encapsulates the given +func+ object.
   # If context is non-nil, the functions context will be set to that. If
   # it is non-nil, it must quack like a Hash. If it is nil, then none of
   # the context functions will be available.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:759
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:761
   def initialize; end
 
   # Returns the value with the given key from the context. This is only
   # available to aggregate functions.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:766
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:768
   def [](key); end
 
   # Sets the value with the given key in the context. This is only
   # available to aggregate functions.
   #
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:772
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:774
   def []=(key, value); end
 
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:753
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:755
   def result; end
 
-  # pkg:gem/sqlite3#lib/sqlite3/database.rb:753
+  # pkg:gem/sqlite3#lib/sqlite3/database.rb:755
   def result=(_arg0); end
 end
 
@@ -1144,10 +1148,13 @@ class SQLite3::FormatException < ::SQLite3::Exception; end
 # pkg:gem/sqlite3#lib/sqlite3/errors.rb:61
 class SQLite3::FullException < ::SQLite3::Exception; end
 
-# pkg:gem/sqlite3#lib/sqlite3/resultset.rb:103
+# pkg:gem/sqlite3#lib/sqlite3/resultset.rb:108
 class SQLite3::HashResultSet < ::SQLite3::ResultSet
-  # pkg:gem/sqlite3#lib/sqlite3/resultset.rb:104
+  # pkg:gem/sqlite3#lib/sqlite3/resultset.rb:109
   def next; end
+
+  # pkg:gem/sqlite3#lib/sqlite3/resultset.rb:111
+  def to_a; end
 end
 
 # pkg:gem/sqlite3#lib/sqlite3/errors.rb:55
@@ -1706,6 +1713,11 @@ class SQLite3::ResultSet
   # pkg:gem/sqlite3#lib/sqlite3/resultset.rb:25
   def reset(*bind_params); end
 
+  # Return all remaining rows.
+  #
+  # pkg:gem/sqlite3#lib/sqlite3/resultset.rb:103
+  def to_a; end
+
   # Returns the types of the columns returned by this result set.
   #
   # pkg:gem/sqlite3#lib/sqlite3/resultset.rb:85
@@ -1926,6 +1938,9 @@ class SQLite3::Statement
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
   def step; end
 
+  # pkg:gem/sqlite3#lib/sqlite3.rb:4
+  def to_a; end
+
   # Return a frozen array of the declared types of the columns in this
   # statement, as frozen UTF-8 strings with ASCII letters downcased. A column
   # with no declared type, such as an expression, has a +nil+ type. Note that
@@ -1955,6 +1970,9 @@ class SQLite3::Statement
 
   # pkg:gem/sqlite3#lib/sqlite3.rb:4
   def stats_as_hash; end
+
+  # pkg:gem/sqlite3#lib/sqlite3.rb:4
+  def to_a_hash; end
 end
 
 # pkg:gem/sqlite3#lib/sqlite3/errors.rb:71
@@ -1968,9 +1986,10 @@ class SQLite3::UnsupportedException < ::SQLite3::Exception; end
 # pkg:gem/sqlite3#lib/sqlite3/version.rb:3
 SQLite3::VERSION = T.let(T.unsafe(nil), String)
 
-# a hash of descriptive metadata about the current version of the sqlite3 gem
+# a hash of descriptive metadata about the current version of the sqlite3 gem,
+# deeply frozen so that it can be read from any Ractor
 #
-# pkg:gem/sqlite3#lib/sqlite3/version_info.rb:3
+# pkg:gem/sqlite3#lib/sqlite3/version_info.rb:4
 SQLite3::VERSION_INFO = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/sqlite3#lib/sqlite3/value.rb:4
