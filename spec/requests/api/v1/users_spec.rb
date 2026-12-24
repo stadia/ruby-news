@@ -1,10 +1,13 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 require_relative '../../../support/post_schema'
 require_relative '../../../support/article_item_schema'
 
 RSpec.describe 'Users', type: :request do
+  include ApiSnapshots
+
   fixtures :users, :articles, :sites, :fedipub_actors
 
   def auth_token(user)
@@ -44,11 +47,13 @@ RSpec.describe 'Users', type: :request do
                required: %w[user]
 
         let(:username) { owner.username }
+        before { load_api_state('get_api_v1_users_username_profile') }
 
         run_test! do |response|
           user = response.parsed_body['user']
           expect(user).to include('username' => owner.username, 'name' => owner.name, 'avatar_url' => nil,
                                   'fediverse_handle' => "@#{owner.username}@#{site_host}", 'own' => false)
+          expect_api_snapshot(response, 'get_api_v1_users_username_profile')
         end
       end
 
@@ -57,7 +62,7 @@ RSpec.describe 'Users', type: :request do
 
         let(:username) { 'no-such-user' }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_not_found') }
       end
     end
   end
@@ -101,15 +106,13 @@ RSpec.describe 'Users', type: :request do
         let(:tab) { 'boosts' }
         let(:page) { 1 }
 
-        before do
-          Boost.create!(actor: owner.fedipub_actor, boostable: articles(:ruby_article))
-          Boost.create!(actor: owner.fedipub_actor, boostable: Post.create!(body: '<p>부스트한 글</p>', user: users(:jane)))
-        end
+        before { load_api_state('get_api_v1_users_username_tab_boosts') }
 
         run_test! do |response|
           body = response.parsed_body
           expect(body['items'].map { |item| item['kind'] }).to eq(%w[post article])
           expect(body).to include('page' => 1, 'pages' => 1, 'count' => 2)
+          expect_api_snapshot(response, 'get_api_v1_users_username_tab_boosts')
         end
       end
 
@@ -119,7 +122,7 @@ RSpec.describe 'Users', type: :request do
         let(:username) { 'no-such-user' }
         let(:tab) { 'posts' }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_tab_not_found') }
       end
     end
   end

@@ -11,7 +11,6 @@ require_relative 'api_snapshots'
 # 비교·민감정보 규칙은 RSpec과 갈라지지 않도록 ApiSnapshots.verify!에 맡긴다.
 module ApiParity
   Response = Data.define(:status, :headers, :body)
-  STATE_DIRECTORY = File.expand_path('../fixtures/api_states', __dir__).freeze
   LOCAL_HOSTS = %w[localhost 127.0.0.1 ::1].freeze
   PARITY_DB_SUFFIX = '_parity_test'
   PARITY_LOCK_KEY = 1_444_001_451
@@ -72,7 +71,7 @@ module ApiParity
       label = ApiSnapshots.valid_name?(name) ? name : '<invalid>'
       request = ApiSnapshots.read_request!(name)
       uri = resolve_uri(base_uri, request.fetch('path'))
-      sql_files = state_files!(request.fetch('state', []), name) if connection
+      sql_files = ApiSnapshots.state_files!(request.fetch('state', []), name) if connection
       reset_database!(connection, sql_files) if connection
       response = fetch(base_uri, uri, request)
       ApiSnapshots.verify_response_headers!(response, request.fetch('expect_headers', {}), name)
@@ -136,25 +135,10 @@ module ApiParity
       ApiSnapshots.fail_snapshot!('parity database is locked by another run')
     end
 
-    def state_files!(states, name)
-      [ 'base', *states ].map do |state|
-        path = File.join(STATE_DIRECTORY, "#{state}.sql")
-        ApiSnapshots.fail_snapshot!("missing state file: #{name}.json") unless File.file?(path)
-        path
-      end
-    end
-
     def reset_database!(connection, sql_files)
       verify_parity_connection!(connection)
       connection.exec('SET client_min_messages = error; SET search_path = ra_news, public')
-      connection.transaction do
-        tables = connection.exec(<<~SQL).column_values(0)
-          SELECT quote_ident(tablename) FROM pg_tables
-          WHERE schemaname = 'ra_news' AND tablename NOT IN ('schema_migrations', 'ar_internal_metadata')
-        SQL
-        connection.exec("TRUNCATE #{tables.join(', ')} RESTART IDENTITY CASCADE")
-        sql_files.each { |path| connection.exec(File.read(path)) }
-      end
+      connection.transaction { ApiSnapshots.load_state!(connection, sql_files) }
     rescue PG::Error => e
       ApiSnapshots.fail_snapshot!("database reset failed: #{e.class}")
     end

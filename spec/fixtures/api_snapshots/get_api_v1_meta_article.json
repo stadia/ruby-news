@@ -1,0 +1,95 @@
+{
+  "body": {
+    "canonical": "http://www.example.com/articles/ruby-3-4-features",
+    "description": "Ruby 3.4의 주요 개선사항",
+    "fediverse_creator": null,
+    "json_ld": [
+      {
+        "@context": "https://schema.org",
+        "@type": "NewsArticle",
+        "author": {
+          "@type": "NewsMediaOrganization",
+          "logo": "https://ruby-news.dev/icon.png",
+          "masthead": "https://ruby-news.dev/about",
+          "name": "Ruby-News",
+          "sameAs": [
+            "https://ruby-news.dev/@bot",
+            "https://ruby.social/@news_kr",
+            "https://x.com/rubynewskr"
+          ],
+          "url": "https://ruby-news.dev"
+        },
+        "dateModified": "2026-11-29T11:00:00+09:00",
+        "datePublished": "2026-11-27T12:00:00+09:00",
+        "description": "Ruby 3.4의 주요 개선사항",
+        "headline": "Ruby 3.4의 놀라운 새 기능들",
+        "inLanguage": "ko-KR",
+        "isBasedOn": "https://rubyweekly.com/ruby-3-4-features",
+        "publisher": {
+          "@type": "NewsMediaOrganization",
+          "logo": "https://ruby-news.dev/icon.png",
+          "masthead": "https://ruby-news.dev/about",
+          "name": "Ruby-News",
+          "sameAs": [
+            "https://ruby-news.dev/@bot",
+            "https://ruby.social/@news_kr",
+            "https://x.com/rubynewskr"
+          ],
+          "url": "https://ruby-news.dev"
+        },
+        "speakable": {
+          "@type": "SpeakableSpecification",
+          "cssSelector": [
+            "h1",
+            "#article-detail-body"
+          ]
+        },
+        "translationOfWork": {
+          "@type": "CreativeWork",
+          "url": "https://rubyweekly.com/ruby-3-4-features"
+        },
+        "url": "http://www.example.com/articles/ruby-3-4-features"
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "item": "http://www.example.com/",
+            "name": "홈",
+            "position": 1
+          },
+          {
+            "@type": "ListItem",
+            "item": "http://www.example.com/articles",
+            "name": "지난 글들",
+            "position": 2
+          },
+          {
+            "@type": "ListItem",
+            "name": "Ruby 3.4의 놀라운 새 기능들",
+            "position": 3
+          }
+        ]
+      }
+    ],
+    "keywords": null,
+    "lang": "ko",
+    "og": {
+      "image": null,
+      "modified_time": "2026-11-29T11:00:00+09:00",
+      "published_time": "2026-11-27T12:00:00+09:00",
+      "type": "article"
+    },
+    "preload_image": null,
+    "robots": "index, follow",
+    "title": "Ruby 3.4의 놀라운 새 기능들"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

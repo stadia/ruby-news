@@ -1,0 +1,11 @@
+{
+  "method": "GET",
+  "path": "/api/v1/sidebar",
+  "headers": {
+    "accept": "application/json"
+  },
+  "state": [
+    "tags",
+    "sidebar_blogs"
+  ]
+}

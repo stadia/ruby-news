@@ -1,0 +1,27 @@
+{
+  "body": {
+    "recent_blog_posts": [
+      {
+        "author": {
+          "avatar_url": null,
+          "name": "존 도",
+          "url": "/@john/blog"
+        },
+        "published_at": "2026-11-27T12:00:00.000+09:00",
+        "title": "발행된 긴 글",
+        "url": "/@john/blog/lf-published"
+      }
+    ],
+    "tags": [
+      "ruby",
+      "rails",
+      "performance"
+    ]
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

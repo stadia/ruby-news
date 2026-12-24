@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/v1/posts/thread-root",
+  "headers": {
+    "accept": "application/json"
+  },
+  "state": [
+    "post_thread"
+  ]
+}

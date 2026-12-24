@@ -1,15 +1,15 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 require_relative '../../../support/post_schema'
 
 RSpec.describe 'User blog posts', type: :request do
+  include ApiSnapshots
+
   fixtures :users, :fedipub_actors
 
-  let!(:blog) do
-    Post.create!(title: '긴 글 제목', body: '<p>블로그 <em>본문</em></p>', user: users(:john), post_type: :blog,
-                 status: :published, published_at: Time.current, slug: 'api-blog-thread')
-  end
+  let(:blog) { Post.published_blog.find_by!(slug: 'api-blog-thread') }
 
   path '/api/v1/users/{username}/blog/{slug}' do
     get '블로그 스레드 조회' do
@@ -31,6 +31,7 @@ RSpec.describe 'User blog posts', type: :request do
 
         let(:username) { 'john' }
         let(:slug) { blog.slug.upcase }
+        before { load_api_state('get_api_v1_users_username_blog_slug_thread') }
 
         run_test! do |response|
           body = JSON.parse(response.body)
@@ -38,6 +39,7 @@ RSpec.describe 'User blog posts', type: :request do
           expect(body['root']).to include('title' => '긴 글 제목', 'summary' => blog.blog_summary,
                                           'permalink' => "/@john/blog/#{blog.slug}",
                                           'body_html' => ActionController::Base.helpers.sanitize(blog.body, scrubber: BlogBody::SCRUBBER))
+          expect_api_snapshot(response, 'get_api_v1_users_username_blog_slug_thread')
         end
       end
 
@@ -46,8 +48,9 @@ RSpec.describe 'User blog posts', type: :request do
 
         let(:username) { 'no-such-user' }
         let(:slug) { blog.slug }
+        before { load_api_state('get_api_v1_users_username_blog_slug_not_found') }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_blog_slug_not_found') }
       end
     end
   end

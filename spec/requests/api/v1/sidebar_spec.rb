@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'API V1 Sidebar', type: :request do
+  include ApiSnapshots
+
   fixtures :users, :tags, :articles, :sites, :fedipub_actors
 
   def self.sidebar_schema
@@ -47,14 +50,8 @@ RSpec.describe 'API V1 Sidebar', type: :request do
       response '200', '사이드바 반환 성공' do
         schema sidebar_schema
 
-        let!(:blog) do
-          Post.create!(title: '발행된 긴 글', body: '<p>본문</p>', user: users(:john), post_type: :blog,
-                       status: :published, published_at: 2.days.ago, slug: 'lf-published')
-        end
-
-        before do
-          Post.create!(title: '초안', body: '<p>초안</p>', user: users(:john), post_type: :blog, status: :draft, slug: 'lf-draft')
-        end
+        let(:blog) { Post.find_by!(slug: 'lf-published') }
+        before { load_api_state('get_api_v1_sidebar_success') }
 
         run_test! do |response|
           body = response.parsed_body
@@ -67,6 +64,7 @@ RSpec.describe 'API V1 Sidebar', type: :request do
             'url' => "/@#{users(:john).username}/blog/lf-published"
           )
           expect(post['author']).to include('name' => blog.author_name, 'url' => "/@#{users(:john).username}/blog")
+          expect_api_snapshot(response, 'get_api_v1_sidebar_success')
         end
       end
     end

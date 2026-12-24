@@ -1,6 +1,7 @@
 # typed: false
 # frozen_string_literal: true
 
+require 'ipaddr'
 require 'json'
 require 'fileutils'
 # Use only the matcher's serializer + file protocol. The gem's FileOperator
@@ -10,6 +11,8 @@ require 'rspec/snapshot/matchers/match_snapshot'
 module ApiSnapshots
   DIRECTORY = File.expand_path('../fixtures/api_snapshots', __dir__).freeze
   REQUEST_DIRECTORY = File.expand_path('../fixtures/api_requests', __dir__).freeze
+  STATE_DIRECTORY = File.expand_path('../fixtures/api_states', __dir__).freeze
+  LOCAL_HOSTS = %w[localhost 127.0.0.1 ::1].freeze
   NAME_PATTERN = /\A(?:get|post|patch|put|delete|head)_api_v1_[a-z0-9_]+\z/
   STATE_NAME_PATTERN = /\A[a-z0-9_]+\z/
   REQUEST_KEYS = %w[method path headers].freeze
@@ -94,6 +97,44 @@ module ApiSnapshots
       fail_snapshot!(mismatch_message(name, file, actual, serializer)) unless matcher.matches?(actual)
     rescue JSON::GeneratorError, EncodingError
       fail_snapshot!('invalid snapshot response encoding or JSON')
+    end
+
+    # 앱 테이블을 비우고 상태 SQL을 넣는다. 트랜잭션은 호출하는 쪽이 연다.
+    def load_state!(connection, sql_files)
+      tables = connection.exec(<<~SQL).column_values(0)
+        SELECT quote_ident(tablename) FROM pg_tables
+        WHERE schemaname = 'ra_news' AND tablename NOT IN ('schema_migrations', 'ar_internal_metadata')
+      SQL
+      connection.exec("TRUNCATE #{tables.join(', ')} RESTART IDENTITY CASCADE")
+      sql_files.each { |path| connection.exec(File.read(path)) }
+    end
+
+    def verify_test_transaction!(ar_connection, raw_connection)
+      in_test = defined?(Rails) && Rails.env.test?
+      in_transaction = ar_connection.open_transactions.positive? &&
+        defined?(PG::Constants::PQTRANS_INTRANS) && raw_connection.transaction_status == PG::Constants::PQTRANS_INTRANS
+      local_test_db = raw_connection.db.to_s.end_with?('_test') &&
+        LOCAL_HOSTS.include?(raw_connection.host) &&
+        loopback_address?(raw_connection.hostaddr)
+      return if in_test && in_transaction && local_test_db
+
+      fail_snapshot!('refusing to load API state outside a local test transaction')
+    end
+
+    def loopback_address?(address)
+      return false unless address.is_a?(String) && !address.empty?
+
+      IPAddr.new(address).loopback?
+    rescue IPAddr::InvalidAddressError
+      false
+    end
+
+    def state_files!(states, name)
+      [ 'base', *states ].map do |state|
+        path = File.join(STATE_DIRECTORY, "#{state}.sql")
+        fail_snapshot!("missing state file: #{name}.json") unless File.file?(path)
+        path
+      end
     end
 
     def valid_name?(name)
@@ -325,6 +366,16 @@ module ApiSnapshots
       actual.raw_post.to_s == expected['body'].to_s &&
       actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
+  end
+
+  # HTTP 비교와 같은 상태를 테스트 트랜잭션에 넣는다. SQL의 id가 fixture와 같아 articles(:ruby_article) 등을 그대로 쓴다.
+  # fixture 접근자가 이전 값을 캐시하지 않도록 예제에서 가장 먼저 부른다.
+  def load_api_state(name)
+    ar_connection = ActiveRecord::Base.connection
+    raw_connection = ar_connection.raw_connection
+    ApiSnapshots.verify_test_transaction!(ar_connection, raw_connection)
+    states = ApiSnapshots.read_request!(name).fetch('state', [])
+    ApiSnapshots.load_state!(raw_connection, ApiSnapshots.state_files!(states, name))
   end
 
   def extract_request_headers(headers, keys, expected_headers:, raw_post:)

@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/v1/meta?path=%2Farticles%2Fruby-3-4-features",
+  "headers": {
+    "accept": "application/json",
+    "host": "www.example.com"
+  }
+}

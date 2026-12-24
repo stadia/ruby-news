@@ -1,9 +1,12 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 require_relative '../../../support/post_schema'
 
 RSpec.describe 'Posts', type: :request do
+  include ApiSnapshots
+
   fixtures :users, :fedipub_actors, :articles, :sites
 
   def auth_token(user)
@@ -28,19 +31,13 @@ RSpec.describe 'Posts', type: :request do
       response '200', '스레드 반환 성공' do
         schema PostSchema::THREAD
 
-        let(:remote_actor) do
-          Fedipub::Actor.create!(username: 'remote_writer', server: 'remote.example', name: '원격 작성자',
-                                 federated_url: 'https://remote.example/users/remote_writer', local: false,
-                                 inbox_url: 'https://remote.example/inbox', outbox_url: 'https://remote.example/outbox',
-                                 actor_type: 'Person')
-        end
-        let!(:later) { Post.create!(body: '<p>늦은 답글</p>', user: users(:jane), parent: root, created_at: 1.minute.from_now) }
-        let!(:same_time_first) { Post.create!(body: '<p>동률 첫 답글</p>', user: users(:jane), parent: root, created_at: 30.seconds.from_now) }
-        let!(:same_time_second) { Post.create!(body: '<p>동률 둘째 답글</p>', user: users(:jane), parent: root, created_at: same_time_first.created_at) }
-        let!(:remote_reply) do
-          Post.create!(body: '<p>원격 답글</p>', fedipub_actor: remote_actor, parent: root,
-                       federated_url: 'https://remote.example/notes/1')
-        end
+        let(:root) { Post.find_by!(slug: 'thread-root') }
+        let(:later) { Post.find_by!(slug: 'thread-later') }
+        let(:same_time_first) { Post.find_by!(slug: 'thread-same-time-first') }
+        let(:same_time_second) { Post.find_by!(slug: 'thread-same-time-second') }
+        let(:remote_reply) { Post.find_by!(slug: 'thread-remote') }
+        let(:remote_actor) { remote_reply.fedipub_actor }
+        before { load_api_state('get_api_v1_posts_slug_thread') }
         let(:slug) { root.slug }
 
         run_test! do |response|
@@ -57,6 +54,7 @@ RSpec.describe 'Posts', type: :request do
                                     'author_address' => '@remote_writer@remote.example',
                                     'parent_id' => root.id, 'parent_author_name' => users(:john).name)
           expect(body['replies'].all? { |r| r['owned'] == false && r['liked'] == false }).to be(true)
+          expect_api_snapshot(response, 'get_api_v1_posts_slug_thread')
         end
       end
 
@@ -112,12 +110,11 @@ RSpec.describe 'Posts', type: :request do
         end
 
         context '블로그 slug' do
-          let(:slug) do
-            Post.create!(title: '긴 글', body: '<p>본문</p>', user: users(:john), post_type: :blog,
-                         status: :published, published_at: Time.current, slug: 'api-posts-blog').slug
-          end
+          let(:blog) { Post.published_blog.find_by!(slug: 'api-blog-thread') }
+          let(:slug) { blog.slug }
+          before { load_api_state('get_api_v1_posts_slug_not_found') }
 
-          run_test!
+          run_test! { |response| expect_api_snapshot(response, 'get_api_v1_posts_slug_not_found') }
         end
       end
     end

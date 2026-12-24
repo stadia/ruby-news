@@ -1,0 +1,9 @@
+{
+  "body": "# Ruby 3.4의 놀라운 새 기능들\n\n- **원문 URL**: https://rubyweekly.com/ruby-3-4-features\n- **Ruby-News URL**: http://example.com/articles/ruby-3-4-features\n- **발행일**: 2026-11-27 12:00:00 +0900\n\n## 요약\n- Ruby 3.4의 주요 개선사항\n\n## 소개\nRuby 3.4가 출시되었습니다.\n\n## 본문\n## 성능 향상\n\nYJIT 개선\n\n## 결론\n개발자들에게 많은 도움이 될 것입니다.",
+  "body_kind": "text",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "text/markdown; charset=utf-8"
+  },
+  "status": 200
+}

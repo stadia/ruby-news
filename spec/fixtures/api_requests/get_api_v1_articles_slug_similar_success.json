@@ -1,0 +1,11 @@
+{
+  "method": "GET",
+  "path": "/api/v1/articles/ruby-3-4-features/similar",
+  "headers": {
+    "accept": "application/json"
+  },
+  "state": [
+    "article_embeddings",
+    "confirmed_talk"
+  ]
+}

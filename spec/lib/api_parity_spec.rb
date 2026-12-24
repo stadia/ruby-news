@@ -357,4 +357,41 @@ RSpec.describe ApiParity do
     expect(status.exitstatus).to eq(0)
     expect(output).to include('BLOCKED_OK')
   end
+
+  it 'load_api_state는 열린 로컬 테스트 트랜잭션이 아니면 SQL 실행 전에 거부한다' do
+    expect(ApiSnapshots).not_to receive(:load_state!)
+
+    [
+      [ instance_double(ActiveRecord::ConnectionAdapters::PostgreSQLAdapter, open_transactions: 0),
+        instance_double(PG::Connection, db: 'ra-news_test', host: '127.0.0.1', hostaddr: '127.0.0.1', transaction_status: PG::Constants::PQTRANS_IDLE) ],
+      [ instance_double(ActiveRecord::ConnectionAdapters::PostgreSQLAdapter, open_transactions: 1),
+        instance_double(PG::Connection, db: 'ra-news_development', host: '127.0.0.1', hostaddr: '127.0.0.1', transaction_status: PG::Constants::PQTRANS_INTRANS) ],
+      [ instance_double(ActiveRecord::ConnectionAdapters::PostgreSQLAdapter, open_transactions: 1),
+        instance_double(PG::Connection, db: 'ra-news_test', host: 'localhost', hostaddr: '198.51.100.10', transaction_status: PG::Constants::PQTRANS_INTRANS) ]
+    ].each do |ar_conn, raw_conn|
+      allow(ar_conn).to receive(:raw_connection).and_return(raw_conn)
+      allow(ActiveRecord::Base).to receive(:connection).and_return(ar_conn)
+
+      expect { load_api_state(detail) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, /outside a local test transaction/)
+    end
+  end
+
+  it 'load_api_state를 호출한 트랜잭션이 롤백되면 이전 행이 복원된다' do
+    sentinel_slug = 'sentinel-before-load-api-state'
+    Article.insert!({
+      slug: sentinel_slug, title: 'Sentinel', title_ko: '센티넬',
+      url: "https://sentinel.example/#{sentinel_slug}", origin_url: "https://sentinel.example/#{sentinel_slug}",
+      host: 'sentinel.example', is_related: true, user_id: users(:john).id,
+      published_at: Time.current, created_at: Time.current, updated_at: Time.current
+    })
+
+    ActiveRecord::Base.transaction(requires_new: true) do
+      load_api_state('get_api_v1_articles_tag_keyword_index')
+      expect(Article.exists?(slug: sentinel_slug)).to be(false)
+      raise ActiveRecord::Rollback
+    end
+
+    expect(Article.exists?(slug: sentinel_slug)).to be(true)
+  end
 end

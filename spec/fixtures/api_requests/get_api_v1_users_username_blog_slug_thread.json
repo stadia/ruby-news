@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/john/blog/API-BLOG-THREAD",
+  "headers": {
+    "accept": "application/json"
+  },
+  "state": [
+    "blog_post"
+  ]
+}
