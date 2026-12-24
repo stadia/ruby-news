@@ -13,23 +13,23 @@ class ActiveSupport::TestCase
   sig { params(fixture_name: T.any(String, Symbol), other_fixtures: T.any(String, Symbol)).returns(T::Array[Article]) }
   def articles(fixture_name = nil, *other_fixtures); end
 
-  sig { returns(T::Array[T.untyped]) }
-  sig { params(fixture_name: T.any(String, Symbol)).returns(T.untyped) }
+  sig { returns(T::Array[Fedipub::Actor]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Fedipub::Actor) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
       other_fixtures: T.any(String, Symbol)
-    ).returns(T::Array[T.untyped])
+    ).returns(T::Array[Fedipub::Actor])
   end
   def fedipub_actors(fixture_name = nil, *other_fixtures); end
 
-  sig { returns(T::Array[T.untyped]) }
-  sig { params(fixture_name: T.any(String, Symbol)).returns(T.untyped) }
+  sig { returns(T::Array[Fedipub::Following]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Fedipub::Following) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
       other_fixtures: T.any(String, Symbol)
-    ).returns(T::Array[T.untyped])
+    ).returns(T::Array[Fedipub::Following])
   end
   def fedipub_followings(fixture_name = nil, *other_fixtures); end
 

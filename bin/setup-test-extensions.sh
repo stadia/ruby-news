@@ -23,6 +23,7 @@ else
   echo "pg_bigm 이미 설치됨"
 fi
 
+# 과거 마이그레이션 재생에만 필요하다. 파일만 설치하고 개발 DB에는 활성화하지 않는다.
 echo "=== 2/5 textsearch_ko 설치 ==="
 if [ ! -f "$PG_LIB_DIR/ts_mecab_ko.so" ]; then
   if [ ! -d /tmp/textsearch_ko ]; then
@@ -53,7 +54,6 @@ fi
 
 echo "=== 3/5 개발 DB 확장 활성화 ==="
 psql -U $DB_USER -d $DEV_DB -c "CREATE EXTENSION IF NOT EXISTS pg_bigm" 2>/dev/null || true
-psql -U $DB_USER -d $DEV_DB -c "CREATE EXTENSION IF NOT EXISTS textsearch_ko" 2>/dev/null || true
 psql -U $DB_USER -d $DEV_DB -c "CREATE EXTENSION IF NOT EXISTS postgis" 2>/dev/null || true
 echo "개발 DB 확장 활성화 완료"
 
