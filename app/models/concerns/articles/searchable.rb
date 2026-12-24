@@ -41,7 +41,8 @@ module Articles
                       .select("article_id, concept, MAX(score) AS score, BOOL_OR(tagged) AS tagged")
         # 개념이 0개(순수 기호·불용어만 입력)여도 질의 전체 태그(concept=0)와 의미 전용(matched=0)은 유지한다.
         numeric = concepts.each_with_index.filter_map { |names, index| index + 1 if names.fetch(0).match?(Articles::KeywordSearch::VERSION) }
-        hits = Articles::KeywordSearch.tier_hits([ concepts.size, 1 ].max, numeric:)
+        flat = concepts.each_with_index.filter_map { |names, index| index + 1 if Articles::KeywordSearch.flat_score?(names) }
+        hits = Articles::KeywordSearch.tier_hits([ concepts.size, 1 ].max, numeric:, flat:)
         idf = Articles::KeywordSearch.concept_idf(article_filter)
         scope = with(search_sources: sources, concept_hits: best, concept_idf: idf, search_hits: hits).joins(:search_hits)
                 .order("search_hits.tier DESC", Arel.sql("CASE WHEN search_hits.tier > 0 THEN search_hits.score END DESC NULLS LAST"))
@@ -112,11 +113,20 @@ module Articles
         effective_words = words.map { |word| Articles::SearchAliases.strip_punctuation(word) }
                                .select { |word| word.match?(SEARCHABLE_TOKEN) }
         # 조사는 별칭 인식 전에 뗀다. 그래야 "레일즈의"도 Rails로 읽힌다.
-        concepts = Articles::SearchAliases.concepts(Articles::KeywordSearch.strip_endings(effective_words))
         # 불용어(on, to)는 별칭 인식 뒤에 뺀다. 먼저 빼면 Ruby on Rails가 Ruby·Rails 두 개념이 된다.
-        dropped = Articles::KeywordSearch.stopwords(concepts.select(&:one?).flatten)
-        concepts = concepts.reject { |names| names.one? && dropped.include?(names.fetch(0)) }
+        # 불용어 제거 뒤 유효 개념이 하나도 남지 않으면(on 줄이려면) 술어 어간을 복원한다.
+        concepts = extract_concepts(effective_words, drop_predicates: true)
+        concepts = extract_concepts(effective_words, drop_predicates: false) if concepts.empty?
         [ concepts, normalized_term ]
+      end
+
+      private
+
+      #: (Array[String] words, drop_predicates: bool) -> Array[Array[String]]
+      def extract_concepts(words, drop_predicates:)
+        concepts = Articles::SearchAliases.concepts(Articles::KoreanEndings.strip(words, drop_predicates:))
+        dropped = Articles::KeywordSearch.stopwords(concepts.select(&:one?).flatten)
+        concepts.reject { |names| names.one? && dropped.include?(names.fetch(0)) }
       end
     end
   end

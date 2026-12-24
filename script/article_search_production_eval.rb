@@ -6,6 +6,7 @@
 # DB는 세션 단위 read-only로만 연다. 질의 임베딩은 tmp/search-eval/embeddings.json에 캐시해
 # 전후 버전이 같은 벡터를 쓰게 하며, READONLY_EMB=1이면 캐시에 없는 질의에서 멈춘다.
 require "json"
+require_relative "article_search_production_eval_pages"
 
 module ArticleSearchProductionEval
   # 다른 워크트리(이전 커밋)에서 실행해도 같은 결과·임베딩 캐시를 쓰도록 EVAL_DIR로 고정할 수 있다.
@@ -41,17 +42,20 @@ module ArticleSearchProductionEval
       embeddings = EMBEDDINGS.exist? ? JSON.parse(EMBEDDINGS.read) : {}
       stub_embeddings(embeddings)
       rows = ActiveRecord::Base.uncached { QUERIES.map { |category, query, needles| measure(category, query, needles, embeddings) } }
-      OUTPUT.join("#{label}.json").write(JSON.pretty_generate(meta: meta(label), rows:))
-      EMBEDDINGS.write(JSON.generate(embeddings))
+      payload = JSON.pretty_generate(meta: meta(label), rows:)
+      JSON.parse(payload).fetch("rows").each { |row| Pages.verify!(row) } if api_timing?
+      OUTPUT.join("#{label}.json").write(payload)
       warn "#{label}: #{rows.size}개 질의 → #{OUTPUT.join("#{label}.json")}"
+    ensure
+      EMBEDDINGS.write(JSON.generate(embeddings)) if embeddings && ENV["READONLY_EMB"] != "1"
     end
 
     def meta(label)
-      { label:, revision: `git rev-parse --short HEAD`.strip, measured_at: Time.current.iso8601,
+      { label:, revision: `git rev-parse HEAD`.strip, measured_at: Time.current.iso8601,
         articles: Article.kept.confirmed.count, timing: api_timing? ? "api" : "relation" }
     end
 
-    # API 경로(첫 페이지 + COUNT(*) OVER 한 쿼리 + 기사 로드)는 index_html이 page:를 받는 버전에서만 잰다.
+    # API 경로(목록 + COUNT(*) OVER + 기사 로드, 빈 뒷페이지는 추가 COUNT)는 page:를 받는 버전에서만 잰다.
     # 그 전 버전(pagy: 필수)은 목록 쿼리와 count(:all)을 따로 잰다. 두 방식의 시간은 compare가 비교하지 않는다.
     def api_timing?
       defined?(Articles::Search) && Articles::Search.respond_to?(:index_html) &&
@@ -79,19 +83,22 @@ module ArticleSearchProductionEval
       concepts = Articles::Searchable.normalize_concepts(query)&.first&.size if tiered
       ranked_tiers = tiers_by_id(relation.call, concepts) if tiered
       ids = ranked_tiers ? ranked_tiers.keys : relation.call.pluck(Arel.sql("articles.id"))
-      times = Array.new(3) do
-        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        if api_timing?
-          Articles::Search.index_html(search: query, page: 1)
-        else
-          relation.call.limit(PAGE_SIZE).pluck(Arel.sql("articles.id"))
-          relation.call.count(:all)
-        end
-        (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000
-      end
-      { category:, query:, count: ids.size, ids: ids.first(TOP), ms: times.sort[1].round(1),
+      pages = measure_pages(query, &relation)
+      { category:, query:, count: ids.size, ids: ids.first(TOP), pages:, ms: pages.fetch(1).fetch(:ms),
         title_hits: title_hits(ids, needles), tiers: tier_counts(ranked_tiers, concepts), nearest_ranks: nearest_ranks(query, ids, embeddings),
         nearest: Nearest.detail(query, ids, ranked_tiers, embeddings), semantic_first_page: Nearest.semantic_first_page(ids, ranked_tiers) }
+    end
+
+    def measure_pages(query)
+      api = api_timing?
+      Pages.measure(api:) do |page|
+        if api
+          result = Articles::Search.index_html(search: query, page:)
+          [ result.articles.size, result.pagy.count ]
+        else
+          [ yield.limit(PAGE_SIZE).pluck(Arel.sql("articles.id")).size, yield.count(:all) ]
+        end
+      end
     end
 
     # ID와 단계는 같은 정렬된 조회에서 얻는다. 측정 도중 기사가 폐기되어도 단계 집계와 순위가 어긋나지 않는다.
@@ -139,7 +146,11 @@ module ArticleSearchProductionEval
                    ranks_label(row["nearest_ranks"]), same_timing ? "#{old["ms"]} → #{row["ms"]}" : "—" ].join(" | ")
       end
       lines << "" << "제목 적중 합계: #{hits.join(" → ")}"
+      before_articles = before[:meta]["articles"]
+      after_articles = after[:meta]["articles"]
+      lines << "경고: 비교 대상 기사 수가 다릅니다(#{before_articles} → #{after_articles}건)." if before_articles != after_articles
       lines << "측정 방식이 달라(#{timings.join(" → ")}) 응답 시간은 비교하지 않았다." unless same_timing
+      lines.concat(Pages.summary(before[:rows], after[:rows])) if timings == %w[api api]
       (lines + Nearest.moves(before[:rows], after[:rows])).join("\n")
     end
 

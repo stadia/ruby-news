@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_000004) do
   create_schema "ra_news", if_not_exists: true
 
   # These are extensions that must be enabled in order to support this database
@@ -18,7 +18,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000003) do
   enable_extension "pg_search"
   enable_extension "pg_bigm"
   enable_extension "pg_catalog.plpgsql"
-  enable_extension "textsearch_ko"
   enable_extension "vector"
 
   create_table "ra_news.active_storage_attachments", force: :cascade do |t|
@@ -311,21 +310,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_000003) do
     t.index ["provider", "uid"], name: "index_oauth_accounts_on_provider_and_uid", unique: true
     t.index ["user_id", "provider"], name: "index_oauth_accounts_on_user_id_and_provider", unique: true
     t.check_constraint "provider::text = ANY (ARRAY['google_oauth2'::text, 'apple'::text, 'github'::text])", name: "oauth_accounts_provider_allowed"
-  end
-
-  create_table "ra_news.pg_search_documents", force: :cascade do |t|
-    t.text "content"
-    t.datetime "created_at", null: false
-    t.bigint "searchable_id"
-    t.string "searchable_type"
-    t.tsvector "tsvector_content_tsearch"
-    t.datetime "updated_at", null: false
-    t.text "search_key_text"
-    t.text "search_detail_text"
-    t.index "lower(content) gin_bigm_ops", name: "index_pg_search_documents_on_lower_content_bigm", where: "((searchable_type)::text = 'Article'::text)", using: :gin
-    t.index ["searchable_type", "searchable_id", "created_at"], name: "idx_on_searchable_type_searchable_id_created_at_0108fa1d12"
-    t.index ["searchable_type", "searchable_id"], name: "index_pg_search_documents_on_searchable"
-    t.index ["tsvector_content_tsearch"], name: "index_pg_search_documents_on_tsvector_content_tsearch", using: :gin
   end
 
   create_table "ra_news.posts", force: :cascade do |t|

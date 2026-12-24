@@ -3,7 +3,7 @@
 require "test_helper"
 
 class ArticleJobTest < ActiveSupport::TestCase
-  test "기사 처리 후 전체 multisearch 재빌드를 호출하지 않는다" do
+  test "기사 ArticleAgentsService에 기사를 넘긴다" do
     article = articles(:ruby_article)
     called_article = nil
     fake_service = Object.new
@@ -11,10 +11,8 @@ class ArticleJobTest < ActiveSupport::TestCase
       called_article = record
     end
 
-    PgSearch::Multisearch.stub(:rebuild, ->(*, **_) { raise "should not be called" }) do
-      ArticleAgentsService.stub(:new, -> { fake_service }) do
-        ArticleJob.perform_now(article.id)
-      end
+    ArticleAgentsService.stub(:new, -> { fake_service }) do
+      ArticleJob.perform_now(article.id)
     end
 
     assert_equal article, called_article

@@ -17,7 +17,7 @@ depends-on: [ruby-news-domain]
 
 키워드 매칭은 `Articles::KeywordSearch`가 맡고 `articles`의 ParadeDB BM25 인덱스 `articles_search_idx` 하나만 읽는다. 대상 필드는 원문·한국어·일본어 제목, 핵심 요약 평문(`search_key_text`), 상세 요약 평문(`search_detail_text`), 본문이다. 두 평문 열은 기사 저장 시 채우며, 콜백을 건너뛰어 요약을 바꾸는 코드는 두 열도 함께 갱신해야 한다. 필드마다 세 토크나이저를 두고 단어 종류에 따라 하나를 고른다.
 
-- 일반 단어: 한국어 형태소와 영어 어간. 질의 단어 끝의 조사·어미는 별칭 인식 전에 뗀다(`에이전트가` → `에이전트`, `KeywordSearch::KOREAN_ENDINGS`). 다른 단어 내부(`perspective`의 `rspec`)에는 맞지 않는다.
+- 일반 단어: 한국어 형태소와 영어 어간. 질의 단어 끝의 조사·어미는 별칭 인식 전에 뗀다(`에이전트가` → `에이전트`, `KoreanEndings::KOREAN_ENDINGS`). 어간에 바로 붙은 질문의 술어(`줄이려면`, `KoreanEndings::QUESTION_ENDINGS`)는 다른 단어가 있으면 버리고, 명사에 `하다`가 붙은 말(`배포하려면` → `배포`)은 남긴다. 외래어 끝 글자와 겹치는 조사 `로`·`이`·`인`은 말뭉치에서 어간의 70% 이상(기사 10건 이상)이 그 글자와 붙어 나오면 명사로 보고 남긴다(`마이크로`, `쇼피파이`). 조사와 표기가 같은 명사(`이란은` → `이란`)도 남긴다. 다른 단어 내부(`perspective`의 `rspec`)에는 맞지 않는다.
 - 버전과 기술명(`C`, `C++`, `Java`, `claude_code`, `node.js`): `*_code` 토큰. 버전 `4.0`은 `4.0.10`에 맞고 `3.4.0`에는 맞지 않는다. `C`는 `C++`에 맞지 않는다.
 - 가나·한자·전각 문자: `*_gram` 2-gram 구문으로 부분 문자열을 찾는다.
 
@@ -29,17 +29,15 @@ depends-on: [ruby-news-domain]
 
 `Article.tiered_search_for`는 한 쿼리에서 기사마다 단계를 정한다.
 
-1. 전체 일치: 모든 개념이 맞거나, 질의 전체가 태그와 같거나, 제목에 모든 개념이 질의 순서대로 붙어 나온다.
+1. 전체 일치: 모든 개념이 맞거나, 질의 전체가 태그와 같거나, 제목에 모든 개념이 질의 순서대로 붙어 나온다. 밑줄 이름(`solid_queue`)은 공백으로 쓴 제목(`Solid Queue`)도 같은 구문으로 본다.
 2. 일부 일치: 일치 IDF 합이 질의 IDF 합(df=0 개념 제외)의 절반 이상이고 `KeywordSearch::MIN_INFORMATION`(ln 5, 기사 20%에 나오는 단어 하나) 이상이며, 숫자·버전이 아닌 개념이 하나 이상 맞는다.
 3. 의미 전용: 벡터 후보만 있거나 키워드 근거가 부족한 벡터 후보.
 
-개념별 `IDF = ln(N/df)`에서 N은 호출자 스코프의 공개 기사 수, df는 문서·태그·별칭 중 하나라도 맞은 고유 기사 수다. 단계 안에서는 BM25 점수, 의미 전용의 코사인 순서, 벡터 최근접 순위, 발행일, ID 순으로 정렬한다. 점수는 개념마다 맞은 필드의 BM25에 필드 가중치(`KeywordSearch::WEIGHTS`)를 곱해 더한 값이다. 태그는 색인 밖에 있어 `TAG_WEIGHT × IDF`를 준다. 고정 점수를 주면 흔한 단어에서 태그만 맞은 기사가 제목 일치보다 앞선다.
+개념별 `IDF = ln(N/df)`에서 N은 호출자 스코프의 공개 기사 수, df는 문서·태그·별칭 중 하나라도 맞은 고유 기사 수다. 단계 안에서는 BM25 점수, 의미 전용의 코사인 순서, 벡터 최근접 순위, 발행일, ID 순으로 정렬한다. 일반 개념의 점수는 맞은 필드의 BM25에 필드 가중치(`KeywordSearch::WEIGHTS`)를 곱해 더한 뒤 태그가 맞으면 `TAG_WEIGHT × IDF`를 더한 값이다(태그는 색인 밖에 있고, 고정 점수를 주면 흔한 단어에서 태그만 맞은 기사가 제목 일치보다 앞선다). 별칭이 있는 개념과 버전은 BM25 대신 `(필드 가중치 + 태그 가중치) × IDF`를 쓴다(`KeywordSearch.flat_score?`). BM25는 표기마다 IDF가 달라 드문 표기 `레일즈`가 `rails`를 앞서고, 버전은 정규식 매칭이라 IDF가 없기 때문이며, 필드와 태그에 IDF를 따로 곱해 더하면 부동소수점 반올림으로 가중치 합이 같은 기사의 동점이 깨진다.
 
 API(`Articles::Search.index_html`)는 `COUNT(*) OVER ()`로 전체 건수와 페이지 ID를 한 번에 읽고, SPA 셸(`Articles::Search.page_articles`)은 해당 페이지만 조회한다. `HybridSearch.neighbors`는 임베딩 요청과 HNSW 조회를 한 번만 해서 최근접 순위(`ranked_ids`)와 임계값 안의 후보(`semantic_ids`)를 함께 돌려준다. 임베딩 장애 시 의미 전용 단계와 최근접 보정만 빠진다.
 
 가중치는 제목·태그의 직접 일치를 본문 빈도보다, 핵심 요약을 상세 요약보다 앞세우기 위한 값이다. `test/functions/articles/tiered_search_test.rb`가 이 순서를, `test/functions/articles/search_quality_test.rb`가 고정 평가 세트의 회귀를 검사한다.
-
-`pg_search_documents`는 검색에 쓰지 않는다. 이전 버전으로 되돌릴 수 있도록 `textsearch_ko`를 제거할 때까지 갱신만 유지한다.
 
 AI 관련 기사 도구의 `HybridSearch.run`은 엄격한 전문 검색(`full_text_search_for`)과 벡터 후보 순위를 RRF로 결합한다. 임베딩을 얻지 못하면 전문 검색으로 축소 동작한다. 벡터 후보·임계값·선택적 MMR 재정렬은 cosine 기준을 일치시킨다. 전문 검색에서 찾은 후보를 벡터 임계값만으로 제거하지 않는다.
 

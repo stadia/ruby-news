@@ -558,6 +558,8 @@ RSpec.describe 'API V1 Articles', type: :request do
         let(:slug) { articles(:ruby_article).slug }
 
         def count_queries
+          # rspec-rails 8.1.1부터 예제 전체가 한 executor 안에서 돌아 쿼리 캐시가 요청 사이에 남는다.
+          ActiveRecord::Base.clear_query_caches_for_current_thread
           count = 0
           counter = ->(*, payload) { count += 1 unless payload[:name].in?(%w[SCHEMA TRANSACTION]) || payload[:cached] }
           ActiveSupport::Notifications.subscribed(counter, 'sql.active_record') { get "/api/v1/articles/#{slug}/posts" }

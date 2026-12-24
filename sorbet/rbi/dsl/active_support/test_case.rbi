@@ -6,13 +6,15 @@
 
 
 class ActiveSupport::TestCase
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Article]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Article) }
+  include ActiveRecord::TestFixtures
+
+  sig { returns(T::Array[Article]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Article) }
   sig { params(fixture_name: T.any(String, Symbol), other_fixtures: T.any(String, Symbol)).returns(T::Array[Article]) }
   def articles(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Fedipub::Actor]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Fedipub::Actor) }
+  sig { returns(T::Array[Fedipub::Actor]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Fedipub::Actor) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
@@ -21,8 +23,8 @@ class ActiveSupport::TestCase
   end
   def fedipub_actors(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Fedipub::Following]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Fedipub::Following) }
+  sig { returns(T::Array[Fedipub::Following]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Fedipub::Following) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
@@ -31,8 +33,8 @@ class ActiveSupport::TestCase
   end
   def fedipub_followings(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[NotificationChannel]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(NotificationChannel) }
+  sig { returns(T::Array[NotificationChannel]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(NotificationChannel) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
@@ -41,8 +43,8 @@ class ActiveSupport::TestCase
   end
   def notification_channels(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[NotificationDelivery]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(NotificationDelivery) }
+  sig { returns(T::Array[NotificationDelivery]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(NotificationDelivery) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
@@ -51,23 +53,13 @@ class ActiveSupport::TestCase
   end
   def notification_deliveries(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[T.untyped]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(T.untyped) }
-  sig do
-    params(
-      fixture_name: T.any(String, Symbol),
-      other_fixtures: T.any(String, Symbol)
-    ).returns(T::Array[T.untyped])
-  end
-  def pg_search_documents(fixture_name = nil, *other_fixtures); end
-
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Post]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Post) }
+  sig { returns(T::Array[Post]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Post) }
   sig { params(fixture_name: T.any(String, Symbol), other_fixtures: T.any(String, Symbol)).returns(T::Array[Post]) }
   def posts(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Preference]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Preference) }
+  sig { returns(T::Array[Preference]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Preference) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
@@ -76,8 +68,8 @@ class ActiveSupport::TestCase
   end
   def preferences(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[PushSubscription]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(PushSubscription) }
+  sig { returns(T::Array[PushSubscription]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(PushSubscription) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
@@ -86,8 +78,8 @@ class ActiveSupport::TestCase
   end
   def push_subscriptions(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[RefreshToken]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(RefreshToken) }
+  sig { returns(T::Array[RefreshToken]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(RefreshToken) }
   sig do
     params(
       fixture_name: T.any(String, Symbol),
@@ -96,23 +88,23 @@ class ActiveSupport::TestCase
   end
   def refresh_tokens(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Role]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Role) }
+  sig { returns(T::Array[Role]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Role) }
   sig { params(fixture_name: T.any(String, Symbol), other_fixtures: T.any(String, Symbol)).returns(T::Array[Role]) }
   def roles(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Site]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Site) }
+  sig { returns(T::Array[Site]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Site) }
   sig { params(fixture_name: T.any(String, Symbol), other_fixtures: T.any(String, Symbol)).returns(T::Array[Site]) }
   def sites(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[Tag]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(Tag) }
+  sig { returns(T::Array[Tag]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(Tag) }
   sig { params(fixture_name: T.any(String, Symbol), other_fixtures: T.any(String, Symbol)).returns(T::Array[Tag]) }
   def tags(fixture_name = nil, *other_fixtures); end
 
-  sig { params(fixture_name: NilClass, other_fixtures: NilClass).returns(T::Array[User]) }
-  sig { params(fixture_name: T.any(String, Symbol), other_fixtures: NilClass).returns(User) }
+  sig { returns(T::Array[User]) }
+  sig { params(fixture_name: T.any(String, Symbol)).returns(User) }
   sig { params(fixture_name: T.any(String, Symbol), other_fixtures: T.any(String, Symbol)).returns(T::Array[User]) }
   def users(fixture_name = nil, *other_fixtures); end
 end

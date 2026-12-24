@@ -4,7 +4,6 @@ class InitSchema < ActiveRecord::Migration[8.1]
     enable_extension "fuzzystrmatch"
     enable_extension "pg_bigm"
     enable_extension "pg_catalog.plpgsql"
-    enable_extension "textsearch_ko"
     enable_extension "vector"
     create_table "articles" do |t|
       t.text "body", comment: "The main content of the article"
@@ -143,17 +142,6 @@ class InitSchema < ActiveRecord::Migration[8.1]
       t.index [ "liker_type", "liker_id", "likeable_type", "likeable_id" ], name: "index_likes_on_liker_and_likeable", unique: true
       t.index [ "liker_type", "liker_id" ], name: "index_likes_on_liker"
     end
-    create_table "pg_search_documents" do |t|
-      t.text "content"
-      t.datetime "created_at", null: false
-      t.bigint "searchable_id"
-      t.string "searchable_type"
-      t.tsvector "tsvector_content_tsearch"
-      t.datetime "updated_at", null: false
-      t.index [ "searchable_type", "searchable_id", "created_at" ], name: "idx_on_searchable_type_searchable_id_created_at_0108fa1d12"
-      t.index [ "searchable_type", "searchable_id" ], name: "index_pg_search_documents_on_searchable"
-      t.index [ "tsvector_content_tsearch" ], name: "index_pg_search_documents_on_tsvector_content_tsearch", using: :gin
-    end
     create_table "posts" do |t|
       t.bigint "article_id"
       t.text "body", null: false
@@ -268,11 +256,6 @@ class InitSchema < ActiveRecord::Migration[8.1]
     add_foreign_key "posts", "articles"
     add_foreign_key "push_subscriptions", "users"
     add_foreign_key "taggings", "tags"
-    create_trigger("pg_search_documents_before_insert_update_row_tr", compatibility: 1).
-        on("pg_search_documents").
-        before(:insert, :update) do
-      "new.tsvector_content_tsearch := to_tsvector('korean', coalesce(new.content,''));"
-    end
   end
 
   def down
