@@ -1,0 +1,12 @@
+{
+  "body": {
+    "error": "parameter_missing",
+    "parameter": "q"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-cache",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 400
+}

@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'API V1 Meta', type: :request do
+  include ApiSnapshots
+
   fixtures :articles, :users, :sites, :fedipub_actors
 
   path '/api/v1/meta' do
@@ -55,6 +58,7 @@ RSpec.describe 'API V1 Meta', type: :request do
                required: %w[lang title robots canonical og json_ld preload_image fediverse_creator]
 
         let(:path) { '/articles/ruby-3-4-features' }
+        before { load_api_state('get_api_v1_meta_article') }
         run_test! do |response|
           body = JSON.parse(response.body)
           expect(body['title']).to eq(articles(:ruby_article).display_title)
@@ -63,6 +67,7 @@ RSpec.describe 'API V1 Meta', type: :request do
           expect(body['json_ld'].map { |j| j['@type'] }).to include('NewsArticle', 'BreadcrumbList')
           expect(body['json_ld']).to all(include('@context' => 'https://schema.org'))
           expect(body['preload_image']).to be_nil
+          expect_api_snapshot(response, 'get_api_v1_meta_article')
         end
       end
 
@@ -90,13 +95,13 @@ RSpec.describe 'API V1 Meta', type: :request do
       response '400', 'path 누락' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
         let(:path) { nil }
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_meta_missing_path') }
       end
 
       response '404', 'SPA 경로가 아니거나 없는 기사' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
         let(:path) { '/articles/no-such-article' }
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_meta_not_found') }
       end
     end
   end

@@ -1,0 +1,19 @@
+{
+  "body": {
+    "user": {
+      "avatar_url": null,
+      "fediverse_handle": "@korean_user@localhost",
+      "followers_count": 0,
+      "following_count": 0,
+      "name": "김철수",
+      "own": false,
+      "username": "korean_user"
+    }
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

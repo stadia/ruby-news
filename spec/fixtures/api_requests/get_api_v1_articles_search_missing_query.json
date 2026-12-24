@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "path": "/api/v1/articles/search?q=+++",
+  "headers": {
+    "accept": "application/json"
+  }
+}

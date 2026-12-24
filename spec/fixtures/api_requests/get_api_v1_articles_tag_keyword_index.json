@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/v1/articles/tag/ruby",
+  "headers": {
+    "accept": "application/json"
+  },
+  "state": [
+    "tags"
+  ]
+}

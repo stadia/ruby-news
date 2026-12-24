@@ -247,6 +247,7 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
+          expect_api_snapshot(response, 'get_api_v1_articles_search_missing_query')
         end
       end
     end
@@ -268,7 +269,9 @@ RSpec.describe 'API V1 Articles', type: :request do
                },
                required: %w[articles pagination]
 
-        run_test!
+        before { load_api_state('get_api_v1_articles_others_index') }
+
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_articles_others_index') }
       end
     end
   end
@@ -295,7 +298,9 @@ RSpec.describe 'API V1 Articles', type: :request do
                },
                required: %w[articles pagination]
 
-        run_test!
+        before { load_api_state('get_api_v1_articles_tag_keyword_index') }
+
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_articles_tag_keyword_index') }
       end
     end
   end
@@ -383,16 +388,13 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[articles]
 
         let(:slug) { articles(:ruby_article).slug }
-        before do
-          vector = Array.new(3072, 0.0).tap { |v| v[0] = 1.0 }
-          articles(:ruby_article).update_column(:embedding, vector)
-          articles(:youtube_ruby_talk).update_columns(embedding: vector, title_ko: '유사 기사')
-        end
+        before { load_api_state('get_api_v1_articles_slug_similar_success') }
 
         run_test! do |response|
           slugs = JSON.parse(response.body)['articles'].map { |a| a['slug'] }
           expect(slugs).to include(articles(:youtube_ruby_talk).slug)
           expect(slugs).not_to include('ruby-3-4-features')
+          expect_api_snapshot(response, 'get_api_v1_articles_slug_similar_success')
         end
       end
 
@@ -400,7 +402,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
         let(:slug) { articles(:deleted_article).slug }
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_articles_slug_similar_not_found') }
       end
     end
   end
@@ -417,10 +419,12 @@ RSpec.describe 'API V1 Articles', type: :request do
         schema type: :string
 
         let(:slug) { articles(:ruby_article).slug }
+        before { load_api_state('get_api_v1_articles_slug_markdown_success') }
 
         run_test! do |response|
           expect(response.media_type).to eq('text/markdown')
           expect(response.body).to start_with("# #{articles(:ruby_article).display_title}\n")
+          expect_api_snapshot(response, 'get_api_v1_articles_slug_markdown_success')
         end
       end
 
@@ -430,6 +434,7 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+          expect_api_snapshot(response, 'get_api_v1_articles_slug_markdown_not_found')
         end
       end
     end
@@ -459,9 +464,8 @@ RSpec.describe 'API V1 Articles', type: :request do
                required: %w[posts can_comment]
 
         let(:slug) { articles(:ruby_article).slug }
-        let!(:comment) do
-          Post.create!(body: '기사 댓글', user: users(:john), article: articles(:ruby_article), post_type: :comment)
-        end
+        let(:comment) { Post.find(900_000_001) }
+        before { load_api_state('get_api_v1_articles_slug_posts_success') }
 
         run_test! do |response|
           items = JSON.parse(response.body)['posts']
@@ -471,6 +475,7 @@ RSpec.describe 'API V1 Articles', type: :request do
           # 비로그인: 작성·삭제·답글 모두 불가
           expect(JSON.parse(response.body)['can_comment']).to be(false)
           expect(item).to include('deletable' => false, 'replyable' => false)
+          expect_api_snapshot(response, 'get_api_v1_articles_slug_posts_success')
         end
       end
 
@@ -613,7 +618,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
         let(:slug) { articles(:deleted_article).slug }
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_articles_slug_posts_not_found') }
       end
     end
   end

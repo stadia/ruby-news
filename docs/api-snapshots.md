@@ -33,7 +33,7 @@ bundle exec tapioca gem --verify
 해당 버전의 MatchSnapshot serializer/file 프로토콜에 JSON 및 엄격한 파일 어댑터를 전달한다.
 기존 젬의 글로벌 matcher hook이나 ENV 변경은 하지 않는다.
 
-기준 JSON 24개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
+기준 JSON 45개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
 검증·갱신했고, 서로 다른 두 seed로 갱신 없이 재검증했다.
 `Gemfile.lock` 변경에 맞춰 `RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`으로
 새 gem RBI(`rspec`, `rspec-snapshot`, `awesome_print`)를 함께 커밋한다.
@@ -136,11 +136,14 @@ Rails는 `spec/support/api_parity_rails.rb`가 맞춘다. 다른 구현은 같�
 - 모르는 항목은 무시하지 않고 실패한다.
 - 요청 파일이 있는 시나리오는 `expect_api_snapshot`이 spec의 실제 요청(메서드·경로·헤더·본문·Bearer 여부)과
   같은지도 검사한다. 세션 로그인 여부는 비교하지 않는다.
+- 응답에 요청 호스트가 들어가는 API(`meta`의 canonical 등)는 `headers`에 `host`를 적는다.
+- 새 시나리오의 spec은 데이터를 따로 만들지 않고 `before { load_api_state('<시나리오>') }`로 요청 파일의 `state`를
+  불러온다. 상태 SQL의 id가 fixture와 같아 `articles(:ruby_article)` 같은 접근자를 그대로 쓸 수 있다.
 - 상태 SQL은 fixture와 따로 관리한다. fixture나 스키마를 바꿔 어긋나면 CI의 `Check API parity over HTTP`가 실패한다.
 
 ### HTTP 비교 범위
 
-기존 24개 시나리오 중 22개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+스냅샷 45개 중 43개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
 빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 2개는 RSpec에서만 검증한다.
 
 | 제외한 시나리오 | 이유 |
@@ -154,6 +157,9 @@ Rails는 `spec/support/api_parity_rails.rb`가 맞춘다. 다른 구현은 같�
 홈 비로그인·로그인·댓글·빈 목록, 로그인 토큰/세션·실패·레이트리밋·로그아웃,
 Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
 
+#1445에서 로그인 없이 읽는 API 11개의 성공·오류 응답과 검색 400을 더했다. 이 API들은 로그인하면
+`liked`·`owned`·`deletable` 같은 값만 달라지고 모양은 같아, 로그인 응답은 스냅샷 대신 기존 단언으로 검증한다.
+
 다음 목록은 현재 Swagger에 있는 모든 API v1 operation과 문서화된 상태/인증을 기록한
 인벤토리다. 일부 대표 시나리오만 적용했으며, 나머지는 모두 후속 작업 대상이다.
 Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한다.
@@ -165,19 +171,19 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `PUT /api/v1/account/password` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/articles` | 200 | cookie_auth / bearer_auth / anonymous | 200 첫 목록 (cursor 연속성은 별도 단언) |
 | `POST /api/v1/articles` | 201, 200, 422, 400, 401, 429 | cookie_auth / bearer_auth | 201/200/422 대표 |
-| `GET /api/v1/articles/others` | 200 | cookie_auth / bearer_auth / anonymous | 미적용 |
-| `GET /api/v1/articles/search` | 200, 400 | cookie_auth / bearer_auth / anonymous | 200 순위/2페이지/범위 밖 |
-| `GET /api/v1/articles/tag/{keyword}` | 200 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/articles/others` | 200 | cookie_auth / bearer_auth / anonymous | 200 |
+| `GET /api/v1/articles/search` | 200, 400 | cookie_auth / bearer_auth / anonymous | 200 순위/2페이지/범위 밖, 400 |
+| `GET /api/v1/articles/tag/{keyword}` | 200 | cookie_auth / bearer_auth / anonymous | 200 |
 | `POST /api/v1/articles/{article_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
 | `DELETE /api/v1/articles/{article_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
 | `POST /api/v1/articles/{article_id}/like` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
 | `DELETE /api/v1/articles/{article_id}/like` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/articles/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 대표 |
-| `GET /api/v1/articles/{slug}/markdown` | 200, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/articles/{slug}/markdown` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
 | `POST /api/v1/articles/{slug}/posts` | 201, 422, 400, 429, 401, 404 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/articles/{slug}/posts` | 200, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/articles/{slug}/posts` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200(댓글·답글)/404 |
 | `DELETE /api/v1/articles/{slug}/posts/{id}` | 200, 404, 403, 401 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/articles/{slug}/similar` | 200, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/articles/{slug}/similar` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
 | `POST /api/v1/auth/confirmation` | 200, 429 | anonymous | 미적용 |
 | `POST /api/v1/auth/login` | 200, 401, 429 | anonymous | 200(토큰/세션)/401/429 |
 | `DELETE /api/v1/auth/logout` | 204 | bearer_auth / anonymous | 204(비로그인) |
@@ -201,18 +207,18 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `DELETE /api/v1/followings/{id}` | 204, 401, 403, 404 | cookie_auth / bearer_auth | 미적용 |
 | `PUT /api/v1/followings/{id}/accept` | 200, 401, 403, 404, 422 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/home` | 200 | cookie_auth / bearer_auth / anonymous | 200 대표 4개 |
-| `GET /api/v1/meta` | 200, 400, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/meta` | 200, 400, 404 | cookie_auth / bearer_auth / anonymous | 200(기사 경로)/400/404. 다른 경로는 값만 다르고 모양이 같아 기존 단언으로 검증 |
 | `POST /api/v1/posts` | 201, 401, 400, 422, 404, 429 | cookie_auth / bearer_auth | 미적용 |
 | `POST /api/v1/posts/{post_id}/boost` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
 | `DELETE /api/v1/posts/{post_id}/boost` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
 | `POST /api/v1/posts/{post_id}/like` | 201, 401 | cookie_auth / bearer_auth | 미적용 |
 | `DELETE /api/v1/posts/{post_id}/like` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/posts/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/posts/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
 | `DELETE /api/v1/posts/{slug}` | 200, 403, 404, 401 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/sidebar` | 200 | anonymous | 미적용 |
-| `GET /api/v1/users/{username}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
-| `GET /api/v1/users/{username}/blog/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/sidebar` | 200 | anonymous | 200/500 |
+| `GET /api/v1/users/{username}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
+| `GET /api/v1/users/{username}/blog/{slug}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
 | `GET /api/v1/users/{username}/followers` | 200, 401, 403, 404 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/users/{username}/following` | 200, 401, 403, 404 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/users/{username}/likes` | 200, 401, 403, 404 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/users/{username}/{tab}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 미적용 |
+| `GET /api/v1/users/{username}/{tab}` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200(글·기사가 함께 나오는 `boosts`)/404. 나머지 탭은 글만 나와 기존 단언으로 검증 |

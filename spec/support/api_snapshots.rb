@@ -10,6 +10,7 @@ require 'rspec/snapshot/matchers/match_snapshot'
 module ApiSnapshots
   DIRECTORY = File.expand_path('../fixtures/api_snapshots', __dir__).freeze
   REQUEST_DIRECTORY = File.expand_path('../fixtures/api_requests', __dir__).freeze
+  STATE_DIRECTORY = File.expand_path('../fixtures/api_states', __dir__).freeze
   REQUEST_KEYS = %w[method path headers].freeze
   OPTIONAL_REQUEST_KEYS = %w[body auth state redact].freeze
   ENVELOPE_PARTS = %w[status headers body_kind body].freeze
@@ -89,6 +90,16 @@ module ApiSnapshots
       fail_snapshot!(mismatch_message(name, file, actual, serializer)) unless matcher.matches?(actual)
     rescue JSON::GeneratorError, EncodingError
       fail_snapshot!('invalid snapshot response encoding or JSON')
+    end
+
+    # 앱 테이블을 비우고 상태 SQL을 넣는다. 트랜잭션은 호출하는 쪽이 연다.
+    def load_state!(connection, states)
+      tables = connection.exec(<<~SQL).column_values(0)
+        SELECT quote_ident(tablename) FROM pg_tables
+        WHERE schemaname = 'ra_news' AND tablename NOT IN ('schema_migrations', 'ar_internal_metadata')
+      SQL
+      connection.exec("TRUNCATE #{tables.join(', ')} RESTART IDENTITY CASCADE")
+      [ 'base', *states ].each { |state| connection.exec(File.read(File.join(STATE_DIRECTORY, "#{state}.sql"))) }
     end
 
     def request_path(name)
@@ -232,6 +243,13 @@ module ApiSnapshots
       actual.raw_post.to_s == expected['body'].to_s &&
       actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
+  end
+
+  # HTTP 비교와 같은 상태를 테스트 트랜잭션에 넣는다. SQL의 id가 fixture와 같아 articles(:ruby_article) 등을 그대로 쓴다.
+  # fixture 접근자가 이전 값을 캐시하지 않도록 예제에서 가장 먼저 부른다.
+  def load_api_state(name)
+    states = ApiSnapshots.read_request!(name).fetch('state', [])
+    ApiSnapshots.load_state!(ActiveRecord::Base.connection.raw_connection, states)
   end
 
   # Fix fixture values in the transaction, not in shared fixture YAML:

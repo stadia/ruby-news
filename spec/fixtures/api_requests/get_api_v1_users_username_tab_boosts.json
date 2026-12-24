@@ -1,0 +1,10 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/korean_user/boosts?page=1",
+  "headers": {
+    "accept": "application/json"
+  },
+  "state": [
+    "profile_boosts"
+  ]
+}

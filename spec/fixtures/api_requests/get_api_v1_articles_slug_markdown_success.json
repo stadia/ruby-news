@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "path": "/api/v1/articles/ruby-3-4-features/markdown",
+  "headers": {
+    "accept": "text/markdown"
+  }
+}

@@ -10,7 +10,6 @@ require_relative 'api_snapshots'
 # 비교·민감정보 규칙은 RSpec과 갈라지지 않도록 ApiSnapshots.verify!에 맡긴다.
 module ApiParity
   Response = Data.define(:status, :headers, :body)
-  STATE_DIRECTORY = File.expand_path('../fixtures/api_states', __dir__).freeze
   LOCAL_HOSTS = %w[localhost 127.0.0.1 ::1].freeze
   NETWORK_ERRORS = [ SystemCallError, SocketError, IOError, Timeout::Error, OpenSSL::SSL::SSLError, Net::ProtocolError, Net::HTTPBadResponse ].freeze
 
@@ -46,14 +45,7 @@ module ApiParity
       end
 
       connection.exec('SET client_min_messages = error; SET search_path = ra_news, public')
-      connection.transaction do
-        tables = connection.exec(<<~SQL).column_values(0)
-          SELECT quote_ident(tablename) FROM pg_tables
-          WHERE schemaname = 'ra_news' AND tablename NOT IN ('schema_migrations', 'ar_internal_metadata')
-        SQL
-        connection.exec("TRUNCATE #{tables.join(', ')} RESTART IDENTITY CASCADE")
-        [ 'base', *states ].each { |state| connection.exec(File.read(File.join(STATE_DIRECTORY, "#{state}.sql"))) }
-      end
+      connection.transaction { ApiSnapshots.load_state!(connection, states) }
     rescue PG::Error => e
       # 메시지에는 접속 정보나 SQL 값이 들어갈 수 있다.
       ApiSnapshots.fail_snapshot!("database reset failed: #{e.class}")

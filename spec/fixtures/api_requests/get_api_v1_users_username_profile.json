@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/korean_user",
+  "headers": {
+    "accept": "application/json"
+  }
+}
