@@ -1,0 +1,7 @@
+{
+  "method": "GET",
+  "path": "/api/v1/articles/deleted-article",
+  "headers": {
+    "accept": "application/json"
+  }
+}
