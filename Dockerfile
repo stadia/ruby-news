@@ -31,11 +31,11 @@ ENV RAILS_ENV="production" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
 # SPA(web/) 빌드. 결과 dist는 최종 이미지의 public/spa-assets로 들어간다.
-# 도구 버전은 CI web job과 같다(toolchain 1.100.1, trunk 0.22.2). tailwind는 web/Trunk.toml의 [tools]대로 trunk가 받는다.
+# 도구 버전은 CI web job과 같다(toolchain 1.100.1, trunk 0.22.3). tailwind는 web/Trunk.toml의 [tools]대로 trunk가 받는다.
 FROM docker.io/library/rust:1.100.1-slim AS web
 RUN apt-get update -qq && apt-get install --no-install-recommends -y curl ca-certificates && \
     rustup target add wasm32-unknown-unknown && \
-    curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v0.22.2/trunk-$(uname -m)-unknown-linux-gnu.tar.gz" | tar -xz -C /usr/local/bin && \
+    curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v0.22.3/trunk-$(uname -m)-unknown-linux-gnu.tar.gz" | tar -xz -C /usr/local/bin && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 WORKDIR /web
 COPY web/ ./
