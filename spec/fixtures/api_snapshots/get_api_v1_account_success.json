@@ -1,0 +1,29 @@
+{
+  "body": {
+    "links": {
+      "feed": "/feed",
+      "new_article": "/articles/new",
+      "profile": "/@john",
+      "settings": "/account/edit"
+    },
+    "user": {
+      "avatar_url": null,
+      "confirmed_at": "2026-11-29T12:00:00.000+09:00",
+      "created_at": "2026-11-29T12:00:00.000+09:00",
+      "email": "john@example.com",
+      "id": 830138774,
+      "likees_count": 0,
+      "locale": null,
+      "name": "존 도",
+      "unconfirmed_email": null,
+      "updated_at": "2026-11-29T12:00:00.000+09:00",
+      "username": "john"
+    }
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

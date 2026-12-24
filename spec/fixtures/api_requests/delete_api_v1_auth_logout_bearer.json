@@ -1,0 +1,8 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/auth/logout",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer"
+}

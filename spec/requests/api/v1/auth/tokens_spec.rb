@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../../support/api_snapshots'
 
 RSpec.describe 'API V1 Auth Tokens', type: :request do
+  include ApiSnapshots
   fixtures :users, :fedipub_actors
 
   path '/api/v1/auth/refresh' do
@@ -40,19 +42,20 @@ RSpec.describe 'API V1 Auth Tokens', type: :request do
                },
                required: %w[access_token refresh_token expires_in]
 
-        let(:user) { users(:john) }
-        let(:_raw) do
-          raw = SecureRandom.urlsafe_base64(64)
-          RefreshToken.create!(
-            user: user,
-            token_digest: RefreshToken.digest(raw),
-            expires_at: 30.days.from_now
-          )
-          raw
-        end
-        let(:body) { { refresh_token: _raw } }
+        let(:body) { { refresh_token: 'snapshot-refresh-token' } }
+        before { load_api_state('post_api_v1_auth_refresh_success') }
 
-        run_test!
+        run_test! do |response|
+          access_token = response.parsed_body['access_token']
+          refresh_token = response.parsed_body['refresh_token']
+          expect(access_token.is_a?(String) && !access_token.empty?).to be(true), 'expected access_token to be present'
+          expect(refresh_token.is_a?(String) && !refresh_token.empty? && refresh_token != 'snapshot-refresh-token')
+            .to be(true), 'expected refresh_token to rotate'
+          active_digests = users(:john).refresh_tokens.active.pluck(:token_digest)
+          expect(active_digests == [ RefreshToken.digest(refresh_token) ])
+            .to be(true), 'expected active refresh token digest to match rotated token'
+          expect_api_snapshot(response, 'post_api_v1_auth_refresh_success', redact: [ [ 'access_token' ], [ 'refresh_token' ] ])
+        end
       end
 
       response '401', '유효하지 않은 리프레시 토큰' do
@@ -64,7 +67,7 @@ RSpec.describe 'API V1 Auth Tokens', type: :request do
 
         let(:body) { { refresh_token: 'invalid_token' } }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_auth_refresh_invalid') }
       end
     end
   end

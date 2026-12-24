@@ -140,6 +140,33 @@ RSpec.describe ApiSnapshots do
     end
   end
 
+  it '422 validation_failed의 허용된 fields 키와 공개 오류 문구만 예외로 허용한다' do
+    json = { 'content-type' => 'application/json' }
+    update = { env: { 'UPDATE_SNAPSHOTS' => 'true' } }
+    valid_body = '{"error":"validation_failed","fields":{"current_password":["올바르지 않은 값입니다"]},"messages":["현재 비밀번호 올바르지 않은 값입니다"]}'
+
+    [
+      [ 200, valid_body ],
+      [ 422, '{"fields":{"current_password":["올바르지 않은 값입니다"]}}' ],
+      [ 422, '{"error":"other_error","fields":{"current_password":["올바르지 않은 값입니다"]},"messages":["x"]}' ],
+      [ 422, '{"error":"validation_failed","fields":{"api_key":["올바르지 않은 값입니다"]},"messages":["x"]}' ],
+      [ 422, '{"error":"validation_failed","fields":{"current_password":["synthetic-secret-value"]},"messages":["x"]}' ],
+      [ 422, '{"error":"validation_failed","fields":{"password":"synthetic-secret-value"},"messages":["x"]}' ],
+      [ 422, '{"error":"validation_failed","fields":{"password":[{"value":"synthetic-secret-value"}]},"messages":["x"]}' ],
+      [ 422, '{"error":"validation_failed","password":["올바르지 않은 값입니다"],"messages":["x"]}' ],
+      [ 422, '{"error":"validation_failed","user":{"fields":{"password":["올바르지 않은 값입니다"]}},"messages":["x"]}' ]
+    ].each do |status, body|
+      expect { verify(response_class.new(status, json, body), **update) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError) do |error|
+          expect(error.message).to eq('unexpected sensitive field in snapshot')
+          expect(error.message).not_to include('synthetic-secret-value')
+        end
+      expect(File.exist?(snapshot_path)).to be(false)
+    end
+
+    expect { verify(response_class.new(422, json, valid_body), **update) }.not_to raise_error
+  end
+
   it '허용된 토큰이나 인증·쿠키 헤더 값이 본문에 복제되어도 기록하지 않는다' do
     [
       [ headers, '{"refresh_token":"refresh-echo-secret","message":"echo refresh-echo-secret"}',

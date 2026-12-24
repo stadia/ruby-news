@@ -33,7 +33,7 @@ bundle exec tapioca gem --verify
 해당 버전의 MatchSnapshot serializer/file 프로토콜에 JSON 및 엄격한 파일 어댑터를 전달한다.
 기존 젬의 글로벌 matcher hook이나 ENV 변경은 하지 않는다.
 
-기준 JSON 45개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
+기준 JSON 70개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
 검증·갱신했고, 서로 다른 두 seed로 갱신 없이 재검증했다.
 `Gemfile.lock` 변경에 맞춰 `RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`으로
 새 gem RBI(`rspec`, `rspec-snapshot`, `awesome_print`)를 함께 커밋한다.
@@ -66,6 +66,9 @@ bundle exec tapioca gem --verify
   비어 있지 않은 문자열을 [REDACTED]로 치환한다. null·누락·타입 변화는 숨기지 않는다.
   Authorization 헤더와 Set-Cookie는 저장하지 않으며, 헤더의 토큰·쿠키 값(쿠키 이름과 무관하게
   모든 비-빈 값)이 본문에 복제되면 거부한다. 해당 토큰 존재/형식/세션 인증은 별도 단언한다.
+  422 `validation_failed` 응답(`error`·`fields`·`messages`)의 허용된 `fields` 키(`password`,
+  `password_confirmation`, `current_password`, `reset_password_token`) 아래 명시적으로 허용한
+  공개 오류 문구 배열만 키 이름 검사 예외로 두며, 임의 문자열이나 다른 상태·구조는 거부한다.
   예상치 못한 민감 필드, 서명 URL 또는 알려진 토큰의 반복 노출은 거부한다.
   일반 문자열의 임의 비밀을 탐지할 수 있는 완전한 DLP는 아니므로 합성 fixture만 사용하고,
   새 시나리오의 본문을 검토한다.
@@ -109,6 +112,7 @@ Rails는 `spec/support/api_parity_rails.rb`가 맞춘다. 다른 구현은 같�
 | 외부 페이지 | URL 검사 후 `http://127.0.0.1:3944/external?url=<원래 URL>`로 요청한다 |
 | Job | 등록만 하고 실행하지 않는다 |
 | CSRF·오류 화면 | 운영과 같게 켠다 |
+| 재설정 토큰 키 | Rails `secret_key_base`를 `api-parity-secret-key-base-for-tests-only`로 둔다. Devise의 재설정 토큰 digest가 이 값에 묶이고 `reset_password_token.sql`에 그 digest가 있다 |
 | 의미 검색 후보 수 | 운영 값 100 (Rails test 환경은 10) |
 
 `127.0.0.1:3944`는 `bin/api-parity`가 실행하는 동안 띄우는 가짜 외부 서버다(`spec/support/api_parity_upstream.rb`,
@@ -156,13 +160,14 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 
 ### HTTP 비교 범위
 
-스냅샷 45개 중 43개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
-빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 2개는 RSpec에서만 검증한다.
+스냅샷 70개 중 64개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 6개는 RSpec에서만 검증한다.
 
 | 제외한 시나리오 | 이유 |
 |---|---|
 | `get_api_v1_sidebar_internal_error` | 내부 예외를 강제로 일으킨 응답이라 HTTP 요청만으로 만들 수 없다 |
-| `post_api_v1_auth_login_rate_limited` | 횟수 카운터가 서버 내부 저장소에 있어 구현마다 다르고, DB 초기화로 되돌릴 수 없어 반복 실행 결과가 달라진다 |
+| `post_api_v1_auth_login_rate_limited`, `post_api_v1_auth_signup_rate_limited` | 횟수 카운터가 서버 내부 저장소에 있어 구현마다 다르고, DB 초기화로 되돌릴 수 없어 반복 실행 결과가 달라진다 |
+| `get_api_v1_auth_oauth_signup_success`, `post_api_v1_auth_oauth_signup_created`, `post_api_v1_auth_oauth_signup_invalid` | 외부 OAuth 로그인을 마친 콜백이 세션을 먼저 만들어야 해서 요청 하나로 재현할 수 없다 |
 
 ## 도입 범위 및 후속 작업
 
@@ -173,15 +178,23 @@ Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
 #1445에서는 공개 대표 사례(비로그인 읽기 API 11개의 성공·오류 응답과 검색 400)를 스냅샷에 추가했다.
 로그인 상태에 따른 `liked`·`owned`·`deletable` 및 본인 초안 접근 같은 인증별 차이는 기존 단언으로 검증한다.
 
+#1446에서 인증·계정 API 10개와 로그인 상태의 로그아웃 204를 더했다. 적용하지 않은 응답은 다음과 같다.
+
+- 429: 가입·재설정·확인·계정 API가 같은 메서드(`render_auth_rate_limited`)로 답해 가입 하나만 남긴다.
+- `PATCH /api/v1/account` 401: RSpec은 CSRF 검사가 꺼져 있어 401이지만, 운영에서는 인증 없는 multipart 요청이
+  CSRF 검사에서 먼저 거부된다. 실제와 다른 기준을 남기지 않도록 기존 단언으로만 검증한다.
+- 같은 상태 코드의 다른 사유(아바타·locale·새 비밀번호 검증 실패, 미확인 계정의 재설정 등)와 토큰 재사용 거부,
+  세션 유지는 기존 단언으로 검증한다.
+
 다음 목록은 현재 Swagger에 있는 모든 API v1 operation과 문서화된 상태/인증을 기록한
 인벤토리다. 일부 대표 시나리오만 적용했으며, 나머지는 모두 후속 작업 대상이다.
 Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한다.
 
 | Method / endpoint | Swagger 상태 | 인증 옵션 | 적용 범위 |
 |---|---|---|---|
-| `GET /api/v1/account` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
-| `PATCH /api/v1/account` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 미적용 |
-| `PUT /api/v1/account/password` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 미적용 |
+| `GET /api/v1/account` | 200, 401 | cookie_auth / bearer_auth | 200/401 |
+| `PATCH /api/v1/account` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 200/422(현재 비밀번호 불일치) |
+| `PUT /api/v1/account/password` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 200/422/401 |
 | `GET /api/v1/articles` | 200 | cookie_auth / bearer_auth / anonymous | 200 첫 목록 (cursor 연속성은 별도 단언) |
 | `POST /api/v1/articles` | 201, 200, 422, 400, 401, 429 | cookie_auth / bearer_auth | 201/200/422 대표 |
 | `GET /api/v1/articles/others` | 200 | cookie_auth / bearer_auth / anonymous | 200 |
@@ -197,15 +210,15 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `GET /api/v1/articles/{slug}/posts` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200(댓글·답글)/404 |
 | `DELETE /api/v1/articles/{slug}/posts/{id}` | 200, 404, 403, 401 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/articles/{slug}/similar` | 200, 404 | cookie_auth / bearer_auth / anonymous | 200/404 |
-| `POST /api/v1/auth/confirmation` | 200, 429 | anonymous | 미적용 |
+| `POST /api/v1/auth/confirmation` | 200, 429 | anonymous | 200(미확인 계정·없는 이메일) |
 | `POST /api/v1/auth/login` | 200, 401, 429 | anonymous | 200(토큰/세션)/401/429 |
-| `DELETE /api/v1/auth/logout` | 204 | bearer_auth / anonymous | 204(비로그인) |
-| `GET /api/v1/auth/oauth_signup` | 200, 404 | anonymous | 미적용 |
-| `POST /api/v1/auth/oauth_signup` | 201, 422, 404 | anonymous | 미적용 |
-| `POST /api/v1/auth/password` | 200, 429 | anonymous | 미적용 |
-| `PUT /api/v1/auth/password` | 200, 422, 429 | anonymous | 미적용 |
-| `POST /api/v1/auth/refresh` | 200, 401 | anonymous | 미적용 |
-| `POST /api/v1/auth/signup` | 201, 422, 429 | anonymous | 미적용 |
+| `DELETE /api/v1/auth/logout` | 204 | bearer_auth / anonymous | 204(비로그인·Bearer·세션) |
+| `GET /api/v1/auth/oauth_signup` | 200, 404 | anonymous | 200/404 |
+| `POST /api/v1/auth/oauth_signup` | 201, 422, 404 | anonymous | 201/422/404 |
+| `POST /api/v1/auth/password` | 200, 429 | anonymous | 200(등록된 이메일·없는 이메일) |
+| `PUT /api/v1/auth/password` | 200, 422, 429 | anonymous | 200/422(잘못된 토큰) |
+| `POST /api/v1/auth/refresh` | 200, 401 | anonymous | 200/401 |
+| `POST /api/v1/auth/signup` | 201, 422, 429 | anonymous | 201/422/429 |
 | `POST /api/v1/blog_drafts` | 201, 503, 401 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/blog_drafts/{key}` | 200, 404, 401 | cookie_auth / bearer_auth | 미적용 |
 | `GET /api/v1/blog_posts` | 200, 401 | cookie_auth / bearer_auth | 미적용 |

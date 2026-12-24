@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../../support/api_snapshots'
 
 RSpec.describe 'Confirmations', type: :request do
+  include ApiSnapshots
   fixtures :users, :fedipub_actors
 
   path '/api/v1/auth/confirmation' do
@@ -26,7 +28,7 @@ RSpec.describe 'Confirmations', type: :request do
         schema type: :object, properties: { redirect_to: { type: :string } }, required: %w[redirect_to]
 
         context '확인 전 사용자' do
-          before { users(:john).update_columns(confirmed_at: nil, confirmation_token: 'tok') }
+          before { load_api_state('post_api_v1_auth_confirmation_success') }
 
           let(:body) { { user: { email: users(:john).email } } }
 
@@ -34,6 +36,7 @@ RSpec.describe 'Confirmations', type: :request do
             expect(response.parsed_body).to eq('redirect_to' => '/')
             expect(flash[:notice]).to eq(I18n.t('devise.confirmations.send_paranoid_instructions'))
             expect(ActionMailer::Base.deliveries.size).to eq(1)
+            expect_api_snapshot(response, 'post_api_v1_auth_confirmation_success')
           end
         end
 
@@ -44,6 +47,7 @@ RSpec.describe 'Confirmations', type: :request do
             expect(response.parsed_body).to eq('redirect_to' => '/')
             expect(flash[:notice]).to eq(I18n.t('devise.confirmations.send_paranoid_instructions'))
             expect(ActionMailer::Base.deliveries).to be_empty
+            expect_api_snapshot(response, 'post_api_v1_auth_confirmation_unknown_email')
           end
         end
       end

@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../../support/api_snapshots'
 
 RSpec.describe 'OAuth 가입 마무리', type: :request do
+  include ApiSnapshots
   fixtures :users, :fedipub_actors
 
   let(:email_verified) { true }
@@ -46,6 +48,7 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
             'provider' => 'google_oauth2', 'name' => 'Oauth Spa', 'email' => 'oauth-spa-1@example.com',
             'username' => OauthAccounts::Callbacks.suggest_username(name: 'Oauth Spa', email: 'oauth-spa-1@example.com')
           )
+          expect_api_snapshot(response, 'get_api_v1_auth_oauth_signup_success')
         end
       end
 
@@ -54,6 +57,7 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'session_missing', 'message' => I18n.t('users.oauth_signup.session_missing'))
+          expect_api_snapshot(response, 'get_api_v1_auth_oauth_signup_session_missing')
         end
       end
     end
@@ -85,6 +89,7 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
             expect(User.find_by!(username: 'oauthspa').oauth_accounts.pluck(:uid)).to eq([ 'google-new-spa-1' ])
             get api_v1_account_path, as: :json
             expect(response).to have_http_status(:ok)
+            expect_api_snapshot(created, 'post_api_v1_auth_oauth_signup_created')
           end
         end
 
@@ -154,6 +159,7 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
           expect(response.parsed_body['error']).to eq('validation_failed')
           expect(response.parsed_body['fields']['username']).not_to be_empty
           expect(session[:oauth_signup]).to be_present
+          expect_api_snapshot(response, 'post_api_v1_auth_oauth_signup_invalid')
         end
       end
 
@@ -162,6 +168,7 @@ RSpec.describe 'OAuth 가입 마무리', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body['error']).to eq('session_missing')
+          expect_api_snapshot(response, 'post_api_v1_auth_oauth_signup_session_missing')
         end
       end
     end

@@ -21,6 +21,8 @@ end
 ApiParityRails.block_external_tcp!
 
 ENV["RAILS_ENV"] = "test"
+# 재설정 토큰 digest가 이 값에 묶인다(api_states/reset_password_token.sql). 비교 전용 값이다.
+ENV["SECRET_KEY_BASE"] = "api-parity-secret-key-base-for-tests-only"
 ENV["TEST_DATABASE_URL"] = database_url
 require_relative "../config/environment"
 

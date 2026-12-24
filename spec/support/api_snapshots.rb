@@ -24,6 +24,13 @@ module ApiSnapshots
   TEST_CLIENT_DEFAULT_ACCEPT = 'text/xml,application/xml,application/xhtml+xml,text/html;q=0.9,text/plain;q=0.8,image/png,*/*;q=0.5'
   ENVELOPE_PARTS = %w[status headers body_kind body].freeze
   HEADERS = %w[content-type cache-control retry-after].freeze
+  VALIDATION_ERROR_KEYS = %w[password password_confirmation current_password reset_password_token].freeze
+  VALIDATION_ERROR_MESSAGES = [
+    '올바르지 않은 값입니다',
+    '이 일치하지 않습니다',
+    '을 입력해 주세요',
+    '내용을 입력해 주세요'
+  ].freeze
   SECRET_KEY = /token|password|csrf|secret|authorization|cookie|signature|credential|api.?key/i
   SECRET_VALUE = %r{
     \bBearer\s+\S+ |
@@ -256,9 +263,10 @@ module ApiSnapshots
         [ 'text', body ]
       end
 
+      validation_error = validation_failed_response?(response.status, value)
       secrets = response_secrets(response, value, redact)
       { 'status' => response.status, 'headers' => sanitize(headers, [], [], secrets),
-        'body_kind' => kind, 'body' => sanitize(value, [], redact, secrets) }
+        'body_kind' => kind, 'body' => sanitize(value, [], redact, secrets, validation_error:) }
     rescue JSON::ParserError, EncodingError
       fail_snapshot!('invalid snapshot response encoding or JSON')
     end
@@ -317,7 +325,26 @@ module ApiSnapshots
       SECRET_VALUE.match?(value) || secrets.any? { |secret| value.include?(secret) }
     end
 
-    def sanitize(value, path, redact, secrets)
+    def validation_failed_response?(status, body)
+      status == 422 &&
+        body.is_a?(Hash) &&
+        body.keys.sort == %w[error fields messages] &&
+        body['error'] == 'validation_failed' &&
+        body['messages'].is_a?(Array) &&
+        body['messages'].all?(String)
+    end
+
+    # 422 validation_failed 응답의 허용된 fields 키 아래 공개 오류 문구만 민감 필드 키 검사에서 예외로 둔다.
+    def error_messages?(path, key, value, validation_error)
+      validation_error &&
+        path == [ 'fields' ] &&
+        VALIDATION_ERROR_KEYS.include?(key) &&
+        value.is_a?(Array) &&
+        value.any? &&
+        value.all? { |message| VALIDATION_ERROR_MESSAGES.include?(message) }
+    end
+
+    def sanitize(value, path, redact, secrets, validation_error: false)
       if redact.include?(path) && !value.nil?
         unless value.is_a?(String) && !value.empty?
           fail_snapshot!('unexpected redacted field type or empty value')
@@ -329,13 +356,14 @@ module ApiSnapshots
       when Hash
         value.to_h do |key, child|
           child_path = path + [ key ]
-          if sensitive_value?(key, secrets) || (SECRET_KEY.match?(key) && !redact.include?(child_path))
+          if sensitive_value?(key, secrets) ||
+             (SECRET_KEY.match?(key) && !redact.include?(child_path) && !error_messages?(path, key, child, validation_error))
             fail_snapshot!('unexpected sensitive field in snapshot')
           end
-          [ key, sanitize(child, child_path, redact, secrets) ]
+          [ key, sanitize(child, child_path, redact, secrets, validation_error:) ]
         end
       when Array
-        value.map.with_index { |child, index| sanitize(child, path + [ index ], redact, secrets) }
+        value.map.with_index { |child, index| sanitize(child, path + [ index ], redact, secrets, validation_error:) }
       when String
         fail_snapshot!('unexpected sensitive value in snapshot') if sensitive_value?(value, secrets)
         value
@@ -363,7 +391,7 @@ module ApiSnapshots
     actual_headers = extract_request_headers(actual.headers, keys, expected_headers:, raw_post: actual.raw_post.to_s)
     same = actual.request_method == expected['method'] && actual.original_fullpath == expected['path'] &&
       actual_headers == expected_headers &&
-      actual.raw_post.to_s == expected['body'].to_s &&
+      actual.raw_post.to_s.b == expected['body'].to_s.b &&
       actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
   end

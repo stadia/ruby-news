@@ -2,8 +2,10 @@
 # rbs_inline: enabled
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'Current User', type: :request do
+  include ApiSnapshots
   fixtures :users, :fedipub_actors
 
   # Helper to get a valid JWT
@@ -52,6 +54,7 @@ RSpec.describe 'Current User', type: :request do
                required: %w[user links]
 
         let(:Authorization) { auth_token(users(:john)) }
+        before { load_api_state('get_api_v1_account_success') }
 
         run_test! do |response|
           expect(response.headers["Cache-Control"]).to eq("no-store")
@@ -60,6 +63,7 @@ RSpec.describe 'Current User', type: :request do
           expect(links["profile"]).to eq("/@#{users(:john).username}")
           expect(links.values_at("feed", "new_article", "settings")).to eq([ "/feed", "/articles/new", "/account/edit" ])
           expect(response.parsed_body["user"]).to have_key("locale")
+          expect_api_snapshot(response, 'get_api_v1_account_success')
         end
       end
 
@@ -72,7 +76,7 @@ RSpec.describe 'Current User', type: :request do
 
         let(:Authorization) { nil }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_account_unauthorized') }
       end
     end
   end
@@ -140,6 +144,7 @@ RSpec.describe 'Current User', type: :request do
             expect(flash[:notice]).to eq('계정 정보가 성공적으로 업데이트되었습니다.')
             expect(users(:john).reload).to have_attributes(name: '새이름', locale: 'ja', username: 'john')
             expect(users(:john).admin?).to be false
+            expect_api_snapshot(response, 'patch_api_v1_account_success')
           end
         end
 
@@ -254,6 +259,7 @@ RSpec.describe 'Current User', type: :request do
           run_test! do |response|
             expect(response.parsed_body['fields']['current_password']).to eq([ I18n.t('errors.messages.invalid') ])
             expect(users(:john).reload.unconfirmed_email).to be_nil
+            expect_api_snapshot(response, 'patch_api_v1_account_wrong_password')
           end
         end
 
@@ -341,6 +347,7 @@ RSpec.describe 'Current User', type: :request do
           expect(response.headers['Cache-Control']).to eq('no-store')
           expect(flash[:notice]).to eq(I18n.t('devise.registrations.updated'))
           expect(users(:john).reload.valid_password?('newpassword1')).to be true
+          expect_api_snapshot(response, 'put_api_v1_account_password_success')
         end
       end
 
@@ -353,6 +360,7 @@ RSpec.describe 'Current User', type: :request do
           run_test! do |response|
             expect(response.parsed_body['fields']).to have_key('current_password')
             expect(users(:john).reload.valid_password?('password')).to be true
+            expect_api_snapshot(response, 'put_api_v1_account_password_wrong_password')
           end
         end
 
@@ -379,7 +387,7 @@ RSpec.describe 'Current User', type: :request do
         schema unauthorized_schema
         let(:Authorization) { nil }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'put_api_v1_account_password_unauthorized') }
       end
 
       response '429', '요청 횟수 초과' do

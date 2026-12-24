@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../../support/api_snapshots'
 
 RSpec.describe 'Passwords', type: :request do
+  include ApiSnapshots
   fixtures :users, :fedipub_actors
 
   validation_schema = {
@@ -44,6 +46,7 @@ RSpec.describe 'Passwords', type: :request do
             expect(response.parsed_body).to eq('redirect_to' => '/login')
             expect(flash[:notice]).to eq(I18n.t('devise.passwords.send_paranoid_instructions'))
             expect(ActionMailer::Base.deliveries.size).to eq(1)
+            expect_api_snapshot(response, 'post_api_v1_auth_password_success')
           end
         end
 
@@ -54,6 +57,7 @@ RSpec.describe 'Passwords', type: :request do
             expect(response.parsed_body).to eq('redirect_to' => '/login')
             expect(flash[:notice]).to eq(I18n.t('devise.passwords.send_paranoid_instructions'))
             expect(ActionMailer::Base.deliveries).to be_empty
+            expect_api_snapshot(response, 'post_api_v1_auth_password_unknown_email')
           end
         end
       end
@@ -103,12 +107,21 @@ RSpec.describe 'Passwords', type: :request do
         schema redirect_schema
 
         context '활성 계정' do
+          let(:raw_token) { 'snapshot-reset-token' }
+          before do
+            load_api_state('put_api_v1_auth_password_success')
+            # 상태 SQL의 digest와 발급 시각은 비교용 서버의 키와 시각에 맞춰져 있다.
+            users(:john).update_columns(reset_password_token: Devise.token_generator.digest(User, :reset_password_token, raw_token),
+                                        reset_password_sent_at: Time.current)
+          end
+
           run_test! do |created|
             expect(created.parsed_body).to eq('redirect_to' => '/')
             expect(flash[:notice]).to eq(I18n.t('devise.passwords.updated'))
             expect(users(:john).reload.valid_password?('newpassword1')).to be(true)
             get api_v1_account_path, as: :json
             expect(response).to have_http_status(:ok)
+            expect_api_snapshot(created, 'put_api_v1_auth_password_success')
           end
         end
 
@@ -139,6 +152,7 @@ RSpec.describe 'Passwords', type: :request do
             expect(response.parsed_body['error']).to eq('validation_failed')
             expect(response.parsed_body['fields']['reset_password_token']).not_to be_empty
             expect(users(:john).reload.valid_password?('password')).to be(true)
+            expect_api_snapshot(response, 'put_api_v1_auth_password_invalid_token')
           end
         end
 

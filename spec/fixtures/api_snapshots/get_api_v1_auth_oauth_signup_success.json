@@ -1,0 +1,14 @@
+{
+  "body": {
+    "email": "oauth-spa-1@example.com",
+    "name": "Oauth Spa",
+    "provider": "google_oauth2",
+    "username": "oauth_spa"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}
