@@ -5,8 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-leptos = { version = "0.9.0-rc1", features = ["csr"] }
-leptos_router = "0.9.0-rc1"
+leptos = { version = "0.9.0-rc2", features = ["csr"] }
+leptos_router = "0.9.0-rc2"
 gloo-net = { version = "0.8", default-features = false, features = ["http", "json"] }
 js-sys = "0.3"
 serde = { version = "1", features = ["derive"] }
