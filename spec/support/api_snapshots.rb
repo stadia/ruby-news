@@ -9,6 +9,7 @@ require 'rspec/snapshot/matchers/match_snapshot'
 
 module ApiSnapshots
   DIRECTORY = File.expand_path('../fixtures/api_snapshots', __dir__).freeze
+  ENVELOPE_PARTS = %w[status headers body_kind body].freeze
   HEADERS = %w[content-type cache-control retry-after].freeze
   SECRET_KEY = /token|password|csrf|secret|authorization|cookie|signature|credential|api.?key/i
   SECRET_VALUE = %r{
@@ -76,12 +77,13 @@ module ApiSnapshots
     def verify!(response, name, directory: DIRECTORY, env: ENV, redact: [])
       file = SnapshotFile.new(directory, name, env)
       actual = envelope(response, redact:)
-      matcher = RSpec::Snapshot::Matchers::MatchSnapshot.new(JsonSerializer.new, file)
+      serializer = JsonSerializer.new
+      matcher = RSpec::Snapshot::Matchers::MatchSnapshot.new(serializer, file)
 
       # Do not let RSpec format either operand: an old/edited snapshot or an
       # unexpected response might contain a secret. Review a local file diff
       # only after the sanitized explicit update.
-      fail_snapshot!("snapshot mismatch: #{name}.json") unless matcher.matches?(actual)
+      fail_snapshot!(mismatch_message(name, file, actual, serializer)) unless matcher.matches?(actual)
     rescue JSON::GeneratorError, EncodingError
       fail_snapshot!('invalid snapshot response encoding or JSON')
     end
@@ -113,29 +115,54 @@ module ApiSnapshots
       fail_snapshot!('invalid snapshot response encoding or JSON')
     end
 
+    def mismatch_message(name, file, actual, serializer)
+      expected = JSON.parse(file.read)
+      parts = if expected.is_a?(Hash)
+        diff_parts = ENVELOPE_PARTS.select do |part|
+          !expected.key?(part) || serializer.dump(expected[part]) != serializer.dump(actual[part])
+        end
+        diff_parts.empty? && expected.keys.sort != ENVELOPE_PARTS.sort ? [ 'envelope' ] : diff_parts
+      else
+        [ 'envelope' ]
+      end
+      suffix = parts.empty? ? '' : " (differs in: #{parts.join(', ')})"
+      "snapshot mismatch: #{name}.json#{suffix}"
+    end
+
     def response_secrets(response, body, redact)
       # Detect known secrets echoed elsewhere under an innocent-looking field.
-      secrets = redact.filter_map do |path|
+      (redacted_secrets(body, redact) + header_secrets(response.headers)).uniq
+    end
+
+    def redacted_secrets(body, redact)
+      redact.filter_map do |path|
         value = path.reduce(body) { |parent, key| parent.is_a?(Hash) || parent.is_a?(Array) ? parent[key] : nil }
         value if value.is_a?(String) && !value.empty?
       end
-      response.headers.each_pair do |key, value|
+    end
+
+    def header_secrets(headers)
+      headers.each_pair.flat_map do |key, value|
         case key.downcase
-        when 'authorization'
-          token = value.to_s.split(' ', 2).last
-          secrets << token if token && !token.empty?
-        when 'set-cookie'
-          Array(value).each do |cookie|
-            cookie.to_s.split("\n").each do |line|
-              cookie_name, token = line.split(';', 2).first.to_s.split('=', 2)
-              if cookie_name.match?(/session|token|csrf|auth|remember/i) && token && !token.empty?
-                secrets << token
-              end
-            end
-          end
+        when 'authorization' then authorization_secrets(value)
+        when 'set-cookie' then cookie_secrets(value)
+        else []
         end
       end
-      secrets
+    end
+
+    def authorization_secrets(value)
+      raw = value.to_s.strip
+      token = raw.split(/\s+/, 2).last.to_s.strip
+      [ raw, token ].reject(&:empty?).uniq
+    end
+
+    def cookie_secrets(value)
+      Array(value).flat_map { |cookie| cookie.to_s.split("\n") }.filter_map do |line|
+        pair = line.split(';', 2).first.to_s
+        token = (pair.include?('=') ? pair.split('=', 2).last : pair).to_s.strip
+        token unless token.empty?
+      end
     end
 
     def sensitive_value?(value, secrets)

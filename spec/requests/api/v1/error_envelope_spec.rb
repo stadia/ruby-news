@@ -69,8 +69,8 @@ RSpec.describe 'API V1 Rails·Rack 단계 오류 봉투', type: :request do
     get '/api/v1/sidebar', headers: { 'Accept' => 'application/json' }
 
     expect_envelope(:internal_server_error, 'internal_error')
-    expect_api_snapshot(response, 'get_api_v1_sidebar_internal_error')
     expect(response.body).not_to include('secret detail')
+    expect_api_snapshot(response, 'get_api_v1_sidebar_internal_error')
   end
 
   it 'HEAD 요청에는 본문을 싣지 않는다' do

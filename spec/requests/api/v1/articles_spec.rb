@@ -621,14 +621,20 @@ RSpec.describe 'API V1 Articles', type: :request do
   describe '기사 목록 API 추가 케이스' do
     before { fill_home_with_recent_articles }
 
-    it 'keyset 커서로 다음 페이지를 이어 전체 목록을 중복 없이 반환한다' do
-      # 홈 밖에 16개를 추가하여 기본 15개 한도를 넘긴다.
+    it 'keyset 커서로 다음 페이지를 이어 동률 경계까지 순서대로 중복 없이 반환한다' do
+      fix_snapshot_article_times
+      # 홈 밖에 16개를 추가해 기본 15개 한도를 넘기고, 15~17번째에 같은 published_at을 둬 ID 타이브레이커를 검증한다.
       fixed = Time.zone.parse('2026-11-29 12:00:00')
       rows = Array.new(16) do |i|
         url = "https://older.example/#{i}"
+        published_at = case i
+        when 12..14 then fixed - 20.days
+        when 15 then fixed - 21.days
+        else fixed - (4 + i).days
+        end
         { url:, origin_url: url, slug: "older-#{i}", title: "Older #{i}", title_ko: "이전 기사 #{i}",
           host: 'older.example', is_related: true, user_id: users(:john).id,
-          published_at: fixed - i.days, created_at: 4.days.ago, updated_at: fixed }
+          published_at:, created_at: 4.days.ago, updated_at: fixed }
       end
       Article.insert_all!(rows)
       get '/api/v1/articles'
@@ -642,10 +648,18 @@ RSpec.describe 'API V1 Articles', type: :request do
       second = response.parsed_body
       expect(second.dig('pagination', 'next_page')).to be_nil
       expect(second.dig('pagination', 'count')).to eq(first.dig('pagination', 'count'))
-      slugs = first.fetch('articles').pluck('slug') + second.fetch('articles').pluck('slug')
+      first_slugs = first.fetch('articles').pluck('slug')
+      second_slugs = second.fetch('articles').pluck('slug')
+      slugs = first_slugs + second_slugs
+      tied_slugs = Article.where(slug: %w[older-12 older-13 older-14]).order(id: :desc).pluck(:slug)
       expect(slugs.uniq.size).to eq(first.dig('pagination', 'count'))
       expect(slugs.size).to eq(slugs.uniq.size)
-      expect(slugs).to match_array(rows.pluck(:slug) + [ articles(:ruby_article).slug, articles(:korean_content_article).slug ])
+      expect(first_slugs.last).to eq(tied_slugs.first)
+      expect(second_slugs.first(2)).to eq(tied_slugs.drop(1))
+      expect(slugs).to eq(
+        [ articles(:ruby_article).slug, articles(:korean_content_article).slug ] +
+          (0..11).map { |i| "older-#{i}" } + tied_slugs + [ 'older-15' ]
+      )
     end
 
     it '문자열로 저장된 핵심 요약도 단일 항목 배열로 반환한다' do
@@ -806,16 +820,17 @@ RSpec.describe 'API V1 Articles', type: :request do
 
       it '2페이지에 5건을 준다', :api_snapshot_time do
         get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: 2 }
-        body = response.parsed_body
+        second_response = response
+        body = second_response.parsed_body
         expect(body['articles'].size).to eq(5)
         expect(body.slice('count', 'page', 'pages')).to eq('count' => 20, 'page' => 2, 'pages' => 2)
-        expect_api_snapshot(response, 'get_api_v1_articles_search_second_page')
 
         get '/api/v1/articles/search', params: { q: 'vectoronlyprobe', page: 1 }
         first_page = response.parsed_body.fetch('articles').pluck('slug')
         second_page = body.fetch('articles').pluck('slug')
         expect(first_page + second_page).to eq(Array.new(20) { |i| "recent-article-#{i}" })
         expect(first_page & second_page).to be_empty
+        expect_api_snapshot(second_response, 'get_api_v1_articles_search_second_page')
       end
 
       it '범위를 넘는 페이지는 빈 articles와 실제 pages를 주고 suggestions는 비운다' do

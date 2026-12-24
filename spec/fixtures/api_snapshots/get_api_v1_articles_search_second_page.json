@@ -19,7 +19,7 @@
         "tags": [],
         "title": "최근 글 15",
         "title_ko": "최근 기사 15",
-        "updated_at": "2026-11-29T11:45:00.000+09:00",
+        "updated_at": "2026-11-29T12:00:00.000+09:00",
         "url": "https://recent.example/articles/15"
       },
       {
@@ -40,7 +40,7 @@
         "tags": [],
         "title": "최근 글 16",
         "title_ko": "최근 기사 16",
-        "updated_at": "2026-11-29T11:44:00.000+09:00",
+        "updated_at": "2026-11-29T12:00:00.000+09:00",
         "url": "https://recent.example/articles/16"
       },
       {
@@ -61,7 +61,7 @@
         "tags": [],
         "title": "최근 글 17",
         "title_ko": "최근 기사 17",
-        "updated_at": "2026-11-29T11:43:00.000+09:00",
+        "updated_at": "2026-11-29T12:00:00.000+09:00",
         "url": "https://recent.example/articles/17"
       },
       {
@@ -82,7 +82,7 @@
         "tags": [],
         "title": "최근 글 18",
         "title_ko": "최근 기사 18",
-        "updated_at": "2026-11-29T11:42:00.000+09:00",
+        "updated_at": "2026-11-29T12:00:00.000+09:00",
         "url": "https://recent.example/articles/18"
       },
       {
@@ -103,7 +103,7 @@
         "tags": [],
         "title": "최근 글 19",
         "title_ko": "최근 기사 19",
-        "updated_at": "2026-11-29T11:41:00.000+09:00",
+        "updated_at": "2026-11-29T12:00:00.000+09:00",
         "url": "https://recent.example/articles/19"
       }
     ],

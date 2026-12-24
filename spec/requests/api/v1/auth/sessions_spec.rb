@@ -300,15 +300,16 @@ RSpec.describe 'Sessions', type: :request do
         post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }, as: :json
       end.not_to change(RefreshToken, :count)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.headers['Authorization'].nil?).to be(true)
-      expect(response.headers['Cache-Control']).to eq('no-store')
-      expect(response.parsed_body.keys.sort).to eq(%w[redirect_to user])
-      expect(response.parsed_body['redirect_to']).to eq('/')
-      expect_api_snapshot(response, 'post_api_v1_auth_login_session')
+      login_response = response
+      expect(login_response).to have_http_status(:ok)
+      expect(login_response.headers['Authorization'].nil?).to be(true)
+      expect(login_response.headers['Cache-Control']).to eq('no-store')
+      expect(login_response.parsed_body.keys.sort).to eq(%w[redirect_to user])
+      expect(login_response.parsed_body['redirect_to']).to eq('/')
 
       get api_v1_account_path
       expect(response).to have_http_status(:ok)
+      expect_api_snapshot(login_response, 'post_api_v1_auth_login_session')
     end
 
     # JSON 요청은 navigational이 아니라 Devise가 user_return_to를 지우지 않으므로 직접 꺼내 한 번만 쓰이게 한다.

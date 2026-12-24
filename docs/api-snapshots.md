@@ -33,20 +33,10 @@ bundle exec tapioca gem --verify
 해당 버전의 MatchSnapshot serializer/file 프로토콜에 JSON 및 엄격한 파일 어댑터를 전달한다.
 기존 젬의 글로벌 matcher hook이나 ENV 변경은 하지 않는다.
 
-최초 패치의 기준 JSON은 기존 SPA 계약 fixture와 고정한 Request Spec 데이터에서
-구성한 검토용 초기값이다. 실제 Rails/PostgreSQL 응답으로 아직 검증되지 않았으므로,
-정식 기준선으로 채택하기 전에 위 갱신 명령을 네 Request Spec에 실행한 뒤
-diff를 검토하고, 다른 seed로 갱신 없이 두 번 실행해야 한다.
-Gemfile.lock의 추가 의존성 또한 Bundler로 해석 결과를 확인한 후
-`RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`을 실행해
-새 gem RBI를 함께 커밋해야 한다.
-
-패치 작성 환경에서는 Ruby 4.0.5로 변경 Ruby 파일의 문법을 검사하고,
-RSpec 3.13/rspec-snapshot 2.0.3을 사용한 공통 헬퍼의 독립 테스트
-(seed 1410 및 20261222: 각각 11 examples, 0 failures)를 실행했다.
-독립 실행은 프로젝트 SimpleCov/Rails 부팅 없이 수행했다.
-전체 프로젝트 번들·PostgreSQL ra-pg 테스트 DB는 준비하지 못했으므로 RSpec Request Spec,
-Minitest, quality 및 Tapioca 검증은 미실행 상태이다.
+기준 JSON 24개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
+검증·갱신했고, 서로 다른 두 seed로 갱신 없이 재검증했다.
+`Gemfile.lock` 변경에 맞춰 `RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`으로
+새 gem RBI(`rspec`, `rspec-snapshot`, `awesome_print`)를 함께 커밋한다.
 
 ## 형식 및 시나리오 추가
 
@@ -74,12 +64,14 @@ Minitest, quality 및 Tapioca 검증은 미실행 상태이다.
   cursor 값의 계약은 아직 스냅샷화하지 않고 실제 다음 페이지 요청으로 검증한다.
 - 비밀 필드 원문은 저장하지 않는다. 승인한 경로만 `redact: [ [ 'refresh_token' ] ]`로
   비어 있지 않은 문자열을 [REDACTED]로 치환한다. null·누락·타입 변화는 숨기지 않는다.
-  Authorization 헤더와 Set-Cookie는 저장하지 않는다. 해당 토큰 존재/형식/세션 인증은
-  별도 단언한다. 예상치 못한 민감 필드, 서명 URL 또는 알려진 토큰의 반복 노출은 거부한다.
+  Authorization 헤더와 Set-Cookie는 저장하지 않으며, 헤더의 토큰·쿠키 값(쿠키 이름과 무관하게
+  모든 비-빈 값)이 본문에 복제되면 거부한다. 해당 토큰 존재/형식/세션 인증은 별도 단언한다.
+  예상치 못한 민감 필드, 서명 URL 또는 알려진 토큰의 반복 노출은 거부한다.
   일반 문자열의 임의 비밀을 탐지할 수 있는 완전한 DLP는 아니므로 합성 fixture만 사용하고,
   새 시나리오의 본문을 검토한다.
-- 불일치 시 원문 diff를 출력하지 않는다. 로컬에서 명시적으로 갱신 후 파일 diff를
-  검토한다. CI는 `git status --porcelain --untracked-files=all`로 추적/미추적 파일 드리프트를 검사한다.
+- 불일치 시 원문 diff를 출력하지 않고 스냅샷 파일명과 불일치 범주(`status`, `headers`,
+  `body_kind`, `body`)만 알린다. 로컬에서 명시적으로 갱신 후 파일 diff를 검토한다.
+  CI는 `git status --porcelain --untracked-files=all`로 추적/미추적 파일 드리프트를 검사한다.
 
 ## 도입 범위 및 후속 작업
 

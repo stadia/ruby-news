@@ -40,18 +40,23 @@ RSpec.describe ApiSnapshots do
     expect(File.read(snapshot_path)).to eq(original)
   end
 
-  it '상태, 헤더, 값, 자료형, 배열 순서, 누락을 각각 검출하고 원본을 바꾸지 않는다' do
+  it '상태, 헤더, 값, 자료형, 배열 순서, 누락을 각각 검출하고 불일치 범주만 알린다' do
     verify(response, env: { 'UPDATE_SNAPSHOTS' => 'true' })
     original = File.read(snapshot_path)
     [
-      response_class.new(201, headers, response.body),
-      response_class.new(200, headers.merge('Cache-Control' => 'public'), response.body),
-      response_class.new(200, headers, '{"z":[2,3],"a":{"nil":null,"b":true}}'),
-      response_class.new(200, headers, '{"z":[2.0,1],"a":{"nil":null,"b":true}}'),
-      response_class.new(200, headers, '{"z":[1,2],"a":{"nil":null,"b":true}}'),
-      response_class.new(200, headers, '{"z":[2,1],"a":{"b":true}}')
-    ].each do |changed|
-      expect { verify(changed) }.to raise_error(RSpec::Expectations::ExpectationNotMetError, /snapshot mismatch/)
+      [ response_class.new(201, headers, response.body), /differs in: status\)/ ],
+      [ response_class.new(200, headers.merge('Cache-Control' => 'public'), response.body), /differs in: headers\)/ ],
+      [ response_class.new(200, headers, '{"z":[2,3],"a":{"nil":null,"b":true}}'), /differs in: body\)/ ],
+      [ response_class.new(200, headers, '{"z":[2.0,1],"a":{"nil":null,"b":true}}'), /differs in: body\)/ ],
+      [ response_class.new(200, headers, '{"z":[1,2],"a":{"nil":null,"b":true}}'), /differs in: body\)/ ],
+      [ response_class.new(200, headers, '{"z":[2,1],"a":{"b":true}}'), /differs in: body\)/ ],
+      [ response_class.new(200, headers, ''), /differs in: body_kind, body\)/ ]
+    ].each do |changed, expected_category|
+      expect { verify(changed) }.to raise_error(RSpec::Expectations::ExpectationNotMetError) do |error|
+        expect(error.message).to match(/snapshot mismatch: #{name}\.json/)
+        expect(error.message).to match(expected_category)
+        expect(error.message).not_to include('public', '"z"')
+      end
       expect(File.read(snapshot_path)).to eq(original)
     end
   end
@@ -94,18 +99,29 @@ RSpec.describe ApiSnapshots do
     end
   end
 
-  it '헤더를 제한하고 명시적으로 허용된 토큰은 값 대신 안전한 문자열을 기록한다' do
-    secret = 'test-opaque-secret'
-    sensitive = response_class.new(200, headers.merge('Authorization' => "Bearer #{secret}", 'Set-Cookie' => secret),
-                                   JSON.generate('refresh_token' => secret, 'nested' => { 'ordinary' => 1 }))
-    verify(sensitive, redact: [ ['refresh_token'] ], env: { 'UPDATE_SNAPSHOTS' => 'true' })
+  it '헤더를 제한하고 인증·쿠키·허용 토큰을 독립적으로 보호한다' do
+    auth_secret = 'auth-opaque-secret'
+    cookie_secret = 'cookie-opaque-secret'
+    refresh_secret = 'refresh-opaque-secret'
+    sensitive_headers = headers.merge(
+      'Authorization' => "Bearer #{auth_secret}",
+      'Set-Cookie' => "app_sid=#{cookie_secret}; HttpOnly; Path=/"
+    )
+    sensitive = response_class.new(
+      200, sensitive_headers,
+      JSON.generate('refresh_token' => refresh_secret, 'nested' => { 'ordinary' => 1 })
+    )
+    verify(sensitive, redact: [ [ 'refresh_token' ] ], env: { 'UPDATE_SNAPSHOTS' => 'true' })
     original = File.read(snapshot_path)
-    expect(original).not_to include(secret, 'Authorization', 'Set-Cookie')
+    expect(original).not_to include(auth_secret, cookie_secret, refresh_secret, 'Authorization', 'Set-Cookie')
     expect(JSON.parse(original).dig('body', 'refresh_token')).to eq('[REDACTED]')
 
     sensitive.status = 201
-    expect { verify(sensitive, redact: [ ['refresh_token'] ]) }
-      .to raise_error(RSpec::Expectations::ExpectationNotMetError) { |error| expect(error.message).not_to include(secret) }
+    expect { verify(sensitive, redact: [ [ 'refresh_token' ] ]) }
+      .to raise_error(RSpec::Expectations::ExpectationNotMetError) do |error|
+        expect(error.message).to include('differs in: status')
+        expect(error.message).not_to include(auth_secret, cookie_secret, refresh_secret)
+      end
     expect(File.read(snapshot_path)).to eq(original)
   end
 
@@ -124,25 +140,34 @@ RSpec.describe ApiSnapshots do
     end
   end
 
-  it '허용된 토큰이 다른 필드로 복제되어도 기록하지 않는다' do
-    echoed = response_class.new(200, headers, '{"refresh_token":"opaque-secret","message":"echo opaque-secret"}')
-    expect { verify(echoed, redact: [ [ 'refresh_token' ] ], env: { 'UPDATE_SNAPSHOTS' => 'true' }) }
-      .to raise_error(RSpec::Expectations::ExpectationNotMetError) { |error| expect(error.message).not_to include('opaque-secret') }
-    expect(File.exist?(snapshot_path)).to be(false)
+  it '허용된 토큰이나 인증·쿠키 헤더 값이 본문에 복제되어도 기록하지 않는다' do
+    [
+      [ headers, '{"refresh_token":"refresh-echo-secret","message":"echo refresh-echo-secret"}',
+        [ [ 'refresh_token' ] ], 'refresh-echo-secret' ],
+      [ headers.merge('Authorization' => 'Bearer auth-echo-secret'), '{"message":"echo auth-echo-secret"}',
+        [], 'auth-echo-secret' ],
+      [ headers.merge('Set-Cookie' => 'app_sid=cookie-echo-secret; HttpOnly; Path=/'), '{"message":"echo cookie-echo-secret"}',
+        [], 'cookie-echo-secret' ]
+    ].each do |case_headers, body, redact, secret|
+      echoed = response_class.new(200, case_headers, body)
+      expect { verify(echoed, redact:, env: { 'UPDATE_SNAPSHOTS' => 'true' }) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError) { |error| expect(error.message).not_to include(secret) }
+      expect(File.exist?(snapshot_path)).to be(false)
+    end
   end
 
   it '오래된 스냅샷이 민감정보를 담아도 불일치 로그에는 출력하지 않는다' do
     File.write(snapshot_path, '{"password":"old-secret"}')
     expect { verify(response) }
-      .to raise_error(RSpec::Expectations::ExpectationNotMetError) { |error| expect(error.message).not_to include('old-secret') }
+      .to raise_error(RSpec::Expectations::ExpectationNotMetError) { |error| expect(error.message).not_to include('old-secret', 'password') }
     expect(File.read(snapshot_path)).to eq('{"password":"old-secret"}')
   end
 
   it 'redact가 누락·null·자료형 변경을 숨기지 않는다' do
     verify(response_class.new(200, headers, '{"refresh_token":"opaque"}'),
-           redact: [ ['refresh_token'] ], env: { 'UPDATE_SNAPSHOTS' => 'true' })
+           redact: [ [ 'refresh_token' ] ], env: { 'UPDATE_SNAPSHOTS' => 'true' })
     [ '{}', '{"refresh_token":null}', '{"refresh_token":123}', '{"refresh_token":""}' ].each do |body|
-      expect { verify(response_class.new(200, headers, body), redact: [ ['refresh_token'] ]) }
+      expect { verify(response_class.new(200, headers, body), redact: [ [ 'refresh_token' ] ]) }
         .to raise_error(RSpec::Expectations::ExpectationNotMetError)
     end
   end
