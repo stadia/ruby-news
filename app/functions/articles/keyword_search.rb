@@ -103,8 +103,10 @@ module Articles
         full = "(BOOL_OR(concept = 0) OR #{count} = :size)"
         partial = "(#{idf} >= #{query_idf} * 0.5 - :half_tolerance " \
                   "AND #{idf} >= :minimum_information AND BOOL_OR(concept > 0 AND concept <> ALL(CAST(:numeric AS integer[]))))"
-        score = "SUM(score * CASE WHEN concept = ANY(CAST(:flat AS integer[])) THEN idf ELSE 1 END " \
-                "+ CASE WHEN tagged THEN :tag_weight * COALESCE(idf, #{query_idf}) ELSE 0 END ORDER BY concept)"
+        # flat 개념은 가중치를 먼저 더하고 IDF를 한 번만 곱한다. 18×idf + 3×idf는 21×idf와 끝자리가 달라 동점이 깨진다(#1437).
+        score = "SUM(CASE WHEN concept = ANY(CAST(:flat AS integer[])) " \
+                "THEN (score + CASE WHEN tagged THEN :tag_weight ELSE 0 END) * idf " \
+                "ELSE score + CASE WHEN tagged THEN :tag_weight * COALESCE(idf, #{query_idf}) ELSE 0 END END ORDER BY concept)"
         Article.unscoped.from("(SELECT * FROM concept_hits LEFT JOIN concept_idf USING (concept)) AS concept_hits")
                .group(:article_id)
                .having("BOOL_OR(concept IS NULL) OR #{full} OR #{partial}", binds)
