@@ -12,9 +12,9 @@ PostgreSQL 테스트 DB(`ghcr.io/stadia/ra-pg:18`)와 현재 프로젝트의 테
 `UPDATE_SNAPSHOTS=false`, `1` 등은 검증 모드다.
 
 ```sh
-bundle exec rspec spec/lib/api_snapshots_spec.rb
-bundle exec rspec spec/requests/api/v1/{articles,home,error_envelope}_spec.rb spec/requests/api/v1/auth/sessions_spec.rb
-bundle exec rspec spec/requests/api/v1/{articles,home,error_envelope}_spec.rb spec/requests/api/v1/auth/sessions_spec.rb --seed 1410
+bundle exec rspec spec/lib/api_snapshots_spec.rb spec/lib/api_parity_spec.rb
+bundle exec rspec spec/requests/api/v1
+bundle exec rspec spec/requests/api/v1 --seed 1410
 
 # 로컬에서 의도한 변경만 갱신하고 diff를 검토한다.
 UPDATE_SNAPSHOTS=true bundle exec rspec spec/requests/api/v1/articles_spec.rb
@@ -64,8 +64,9 @@ bundle exec tapioca gem --verify
   cursor 값의 계약은 아직 스냅샷화하지 않고 실제 다음 페이지 요청으로 검증한다.
 - 비밀 필드 원문은 저장하지 않는다. 승인한 경로만 `redact: [ [ 'refresh_token' ] ]`로
   비어 있지 않은 문자열을 [REDACTED]로 치환한다. null·누락·타입 변화는 숨기지 않는다.
-  비밀이 아니어도 요청마다 무작위로 정해지는 새 글·댓글의 `slug`와 그 값이 든 `permalink`는 같은 방식으로 치환하고,
-  `permalink`가 `/posts/<slug>`인지는 Request Spec에서 단언한다(HTTP 비교는 확인하지 않는다).
+  비밀이 아니어도 요청마다 무작위로 정해지는 새 글·댓글의 `slug`와 그 값이 든 `permalink`는 같은 방식으로 치환한다.
+  치환 전에 `slug` 형식과 `permalink == "/posts/<slug>"` 일치를 RSpec·HTTP 비교 양쪽에서 확인하며,
+  Request Spec에서는 저장된 레코드의 `slug`와 일치하는지도 함께 단언한다.
   Authorization 헤더와 Set-Cookie는 저장하지 않으며, 헤더의 토큰·쿠키 값(쿠키 이름과 무관하게
   모든 비-빈 값)이 본문에 복제되면 거부한다. 해당 토큰 존재/형식/세션 인증은 별도 단언한다.
   422 `validation_failed` 응답(`error`·`fields`·`messages`)의 허용된 `fields` 키(`password`,
