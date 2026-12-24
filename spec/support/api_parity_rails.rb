@@ -1,14 +1,13 @@
 # typed: false
 # frozen_string_literal: true
 
-require 'active_support/testing/time_helpers'
+require 'socket'
 require_relative 'api_parity_upstream'
 
 # 스냅샷과 같은 조건의 Rails 서버. 다른 구현도 여기와 같은 조건을 자기 방식으로 맞춘다.
 module ApiParityRails
-  extend ActiveSupport::Testing::TimeHelpers
-
   NOW = '2026-11-29T12:00:00+09:00'
+  ALLOWED_HOSTS = %w[127.0.0.1 localhost ::1].freeze
 
   # 외부 페이지 요청만 가짜 서버로 돌리고 URL 검사는 그대로 둔다.
   module UpstreamFetch
@@ -21,17 +20,42 @@ module ApiParityRails
     end
   end
 
-  # 위에서 돌리지 못한 외부 요청이 있으면 나가기 전에 실패시킨다.
-  module LoopbackOnly
+  # Ruby 소켓 계층(TCPSocket·Socket.tcp)에서 루프백 외 연결이 나가기 전에 실패시킨다.
+  module LoopbackTcpSocket
     def open(host, ...)
-      raise SocketError, "external connection blocked: #{host}" unless %w[127.0.0.1 localhost ::1].include?(host)
+      ApiParityRails.verify_loopback_host!(host)
+      super
+    end
 
+    def new(host, ...)
+      ApiParityRails.verify_loopback_host!(host)
+      super
+    end
+  end
+
+  module LoopbackSocket
+    def tcp(host, ...)
+      ApiParityRails.verify_loopback_host!(host)
       super
     end
   end
 
   class << self
+    def verify_loopback_host!(host)
+      normalized = host.to_s.delete_prefix('[').delete_suffix(']')
+      return if ALLOWED_HOSTS.include?(normalized)
+
+      raise SocketError, 'external connection blocked'
+    end
+
+    def block_external_tcp!
+      TCPSocket.singleton_class.prepend(LoopbackTcpSocket) unless TCPSocket.singleton_class.ancestors.include?(LoopbackTcpSocket)
+      Socket.singleton_class.prepend(LoopbackSocket) unless Socket.singleton_class.ancestors.include?(LoopbackSocket)
+    end
+
     def serve
+      require 'active_support/testing/time_helpers'
+      extend ActiveSupport::Testing::TimeHelpers
       prepare
       server = Puma::Server.new(Rails.application, nil, log_writer: Puma::LogWriter.null)
       server.add_tcp_listener('127.0.0.1', 0)
@@ -44,6 +68,7 @@ module ApiParityRails
     private
 
     def prepare
+      block_external_tcp!
       travel_to(Time.zone.parse(NOW))
       # 운영처럼 오류를 JSON 봉투로 그리고 CSRF를 검사한다. Job은 등록만 하고 실행하지 않는다.
       Rails.application.env_config.merge!('action_dispatch.show_exceptions' => :all, 'action_dispatch.show_detailed_exceptions' => false)
@@ -58,7 +83,6 @@ module ApiParityRails
       Articles::HybridSearch.send(:remove_const, :CANDIDATE_POOL)
       Articles::HybridSearch.const_set(:CANDIDATE_POOL, pool)
       SafeHttp.singleton_class.prepend(UpstreamFetch)
-      TCPSocket.singleton_class.prepend(LoopbackOnly)
     end
   end
 end
