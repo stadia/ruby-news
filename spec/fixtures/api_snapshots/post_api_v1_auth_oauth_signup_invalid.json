@@ -1,0 +1,19 @@
+{
+  "body": {
+    "error": "validation_failed",
+    "fields": {
+      "username": [
+        "은(는) 이미 사용 중입니다"
+      ]
+    },
+    "messages": [
+      "아이디 은(는) 이미 사용 중입니다"
+    ]
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-store",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 422
+}

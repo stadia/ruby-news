@@ -136,8 +136,9 @@ RSpec.describe 'Sessions', type: :request do
             token
           end
 
-          run_test! do
+          run_test! do |response|
             expect(users(:john).refresh_tokens.active).to be_empty
+            expect_api_snapshot(response, 'delete_api_v1_auth_logout_bearer')
           end
         end
 
@@ -163,6 +164,17 @@ RSpec.describe 'Sessions', type: :request do
         end
       end
     end
+  end
+
+  # SPA는 CSRF 면제를 받으려고 본문 없이도 JSON 요청으로 보낸다.
+  it '세션 쿠키로 보낸 JSON 로그아웃은 세션을 끝낸다' do
+    post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: 'password' }, session_only: true }, as: :json
+    delete api_v1_auth_logout_path, headers: { 'Accept' => 'application/json', 'Content-Type' => 'application/json' }
+    logout = response
+
+    get api_v1_account_path, headers: { 'Accept' => 'application/json' }
+    expect(response).to have_http_status(:unauthorized)
+    expect_api_snapshot(logout, 'delete_api_v1_auth_logout_session')
   end
 
   describe 'POST /api/v1/auth/login 횟수 제한' do

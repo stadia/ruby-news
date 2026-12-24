@@ -140,6 +140,19 @@ RSpec.describe ApiSnapshots do
     end
   end
 
+  it '검증 오류의 fields 아래 비밀번호 키는 오류 문구 배열일 때만 허용한다' do
+    json = { 'content-type' => 'application/json' }
+    update = { env: { 'UPDATE_SNAPSHOTS' => 'true' } }
+    allowed = response_class.new(422, json, '{"fields":{"current_password":["을 입력해 주세요"]}}')
+
+    expect { verify(allowed, **update) }.not_to raise_error
+    [ '{"fields":{"password":"raw"}}', '{"fields":{"password":[{"value":"raw"}]}}', '{"password":["raw"]}',
+      '{"user":{"fields":{"password":["raw"]}}}' ].each do |body|
+      expect { verify(response_class.new(422, json, body), **update) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'unexpected sensitive field in snapshot')
+    end
+  end
+
   it '허용된 토큰이나 인증·쿠키 헤더 값이 본문에 복제되어도 기록하지 않는다' do
     [
       [ headers, '{"refresh_token":"refresh-echo-secret","message":"echo refresh-echo-secret"}',

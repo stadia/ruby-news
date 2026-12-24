@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../../support/api_snapshots'
 
 RSpec.describe 'Registrations', type: :request do
+  include ApiSnapshots
   fixtures :users, :fedipub_actors
 
   validation_schema = {
@@ -68,6 +70,7 @@ RSpec.describe 'Registrations', type: :request do
           expect(response).to have_http_status(:unauthorized)
           get root_path
           expect(response.body).to include('가입이 완료되었습니다. 이메일로 발송된 확인 링크를 클릭해 계정을 활성화해 주세요.')
+          expect_api_snapshot(created, 'post_api_v1_auth_signup_created')
         end
       end
 
@@ -85,6 +88,7 @@ RSpec.describe 'Registrations', type: :request do
           expect(json['fields']['password_confirmation']).not_to be_empty
           expect(json['messages']).to include(*json['fields'].flat_map { |attr, msgs| msgs.map { |m| User.human_attribute_name(attr) + ' ' + m } })
           expect(User.find_by(email: 'dup@example.com')).to be_nil
+          expect_api_snapshot(response, 'post_api_v1_auth_signup_invalid')
         end
       end
 
@@ -96,6 +100,7 @@ RSpec.describe 'Registrations', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('auth.rate_limited'))
+          expect_api_snapshot(response, 'post_api_v1_auth_signup_rate_limited')
         end
       end
     end

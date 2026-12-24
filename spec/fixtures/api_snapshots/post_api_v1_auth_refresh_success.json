@@ -1,0 +1,13 @@
+{
+  "body": {
+    "access_token": "[REDACTED]",
+    "expires_in": 900,
+    "refresh_token": "[REDACTED]"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

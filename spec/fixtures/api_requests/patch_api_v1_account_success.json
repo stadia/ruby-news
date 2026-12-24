@@ -1,0 +1,10 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/account",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "multipart/form-data; boundary=----------XnJLe9ZIbbGUYtzPQJ16u1"
+  },
+  "auth": "bearer",
+  "body": "------------XnJLe9ZIbbGUYtzPQJ16u1\r\ncontent-disposition: form-data; name=\"user[email]\"\r\n\r\njohn@example.com\r\n------------XnJLe9ZIbbGUYtzPQJ16u1\r\ncontent-disposition: form-data; name=\"user[name]\"\r\n\r\n새이름\r\n------------XnJLe9ZIbbGUYtzPQJ16u1\r\ncontent-disposition: form-data; name=\"user[locale]\"\r\n\r\nja\r\n------------XnJLe9ZIbbGUYtzPQJ16u1\r\ncontent-disposition: form-data; name=\"user[username]\"\r\n\r\nhijacked\r\n------------XnJLe9ZIbbGUYtzPQJ16u1\r\ncontent-disposition: form-data; name=\"user[roles][]\"\r\n\r\nadmin\r\n------------XnJLe9ZIbbGUYtzPQJ16u1--\r\n"
+}

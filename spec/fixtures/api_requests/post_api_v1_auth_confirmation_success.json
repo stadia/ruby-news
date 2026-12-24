@@ -1,0 +1,12 @@
+{
+  "method": "POST",
+  "path": "/api/v1/auth/confirmation",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "body": "{\"user\":{\"email\":\"john@example.com\"}}",
+  "state": [
+    "unconfirmed_john"
+  ]
+}

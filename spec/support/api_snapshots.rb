@@ -200,6 +200,11 @@ module ApiSnapshots
       SECRET_VALUE.match?(value) || secrets.any? { |secret| value.include?(secret) }
     end
 
+    # 검증 오류의 fields.password 등은 비밀 값이 아니라 속성별 오류 문구다.
+    def error_messages?(path, value)
+      path == [ 'fields' ] && value.is_a?(Array) && value.all?(String)
+    end
+
     def sanitize(value, path, redact, secrets)
       if redact.include?(path) && !value.nil?
         unless value.is_a?(String) && !value.empty?
@@ -212,7 +217,7 @@ module ApiSnapshots
       when Hash
         value.to_h do |key, child|
           child_path = path + [ key ]
-          if sensitive_value?(key, secrets) || (SECRET_KEY.match?(key) && !redact.include?(child_path))
+          if sensitive_value?(key, secrets) || (SECRET_KEY.match?(key) && !redact.include?(child_path) && !error_messages?(path, child))
             fail_snapshot!('unexpected sensitive field in snapshot')
           end
           [ key, sanitize(child, child_path, redact, secrets) ]
@@ -240,7 +245,7 @@ module ApiSnapshots
     actual = response.request
     same = actual.request_method == expected['method'] && actual.original_fullpath == expected['path'] &&
       expected['headers'].all? { |key, value| actual.headers[key] == value } &&
-      actual.raw_post.to_s == expected['body'].to_s &&
+      actual.raw_post.to_s.b == expected['body'].to_s.b &&
       actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
   end

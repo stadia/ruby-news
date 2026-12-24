@@ -7,6 +7,8 @@
 #   PARITY_DATABASE_URL=postgres://localhost:5432/news_parity_test bin/api-parity-rails [시나리오 ...]
 
 ENV["RAILS_ENV"] = "test"
+# 재설정 토큰 digest가 이 값에 묶인다(api_states/reset_password_token.sql). 비교 전용 값이다.
+ENV["SECRET_KEY_BASE"] = "api-parity-secret-key-base"
 ENV["TEST_DATABASE_URL"] = ENV.fetch("PARITY_DATABASE_URL")
 require_relative "../config/environment"
 require_relative "../spec/support/api_parity_rails"
