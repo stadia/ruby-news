@@ -103,8 +103,8 @@ PARITY_DATABASE_URL="$PARITY_DB" bin/api-parity http://127.0.0.1:3000 get_api_v1
   동시 실행이 같은 parity DB를 덮어쓰지 못하게 막는다. 일반 RSpec의 자식 CLI 테스트는
   `PARITY_DATABASE_URL`을 명시적으로 비워 셸 환경 변수가 섞이지 않게 격리한다.
   값이 없으면 DB와 외부 응답을 준비하지 않고 부수 효과도 비교하지 않는다.
-- `spec/fixtures/api_effects/`에 같은 이름의 파일이 있는 시나리오는 DB 변경과 Job 등록도 비교한다.
-  방법은 [api-side-effects.md](api-side-effects.md)에 있다.
+- `spec/fixtures/api_effects/`에 같은 이름의 파일이 있는 시나리오는 DB 변경과 Job 등록도 비교한다. 쓰기 API별 부수 효과 목록과
+  JWT·refresh token·세션 쿠키 호환 결정은 [api-side-effects.md](api-side-effects.md)에 있다.
 
 ### 비교 대상 서버가 맞출 조건
 
