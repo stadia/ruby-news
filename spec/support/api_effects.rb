@@ -10,6 +10,8 @@ module ApiEffects
   SECRET_COLUMN = /token|password|secret|digest|(?:private|public)_key|webhook_url|\A(?:auth|p256dh|endpoint)\z/i
   SENSITIVE_KEY = Regexp.union(ApiSnapshots::SECRET_KEY, SECRET_COLUMN)
   UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
+  # 새 글의 slug는 urlsafe_base64(16)를 friendly_id가 다듬은 값이라 실행마다 바뀐다(Post#random_slug).
+  RANDOM_SLUG = /\A[a-z0-9_-]{16,22}\z/
 
   class << self
     def exist?(name)
@@ -26,6 +28,7 @@ module ApiEffects
 
     def diff(before, after, jobs)
       database = after.to_h { |table, rows| [ table, table_diff(before.fetch(table), rows) ] }.reject { |_, changes| changes.empty? }
+      database.dig('posts', 'inserted')&.each { |row| row['slug'] = '[RANDOM]' if RANDOM_SLUG.match?(row['slug']) }
       canonicalize({ 'database' => database, 'jobs' => jobs }, ApiSnapshots::JsonSerializer.new)
     end
 

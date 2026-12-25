@@ -117,6 +117,19 @@ RSpec.describe ApiEffects, type: :request do
         'things' => { 'updated' => [ { 'id' => 1, 'changes' => { 'token_digest' => %w[[REDACTED] [REDACTED]] } } ] }
       )
     end
+
+    it '새 글의 무작위 slug만 가리고, 형식이 다르거나 바뀐 slug는 남긴다' do
+      post = { 'id' => 1, 'slug' => 'kfy41ehtrl8brvmv8ckovw' }
+      changes = ->(before, after) { described_class.diff({ 'posts' => before }, { 'posts' => after }, []).dig('database', 'posts') }
+
+      expect(changes.call([], [ post ])).to eq('inserted' => [ post.merge('slug' => '[RANDOM]') ])
+      [ nil, '', '발행할-제목', 'short' ].each do |slug|
+        expect(changes.call([], [ post.merge('slug' => slug) ])).to eq('inserted' => [ post.merge('slug' => slug) ])
+      end
+      expect(changes.call([ post ], [ post.merge('slug' => 'published-title-of-post') ]))
+        .to eq('updated' => [ { 'id' => 1, 'changes' => { 'slug' => [ post['slug'], 'published-title-of-post' ] } } ])
+      expect(diff([], [ post ])).to eq('things' => { 'inserted' => [ post ] })
+    end
   end
 
   # 응답은 스냅샷과 같지만 Job을 알리지 않거나 DB를 바꾸지 않는 서버를 흉내 낸다.

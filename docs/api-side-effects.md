@@ -101,11 +101,12 @@ Rust가 등록한 Job을 Rails 워커가 실행하려면 이 값까지 같아야
 
 - 이름이 `token`, `password`, `secret`, `digest`, `private_key`, `public_key`, `webhook_url` 등에 해당하는 열은 값을 `[REDACTED]`로,
   UUID는 `[UUID]`로 바꿔 저장한다. null인지와 값이 바뀌었는지는 남는다.
+- 새로 추가된 `posts` 행의 무작위 `slug`는 `[RANDOM]`으로 바꾼다(소문자·숫자·`_`·`-` 16~22자). 형식이 다르거나 발행하며 바뀐 `slug`는 그대로 비교한다.
 - 불일치하면 값 없이 달라진 테이블 이름과 `jobs`만 출력한다.
 - 메일, 캐시, 실제 연합 전송은 비교하지 않는다. 연합은 `fedipub_activities` 행과 `NotifyInboxJob` 등록까지 본다.
 
-시범 적용한 시나리오는 `post_api_v1_articles_created`, `post_api_v1_articles_slug_like_created`이다.
-RSpec(`spec/lib/api_effects_spec.rb`)도 같은 기준 파일로 Rails를 검사한다.
+기사·좋아요·부스트·글·댓글의 쓰기 성공 시나리오에 적용했다(#1462).
+RSpec(`spec/lib/api_effects_spec.rb`)은 그중 `post_api_v1_articles_created`, `post_api_v1_articles_slug_like_created`로 도구 자체를 검사한다.
 
 ```sh
 # 이름을 준 시나리오의 기준 파일을 새로 쓴다. 로컬에서만 되며, 내용을 검토한 뒤 커밋한다.
