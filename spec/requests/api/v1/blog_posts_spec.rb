@@ -73,7 +73,7 @@ RSpec.describe 'BlogPosts', type: :request do
           body = JSON.parse(response.body)
           expect(body['drafts'].pluck('id')).to eq(%w[bp-new-draft bp-old-draft])
           expect(body['published'].pluck('id')).to eq(%w[bp-new-pub bp-old-pub])
-          expect(body['trash'].pluck('id')).to contain_exactly('bp-trashed', 'bp-trashed-draft')
+          expect(body['trash'].pluck('id')).to eq(%w[bp-trashed-draft bp-trashed])
           expect(body['drafts'].first).to include('title' => '', 'status' => 'draft', 'published_at' => nil, 'permalink' => nil)
           expect(body['published'].first).to include('status' => 'published', 'permalink' => '/@john/blog/bp-new-pub')
           expect(body['published'].first['published_at']).to be_present
@@ -235,6 +235,7 @@ RSpec.describe 'BlogPosts', type: :request do
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
+        let(:blog) { snapshot_blog('get_api_v1_blog_posts_slug_unauthorized', 'bp-edit') }
 
         run_test! { |response| expect_api_snapshot(response, 'get_api_v1_blog_posts_slug_unauthorized') }
       end

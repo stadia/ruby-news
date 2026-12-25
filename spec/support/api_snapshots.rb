@@ -263,6 +263,7 @@ module ApiSnapshots
         [ 'text', body ]
       end
 
+      verify_redacted_post_permalink!(value, redact) if kind == 'json'
       validation_error = validation_failed_response?(response.status, value)
       secrets = response_secrets(response, value, redact)
       { 'status' => response.status, 'headers' => sanitize(headers, [], [], secrets),
@@ -323,6 +324,16 @@ module ApiSnapshots
 
     def sensitive_value?(value, secrets)
       SECRET_VALUE.match?(value) || secrets.any? { |secret| value.include?(secret) }
+    end
+
+    # 무작위 slug·permalink를 함께 치환할 때 치환 전에 형식과 두 필드의 일치를 먼저 확인한다.
+    def verify_redacted_post_permalink!(body, redact)
+      return unless redact.include?(%w[post slug]) && redact.include?(%w[post permalink])
+
+      slug = body.is_a?(Hash) ? body.dig('post', 'slug') : nil
+      permalink = body.is_a?(Hash) ? body.dig('post', 'permalink') : nil
+      valid = slug.is_a?(String) && slug.match?(/\A[A-Za-z0-9_-]+\z/) && permalink == "/posts/#{slug}"
+      fail_snapshot!('unexpected post permalink for redacted slug') unless valid
     end
 
     def validation_failed_response?(status, body)

@@ -258,7 +258,8 @@ RSpec.describe 'Posts', type: :request do
           created = Post.find(item['id'])
           expect(created).to have_attributes(user_id: users(:john).id, parent_id: root.id)
           expect(created.body).to include('@john')
-          expect(item['permalink']).to eq("/posts/#{item['slug']}")
+          expect(item['slug']).to eq(created.slug)
+          expect(item['permalink']).to eq("/posts/#{created.slug}")
           expect_api_snapshot(response, 'post_api_v1_posts_reply_created', redact: [ %w[post slug], %w[post permalink] ])
         end
       end
@@ -276,16 +277,24 @@ RSpec.describe 'Posts', type: :request do
           created = Post.find(item['id'])
           expect(created.body.to_s).not_to include('@john')
           expect(created.tag_list).to be_empty
-          expect(item['permalink']).to eq("/posts/#{item['slug']}")
+          expect(item['slug']).to eq(created.slug)
+          expect(item['permalink']).to eq("/posts/#{created.slug}")
           expect_api_snapshot(response, 'post_api_v1_posts_created', redact: [ %w[post slug], %w[post permalink] ])
         end
       end
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
-        let(:payload) { { post: { body: '<p>안녕</p>' } } }
 
-        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_posts_unauthorized') }
+        context '새 글' do
+          let(:payload) { { post: { body: '<p>안녕</p>' } } }
+
+          run_test! { |response| expect_api_snapshot(response, 'post_api_v1_posts_unauthorized') }
+        end
+
+        context '답글' do
+          run_test!
+        end
       end
 
       response '400', '잘못된 요청 파라미터' do
@@ -383,7 +392,12 @@ RSpec.describe 'Posts', type: :request do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
         before { load_api_state('post_api_v1_posts_parent_not_found') }
-        let(:payload) { { post: { body: '<p>답글</p>', parent_id: Post.visible.find_by!(slug: 'thread-later').id } } }
+        let(:child) do
+          post = Post.visible.find_by!(slug: 'thread-later')
+          expect(post.root).to be_draft
+          post
+        end
+        let(:payload) { { post: { body: '<p>답글</p>', parent_id: child.id } } }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'not_found')
