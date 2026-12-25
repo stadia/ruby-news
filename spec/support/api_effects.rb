@@ -19,6 +19,9 @@ module ApiEffects
   RANDOM_SLUG = /\A(?=.{1,22}\z)[a-z0-9_](?:[a-z0-9_]|-(?=[a-z0-9_]))*\z/
   WRITE_METHODS = %w[POST PUT PATCH DELETE].freeze
   MAIL_KEYS = %w[template to].freeze
+  # 잘못 보고한 내용이 기준 파일에 남지 않도록 아는 메일 종류와 테스트 주소만 받는다. 새 메일을 비교하면 종류를 더한다.
+  MAIL_TEMPLATES = %w[confirmation_instructions reset_password_instructions].freeze
+  MAIL_RECIPIENT = /\A[a-z0-9._-]+@example\.com\z/
 
   class << self
     def exist?(name)
@@ -48,7 +51,9 @@ module ApiEffects
       end
     end
 
-    def diff(before, after, jobs, mails: [], response: nil, redact: [])
+    def diff(before, after, jobs, mails: [], response: nil, redact: [], authorization: nil)
+      mails.each { |mail| validate_mail!(mail) } # 아래 정렬이 형식을 믿으므로 먼저 검사한다.
+      verify_denylisted_jti!(before, after, authorization) if authorization
       verify_inserted_refresh_token_digest!(before, after, response:) if redact.include?(%w[refresh_token])
       database = after.to_h { |table, rows| [ table, table_diff(before.fetch(table), rows) ] }.reject { |_, changes| changes.empty? }
       redact_inserted_post_slug!(database, response:, redact:) if post_slug_redacted?(redact)
@@ -125,8 +130,7 @@ module ApiEffects
 
     # 응답의 refresh_token 원문이 DB에 삽입된 refresh_tokens.token_digest(SHA-256 hex)와 일치하는지 마스킹 전에 확인한다.
     def verify_inserted_refresh_token_digest!(before, after, response:)
-      before_ids = before.fetch('refresh_tokens', []).to_set { |row| row['id'] }
-      inserted = after.fetch('refresh_tokens', []).reject { |row| before_ids.include?(row['id']) }
+      inserted = inserted_rows(before, after, 'refresh_tokens')
       body = parse_response_json(response)
       raw = body['refresh_token']
       matched = inserted.one? && raw.is_a?(String) && !raw.empty? &&
@@ -134,6 +138,25 @@ module ApiEffects
       return if matched
 
       ApiSnapshots.fail_snapshot!('refresh token digest mismatch between response and database')
+    end
+
+    # 로그아웃이 폐기한 jti가 요청에 쓴 토큰의 것인지 마스킹 전에 확인한다.
+    def verify_denylisted_jti!(before, after, authorization)
+      inserted = inserted_rows(before, after, 'jwt_denylists')
+      return if inserted.empty?
+
+      claims = JSON.parse(authorization.split('.')[1].to_s.tr('-_', '+/').unpack1('m'))
+      jti = claims['jti'] if claims.is_a?(Hash)
+      return if jti && inserted.all? { |row| row['jti'] == jti }
+
+      ApiSnapshots.fail_snapshot!('denylisted jti does not match the request token')
+    rescue JSON::ParserError, EncodingError
+      ApiSnapshots.fail_snapshot!('denylisted jti does not match the request token')
+    end
+
+    def inserted_rows(before, after, table)
+      before_ids = before.fetch(table, []).to_set { |row| row['id'] }
+      after.fetch(table, []).reject { |row| before_ids.include?(row['id']) }
     end
 
     # 무작위 slug를 [RANDOM]으로 바꾸기 전에, 응답의 slug와 실제 삽입된 posts 행의 slug 일치 및 생성 형식을 먼저 확인한다.
@@ -202,15 +225,11 @@ module ApiEffects
         ApiSnapshots.fail_snapshot!('invalid mail entry in effects')
       end
 
-      template = mail['template']
       recipients = mail['to']
-      unless template.is_a?(String) && !template.empty? && recipients.is_a?(Array) && recipients.any? &&
-          recipients.all? { |recipient| recipient.is_a?(String) && !recipient.empty? }
-        ApiSnapshots.fail_snapshot!('invalid mail entry in effects')
-      end
+      return if MAIL_TEMPLATES.include?(mail['template']) && recipients.is_a?(Array) && recipients.any? &&
+        recipients.all? { |recipient| recipient.is_a?(String) && MAIL_RECIPIENT.match?(recipient) }
 
-      validate_safe_value!(template)
-      recipients.each { |recipient| validate_safe_value!(recipient) }
+      ApiSnapshots.fail_snapshot!('invalid mail entry in effects')
     end
 
     def validate_table_changes!(changes)

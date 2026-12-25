@@ -33,7 +33,7 @@ bundle exec tapioca gem --verify
 해당 버전의 MatchSnapshot serializer/file 프로토콜에 JSON 및 엄격한 파일 어댑터를 전달한다.
 기존 젬의 글로벌 matcher hook이나 ENV 변경은 하지 않는다.
 
-기준 JSON 165개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
+기준 JSON 166개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
 검증·갱신했고, 서로 다른 두 seed로 갱신 없이 재검증했다.
 `Gemfile.lock` 변경에 맞춰 `RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`으로
 새 gem RBI(`rspec`, `rspec-snapshot`, `awesome_print`)를 함께 커밋한다.
@@ -104,7 +104,7 @@ PARITY_DATABASE_URL="$PARITY_DB" bin/api-parity http://127.0.0.1:3000 get_api_v1
   `PARITY_DATABASE_URL`을 명시적으로 비워 셸 환경 변수가 섞이지 않게 격리한다.
   값이 없으면 DB와 외부 응답을 준비하지 않고 부수 효과도 비교하지 않는다.
 - `spec/fixtures/api_effects/`에 같은 이름의 파일이 있는 시나리오는 DB 변경·Job 등록·메일 발송도 비교한다. 쓰기 API별 부수 효과 목록과
-  JWT·refresh token·세션 쿠키 호환 결정은 [api-side-effects.md](api-side-effects.md)에 있다.
+  다른 구현의 인증 조건은 [api-side-effects.md](api-side-effects.md)에 있다.
 
 ### 비교 대상 서버가 맞출 조건
 
@@ -167,7 +167,7 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 
 ### HTTP 비교 범위
 
-스냅샷 165개 중 156개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+스냅샷 166개 중 157개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
 빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 9개는 RSpec에서만 검증한다.
 
 | 제외한 시나리오 | 이유 |
@@ -213,6 +213,8 @@ Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
 #1462에서 발행한 블로그 글의 저장·삭제·복원·영구 삭제와 언팔로우 5개를 더했다. 응답은 초안·거절과 같고
 [부수 효과](api-side-effects.md)만 다르다.
 
+#1463에서 계정의 이메일 변경 1개를 더했다. 응답은 이름·언어 수정과 같고 `unconfirmed_email`과 확인 메일이 다르다.
+
 다음 목록은 현재 Swagger에 있는 모든 API v1 operation과 문서화된 상태/인증을 기록한
 인벤토리다. 모든 operation에 대표 시나리오를 적용했고, 적용하지 않은 상태 코드의 이유는 위에 적었다.
 Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한다.
@@ -220,7 +222,7 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | Method / endpoint | Swagger 상태 | 인증 옵션 | 적용 범위 |
 |---|---|---|---|
 | `GET /api/v1/account` | 200, 401 | cookie_auth / bearer_auth | 200/401 |
-| `PATCH /api/v1/account` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 200/422(현재 비밀번호 불일치) |
+| `PATCH /api/v1/account` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 200(이름·언어, 이메일 변경)/422(현재 비밀번호 불일치) |
 | `PUT /api/v1/account/password` | 200, 422, 401, 429 | cookie_auth / bearer_auth | 200/422/401 |
 | `GET /api/v1/articles` | 200 | cookie_auth / bearer_auth / anonymous | 200 첫 목록 (cursor 연속성은 별도 단언) |
 | `POST /api/v1/articles` | 201, 200, 422, 400, 401, 429 | cookie_auth / bearer_auth | 201/200/422/400/401/429 |

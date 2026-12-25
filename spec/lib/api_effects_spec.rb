@@ -49,7 +49,7 @@ RSpec.describe ApiEffects, type: :request do
     yield if block_given?
     process(request.fetch('method').downcase.to_sym, request.fetch('path'), params: request['body'], headers:)
     jobs = enqueued_jobs.map { |job| ApiEffects.job_entry(job) }
-    described_class.diff(before, described_class.capture(connection), jobs, mails:, response:, redact: request.fetch('redact', []))
+    described_class.diff(before, described_class.capture(connection), jobs, mails:, response:, redact: request.fetch('redact', []), authorization: headers['authorization'])
   ensure
     Thread.current[:api_effects_spec_mails] = nil
   end
@@ -135,6 +135,15 @@ RSpec.describe ApiEffects, type: :request do
       expect { described_class.verify!(effects, name) }.not_to raise_error
       expect_mismatch(effects.merge('database' => effects['database'].except('refresh_tokens')), name, 'refresh_tokens')
       expect_mismatch(effects.merge('database' => effects['database'].except('jwt_denylists')), name, 'jwt_denylists')
+    end
+
+    it '이메일을 바꾸면 새 주소로 확인 메일 1건을 보내고, 빠지면 실패한다' do
+      name = 'patch_api_v1_account_email_changed'
+      effects = effects_of(name)
+
+      expect { described_class.verify!(effects, name) }.not_to raise_error
+      expect(effects['mails']).to eq([ { 'template' => 'confirmation_instructions', 'to' => [ 'changed@example.com' ] } ])
+      expect_mismatch(effects.merge('mails' => []), name, 'mails')
     end
 
     it '토큰 갱신은 기존 refresh token 폐기가 빠지면 실패한다' do
@@ -224,6 +233,20 @@ RSpec.describe ApiEffects, type: :request do
         .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'refresh token digest mismatch between response and database')
     end
 
+    it 'Bearer 요청이 추가한 jwt_denylists 행은 그 요청 토큰의 jti와 같아야 한다' do
+      jti = SecureRandom.uuid
+      token_for = ->(claims) { "Bearer header.#{[ JSON.generate(claims) ].pack('m0').tr('+/', '-_').delete('=')}.signature" }
+      denylist = ->(authorization) do
+        described_class.diff({ 'jwt_denylists' => [] }, { 'jwt_denylists' => [ { 'id' => 1, 'jti' => jti } ] }, [], authorization:)
+      end
+
+      expect(denylist.call(token_for.call('sub' => '1', 'jti' => jti)).dig('database', 'jwt_denylists', 'inserted')).to eq([ { 'id' => 1, 'jti' => '[UUID]' } ])
+      [ token_for.call('jti' => SecureRandom.uuid), token_for.call('sub' => '1'), token_for.call([]), 'Bearer broken' ].each do |authorization|
+        expect { denylist.call(authorization) }
+          .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'denylisted jti does not match the request token')
+      end
+    end
+
     it '새 글 생성 시나리오에서만 응답·DB slug 일치와 parameterize 형식을 검증한 뒤 [RANDOM]으로 치환한다' do
       post = { 'id' => 1, 'slug' => 'kfy41ehtrl8brvmv8ckovw' }
       shortened = { 'id' => 1, 'slug' => 'a1_b2-c3_d4-e5' }
@@ -297,6 +320,29 @@ RSpec.describe ApiEffects, type: :request do
         .to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: mails)\n" ])
       expect(run_parity([ before, after ], [ job ], [ mail.merge('to' => [ 'other@example.com' ]) ], expected_mails: [ mail ]))
         .to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: mails)\n" ])
+    end
+
+    it '형식이 틀린 메일 보고는 그 시나리오만 원문 없이 실패시키고 다음 시나리오를 계속 검사한다' do
+      next_name = 'get_api_v1_articles_slug_not_found'
+      allow(described_class).to receive(:capture).and_return(before)
+      allow(ApiParity).to receive_messages(reset_database!: nil, auth_headers: {})
+      allow(ApiParity).to receive(:with_database_lock).and_yield(:connection)
+
+      [ nil, 'raw-recipient', [ nil ], [] ].each do |to|
+        allow(ApiParity).to receive(:send_request) do |_uri, method, *|
+          if method == 'POST'
+            body = StringIO.new(JSON.generate('template' => 'confirmation_instructions', 'to' => to))
+            ApiParityUpstream.call('REQUEST_METHOD' => 'POST', 'PATH_INFO' => '/mails', 'rack.input' => body)
+          end
+          snapshot = JSON.parse(File.read(File.join(ApiSnapshots::DIRECTORY, "#{method == 'POST' ? name : next_name}.json")))
+          ApiParity::Response.new(snapshot['status'], snapshot['headers'], JSON.generate(snapshot['body']))
+        end
+
+        out = StringIO.new
+        ApiParity.run('http://127.0.0.1:1', [ name, next_name ], database_url: 'unused', out:)
+
+        expect(out.string).to eq("FAIL #{name}: invalid mail entry in effects\nPASS #{next_name}\n")
+      end
     end
 
     it '필수 부수 효과 시나리오의 기준 파일이 없으면 HTTP 응답만 통과시키지 않고 실패한다' do
@@ -418,7 +464,11 @@ RSpec.describe ApiEffects, type: :request do
         [ { 'database' => {}, 'jobs' => [], 'mails' => [ { 'template' => 'confirmation_instructions', 'to' => [ 'a@example.com' ], 'body' => 'https://example.com/?confirmation_token=mail-secret' } ] },
           'invalid mail entry in effects', 'mail-secret' ],
         [ { 'database' => {}, 'jobs' => [], 'mails' => [ { 'template' => 'https://example.com/?token=mail-template-secret', 'to' => [ 'a@example.com' ] } ] },
-          'unexpected sensitive value in effects', 'mail-template-secret' ]
+          'invalid mail entry in effects', 'mail-template-secret' ],
+        [ { 'database' => {}, 'jobs' => [], 'mails' => [ { 'template' => 'opaque-template-secret', 'to' => [ 'a@example.com' ] } ] },
+          'invalid mail entry in effects', 'opaque-template-secret' ],
+        [ { 'database' => {}, 'jobs' => [], 'mails' => [ { 'template' => 'confirmation_instructions', 'to' => [ 'a@example.com', 'real-person@company.test' ] } ] },
+          'invalid mail entry in effects', 'real-person' ]
       ]
 
       unsafe_cases.each do |effects, expected_error, secret|

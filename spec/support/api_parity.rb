@@ -85,7 +85,7 @@ module ApiParity
       redact = request.fetch('redact', [])
       # env를 비워 UPDATE_SNAPSHOTS가 있어도 기준 파일을 덮어쓰지 않는다.
       ApiSnapshots.verify!(response, name, env: {}, redact:)
-      verify_effects!(connection, name, before, update_effects, response:, redact:) if before
+      verify_effects!(connection, name, before, update_effects, response:, redact:, authorization: auth['authorization']) if before
       out.puts "PASS #{label}"
       true
     rescue RSpec::Expectations::ExpectationNotMetError => e
@@ -168,10 +168,10 @@ module ApiParity
       ApiEffects.capture(connection)
     end
 
-    def verify_effects!(connection, name, before, update, response:, redact:)
+    def verify_effects!(connection, name, before, update, response:, redact:, authorization:)
       effects = ApiEffects.diff(
         before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs,
-        mails: ApiParityUpstream.take_mails, response:, redact:
+        mails: ApiParityUpstream.take_mails, response:, redact:, authorization:
       )
       ApiEffects.verify!(effects, name, update:)
     end
