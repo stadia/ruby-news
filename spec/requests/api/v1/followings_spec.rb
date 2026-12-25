@@ -178,7 +178,7 @@ RSpec.describe 'Followings', type: :request do
     end
   end
 
-  it '본인이 건 팔로우(언팔로우)도 204로 지우고 연합 Undo를 남긴다' do
+  it '본인이 건 수락된 팔로우(언팔로우)도 204로 지우고 연합 Undo를 남긴다' do
     load_api_state('delete_api_v1_followings_id_unfollowed')
     following = Fedipub::Following.find_by!(actor: john.fedipub_actor, target_actor: users(:jane).fedipub_actor)
 
@@ -188,6 +188,15 @@ RSpec.describe 'Followings', type: :request do
     expect(Fedipub::Following.exists?(following.id)).to be(false)
     expect(Fedipub::Activity.where(actor: john.fedipub_actor, action: 'Undo').count).to eq(1)
     expect_api_snapshot(response, 'delete_api_v1_followings_id_unfollowed')
+  end
+
+  it '수락 전 본인이 건 팔로우 요청 취소도 204로 지운다' do
+    following = Fedipub::Following.create!(actor: john.fedipub_actor, target_actor: users(:jane).fedipub_actor, status: :pending)
+
+    delete "/api/v1/followings/#{following.to_param}", headers: { 'Accept' => 'application/json', 'Authorization' => auth_token(john) }
+
+    expect(response).to have_http_status(:no_content)
+    expect(Fedipub::Following.exists?(following.id)).to be(false)
   end
 
   it '팔로우를 건 쪽(actor)은 수락할 수 없다(accept?는 target만 허용)' do

@@ -10,12 +10,29 @@ module ApiEffects
   SECRET_COLUMN = /token|password|secret|digest|(?:private|public)_key|webhook_url|\A(?:auth|p256dh|endpoint)\z/i
   SENSITIVE_KEY = Regexp.union(ApiSnapshots::SECRET_KEY, SECRET_COLUMN)
   UUID = /\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/
-  # 새 글의 slug는 urlsafe_base64(16)를 friendly_id가 다듬은 값이라 실행마다 바뀐다(Post#random_slug).
-  RANDOM_SLUG = /\A[a-z0-9_-]{16,22}\z/
+  # SecureRandom.urlsafe_base64(16).downcase를 FriendlyId의 parameterize로 다듬은 형식:
+  # 소문자·숫자·`_`·`-` 최대 22자, 양끝 `-` 불가, 연속 `--` 불가.
+  RANDOM_SLUG = /\A(?=.{1,22}\z)[a-z0-9_](?:[a-z0-9_]|-(?=[a-z0-9_]))*\z/
+  WRITE_METHODS = %w[POST PUT PATCH DELETE].freeze
+  # 인증·계정 API는 #1463에서 더한다.
+  EXEMPT_PATH = %r{\A/api/v1/(?:auth|account)(?:/|\z)}
 
   class << self
     def exist?(name)
       File.file?(File.join(DIRECTORY, "#{name}.json"))
+    end
+
+    # 파일명이 아니라 실제 요청 JSON의 method·path와 스냅샷의 2xx 상태로 부수 효과 검증 대상을 판정한다.
+    def required?(name, request: nil)
+      request ||= ApiSnapshots.read_request!(name)
+      return false unless WRITE_METHODS.include?(request['method'])
+      return false if EXEMPT_PATH.match?(request['path'])
+
+      snapshot_path = File.join(ApiSnapshots::DIRECTORY, "#{name}.json")
+      return false unless File.file?(snapshot_path)
+
+      status = JSON.parse(File.read(snapshot_path))['status']
+      status.is_a?(Integer) && status.between?(200, 299)
     end
 
     # 앱 테이블 전체의 행. 바뀌지 않아야 할 테이블이 바뀐 것도 찾으려고 모두 읽는다.
@@ -26,9 +43,9 @@ module ApiEffects
       end
     end
 
-    def diff(before, after, jobs)
+    def diff(before, after, jobs, response: nil, redact: [])
       database = after.to_h { |table, rows| [ table, table_diff(before.fetch(table), rows) ] }.reject { |_, changes| changes.empty? }
-      database.dig('posts', 'inserted')&.each { |row| row['slug'] = '[RANDOM]' if RANDOM_SLUG.match?(row['slug']) }
+      redact_inserted_post_slug!(database, response:, redact:) if post_slug_redacted?(redact)
       canonicalize({ 'database' => database, 'jobs' => jobs }, ApiSnapshots::JsonSerializer.new)
     end
 
@@ -84,6 +101,46 @@ module ApiEffects
       return '[REDACTED]' if SECRET_COLUMN.match?(column)
 
       value.is_a?(String) && UUID.match?(value) ? '[UUID]' : value
+    end
+
+    def post_slug_redacted?(redact)
+      redact.include?(%w[post slug]) || redact.include?(%w[id])
+    end
+
+    # 무작위 slug를 [RANDOM]으로 바꾸기 전에, 응답의 slug와 실제 삽입된 posts 행의 slug 일치 및 생성 형식을 먼저 확인한다.
+    def redact_inserted_post_slug!(database, response:, redact:)
+      inserted = database.dig('posts', 'inserted')
+      ApiSnapshots.fail_snapshot!('missing inserted post for redacted slug') if inserted.nil? || inserted.empty?
+
+      body = parse_response_json(response)
+      row, response_slug = find_inserted_post_and_slug(inserted, body, redact)
+      unless row && response_slug.is_a?(String) && row['slug'] == response_slug
+        ApiSnapshots.fail_snapshot!('post slug mismatch between response and database')
+      end
+      ApiSnapshots.fail_snapshot!('invalid random post slug') unless RANDOM_SLUG.match?(row['slug'])
+
+      row['slug'] = '[RANDOM]'
+    end
+
+    def parse_response_json(response)
+      raw = response&.body
+      ApiSnapshots.fail_snapshot!('invalid response JSON for redacted post slug') unless raw.is_a?(String) && !raw.empty?
+
+      parsed = JSON.parse(raw)
+      ApiSnapshots.fail_snapshot!('invalid response JSON for redacted post slug') unless parsed.is_a?(Hash)
+
+      parsed
+    rescue JSON::ParserError
+      ApiSnapshots.fail_snapshot!('invalid response JSON for redacted post slug')
+    end
+
+    def find_inserted_post_and_slug(inserted, body, redact)
+      if redact.include?(%w[post slug])
+        post_id = body.dig('post', 'id')
+        [ inserted.find { |candidate| candidate['id'] == post_id }, body.dig('post', 'slug') ]
+      else
+        [ (inserted.first if inserted.one?), body['id'] ]
+      end
     end
 
     # 객체 키를 먼저 정규화한 뒤 Job 배열을 정렬해, 구현별 키 순서나 등록 순서 차이를 없앤다.

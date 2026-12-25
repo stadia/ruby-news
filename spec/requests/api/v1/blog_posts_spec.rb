@@ -657,11 +657,14 @@ RSpec.describe 'BlogPosts', type: :request do
     it "발행한 글(#{slug})을 바꾸면 응답은 같고 연합 활동 #{actions.join('·')}만 남긴다", :api_snapshot_time do
       blog = snapshot_blog(name, slug)
       request = ApiSnapshots.read_request!(name)
+      existing = Fedipub::Activity.where(entity_type: 'Post', entity_id: blog.id).order(:id).pluck(:id, :action)
 
       process(request['method'].downcase.to_sym, request['path'], params: request['body'], headers: request['headers'].merge('Authorization' => auth_token(john)))
 
       expect_api_snapshot(response, name)
-      expect(Fedipub::Activity.where(entity_type: 'Post', entity_id: blog.id).order(:id).pluck(:action)).to contain_exactly('Create', *actions)
+      after = Fedipub::Activity.where(entity_type: 'Post', entity_id: blog.id).order(:id).pluck(:id, :action)
+      expect(after.select { |id, _| existing.map(&:first).include?(id) }).to eq(existing)
+      expect(after.reject { |id, _| existing.map(&:first).include?(id) }.map(&:last)).to contain_exactly(*actions)
     end
   end
 end
