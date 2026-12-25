@@ -31,8 +31,11 @@ module ApiEffects
       snapshot_path = File.join(ApiSnapshots::DIRECTORY, "#{name}.json")
       return false unless File.file?(snapshot_path)
 
-      status = JSON.parse(File.read(snapshot_path))['status']
+      parsed = JSON.parse(File.read(snapshot_path))
+      status = parsed['status'] if parsed.is_a?(Hash)
       status.is_a?(Integer) && status.between?(200, 299)
+    rescue JSON::ParserError, EncodingError
+      ApiSnapshots.fail_snapshot!("invalid snapshot JSON: #{File.basename(snapshot_path)}")
     end
 
     # 앱 테이블 전체의 행. 바뀌지 않아야 할 테이블이 바뀐 것도 찾으려고 모두 읽는다.

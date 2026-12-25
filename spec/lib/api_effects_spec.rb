@@ -263,6 +263,15 @@ RSpec.describe ApiEffects, type: :request do
         expect(described_class.required?('post_api_v1_misnamed_auth')).to be(false)
         expect(described_class.required?('patch_api_v1_misnamed_account')).to be(false)
         expect(described_class.required?('post_api_v1_write_error')).to be(false)
+
+        File.write(File.join(requests_dir, 'post_api_v1_broken_snapshot.json'),
+                   JSON.generate('method' => 'POST', 'path' => '/api/v1/posts', 'headers' => {}))
+        File.write(File.join(snapshots_dir, 'post_api_v1_broken_snapshot.json'), '{"status":201,"body":"broken-secret-value"')
+        expect { described_class.required?('post_api_v1_broken_snapshot') }
+          .to raise_error(RSpec::Expectations::ExpectationNotMetError) do |error|
+            expect(error.message).to eq('invalid snapshot JSON: post_api_v1_broken_snapshot.json')
+            expect(error.message).not_to include('broken-secret-value')
+          end
       end
     end
   end
