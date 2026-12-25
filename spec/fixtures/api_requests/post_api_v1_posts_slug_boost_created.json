@@ -1,0 +1,12 @@
+{
+  "method": "POST",
+  "path": "/api/v1/posts/thread-root/boost",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "post_thread"
+  ]
+}

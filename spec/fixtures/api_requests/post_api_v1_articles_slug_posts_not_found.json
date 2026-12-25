@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/articles/no-such-article/posts",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "body": "{\"post\":{\"body\":\"\\u003cp\\u003e댓글\\u003c/p\\u003e\"}}"
+}

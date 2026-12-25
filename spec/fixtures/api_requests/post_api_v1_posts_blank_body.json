@@ -1,0 +1,10 @@
+{
+  "method": "POST",
+  "path": "/api/v1/posts",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "body": "{\"post\":{\"body\":\"\"}}"
+}

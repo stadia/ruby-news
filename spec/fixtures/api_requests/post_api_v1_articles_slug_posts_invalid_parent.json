@@ -1,0 +1,14 @@
+{
+  "method": "POST",
+  "path": "/api/v1/articles/ruby-3-4-features/posts",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "article_comment",
+    "article_comment_reply"
+  ],
+  "body": "{\"post\":{\"body\":\"\\u003cp\\u003e깊은 답글\\u003c/p\\u003e\",\"parent_id\":900000002}}"
+}

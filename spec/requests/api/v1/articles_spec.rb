@@ -184,6 +184,7 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'article')
+          expect_api_snapshot(response, 'post_api_v1_articles_missing_parameter')
         end
       end
 
@@ -191,7 +192,7 @@ RSpec.describe 'API V1 Articles', type: :request do
         let(:Authorization) { nil }
         let(:payload) { { article: { url: 'https://example.com/anonymous' } } }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_articles_unauthorized') }
       end
 
       response '429', '요청 한도 초과' do
@@ -203,6 +204,7 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'rate_limited', 'message' => I18n.t('posts.rate_limit_exceeded'))
+          expect_api_snapshot(response, 'post_api_v1_articles_rate_limited')
         end
       end
     end

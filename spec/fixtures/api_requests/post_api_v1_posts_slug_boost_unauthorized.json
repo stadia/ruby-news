@@ -1,0 +1,8 @@
+{
+  "method": "POST",
+  "path": "/api/v1/posts/nonexistent-slug/boost",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  }
+}

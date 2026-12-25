@@ -1,0 +1,12 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/articles/ruby-3-4-features/posts/900000001",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "article_comment",
+    "article_comment_reply"
+  ]
+}

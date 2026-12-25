@@ -198,4 +198,20 @@ RSpec.describe ApiSnapshots do
         .to raise_error(RSpec::Expectations::ExpectationNotMetError)
     end
   end
+
+  it 'post의 slug와 permalink를 함께 치환할 때 형식과 링크 일치를 먼저 확인한다' do
+    redact = [ %w[post slug], %w[post permalink] ]
+    update = { env: { 'UPDATE_SNAPSHOTS' => 'true' } }
+    valid = response_class.new(201, headers, '{"post":{"slug":"abc-123","permalink":"/posts/abc-123"}}')
+
+    expect { verify(valid, redact:, **update) }.not_to raise_error
+    [
+      '{"post":{"slug":"abc-123","permalink":"/posts/other-456"}}',
+      '{"post":{"slug":"abc-123","permalink":"/wrong/abc-123"}}',
+      '{"post":{"slug":"bad/slug","permalink":"/posts/bad/slug"}}'
+    ].each do |body|
+      expect { verify(response_class.new(201, headers, body), redact:, **update) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'unexpected post permalink for redacted slug')
+    end
+  end
 end

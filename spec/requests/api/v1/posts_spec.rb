@@ -6,6 +6,11 @@ require_relative '../../../support/post_schema'
 
 RSpec.describe 'Posts', type: :request do
   include ApiSnapshots
+  include ActiveSupport::Testing::TimeHelpers
+
+  around(:each, :api_snapshot_time) do |example|
+    travel_to(Time.zone.parse('2026-11-29 12:00:00')) { example.run }
+  end
 
   fixtures :users, :fedipub_actors, :articles, :sites
 
@@ -139,11 +144,17 @@ RSpec.describe 'Posts', type: :request do
         schema type: :object, properties: { id: { type: :integer } }, required: %w[id]
 
         let(:Authorization) { auth_token(users(:john)) }
+        # 바깥 let!이 먼저 부르므로 상태도 여기서 넣는다.
+        let(:blog) do
+          load_api_state('delete_api_v1_posts_slug_success')
+          Post.find_by!(slug: 'api-blog-thread')
+        end
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('id' => blog.id)
           expect(blog.reload).to be_discarded
           expect(flash[:notice]).to be_nil
+          expect_api_snapshot(response, 'delete_api_v1_posts_slug_success')
         end
       end
 
@@ -157,11 +168,16 @@ RSpec.describe 'Posts', type: :request do
       response '403', '남의 글' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:Authorization) { auth_token(users(:jane)) }
+        let(:Authorization) { auth_token(users(:john)) }
+        let(:blog) do
+          load_api_state('delete_api_v1_posts_slug_forbidden')
+          Post.find_by!(slug: 'jane-blog-post')
+        end
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
           expect(blog.reload).not_to be_discarded
+          expect_api_snapshot(response, 'delete_api_v1_posts_slug_forbidden')
         end
       end
 
@@ -170,9 +186,14 @@ RSpec.describe 'Posts', type: :request do
 
         context '블로그가 아닌 글' do
           let(:Authorization) { auth_token(users(:john)) }
+          let(:root) { Post.find_by!(slug: 'thread-root') }
           let(:slug) { root.slug }
+          before { load_api_state('delete_api_v1_posts_slug_not_found') }
 
-          run_test! { expect(root.reload).not_to be_discarded }
+          run_test! do |response|
+            expect(root.reload).not_to be_discarded
+            expect_api_snapshot(response, 'delete_api_v1_posts_slug_not_found')
+          end
         end
 
         context '남의 초안 블로그' do
@@ -228,12 +249,18 @@ RSpec.describe 'Posts', type: :request do
       response '201', '글 작성 성공' do
         schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
 
-        run_test! do |response|
+        let(:root) { Post.find_by!(slug: 'thread-root') }
+        before { load_api_state('post_api_v1_posts_reply_created') }
+
+        run_test!(api_snapshot_time: true) do |response|
           item = JSON.parse(response.body)['post']
           expect(item).to include('parent_id' => root.id, 'depth' => 1, 'owned' => true, 'post_type' => 'short')
           created = Post.find(item['id'])
           expect(created).to have_attributes(user_id: users(:john).id, parent_id: root.id)
           expect(created.body).to include('@john')
+          expect(item['slug']).to eq(created.slug)
+          expect(item['permalink']).to eq("/posts/#{created.slug}")
+          expect_api_snapshot(response, 'post_api_v1_posts_reply_created', redact: [ %w[post slug], %w[post permalink] ])
         end
       end
 
@@ -241,21 +268,33 @@ RSpec.describe 'Posts', type: :request do
         schema type: :object, properties: { post: PostSchema::ITEM }, required: %w[post]
 
         let(:payload) { { post: { body: '<p>안녕</p>', tag_list: 'ruby' } } }
+        before { load_api_state('post_api_v1_posts_created') }
 
-        run_test! do |response|
+        run_test!(api_snapshot_time: true) do |response|
           item = JSON.parse(response.body)['post']
           expect(item).to include('parent_id' => nil, 'post_type' => 'short', 'status' => 'published', 'owned' => true)
           expect(item['published_at']).to be_present
           created = Post.find(item['id'])
           expect(created.body.to_s).not_to include('@john')
           expect(created.tag_list).to be_empty
+          expect(item['slug']).to eq(created.slug)
+          expect(item['permalink']).to eq("/posts/#{created.slug}")
+          expect_api_snapshot(response, 'post_api_v1_posts_created', redact: [ %w[post slug], %w[post permalink] ])
         end
       end
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
 
-        run_test!
+        context '새 글' do
+          let(:payload) { { post: { body: '<p>안녕</p>' } } }
+
+          run_test! { |response| expect_api_snapshot(response, 'post_api_v1_posts_unauthorized') }
+        end
+
+        context '답글' do
+          run_test!
+        end
       end
 
       response '400', '잘못된 요청 파라미터' do
@@ -264,7 +303,7 @@ RSpec.describe 'Posts', type: :request do
         context 'post가 객체가 아님' do
           let(:payload) { { post: 'not-an-object' } }
 
-          run_test!
+          run_test! { |response| expect_api_snapshot(response, 'post_api_v1_posts_missing_parameter') }
         end
       end
 
@@ -288,6 +327,7 @@ RSpec.describe 'Posts', type: :request do
             body = JSON.parse(response.body)
             expect(body['error']).to eq('validation_failed')
             expect(body['messages']).not_to be_empty
+            expect_api_snapshot(response, 'post_api_v1_posts_blank_body')
           end
         end
 
@@ -324,6 +364,7 @@ RSpec.describe 'Posts', type: :request do
 
           run_test! do |response|
             expect(JSON.parse(response.body)).to eq('error' => 'invalid_parent')
+            expect_api_snapshot(response, 'post_api_v1_posts_invalid_parent')
           end
         end
 
@@ -350,13 +391,18 @@ RSpec.describe 'Posts', type: :request do
       response '404', '발행되지 않은 원글' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:payload) do
-          child = Post.create!(body: '<p>자식</p>', user: users(:jane), parent: root)
-          root.update!(status: :draft)
-          { post: { body: '<p>답글</p>', parent_id: child.id } }
+        before { load_api_state('post_api_v1_posts_parent_not_found') }
+        let(:child) do
+          post = Post.visible.find_by!(slug: 'thread-later')
+          expect(post.root).to be_draft
+          post
         end
+        let(:payload) { { post: { body: '<p>답글</p>', parent_id: child.id } } }
 
-        run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'not_found') }
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+          expect_api_snapshot(response, 'post_api_v1_posts_parent_not_found')
+        end
       end
 
       response '429', '요청 한도 초과 (기사 댓글 API·단문 작성과 합산 시간당 20건)' do

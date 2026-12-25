@@ -1,0 +1,11 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/articles/ruby-3-4-features/like",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "article_reactions"
+  ]
+}

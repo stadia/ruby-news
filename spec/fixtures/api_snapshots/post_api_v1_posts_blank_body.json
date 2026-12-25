@@ -1,0 +1,19 @@
+{
+  "body": {
+    "error": "validation_failed",
+    "fields": {
+      "body": [
+        "내용을 입력해 주세요"
+      ]
+    },
+    "messages": [
+      "댓글 내용 내용을 입력해 주세요"
+    ]
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-cache",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 422
+}

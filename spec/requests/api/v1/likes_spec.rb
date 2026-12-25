@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'Likes', type: :request do
+  include ApiSnapshots
+
   fixtures :users, :articles, :sites, :fedipub_actors
 
   # Helper to get a valid JWT
@@ -34,10 +37,11 @@ RSpec.describe 'Likes', type: :request do
                },
                required: %w[likeable_type likeable_slug liked likes_count]
 
+        before { load_api_state('post_api_v1_articles_slug_like_created') }
         let(:article_id) { articles(:ruby_article).slug }
         let(:Authorization) { auth_token(users(:john)) }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_articles_slug_like_created') }
       end
 
       response '401', '인증 실패' do
@@ -50,7 +54,7 @@ RSpec.describe 'Likes', type: :request do
         let(:article_id) { articles(:ruby_article).slug }
         let(:Authorization) { nil }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_articles_slug_like_unauthorized') }
       end
     end
 
@@ -75,10 +79,11 @@ RSpec.describe 'Likes', type: :request do
                },
                required: %w[likeable_type likeable_slug liked likes_count]
 
+        before { load_api_state('delete_api_v1_articles_slug_like_success') }
         let(:article_id) { articles(:ruby_article).slug }
         let(:Authorization) { auth_token(users(:john)) }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'delete_api_v1_articles_slug_like_success') }
       end
 
       response '401', '인증 실패' do
@@ -119,18 +124,11 @@ RSpec.describe 'Likes', type: :request do
                },
                required: %w[likeable_type likeable_slug liked likes_count]
 
-        let(:test_post) do
-          Post.create!(
-            body: 'swgr test post',
-            user: users(:john),
-            post_type: 0,
-            status: 1
-          )
-        end
-        let(:post_id) { test_post.slug }
+        before { load_api_state('post_api_v1_posts_slug_like_created') }
+        let(:post_id) { 'thread-root' }
         let(:Authorization) { auth_token(users(:john)) }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_posts_slug_like_created') }
       end
 
       response '401', '인증 실패' do
@@ -143,7 +141,7 @@ RSpec.describe 'Likes', type: :request do
         let(:post_id) { 'nonexistent-slug' }
         let(:Authorization) { nil }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_posts_slug_like_unauthorized') }
       end
     end
 
@@ -168,18 +166,11 @@ RSpec.describe 'Likes', type: :request do
                },
                required: %w[likeable_type likeable_slug liked likes_count]
 
-        let(:test_post) do
-          Post.create!(
-            body: 'swgr unlike post',
-            user: users(:john),
-            post_type: 0,
-            status: 1
-          )
-        end
-        let(:post_id) { test_post.slug }
+        before { load_api_state('delete_api_v1_posts_slug_like_success') }
+        let(:post_id) { 'thread-root' }
         let(:Authorization) { auth_token(users(:john)) }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'delete_api_v1_posts_slug_like_success') }
       end
 
       response '401', '인증 실패' do
@@ -194,6 +185,26 @@ RSpec.describe 'Likes', type: :request do
 
         run_test!
       end
+    end
+  end
+
+  describe '이미 좋아요가 없는 대상의 취소(멱등)' do
+    let(:headers) { { 'Accept' => 'application/json', 'Authorization' => auth_token(users(:john)) } }
+
+    it '좋아요하지 않은 기사를 취소해도 200과 liked: false를 반환한다' do
+      article = articles(:ruby_article)
+      delete("/api/v1/articles/#{article.slug}/like", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('likeable_slug' => article.slug, 'liked' => false, 'likes_count' => 0)
+    end
+
+    it '좋아요하지 않은 포스트를 취소해도 200과 liked: false를 반환한다' do
+      post_record = Post.create!(body: '<p>좋아요 없는 글</p>', user: users(:john))
+      delete("/api/v1/posts/#{post_record.slug}/like", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('likeable_slug' => post_record.slug, 'liked' => false, 'likes_count' => 0)
     end
   end
 end
