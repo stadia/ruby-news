@@ -79,12 +79,13 @@ module ApiParity
       sql_files = ApiSnapshots.state_files!(request.fetch('state', []), name) if connection
       reset_database!(connection, sql_files) if connection
       auth = with_network_errors { auth_headers(base_uri, request['auth']) }
-      before = effects_baseline(connection) if connection && (update_effects || ApiEffects.exist?(name))
+      before = effects_baseline(connection) if connection && (update_effects || ApiEffects.required?(name) || ApiEffects.exist?(name))
       response = with_network_errors { send_request(uri, request.fetch('method'), request.fetch('headers').merge(auth), request['body']) }
       ApiSnapshots.verify_response_headers!(response, request.fetch('expect_headers', {}), name)
+      redact = request.fetch('redact', [])
       # env를 비워 UPDATE_SNAPSHOTS가 있어도 기준 파일을 덮어쓰지 않는다.
-      ApiSnapshots.verify!(response, name, env: {}, redact: request.fetch('redact', []))
-      verify_effects!(connection, name, before, update_effects) if before
+      ApiSnapshots.verify!(response, name, env: {}, redact:)
+      verify_effects!(connection, name, before, update_effects, response:, redact:) if before
       out.puts "PASS #{label}"
       true
     rescue RSpec::Expectations::ExpectationNotMetError => e
@@ -166,8 +167,8 @@ module ApiParity
       ApiEffects.capture(connection)
     end
 
-    def verify_effects!(connection, name, before, update)
-      effects = ApiEffects.diff(before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs)
+    def verify_effects!(connection, name, before, update, response:, redact:)
+      effects = ApiEffects.diff(before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs, response:, redact:)
       ApiEffects.verify!(effects, name, update:)
     end
 

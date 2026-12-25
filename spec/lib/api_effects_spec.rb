@@ -31,7 +31,7 @@ RSpec.describe ApiEffects, type: :request do
     yield if block_given?
     process(request.fetch('method').downcase.to_sym, request.fetch('path'), params: request['body'], headers:)
     jobs = enqueued_jobs.map { |job| ApiEffects.job_entry(job) }
-    described_class.diff(before, described_class.capture(connection), jobs)
+    described_class.diff(before, described_class.capture(connection), jobs, response:, redact: request.fetch('redact', []))
   end
 
   def expect_mismatch(effects, name, parts)
@@ -118,17 +118,37 @@ RSpec.describe ApiEffects, type: :request do
       )
     end
 
-    it '새 글의 무작위 slug만 가리고, 형식이 다르거나 바뀐 slug는 남긴다' do
+    it '새 글 생성 시나리오에서만 응답·DB slug 일치와 parameterize 형식을 검증한 뒤 [RANDOM]으로 치환한다' do
       post = { 'id' => 1, 'slug' => 'kfy41ehtrl8brvmv8ckovw' }
-      changes = ->(before, after) { described_class.diff({ 'posts' => before }, { 'posts' => after }, []).dig('database', 'posts') }
+      shortened = { 'id' => 1, 'slug' => 'a1_b2-c3_d4-e5' }
+      redact = [ %w[post slug], %w[post permalink] ]
+      response_for = ->(id, slug) { Struct.new(:body).new(JSON.generate('post' => { 'id' => id, 'slug' => slug })) }
+      changes = ->(before, after, **opts) { described_class.diff({ 'posts' => before }, { 'posts' => after }, [], **opts).dig('database', 'posts') }
 
-      expect(changes.call([], [ post ])).to eq('inserted' => [ post.merge('slug' => '[RANDOM]') ])
-      [ nil, '', '발행할-제목', 'short' ].each do |slug|
-        expect(changes.call([], [ post.merge('slug' => slug) ])).to eq('inserted' => [ post.merge('slug' => slug) ])
-      end
+      # 치환 지정이 없는 시나리오는 어떤 slug도 바꾸지 않는다.
+      expect(changes.call([], [ post ])).to eq('inserted' => [ post ])
+      expect(changes.call([], [ post.merge('slug' => 'short') ])).to eq('inserted' => [ post.merge('slug' => 'short') ])
       expect(changes.call([ post ], [ post.merge('slug' => 'published-title-of-post') ]))
         .to eq('updated' => [ { 'id' => 1, 'changes' => { 'slug' => [ post['slug'], 'published-title-of-post' ] } } ])
       expect(diff([], [ post ])).to eq('things' => { 'inserted' => [ post ] })
+
+      # 정상 22자 및 하이픈 축약으로 짧아진 parameterize 결과 모두 응답과 일치하면 [RANDOM]으로 치환한다.
+      [ post, shortened ].each do |inserted|
+        actual = changes.call([], [ inserted ], response: response_for.call(1, inserted['slug']), redact:)
+        expect(actual).to eq('inserted' => [ inserted.merge('slug' => '[RANDOM]') ])
+      end
+
+      # parameterize로 나올 수 없는 형식(양끝 하이픈, 연속 하이픈, 23자 초과, 대문자, 비ASCII, 빈 값)은 실패한다.
+      [ '-leading-hyphen', 'trailing-hyphen-', 'double--hyphen', 'a' * 23, 'UpperCase123', '발행할-제목', '' ].each do |bad_slug|
+        expect { changes.call([], [ post.merge('slug' => bad_slug) ], response: response_for.call(1, bad_slug), redact:) }
+          .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'invalid random post slug')
+      end
+
+      # 응답의 post.slug와 실제 저장된 posts 행의 slug가 다르면 실패한다.
+      expect { changes.call([], [ post ], response: response_for.call(1, 'other-valid-slug-1234'), redact:) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'post slug mismatch between response and database')
+      expect { changes.call([], [ post ], response: response_for.call(999, post['slug']), redact:) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'post slug mismatch between response and database')
     end
   end
 
@@ -163,6 +183,43 @@ RSpec.describe ApiEffects, type: :request do
       expect(run_parity([ before, before ], [ job ])).to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: articles, likes)\n" ])
       expect(run_parity([ before, after ], [])).to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: jobs)\n" ])
     end
+
+    it '필수 부수 효과 시나리오의 기준 파일이 없으면 HTTP 응답만 통과시키지 않고 실패한다' do
+      Dir.mktmpdir do |directory|
+        stub_const('ApiEffects::DIRECTORY', directory)
+        allow(described_class).to receive(:capture).and_return(before, after)
+        allow(ApiParityUpstream).to receive(:take_jobs).and_return([], [ job ])
+        snapshot = JSON.parse(File.read(File.join(ApiSnapshots::DIRECTORY, "#{name}.json")))
+        response = ApiParity::Response.new(snapshot['status'], snapshot['headers'], JSON.generate(snapshot['body']))
+        allow(ApiParity).to receive_messages(reset_database!: nil, auth_headers: {}, send_request: response)
+        allow(ApiParity).to receive(:with_database_lock).and_yield(:connection)
+
+        out = StringIO.new
+        passed = ApiParity.run('http://127.0.0.1:1', [ name ], database_url: 'unused', out:)
+
+        expect(passed).to be(false)
+        expect(out.string).to include("FAIL #{name}: missing snapshot: #{name}.json")
+      end
+    end
+
+    it '응답의 post.slug와 DB 삽입 행의 slug가 다르면 HTTP 비교가 실패한다' do
+      post_name = 'post_api_v1_posts_created'
+      snapshot = JSON.parse(File.read(File.join(ApiSnapshots::DIRECTORY, "#{post_name}.json")))
+      response_body = snapshot['body'].merge('post' => snapshot['body']['post'].merge('slug' => 'resp-slug-123456', 'permalink' => '/posts/resp-slug-123456'))
+      response = ApiParity::Response.new(snapshot['status'], snapshot['headers'], JSON.generate(response_body))
+      inserted = { 'posts' => [ { 'id' => 1, 'slug' => 'db-slug-654321' } ] }
+
+      allow(described_class).to receive(:capture).and_return({ 'posts' => [] }, inserted)
+      allow(ApiParityUpstream).to receive(:take_jobs).and_return([], [])
+      allow(ApiParity).to receive_messages(reset_database!: nil, auth_headers: {}, send_request: response)
+      allow(ApiParity).to receive(:with_database_lock).and_yield(:connection)
+
+      out = StringIO.new
+      passed = ApiParity.run('http://127.0.0.1:1', [ post_name ], database_url: 'unused', out:)
+
+      expect(passed).to be(false)
+      expect(out.string).to include("FAIL #{post_name}: post slug mismatch between response and database")
+    end
   end
 
   it 'CI에서는 기준 파일을 갱신하지 않는다' do
@@ -175,10 +232,12 @@ RSpec.describe ApiEffects, type: :request do
     end
   end
 
-  it '기준 파일마다 요청 파일이 있다' do
+  it '필수 시나리오와 기준 파일이 정확히 일치하고, 기준 파일마다 요청 파일이 있다' do
     names = ->(directory) { Dir.children(directory).map { |file| File.basename(file, '.json') } }
+    effect_names = names.call(described_class::DIRECTORY)
 
-    expect(names.call(described_class::DIRECTORY) - names.call(ApiSnapshots::REQUEST_DIRECTORY)).to be_empty
+    expect(effect_names).to match_array(described_class::REQUIRED_SCENARIOS)
+    expect(effect_names - names.call(ApiSnapshots::REQUEST_DIRECTORY)).to be_empty
   end
 
   describe '기준 파일 보호와 정규화' do
