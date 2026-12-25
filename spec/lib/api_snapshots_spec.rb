@@ -198,4 +198,44 @@ RSpec.describe ApiSnapshots do
         .to raise_error(RSpec::Expectations::ExpectationNotMetError)
     end
   end
+
+  it 'post의 slug와 permalink를 함께 치환할 때 형식과 링크 일치를 먼저 확인한다' do
+    redact = [ %w[post slug], %w[post permalink] ]
+    update = { env: { 'UPDATE_SNAPSHOTS' => 'true' } }
+    valid = response_class.new(201, headers, '{"post":{"slug":"abc-123","permalink":"/posts/abc-123"}}')
+
+    expect { verify(valid, redact:, **update) }.not_to raise_error
+    [
+      '{"post":{"slug":"abc-123","permalink":"/posts/other-456"}}',
+      '{"post":{"slug":"abc-123","permalink":"/wrong/abc-123"}}',
+      '{"post":{"slug":"bad/slug","permalink":"/posts/bad/slug"}}'
+    ].each do |body|
+      expect { verify(response_class.new(201, headers, body), redact:, **update) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'unexpected post permalink for redacted slug')
+    end
+  end
+
+  it 'expect_same_request는 Bearer·익명 요청에 세션 쿠키가 섞이면 거부한다' do
+    helper = Class.new { include ApiSnapshots }.new
+    request_class = Struct.new(:request_method, :original_fullpath, :headers, :raw_post)
+    response_with_request = Struct.new(:request)
+    expected_bearer = { 'method' => 'GET', 'path' => '/api/v1/feed', 'headers' => { 'accept' => 'application/json' }, 'auth' => 'bearer' }
+    expected_anon = { 'method' => 'GET', 'path' => '/api/v1/feed', 'headers' => { 'accept' => 'application/json' } }
+    expected_session = { 'method' => 'GET', 'path' => '/api/v1/home', 'headers' => { 'accept' => 'application/json' }, 'auth' => 'session' }
+
+    clean_bearer = response_with_request.new(request_class.new('GET', '/api/v1/feed', { 'accept' => 'application/json', 'authorization' => 'Bearer tok' }, ''))
+    expect { helper.expect_same_request(clean_bearer, 'bearer', expected: expected_bearer) }.not_to raise_error
+
+    cookie_bearer = response_with_request.new(request_class.new('GET', '/api/v1/feed', { 'accept' => 'application/json', 'authorization' => 'Bearer tok', 'cookie' => '_session=abc' }, ''))
+    expect { helper.expect_same_request(cookie_bearer, 'bearer', expected: expected_bearer) }
+      .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'request mismatch: bearer.json')
+
+    cookie_anon = response_with_request.new(request_class.new('GET', '/api/v1/feed', { 'accept' => 'application/json', 'cookie' => '_session=abc' }, ''))
+    expect { helper.expect_same_request(cookie_anon, 'anon', expected: expected_anon) }
+      .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'request mismatch: anon.json')
+
+    bearer_session = response_with_request.new(request_class.new('GET', '/api/v1/home', { 'accept' => 'application/json', 'authorization' => 'Bearer tok' }, ''))
+    expect { helper.expect_same_request(bearer_session, 'session', expected: expected_session) }
+      .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'request mismatch: session.json')
+  end
 end

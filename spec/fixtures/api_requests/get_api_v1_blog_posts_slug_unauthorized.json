@@ -3,5 +3,8 @@
   "path": "/api/v1/blog_posts/bp-edit",
   "headers": {
     "accept": "application/json"
-  }
+  },
+  "state": [
+    "blog_editor"
+  ]
 }

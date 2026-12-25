@@ -1,6 +1,7 @@
 # typed: false
 # frozen_string_literal: true
 
+require 'open3'
 require 'rails_helper'
 require_relative '../support/api_effects'
 require_relative '../support/api_parity'
@@ -165,5 +166,88 @@ RSpec.describe ApiEffects, type: :request do
     names = ->(directory) { Dir.children(directory).map { |file| File.basename(file, '.json') } }
 
     expect(names.call(described_class::DIRECTORY) - names.call(ApiSnapshots::REQUEST_DIRECTORY)).to be_empty
+  end
+
+  describe '기준 파일 보호와 정규화' do
+    let(:name) { 'post_api_v1_articles_created' }
+
+    it '중첩 DB 값·Job 인자·미마스킹 비밀 열·지원하지 않는 값은 파일 쓰기 전에 원문 없이 거부한다' do
+      unsafe_cases = [
+        [ { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'social_post_ids' => { 'webhook_token' => 'nested-db-secret' } } ] } }, 'jobs' => [] },
+          'unexpected sensitive field in effects', 'nested-db-secret' ],
+        [ { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'social_post_ids' => { 'url' => 'https://hooks.slack.com/services/T1/B2/slack-secret' } } ] } }, 'jobs' => [] },
+          'unexpected sensitive value in effects', 'slack-secret' ],
+        [ { 'database' => { 'users' => { 'inserted' => [ { 'id' => 1, 'token_digest' => 'raw-column-secret' } ] } }, 'jobs' => [] },
+          'unexpected sensitive field in effects', 'raw-column-secret' ],
+        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ { 'api_key' => 'job-key-secret' } ], 'scheduled_at' => nil } ] },
+          'unexpected sensitive field in effects', 'job-key-secret' ],
+        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ 'Bearer job-bearer-secret' ], 'scheduled_at' => nil } ] },
+          'unexpected sensitive value in effects', 'job-bearer-secret' ],
+        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ :unsupported_sym ], 'scheduled_at' => nil } ] },
+          'unsupported value in effects', 'unsupported_sym' ]
+      ]
+
+      unsafe_cases.each do |effects, expected_error, secret|
+        Dir.mktmpdir do |directory|
+          expect { described_class.verify!(effects, name, update: true, directory:) }
+            .to raise_error(RSpec::Expectations::ExpectationNotMetError) do |error|
+              expect(error.message).to eq(expected_error)
+              expect(error.message).not_to include(secret)
+            end
+          expect(Dir.children(directory)).to be_empty
+        end
+      end
+    end
+
+    it 'Job 등록 순서와 중첩 객체 키 순서만 다르면 통과하고, 인자·큐·예약 시각·자료형 차이는 범주와 함께 검출한다' do
+      job_a = { 'job' => 'AlphaJob', 'queue' => 'default', 'arguments' => [ { 'a' => 1, 'b' => 2 } ], 'scheduled_at' => nil }
+      job_b = { 'job' => 'BetaJob', 'queue' => 'mailers', 'arguments' => [ { 'x' => 10, 'y' => 20 } ], 'scheduled_at' => '2026-11-29T03:00:00Z' }
+      baseline = { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'likers_count' => 1 } ] } }, 'jobs' => [ job_a, job_b ] }
+
+      reordered_job_a = { 'scheduled_at' => nil, 'arguments' => [ { 'b' => 2, 'a' => 1 } ], 'queue' => 'default', 'job' => 'AlphaJob' }
+      reordered_job_b = { 'queue' => 'mailers', 'job' => 'BetaJob', 'scheduled_at' => '2026-11-29T03:00:00Z', 'arguments' => [ { 'y' => 20, 'x' => 10 } ] }
+      reordered = baseline.merge('jobs' => [ reordered_job_b, reordered_job_a ])
+
+      Dir.mktmpdir do |directory|
+        described_class.verify!(baseline, name, update: true, directory:)
+
+        expect { described_class.verify!(reordered, name, directory:) }.not_to raise_error
+
+        [
+          baseline.merge('jobs' => [ job_a.merge('arguments' => [ { 'a' => 1.0, 'b' => 2 } ]), job_b ]),
+          baseline.merge('jobs' => [ job_a.merge('queue' => 'low'), job_b ]),
+          baseline.merge('jobs' => [ job_a.merge('scheduled_at' => '2026-11-29T04:00:00Z'), job_b ])
+        ].each do |changed|
+          expect { described_class.verify!(changed, name, directory:) }
+            .to raise_error(RSpec::Expectations::ExpectationNotMetError, "effects mismatch: #{name}.json (differs in: jobs)")
+        end
+
+        db_type_changed = baseline.merge('database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'likers_count' => 1.0 } ] } })
+        expect { described_class.verify!(db_type_changed, name, directory:) }
+          .to raise_error(RSpec::Expectations::ExpectationNotMetError, "effects mismatch: #{name}.json (differs in: articles)")
+      end
+    end
+
+    it 'UPDATE_EFFECTS=true는 PARITY_DATABASE_URL이나 시나리오 이름이 없으면 첫 요청 전에 실패한다' do
+      bin = Rails.root.join('bin/api-parity').to_s
+
+      [
+        [ { 'PARITY_DATABASE_URL' => nil, 'UPDATE_EFFECTS' => 'true' }, [ 'http://127.0.0.1:1', name ] ],
+        [ { 'PARITY_DATABASE_URL' => 'postgres://localhost:5432/news_parity_test', 'UPDATE_EFFECTS' => 'true' }, [ 'http://127.0.0.1:1' ] ]
+      ].each do |env, args|
+        output, status = Open3.capture2e(env, bin, *args)
+
+        expect(status.exitstatus).to eq(2)
+        expect(output).to include('UPDATE_EFFECTS=true requires PARITY_DATABASE_URL and scenario names')
+      end
+    end
+
+    it 'ApiParityUpstream의 /jobs는 JSON 객체가 아닌 페이로드를 400으로 거부한다' do
+      [ '{broken', '[]', '"raw-secret"' ].each do |body|
+        status, = ApiParityUpstream.call('REQUEST_METHOD' => 'POST', 'PATH_INFO' => '/jobs', 'rack.input' => StringIO.new(body))
+        expect(status).to eq(400)
+      end
+      expect(ApiParityUpstream.take_jobs).to be_empty
+    end
   end
 end
