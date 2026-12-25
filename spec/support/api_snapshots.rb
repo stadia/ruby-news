@@ -263,6 +263,7 @@ module ApiSnapshots
         [ 'text', body ]
       end
 
+      verify_redacted_post_permalink!(value, redact) if kind == 'json'
       validation_error = validation_failed_response?(response.status, value)
       secrets = response_secrets(response, value, redact)
       { 'status' => response.status, 'headers' => sanitize(headers, [], [], secrets),
@@ -325,6 +326,16 @@ module ApiSnapshots
       SECRET_VALUE.match?(value) || secrets.any? { |secret| value.include?(secret) }
     end
 
+    # 무작위 slug·permalink를 함께 치환할 때 치환 전에 형식과 두 필드의 일치를 먼저 확인한다.
+    def verify_redacted_post_permalink!(body, redact)
+      return unless redact.include?(%w[post slug]) && redact.include?(%w[post permalink])
+
+      slug = body.is_a?(Hash) ? body.dig('post', 'slug') : nil
+      permalink = body.is_a?(Hash) ? body.dig('post', 'permalink') : nil
+      valid = slug.is_a?(String) && slug.match?(/\A[A-Za-z0-9_-]+\z/) && permalink == "/posts/#{slug}"
+      fail_snapshot!('unexpected post permalink for redacted slug') unless valid
+    end
+
     def validation_failed_response?(status, body)
       status == 422 &&
         body.is_a?(Hash) &&
@@ -383,6 +394,13 @@ module ApiSnapshots
     ApiSnapshots.verify!(response, name, **options)
   end
 
+  # 별도 세션으로 Bearer 토큰만 발급해 대상 요청에 로그인 세션 쿠키가 남지 않게 한다.
+  def auth_token(user)
+    session = open_session
+    session.post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
+    session.response.headers.fetch('Authorization')
+  end
+
   # HTTP 비교 도구가 보낼 요청 파일이 이 spec의 실제 요청과 어긋나지 않게 한다.
   def expect_same_request(response, name, expected: ApiSnapshots.read_request!(name))
     actual = response.request
@@ -392,8 +410,18 @@ module ApiSnapshots
     same = actual.request_method == expected['method'] && actual.original_fullpath == expected['path'] &&
       actual_headers == expected_headers &&
       actual.raw_post.to_s.b == expected['body'].to_s.b &&
-      actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
+      same_auth_request?(actual, expected['auth'])
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
+  end
+
+  def same_auth_request?(actual, expected_auth)
+    has_bearer = actual.headers['authorization'].present?
+    has_cookie = actual.headers['cookie'].present?
+    case expected_auth
+    when 'bearer' then has_bearer && !has_cookie
+    when 'session' then !has_bearer
+    else !has_bearer && !has_cookie
+    end
   end
 
   # HTTP 비교와 같은 상태를 테스트 트랜잭션에 넣는다. SQL의 id가 fixture와 같아 articles(:ruby_article) 등을 그대로 쓴다.

@@ -9,11 +9,6 @@ RSpec.describe 'Likes', type: :request do
   fixtures :users, :articles, :sites, :fedipub_actors
 
   # Helper to get a valid JWT
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   path '/api/v1/articles/{article_id}/like' do
     post '기사 좋아요' do
       tags 'Likes'
@@ -185,6 +180,26 @@ RSpec.describe 'Likes', type: :request do
 
         run_test!
       end
+    end
+  end
+
+  describe '이미 좋아요가 없는 대상의 취소(멱등)' do
+    let(:headers) { { 'Accept' => 'application/json', 'Authorization' => auth_token(users(:john)) } }
+
+    it '좋아요하지 않은 기사를 취소해도 200과 liked: false를 반환한다' do
+      article = articles(:ruby_article)
+      delete("/api/v1/articles/#{article.slug}/like", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('likeable_slug' => article.slug, 'liked' => false, 'likes_count' => 0)
+    end
+
+    it '좋아요하지 않은 포스트를 취소해도 200과 liked: false를 반환한다' do
+      post_record = Post.create!(body: '<p>좋아요 없는 글</p>', user: users(:john))
+      delete("/api/v1/posts/#{post_record.slug}/like", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('likeable_slug' => post_record.slug, 'liked' => false, 'likes_count' => 0)
     end
   end
 end

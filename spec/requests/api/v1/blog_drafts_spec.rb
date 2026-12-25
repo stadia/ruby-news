@@ -8,11 +8,6 @@ RSpec.describe 'BlogDrafts', type: :request do
 
   fixtures :users
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   path '/api/v1/blog_drafts' do
     post '블로그 편집기로 넘길 작성창 본문 보관' do
       tags 'BlogDrafts'
@@ -118,16 +113,23 @@ RSpec.describe 'BlogDrafts', type: :request do
 
       response '404', '없거나 남의 키' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
-        let(:owner) { users(:jane) }
-        # 요청 파일의 경로와 맞도록 무작위 키를 고정한다.
-        let(:key) do
-          'abcdef0123456789'.tap { |key| Rails.cache.write("blog_draft:#{owner.id}:#{key}", '<p>보관한 본문</p>') }
+
+        context '없는 키' do
+          let(:key) { 'abcdef0123456789' }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect_api_snapshot(response, 'get_api_v1_blog_drafts_key_not_found')
+          end
         end
 
-        run_test! do |response|
-          expect(JSON.parse(response.body)).to eq('error' => 'not_found')
-          expect(BlogDrafts.read(user: owner, key:)).to eq('<p>보관한 본문</p>')
-          expect_api_snapshot(response, 'get_api_v1_blog_drafts_key_not_found')
+        context '남의 키' do
+          let(:owner) { users(:jane) }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect(BlogDrafts.read(user: owner, key:)).to eq('<p>보관한 본문</p>')
+          end
         end
       end
 

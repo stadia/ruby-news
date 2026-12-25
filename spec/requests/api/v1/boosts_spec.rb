@@ -9,11 +9,6 @@ RSpec.describe 'Boosts', type: :request do
   fixtures :users, :articles, :sites, :fedipub_actors
 
   # Helper to get a valid JWT
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   path '/api/v1/articles/{article_id}/boost' do
     post '기사 부스트' do
       tags 'Boosts'
@@ -185,6 +180,26 @@ RSpec.describe 'Boosts', type: :request do
 
         run_test!
       end
+    end
+  end
+
+  describe '이미 부스트가 없는 대상의 취소(멱등)' do
+    let(:headers) { { 'Accept' => 'application/json', 'Authorization' => auth_token(users(:john)) } }
+
+    it '부스트하지 않은 기사를 취소해도 200과 boosted: false를 반환한다' do
+      article = articles(:ruby_article)
+      delete("/api/v1/articles/#{article.slug}/boost", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('boostable_slug' => article.slug, 'boosted' => false, 'boosts_count' => 0)
+    end
+
+    it '부스트하지 않은 포스트를 취소해도 200과 boosted: false를 반환한다' do
+      post_record = Post.create!(body: '<p>부스트 없는 글</p>', user: users(:john))
+      delete("/api/v1/posts/#{post_record.slug}/boost", headers:)
+
+      expect(response).to have_http_status(:ok)
+      expect(response.parsed_body).to include('boostable_slug' => post_record.slug, 'boosted' => false, 'boosts_count' => 0)
     end
   end
 end
