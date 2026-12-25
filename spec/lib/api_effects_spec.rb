@@ -171,6 +171,9 @@ RSpec.describe ApiEffects, type: :request do
   describe '기준 파일 보호와 정규화' do
     let(:name) { 'post_api_v1_articles_created' }
 
+    # 임시 폴더에 기준 파일을 쓰므로 CI의 갱신 금지를 끈다.
+    before { stub_const('ENV', ENV.to_h.except('CI')) }
+
     it '중첩 DB 값·Job 인자·미마스킹 비밀 열·지원하지 않는 값은 파일 쓰기 전에 원문 없이 거부한다' do
       unsafe_cases = [
         [ { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'social_post_ids' => { 'webhook_token' => 'nested-db-secret' } } ] } }, 'jobs' => [] },
