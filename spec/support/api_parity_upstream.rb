@@ -34,7 +34,10 @@ module ApiParityUpstream
       if page
         [ 200, { 'content-type' => 'text/html; charset=utf-8' }, [ page ] ]
       elsif request.post? && request.path == '/jobs'
-        jobs << JSON.parse(request.body.read)
+        payload = parse_job_payload(request.body.read)
+        return [ 400, { 'content-type' => 'text/plain' }, [ 'invalid job payload' ] ] unless payload
+
+        jobs << payload
         [ 204, {}, [] ]
       elsif request.post? && request.path.match?(%r{\A/gemini/models/[^/]+:batchEmbedContents\z})
         [ 200, { 'content-type' => 'application/json' }, [ JSON.generate(embeddings: [ { values: QUERY_VECTOR } ]) ] ]
@@ -46,5 +49,12 @@ module ApiParityUpstream
     private
 
     def jobs = @jobs ||= Queue.new
+
+    def parse_job_payload(body)
+      parsed = JSON.parse(body)
+      parsed if parsed.is_a?(Hash)
+    rescue JSON::ParserError
+      nil
+    end
   end
 end

@@ -8,12 +8,6 @@ RSpec.describe 'Current User', type: :request do
   include ApiSnapshots
   fixtures :users, :fedipub_actors
 
-  # Helper to get a valid JWT
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   path '/api/v1/account' do
     get '현재 사용자 정보 조회' do
       tags 'Account'

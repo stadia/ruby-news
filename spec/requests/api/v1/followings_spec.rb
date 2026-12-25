@@ -8,11 +8,6 @@ RSpec.describe 'Followings', type: :request do
 
   fixtures :users, :sites, :fedipub_actors
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   let(:john) { users(:john) }
   error_schema = { type: :object, properties: { error: { type: :string } }, required: %w[error] }
   let(:remote_actor) do

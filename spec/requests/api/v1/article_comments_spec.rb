@@ -14,11 +14,6 @@ RSpec.describe 'Article comments', type: :request do
 
   fixtures :users, :articles, :sites, :fedipub_actors
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   let(:article) { articles(:ruby_article) }
   let(:slug) { article.slug }
 
@@ -72,7 +67,8 @@ RSpec.describe 'Article comments', type: :request do
           expect(item['body_html']).not_to include('<script', 'onerror')
           expect(item).to include('depth' => 0, 'deletable' => true, 'replyable' => true)
           expect(item).not_to have_key('reply_url')
-          expect(item['permalink']).to eq("/posts/#{item['slug']}")
+          expect(item['slug']).to eq(created.slug)
+          expect(item['permalink']).to eq("/posts/#{created.slug}")
           expect_api_snapshot(response, 'post_api_v1_articles_slug_posts_created', redact: [ %w[post slug], %w[post permalink] ])
         end
       end
@@ -85,9 +81,11 @@ RSpec.describe 'Article comments', type: :request do
 
         run_test!(api_snapshot_time: true) do |response|
           item = JSON.parse(response.body)['post']
-          expect(Post.find(item['id']).parent_id).to eq(root.id)
+          created = Post.find(item['id'])
+          expect(created.parent_id).to eq(root.id)
           expect(item).to include('depth' => 1, 'replyable' => false)
-          expect(item['permalink']).to eq("/posts/#{item['slug']}")
+          expect(item['slug']).to eq(created.slug)
+          expect(item['permalink']).to eq("/posts/#{created.slug}")
           expect_api_snapshot(response, 'post_api_v1_articles_slug_posts_reply_created', redact: [ %w[post slug], %w[post permalink] ])
         end
       end
@@ -110,7 +108,7 @@ RSpec.describe 'Article comments', type: :request do
         schema anyOf: [ { '$ref' => '#/components/schemas/validation_failed' }, { '$ref' => '#/components/schemas/error' } ]
         let(:Authorization) { auth_token(users(:john)) }
         before { load_api_state('post_api_v1_articles_slug_posts_invalid_parent') }
-        let(:reply) { Post.find_by!(slug: 'article-comment-reply') }
+        let(:reply) { Post.where(article_id: article.id, depth: 1).find_by!(slug: 'article-comment-reply') }
         let(:payload) { { post: { body: '<p>깊은 답글</p>', parent_id: reply.id } } }
 
         run_test! do |response|
