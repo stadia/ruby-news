@@ -79,7 +79,7 @@ module ApiParity
       sql_files = ApiSnapshots.state_files!(request.fetch('state', []), name) if connection
       reset_database!(connection, sql_files) if connection
       auth = with_network_errors { auth_headers(base_uri, request['auth']) }
-      before = effects_baseline(connection) if connection && (update_effects || ApiEffects.required?(name) || ApiEffects.exist?(name))
+      before = effects_baseline(connection) if connection && (update_effects || ApiEffects.required?(name, request:) || ApiEffects.exist?(name))
       response = with_network_errors { send_request(uri, request.fetch('method'), request.fetch('headers').merge(auth), request['body']) }
       ApiSnapshots.verify_response_headers!(response, request.fetch('expect_headers', {}), name)
       redact = request.fetch('redact', [])

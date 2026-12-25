@@ -1,0 +1,95 @@
+{
+  "database": {
+    "fedipub_activities": {
+      "inserted": [
+        {
+          "action": "Delete",
+          "actor_id": 27076042,
+          "audience": null,
+          "bcc": null,
+          "bto": null,
+          "cc": "---\n- http://localhost/federation/actors/00000000-0000-4000-8000-000000000101/followers\n",
+          "created_at": "2026-11-29T03:00:00",
+          "entity_id": 900000075,
+          "entity_type": "Post",
+          "federated_url": null,
+          "id": 1,
+          "instrument": null,
+          "result": null,
+          "to": "---\n- https://www.w3.org/ns/activitystreams#Public\n",
+          "updated_at": "2026-11-29T03:00:00",
+          "uuid": "[UUID]"
+        }
+      ]
+    },
+    "posts": {
+      "deleted": [
+        {
+          "article_id": null,
+          "body": "<p>본문</p>",
+          "boosters_count": 0,
+          "children_count": 0,
+          "created_at": "2026-11-28T03:00:00",
+          "deleted_at": "2026-11-28T04:00:00",
+          "depth": 0,
+          "federated_url": null,
+          "fedipub_actor_id": 27076042,
+          "id": 900000075,
+          "lft": 11,
+          "likers_count": 0,
+          "media_attachments": [],
+          "parent_id": null,
+          "post_type": 1,
+          "published_at": "2026-11-28T03:00:00",
+          "rgt": 12,
+          "slug": "bp-perm",
+          "status": 1,
+          "title": "긴 글",
+          "updated_at": "2026-11-28T04:00:00",
+          "url": null,
+          "user_id": 830138774
+        }
+      ],
+      "updated": [
+        {
+          "changes": {
+            "lft": [
+              13,
+              11
+            ],
+            "rgt": [
+              14,
+              12
+            ]
+          },
+          "id": 900000076
+        },
+        {
+          "changes": {
+            "lft": [
+              15,
+              13
+            ],
+            "rgt": [
+              16,
+              14
+            ]
+          },
+          "id": 900000077
+        }
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "arguments": [
+        {
+          "_aj_globalid": "gid://ruby-news/Fedipub::Activity/1"
+        }
+      ],
+      "job": "Fedipub::NotifyInboxJob",
+      "queue": "federation",
+      "scheduled_at": null
+    }
+  ]
+}

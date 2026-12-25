@@ -232,12 +232,48 @@ RSpec.describe ApiEffects, type: :request do
     end
   end
 
-  it '필수 시나리오와 기준 파일이 정확히 일치하고, 기준 파일마다 요청 파일이 있다' do
+  it 'HTTP로 재현하는 쓰기 성공 시나리오(요청 method·path·2xx 기준)와 기준 파일이 정확히 일치하고, 기준 파일마다 요청 파일이 있다' do
     names = ->(directory) { Dir.children(directory).map { |file| File.basename(file, '.json') } }
+    request_names = names.call(ApiSnapshots::REQUEST_DIRECTORY)
     effect_names = names.call(described_class::DIRECTORY)
+    required = request_names.select { |name| described_class.required?(name) }
 
-    expect(effect_names).to match_array(described_class::REQUIRED_SCENARIOS)
-    expect(effect_names - names.call(ApiSnapshots::REQUEST_DIRECTORY)).to be_empty
+    expect(effect_names).to match_array(required)
+    expect(effect_names - request_names).to be_empty
+  end
+
+  it 'required?는 파일명이 아니라 요청 JSON의 method·path와 스냅샷 2xx 상태로 판정한다' do
+    Dir.mktmpdir do |requests_dir|
+      Dir.mktmpdir do |snapshots_dir|
+        stub_const('ApiSnapshots::REQUEST_DIRECTORY', requests_dir)
+        stub_const('ApiSnapshots::DIRECTORY', snapshots_dir)
+        write_case = lambda do |case_name, method:, path:, status:|
+          File.write(File.join(requests_dir, "#{case_name}.json"), JSON.generate('method' => method, 'path' => path, 'headers' => {}))
+          File.write(File.join(snapshots_dir, "#{case_name}.json"), JSON.generate('status' => status, 'headers' => {}, 'body_kind' => 'json', 'body' => {}))
+        end
+
+        write_case.call('get_api_v1_misnamed_write', method: 'POST', path: '/api/v1/posts', status: 201)
+        write_case.call('post_api_v1_misnamed_read', method: 'GET', path: '/api/v1/posts', status: 200)
+        write_case.call('post_api_v1_misnamed_auth', method: 'POST', path: '/api/v1/auth/login', status: 200)
+        write_case.call('patch_api_v1_misnamed_account', method: 'PATCH', path: '/api/v1/account', status: 200)
+        write_case.call('post_api_v1_write_error', method: 'POST', path: '/api/v1/posts', status: 422)
+
+        expect(described_class.required?('get_api_v1_misnamed_write')).to be(true)
+        expect(described_class.required?('post_api_v1_misnamed_read')).to be(false)
+        expect(described_class.required?('post_api_v1_misnamed_auth')).to be(false)
+        expect(described_class.required?('patch_api_v1_misnamed_account')).to be(false)
+        expect(described_class.required?('post_api_v1_write_error')).to be(false)
+
+        File.write(File.join(requests_dir, 'post_api_v1_broken_snapshot.json'),
+                   JSON.generate('method' => 'POST', 'path' => '/api/v1/posts', 'headers' => {}))
+        File.write(File.join(snapshots_dir, 'post_api_v1_broken_snapshot.json'), '{"status":201,"body":"broken-secret-value"')
+        expect { described_class.required?('post_api_v1_broken_snapshot') }
+          .to raise_error(RSpec::Expectations::ExpectationNotMetError) do |error|
+            expect(error.message).to eq('invalid snapshot JSON: post_api_v1_broken_snapshot.json')
+            expect(error.message).not_to include('broken-secret-value')
+          end
+      end
+    end
   end
 
   describe '기준 파일 보호와 정규화' do

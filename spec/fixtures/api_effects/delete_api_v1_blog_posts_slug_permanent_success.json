@@ -1,0 +1,62 @@
+{
+  "database": {
+    "posts": {
+      "deleted": [
+        {
+          "article_id": null,
+          "body": "<p>본문</p>",
+          "boosters_count": 0,
+          "children_count": 0,
+          "created_at": "2026-11-28T03:00:00",
+          "deleted_at": "2026-11-28T04:00:00",
+          "depth": 0,
+          "federated_url": null,
+          "fedipub_actor_id": 27076042,
+          "id": 900000075,
+          "lft": 11,
+          "likers_count": 0,
+          "media_attachments": [],
+          "parent_id": null,
+          "post_type": 1,
+          "published_at": null,
+          "rgt": 12,
+          "slug": "bp-perm",
+          "status": 0,
+          "title": "긴 글",
+          "updated_at": "2026-11-28T04:00:00",
+          "url": null,
+          "user_id": 830138774
+        }
+      ],
+      "updated": [
+        {
+          "changes": {
+            "lft": [
+              13,
+              11
+            ],
+            "rgt": [
+              14,
+              12
+            ]
+          },
+          "id": 900000076
+        },
+        {
+          "changes": {
+            "lft": [
+              15,
+              13
+            ],
+            "rgt": [
+              16,
+              14
+            ]
+          },
+          "id": 900000077
+        }
+      ]
+    }
+  },
+  "jobs": []
+}

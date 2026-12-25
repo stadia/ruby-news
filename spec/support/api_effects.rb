@@ -13,33 +13,29 @@ module ApiEffects
   # SecureRandom.urlsafe_base64(16).downcase를 FriendlyId의 parameterize로 다듬은 형식:
   # 소문자·숫자·`_`·`-` 최대 22자, 양끝 `-` 불가, 연속 `--` 불가.
   RANDOM_SLUG = /\A(?=.{1,22}\z)[a-z0-9_](?:[a-z0-9_]|-(?=[a-z0-9_]))*\z/
-  # 부수 효과(DB 변경·Job)를 반드시 검증해야 하는 시나리오. 기준 파일이 빠지면 조용히 건너뛰지 않고 실패한다.
-  REQUIRED_SCENARIOS = %w[
-    delete_api_v1_articles_slug_boost_success
-    delete_api_v1_articles_slug_like_success
-    delete_api_v1_articles_slug_posts_id_success
-    delete_api_v1_posts_slug_boost_success
-    delete_api_v1_posts_slug_like_success
-    delete_api_v1_posts_slug_success
-    post_api_v1_articles_created
-    post_api_v1_articles_duplicate
-    post_api_v1_articles_slug_boost_created
-    post_api_v1_articles_slug_like_created
-    post_api_v1_articles_slug_posts_created
-    post_api_v1_articles_slug_posts_reply_created
-    post_api_v1_posts_created
-    post_api_v1_posts_reply_created
-    post_api_v1_posts_slug_boost_created
-    post_api_v1_posts_slug_like_created
-  ].freeze
+  WRITE_METHODS = %w[POST PUT PATCH DELETE].freeze
+  # 인증·계정 API는 #1463에서 더한다.
+  EXEMPT_PATH = %r{\A/api/v1/(?:auth|account)(?:/|\z)}
 
   class << self
     def exist?(name)
       File.file?(File.join(DIRECTORY, "#{name}.json"))
     end
 
-    def required?(name)
-      REQUIRED_SCENARIOS.include?(name)
+    # 파일명이 아니라 실제 요청 JSON의 method·path와 스냅샷의 2xx 상태로 부수 효과 검증 대상을 판정한다.
+    def required?(name, request: nil)
+      request ||= ApiSnapshots.read_request!(name)
+      return false unless WRITE_METHODS.include?(request['method'])
+      return false if EXEMPT_PATH.match?(request['path'])
+
+      snapshot_path = File.join(ApiSnapshots::DIRECTORY, "#{name}.json")
+      return false unless File.file?(snapshot_path)
+
+      parsed = JSON.parse(File.read(snapshot_path))
+      status = parsed['status'] if parsed.is_a?(Hash)
+      status.is_a?(Integer) && status.between?(200, 299)
+    rescue JSON::ParserError, EncodingError
+      ApiSnapshots.fail_snapshot!("invalid snapshot JSON: #{File.basename(snapshot_path)}")
     end
 
     # 앱 테이블 전체의 행. 바뀌지 않아야 할 테이블이 바뀐 것도 찾으려고 모두 읽는다.
