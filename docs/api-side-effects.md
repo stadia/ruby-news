@@ -85,9 +85,9 @@
 `bin/api-parity`는 `spec/fixtures/api_effects/<시나리오>.json`이 있는 시나리오에서 응답이 스냅샷과 같은지 본 뒤 부수 효과도 비교한다.
 
 1. DB를 비우고 상태 SQL을 넣은 뒤 로그인한다.
-2. `ra_news` 스키마의 앱 테이블을 모두 읽고, 그때까지 받은 Job을 버린다. 로그인이 남긴 변경은 여기서 빠진다.
+2. `ra_news` 스키마의 앱 테이블을 모두 읽고, 그때까지 받은 Job과 메일을 버린다. 로그인이 남긴 변경은 여기서 빠진다.
 3. 요청을 보내고 테이블을 다시 읽어 추가·변경·삭제한 행을 구한다. 예상하지 않은 테이블이 바뀐 것도 불일치다.
-4. 서버가 알린 Job을 더해 기준 파일과 비교한다.
+4. 서버가 알린 Job과 메일을 더해 기준 파일과 비교한다.
 
 비교 대상 서버는 Job을 등록할 때마다 **응답을 보내기 전에** `POST http://127.0.0.1:3944/jobs`로 알린다.
 서버가 별도 프로세스이고 큐 구현이 달라도 되도록 큐 테이블을 직접 읽지 않는다. 본문은 다음과 같다.
@@ -99,19 +99,33 @@
 `arguments`는 Rails ActiveJob의 직렬화 형식을 따르고, 레코드는 `{"_aj_globalid": "gid://ruby-news/<모델>/<id>"}`로 적는다.
 Rust가 등록한 Job을 Rails 워커가 실행하려면 이 값까지 같아야 한다. Job끼리의 등록 순서는 비교하지 않는다.
 
+비교 대상 서버는 메일을 발송할 때마다 **응답을 보내기 전에** `POST http://127.0.0.1:3944/mails`로 알린다.
+실제 메일은 발송하지 않고, 메일 본문·제목·토큰·링크 원문 없이 종류(`template`)와 받는 사람(`to`)만 보낸다.
+
+```json
+{"template": "confirmation_instructions", "to": ["newbie@example.com"]}
+```
+
+- `template`은 메일 종류(`confirmation_instructions`, `reset_password_instructions` 등)이며, `to`는 받는 사람 이메일 배열이다.
+- `template`·`to` 외 키나 민감 값 패턴이 들어 있으면 파일 쓰기 전에 원문 없이 거부한다.
+- 메일 발송 순서와 `to` 내부 순서는 정규화하지만 발송 횟수(중복 포함)는 그대로 비교해 누락·중복 발송·잘못된 받는 사람을 검출한다.
+
+DB 변경 정규화 및 보호 규칙:
+
 - 이름이 `token`, `password`, `secret`, `digest`, `private_key`, `public_key`, `webhook_url` 등에 해당하는 열은 값을 `[REDACTED]`로,
-  UUID는 `[UUID]`로 바꿔 저장한다. null인지와 값이 바뀌었는지는 남는다.
+  UUID와 JWT `jti`는 `[UUID]`로 바꿔 저장한다. null인지와 값이 바뀌었는지는 남는다. 단 `reset_password_sent_at` 같은 ISO-8601 시각 열(`*_at`)은 시각 값을 그대로 비교한다.
+- 응답의 `refresh_token` 치환을 지정한 시나리오는 마스킹 전에 응답 원문의 SHA-256 hex와 새로 삽입된 `refresh_tokens.token_digest`가 일치하는지 먼저 확인한다.
 - 요청 파일에서 무작위 `slug` 치환을 지정한 새 글 생성 시나리오는 치환 전에 응답의 `slug`와 `posts` 삽입 행의 `slug` 일치 및
   `parameterize`된 무작위 형식(소문자·숫자·`_`·`-` 최대 22자, 양끝 `-`·연속 `--` 불가)을 먼저 검증한 뒤 `[RANDOM]`으로 바꾼다.
   그 밖의 시나리오나 발행하며 바뀐 `slug`는 그대로 비교한다.
-- `ApiEffects.required?`(실제 요청 JSON의 `POST`·`PUT`·`PATCH`·`DELETE` 메서드·경로와 2xx 스냅샷 상태로 판정)에 해당하는 시나리오는 기준 파일이 없거나 이름이 바뀌어도 건너뛰지 않고 실패한다.
-- 불일치하면 값 없이 달라진 테이블 이름과 `jobs`만 출력한다.
-- 메일, 캐시, 실제 연합 전송은 비교하지 않는다. 연합은 `fedipub_activities` 행과 `NotifyInboxJob` 등록까지 본다.
+- `ApiEffects.required?`(실제 요청 JSON의 `POST`·`PUT`·`PATCH`·`DELETE` 메서드와 2xx 스냅샷 상태로 판정)에 해당하는 시나리오는 기준 파일이 없거나 이름이 바뀌어도 건너뛰지 않고 실패한다.
+- 불일치하면 값 없이 달라진 테이블 이름과 `jobs`·`mails`만 출력한다.
+- 캐시, 메일 본문·디자인, 실제 메일·연합 전송은 비교하지 않는다. 메일은 종류·받는 사람·발송 횟수까지, 연합은 `fedipub_activities` 행과 `NotifyInboxJob` 등록까지 본다.
 
-HTTP로 재현하는 쓰기 성공 시나리오에 모두 적용하며, 빠지면 `spec/lib/api_effects_spec.rb`가 실패한다(#1462). 인증·계정 API는 아직 적용하지 않았다(#1463).
-바뀌는 것이 없는 `post_api_v1_articles_duplicate`, `post_api_v1_blog_drafts_created`와 연합하지 않는 초안도 그 사실을 기준으로 남긴다.
+인증·계정 API 14개를 포함해 HTTP로 재현하는 쓰기 성공 시나리오 44개 모두에 적용했으며, 빠지면 `spec/lib/api_effects_spec.rb`가 실패한다(#1462, #1463).
+바뀌는 것이 없는 `post_api_v1_articles_duplicate`, `post_api_v1_blog_drafts_created`, 미등록 이메일 요청(`post_api_v1_auth_confirmation_unknown_email`, `post_api_v1_auth_password_unknown_email`), 세션 로그인(`post_api_v1_auth_login_session`), 비로그인 로그아웃(`delete_api_v1_auth_logout_anonymous`), 연합하지 않는 초안도 그 사실을 기준으로 남긴다.
 취소·언팔로우·발행한 글의 시나리오는 앞서 보낸 활동을 상태 SQL에 넣어 `Undo`·`Update`·`Delete`까지 비교한다.
-RSpec(`spec/lib/api_effects_spec.rb`)은 그중 `post_api_v1_articles_created`, `post_api_v1_articles_slug_like_created`로 도구 자체를 검사한다.
+RSpec(`spec/lib/api_effects_spec.rb`)은 기사·가입·로그아웃·토큰 갱신 등 대표 시나리오로 도구 자체를 검사한다.
 
 ```sh
 # 이름을 준 시나리오의 기준 파일을 새로 쓴다. 로컬에서만 되며, 내용을 검토한 뒤 커밋한다.

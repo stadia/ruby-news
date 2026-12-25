@@ -82,5 +82,6 @@
       "queue": "default",
       "scheduled_at": null
     }
-  ]
+  ],
+  "mails": []
 }

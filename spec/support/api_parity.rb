@@ -161,14 +161,18 @@ module ApiParity
       ApiSnapshots.fail_snapshot!('invalid request path')
     end
 
-    # 로그인이 남긴 DB 변경과 Job은 요청의 부수 효과가 아니므로 로그인 뒤를 기준으로 삼는다.
+    # 로그인이 남긴 DB 변경과 Job·메일은 요청의 부수 효과가 아니므로 로그인 뒤를 기준으로 삼는다.
     def effects_baseline(connection)
       ApiParityUpstream.take_jobs
+      ApiParityUpstream.take_mails
       ApiEffects.capture(connection)
     end
 
     def verify_effects!(connection, name, before, update, response:, redact:)
-      effects = ApiEffects.diff(before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs, response:, redact:)
+      effects = ApiEffects.diff(
+        before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs,
+        mails: ApiParityUpstream.take_mails, response:, redact:
+      )
       ApiEffects.verify!(effects, name, update:)
     end
 

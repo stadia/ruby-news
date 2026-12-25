@@ -19,19 +19,39 @@ RSpec.describe ApiEffects, type: :request do
 
   around { |example| travel_to(Time.zone.parse('2026-11-29 12:00:00')) { example.run } }
 
+  before(:all) do
+    next if defined?(@mail_collector_installed)
+
+    @mail_collector_installed = true
+    ActionMailer::Base.after_deliver do
+      collector = Thread.current[:api_effects_spec_mails]
+      collector << ApiEffects.mail_entry(template: action_name, to: message.to) if collector && message.perform_deliveries
+    end
+  end
+
   # 요청 파일을 그대로 보내고 부수 효과를 모은다. 로그인이 남긴 변경은 기준 시점 전이라 빠진다.
   def effects_of(name)
     reset! # 앞 요청의 세션으로 다시 로그인하면 활동이 하나 더 생긴다.
     load_api_state(name)
     request = ApiSnapshots.read_request!(name)
-    post api_v1_auth_login_path, params: { user: { email: 'john@example.com', password: 'password' } }, as: :json
-    headers = request.fetch('headers').merge('authorization' => response.headers['Authorization'])
+    headers = request.fetch('headers').dup
+    if request['auth'] == 'bearer'
+      post api_v1_auth_login_path, params: { user: { email: 'john@example.com', password: 'password' } }, as: :json
+      headers['authorization'] = response.headers['Authorization']
+      reset!
+    elsif request['auth'] == 'session'
+      post api_v1_auth_login_path, params: { user: { email: 'john@example.com', password: 'password' }, session_only: true }, as: :json
+    end
     clear_enqueued_jobs
+    mails = []
+    Thread.current[:api_effects_spec_mails] = mails
     before = described_class.capture(connection)
     yield if block_given?
     process(request.fetch('method').downcase.to_sym, request.fetch('path'), params: request['body'], headers:)
     jobs = enqueued_jobs.map { |job| ApiEffects.job_entry(job) }
-    described_class.diff(before, described_class.capture(connection), jobs, response:, redact: request.fetch('redact', []))
+    described_class.diff(before, described_class.capture(connection), jobs, mails:, response:, redact: request.fetch('redact', []))
+  ensure
+    Thread.current[:api_effects_spec_mails] = nil
   end
 
   def expect_mismatch(effects, name, parts)
@@ -85,6 +105,48 @@ RSpec.describe ApiEffects, type: :request do
     end
   end
 
+  describe '인증·계정 부수 효과와 메일 비교' do
+    it '가입은 기준 파일과 같고, 메일 누락·중복 발송·잘못된 받는 사람·잘못된 메일 종류를 검출한다' do
+      name = 'post_api_v1_auth_signup_created'
+      effects = effects_of(name)
+
+      expect { described_class.verify!(effects, name) }.not_to raise_error
+      expect(effects['mails']).to eq([ { 'template' => 'confirmation_instructions', 'to' => [ 'newbie@example.com' ] } ])
+
+      expect_mismatch(effects.merge('mails' => []), name, 'mails')
+      expect_mismatch(effects.merge('mails' => effects['mails'] * 2), name, 'mails')
+      expect_mismatch(effects.merge('mails' => [ { 'template' => 'confirmation_instructions', 'to' => [ 'wrong@example.com' ] } ]), name, 'mails')
+      expect_mismatch(effects.merge('mails' => [ { 'template' => 'reset_password_instructions', 'to' => [ 'newbie@example.com' ] } ]), name, 'mails')
+    end
+
+    it '미등록 이메일 확인·재설정 요청은 DB 변경·Job·메일이 모두 없다는 기준과 일치한다' do
+      %w[post_api_v1_auth_confirmation_unknown_email post_api_v1_auth_password_unknown_email].each do |name|
+        effects = effects_of(name)
+
+        expect(effects).to eq('database' => {}, 'jobs' => [], 'mails' => [])
+        expect { described_class.verify!(effects, name) }.not_to raise_error
+      end
+    end
+
+    it 'Bearer 로그아웃은 refresh token 폐기나 jwt_denylists 추가가 빠지면 실패한다' do
+      name = 'delete_api_v1_auth_logout_bearer'
+      effects = effects_of(name)
+
+      expect { described_class.verify!(effects, name) }.not_to raise_error
+      expect_mismatch(effects.merge('database' => effects['database'].except('refresh_tokens')), name, 'refresh_tokens')
+      expect_mismatch(effects.merge('database' => effects['database'].except('jwt_denylists')), name, 'jwt_denylists')
+    end
+
+    it '토큰 갱신은 기존 refresh token 폐기가 빠지면 실패한다' do
+      name = 'post_api_v1_auth_refresh_success'
+      effects = effects_of(name)
+
+      expect { described_class.verify!(effects, name) }.not_to raise_error
+      without_revoke = effects.merge('database' => { 'refresh_tokens' => effects.dig('database', 'refresh_tokens').except('updated') })
+      expect_mismatch(without_revoke, name, 'refresh_tokens')
+    end
+  end
+
   describe '.diff' do
     let(:row) { { 'id' => 1, 'name' => 'a', 'token_digest' => nil, 'uuid' => nil } }
 
@@ -116,6 +178,50 @@ RSpec.describe ApiEffects, type: :request do
       expect(diff([ old ], [ old.merge('token_digest' => 'new-digest') ])).to eq(
         'things' => { 'updated' => [ { 'id' => 1, 'changes' => { 'token_digest' => %w[[REDACTED] [REDACTED]] } } ] }
       )
+    end
+
+    it '시각 열(reset_password_sent_at)은 ISO-8601 시각만 그대로 남기고 비밀 문자열은 가린다' do
+      before_row = { 'id' => 1, 'reset_password_sent_at' => nil, 'private_key' => nil, 'public_key' => nil, 'jti' => nil }
+      after_row = {
+        'id' => 1,
+        'reset_password_sent_at' => '2026-11-29T03:00:00',
+        'private_key' => '-----BEGIN RSA PRIVATE KEY-----',
+        'public_key' => '-----BEGIN PUBLIC KEY-----',
+        'jti' => SecureRandom.uuid
+      }
+
+      expect(diff([ before_row ], [ after_row ])).to eq(
+        'things' => {
+          'updated' => [
+            {
+              'id' => 1,
+              'changes' => {
+                'jti' => [ nil, '[UUID]' ],
+                'private_key' => [ nil, '[REDACTED]' ],
+                'public_key' => [ nil, '[REDACTED]' ],
+                'reset_password_sent_at' => [ nil, '2026-11-29T03:00:00' ]
+              }
+            }
+          ]
+        }
+      )
+      expect(diff([ before_row ], [ before_row.merge('reset_password_sent_at' => 'not-a-timestamp-secret') ]).to_s)
+        .not_to include('not-a-timestamp-secret')
+    end
+
+    it 'refresh_token 치환 시나리오는 응답 원문의 SHA-256과 DB token_digest 일치를 마스킹 전에 확인한다' do
+      raw = 'opaque-refresh-token-value'
+      digest = Digest::SHA256.hexdigest(raw)
+      inserted = { 'id' => 1, 'token_digest' => digest }
+      response = Struct.new(:body).new(JSON.generate('refresh_token' => raw))
+      redact = [ %w[refresh_token] ]
+
+      actual = described_class.diff({ 'refresh_tokens' => [] }, { 'refresh_tokens' => [ inserted ] }, [], response:, redact:)
+      expect(actual.dig('database', 'refresh_tokens', 'inserted')).to eq([ { 'id' => 1, 'token_digest' => '[REDACTED]' } ])
+
+      wrong = Struct.new(:body).new(JSON.generate('refresh_token' => 'different-refresh-token'))
+      expect { described_class.diff({ 'refresh_tokens' => [] }, { 'refresh_tokens' => [ inserted ] }, [], response: wrong, redact:) }
+        .to raise_error(RSpec::Expectations::ExpectationNotMetError, 'refresh token digest mismatch between response and database')
     end
 
     it '새 글 생성 시나리오에서만 응답·DB slug 일치와 parameterize 형식을 검증한 뒤 [RANDOM]으로 치환한다' do
@@ -159,29 +265,38 @@ RSpec.describe ApiEffects, type: :request do
     let(:after) { { 'likes' => [ { 'id' => 1 } ], 'articles' => [ { 'id' => 1, 'likers_count' => 1 } ] } }
     let(:job) { { 'job' => 'ArticleThumbnailJob', 'queue' => 'default', 'arguments' => [ 1 ], 'scheduled_at' => nil } }
 
-    def run_parity(captures, jobs)
+    def run_parity(captures, jobs, mails = [], scenario_name: name, expected_mails: [])
       Dir.mktmpdir do |directory|
         stub_const('ApiEffects::DIRECTORY', directory)
-        File.write(File.join(directory, "#{name}.json"), JSON.generate(described_class.diff(before, after, [ job ])))
+        File.write(File.join(directory, "#{scenario_name}.json"), JSON.generate(described_class.diff(before, after, [ job ], mails: expected_mails)))
         allow(described_class).to receive(:capture).and_return(*captures)
         allow(ApiParityUpstream).to receive(:take_jobs).and_return([ { 'job' => 'LoginJob' } ], jobs)
-        snapshot = JSON.parse(File.read(File.join(ApiSnapshots::DIRECTORY, "#{name}.json")))
+        allow(ApiParityUpstream).to receive(:take_mails).and_return([ { 'template' => 'login_notice', 'to' => [ 'john@example.com' ] } ], mails)
+        snapshot = JSON.parse(File.read(File.join(ApiSnapshots::DIRECTORY, "#{scenario_name}.json")))
         response = ApiParity::Response.new(snapshot['status'], snapshot['headers'], JSON.generate(snapshot['body']))
         allow(ApiParity).to receive_messages(reset_database!: nil, auth_headers: {}, send_request: response)
         allow(ApiParity).to receive(:with_database_lock).and_yield(:connection)
 
         out = StringIO.new
-        [ ApiParity.run('http://127.0.0.1:1', [ name ], database_url: 'unused', out:), out.string ]
+        [ ApiParity.run('http://127.0.0.1:1', [ scenario_name ], database_url: 'unused', out:), out.string ]
       end
     end
 
-    it '부수 효과까지 같으면 통과하고 로그인이 등록한 Job은 세지 않는다' do
+    it '부수 효과까지 같으면 통과하고 로그인이 등록한 Job·메일은 세지 않는다' do
       expect(run_parity([ before, after ], [ job ])).to eq([ true, "PASS #{name}\n" ])
     end
 
-    it '응답이 같아도 DB 변경이나 Job이 빠지면 실패한다' do
+    it '응답이 같아도 DB 변경·Job·메일이 어긋나면 실패한다' do
+      mail = { 'template' => 'confirmation_instructions', 'to' => [ 'john@example.com' ] }
+
       expect(run_parity([ before, before ], [ job ])).to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: articles, likes)\n" ])
       expect(run_parity([ before, after ], [])).to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: jobs)\n" ])
+      expect(run_parity([ before, after ], [ job ], [], expected_mails: [ mail ]))
+        .to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: mails)\n" ])
+      expect(run_parity([ before, after ], [ job ], [ mail, mail ], expected_mails: [ mail ]))
+        .to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: mails)\n" ])
+      expect(run_parity([ before, after ], [ job ], [ mail.merge('to' => [ 'other@example.com' ]) ], expected_mails: [ mail ]))
+        .to eq([ false, "FAIL #{name}: effects mismatch: #{name}.json (differs in: mails)\n" ])
     end
 
     it '필수 부수 효과 시나리오의 기준 파일이 없으면 HTTP 응답만 통과시키지 않고 실패한다' do
@@ -189,6 +304,7 @@ RSpec.describe ApiEffects, type: :request do
         stub_const('ApiEffects::DIRECTORY', directory)
         allow(described_class).to receive(:capture).and_return(before, after)
         allow(ApiParityUpstream).to receive(:take_jobs).and_return([], [ job ])
+        allow(ApiParityUpstream).to receive(:take_mails).and_return([], [])
         snapshot = JSON.parse(File.read(File.join(ApiSnapshots::DIRECTORY, "#{name}.json")))
         response = ApiParity::Response.new(snapshot['status'], snapshot['headers'], JSON.generate(snapshot['body']))
         allow(ApiParity).to receive_messages(reset_database!: nil, auth_headers: {}, send_request: response)
@@ -211,6 +327,7 @@ RSpec.describe ApiEffects, type: :request do
 
       allow(described_class).to receive(:capture).and_return({ 'posts' => [] }, inserted)
       allow(ApiParityUpstream).to receive(:take_jobs).and_return([], [])
+      allow(ApiParityUpstream).to receive(:take_mails).and_return([], [])
       allow(ApiParity).to receive_messages(reset_database!: nil, auth_headers: {}, send_request: response)
       allow(ApiParity).to receive(:with_database_lock).and_yield(:connection)
 
@@ -226,13 +343,13 @@ RSpec.describe ApiEffects, type: :request do
     stub_const('ENV', ENV.to_h.merge('CI' => 'true'))
 
     Dir.mktmpdir do |directory|
-      expect { described_class.verify!({ 'database' => {}, 'jobs' => [] }, 'post_api_v1_articles_created', update: true, directory:) }
+      expect { described_class.verify!({ 'database' => {}, 'jobs' => [], 'mails' => [] }, 'post_api_v1_articles_created', update: true, directory:) }
         .to raise_error(RSpec::Expectations::ExpectationNotMetError, /disabled in CI/)
       expect(Dir.children(directory)).to be_empty
     end
   end
 
-  it 'HTTP로 재현하는 쓰기 성공 시나리오(요청 method·path·2xx 기준)와 기준 파일이 정확히 일치하고, 기준 파일마다 요청 파일이 있다' do
+  it 'HTTP로 재현하는 쓰기 성공 시나리오(요청 method·2xx 기준)와 기준 파일이 정확히 일치하고, 기준 파일마다 요청 파일이 있다' do
     names = ->(directory) { Dir.children(directory).map { |file| File.basename(file, '.json') } }
     request_names = names.call(ApiSnapshots::REQUEST_DIRECTORY)
     effect_names = names.call(described_class::DIRECTORY)
@@ -242,7 +359,7 @@ RSpec.describe ApiEffects, type: :request do
     expect(effect_names - request_names).to be_empty
   end
 
-  it 'required?는 파일명이 아니라 요청 JSON의 method·path와 스냅샷 2xx 상태로 판정한다' do
+  it 'required?는 파일명이 아니라 요청 JSON의 method와 스냅샷 2xx 상태로 판정한다' do
     Dir.mktmpdir do |requests_dir|
       Dir.mktmpdir do |snapshots_dir|
         stub_const('ApiSnapshots::REQUEST_DIRECTORY', requests_dir)
@@ -260,8 +377,8 @@ RSpec.describe ApiEffects, type: :request do
 
         expect(described_class.required?('get_api_v1_misnamed_write')).to be(true)
         expect(described_class.required?('post_api_v1_misnamed_read')).to be(false)
-        expect(described_class.required?('post_api_v1_misnamed_auth')).to be(false)
-        expect(described_class.required?('patch_api_v1_misnamed_account')).to be(false)
+        expect(described_class.required?('post_api_v1_misnamed_auth')).to be(true)
+        expect(described_class.required?('patch_api_v1_misnamed_account')).to be(true)
         expect(described_class.required?('post_api_v1_write_error')).to be(false)
 
         File.write(File.join(requests_dir, 'post_api_v1_broken_snapshot.json'),
@@ -282,20 +399,26 @@ RSpec.describe ApiEffects, type: :request do
     # 임시 폴더에 기준 파일을 쓰므로 CI의 갱신 금지를 끈다.
     before { stub_const('ENV', ENV.to_h.except('CI', 'GITHUB_ACTIONS')) }
 
-    it '중첩 DB 값·Job 인자·미마스킹 비밀 열·지원하지 않는 값은 파일 쓰기 전에 원문 없이 거부한다' do
+    it '중첩 DB 값·Job 인자·메일 본문/토큰·미마스킹 비밀 열·지원하지 않는 값은 파일 쓰기 전에 원문 없이 거부한다' do
       unsafe_cases = [
-        [ { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'social_post_ids' => { 'webhook_token' => 'nested-db-secret' } } ] } }, 'jobs' => [] },
+        [ { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'social_post_ids' => { 'webhook_token' => 'nested-db-secret' } } ] } }, 'jobs' => [], 'mails' => [] },
           'unexpected sensitive field in effects', 'nested-db-secret' ],
-        [ { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'social_post_ids' => { 'url' => 'https://hooks.slack.com/services/T1/B2/slack-secret' } } ] } }, 'jobs' => [] },
+        [ { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'social_post_ids' => { 'url' => 'https://hooks.slack.com/services/T1/B2/slack-secret' } } ] } }, 'jobs' => [], 'mails' => [] },
           'unexpected sensitive value in effects', 'slack-secret' ],
-        [ { 'database' => { 'users' => { 'inserted' => [ { 'id' => 1, 'token_digest' => 'raw-column-secret' } ] } }, 'jobs' => [] },
+        [ { 'database' => { 'users' => { 'inserted' => [ { 'id' => 1, 'token_digest' => 'raw-column-secret' } ] } }, 'jobs' => [], 'mails' => [] },
           'unexpected sensitive field in effects', 'raw-column-secret' ],
-        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ { 'api_key' => 'job-key-secret' } ], 'scheduled_at' => nil } ] },
+        [ { 'database' => { 'users' => { 'inserted' => [ { 'id' => 1, 'reset_password_sent_at' => 'raw-reset-secret' } ] } }, 'jobs' => [], 'mails' => [] },
+          'unexpected sensitive field in effects', 'raw-reset-secret' ],
+        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ { 'api_key' => 'job-key-secret' } ], 'scheduled_at' => nil } ], 'mails' => [] },
           'unexpected sensitive field in effects', 'job-key-secret' ],
-        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ 'Bearer job-bearer-secret' ], 'scheduled_at' => nil } ] },
+        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ 'Bearer job-bearer-secret' ], 'scheduled_at' => nil } ], 'mails' => [] },
           'unexpected sensitive value in effects', 'job-bearer-secret' ],
-        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ :unsupported_sym ], 'scheduled_at' => nil } ] },
-          'unsupported value in effects', 'unsupported_sym' ]
+        [ { 'database' => {}, 'jobs' => [ { 'job' => 'NotifyJob', 'queue' => 'default', 'arguments' => [ :unsupported_sym ], 'scheduled_at' => nil } ], 'mails' => [] },
+          'unsupported value in effects', 'unsupported_sym' ],
+        [ { 'database' => {}, 'jobs' => [], 'mails' => [ { 'template' => 'confirmation_instructions', 'to' => [ 'a@example.com' ], 'body' => 'https://example.com/?confirmation_token=mail-secret' } ] },
+          'invalid mail entry in effects', 'mail-secret' ],
+        [ { 'database' => {}, 'jobs' => [], 'mails' => [ { 'template' => 'https://example.com/?token=mail-template-secret', 'to' => [ 'a@example.com' ] } ] },
+          'unexpected sensitive value in effects', 'mail-template-secret' ]
       ]
 
       unsafe_cases.each do |effects, expected_error, secret|
@@ -310,14 +433,21 @@ RSpec.describe ApiEffects, type: :request do
       end
     end
 
-    it 'Job 등록 순서와 중첩 객체 키 순서만 다르면 통과하고, 인자·큐·예약 시각·자료형 차이는 범주와 함께 검출한다' do
+    it 'Job·메일 등록 순서와 중첩 객체 키 순서만 다르면 통과하고, 인자·큐·예약 시각·자료형 차이는 범주와 함께 검출한다' do
       job_a = { 'job' => 'AlphaJob', 'queue' => 'default', 'arguments' => [ { 'a' => 1, 'b' => 2 } ], 'scheduled_at' => nil }
       job_b = { 'job' => 'BetaJob', 'queue' => 'mailers', 'arguments' => [ { 'x' => 10, 'y' => 20 } ], 'scheduled_at' => '2026-11-29T03:00:00Z' }
-      baseline = { 'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'likers_count' => 1 } ] } }, 'jobs' => [ job_a, job_b ] }
+      mail_a = { 'template' => 'confirmation_instructions', 'to' => [ 'a@example.com', 'b@example.com' ] }
+      mail_b = { 'template' => 'reset_password_instructions', 'to' => [ 'c@example.com' ] }
+      baseline = {
+        'database' => { 'articles' => { 'inserted' => [ { 'id' => 1, 'likers_count' => 1 } ] } },
+        'jobs' => [ job_a, job_b ],
+        'mails' => [ mail_a, mail_b ]
+      }
 
       reordered_job_a = { 'scheduled_at' => nil, 'arguments' => [ { 'b' => 2, 'a' => 1 } ], 'queue' => 'default', 'job' => 'AlphaJob' }
       reordered_job_b = { 'queue' => 'mailers', 'job' => 'BetaJob', 'scheduled_at' => '2026-11-29T03:00:00Z', 'arguments' => [ { 'y' => 20, 'x' => 10 } ] }
-      reordered = baseline.merge('jobs' => [ reordered_job_b, reordered_job_a ])
+      reordered_mail_a = { 'to' => [ 'b@example.com', 'a@example.com' ], 'template' => 'confirmation_instructions' }
+      reordered = baseline.merge('jobs' => [ reordered_job_b, reordered_job_a ], 'mails' => [ mail_b, reordered_mail_a ])
 
       Dir.mktmpdir do |directory|
         described_class.verify!(baseline, name, update: true, directory:)
@@ -353,12 +483,15 @@ RSpec.describe ApiEffects, type: :request do
       end
     end
 
-    it 'ApiParityUpstream의 /jobs는 JSON 객체가 아닌 페이로드를 400으로 거부한다' do
-      [ '{broken', '[]', '"raw-secret"' ].each do |body|
-        status, = ApiParityUpstream.call('REQUEST_METHOD' => 'POST', 'PATH_INFO' => '/jobs', 'rack.input' => StringIO.new(body))
-        expect(status).to eq(400)
+    it 'ApiParityUpstream의 /jobs와 /mails는 JSON 객체가 아닌 페이로드를 400으로 거부한다' do
+      %w[/jobs /mails].each do |path|
+        [ '{broken', '[]', '"raw-secret"' ].each do |body|
+          status, = ApiParityUpstream.call('REQUEST_METHOD' => 'POST', 'PATH_INFO' => path, 'rack.input' => StringIO.new(body))
+          expect(status).to eq(400)
+        end
       end
       expect(ApiParityUpstream.take_jobs).to be_empty
+      expect(ApiParityUpstream.take_mails).to be_empty
     end
   end
 end
