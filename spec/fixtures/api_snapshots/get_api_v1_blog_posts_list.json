@@ -1,0 +1,64 @@
+{
+  "body": {
+    "drafts": [
+      {
+        "id": "bp-new-draft",
+        "permalink": null,
+        "published_at": null,
+        "status": "draft",
+        "title": "",
+        "updated_at": "2026-11-28T12:00:00.000+09:00"
+      },
+      {
+        "id": "bp-old-draft",
+        "permalink": null,
+        "published_at": null,
+        "status": "draft",
+        "title": "오래된 초안",
+        "updated_at": "2026-11-26T12:00:00.000+09:00"
+      }
+    ],
+    "published": [
+      {
+        "id": "bp-new-pub",
+        "permalink": "/@john/blog/bp-new-pub",
+        "published_at": "2026-11-28T12:00:00.000+09:00",
+        "status": "published",
+        "title": "긴 글",
+        "updated_at": "2026-11-28T12:00:00.000+09:00"
+      },
+      {
+        "id": "bp-old-pub",
+        "permalink": "/@john/blog/bp-old-pub",
+        "published_at": "2026-11-24T12:00:00.000+09:00",
+        "status": "published",
+        "title": "긴 글",
+        "updated_at": "2026-11-29T12:00:00.000+09:00"
+      }
+    ],
+    "trash": [
+      {
+        "id": "bp-trashed-draft",
+        "permalink": null,
+        "published_at": null,
+        "status": "draft",
+        "title": "긴 글",
+        "updated_at": "2026-11-29T12:00:00.000+09:00"
+      },
+      {
+        "id": "bp-trashed",
+        "permalink": null,
+        "published_at": "2026-11-27T12:00:00.000+09:00",
+        "status": "published",
+        "title": "긴 글",
+        "updated_at": "2026-11-29T11:00:00.000+09:00"
+      }
+    ]
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

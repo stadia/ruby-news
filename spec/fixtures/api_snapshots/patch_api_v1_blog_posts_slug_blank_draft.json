@@ -1,0 +1,19 @@
+{
+  "body": {
+    "error": "validation_failed",
+    "fields": {
+      "base": [
+        "제목이나 본문 중 하나는 입력해야 합니다."
+      ]
+    },
+    "messages": [
+      "제목이나 본문 중 하나는 입력해야 합니다."
+    ]
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "no-cache",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 422
+}

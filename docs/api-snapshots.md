@@ -33,7 +33,7 @@ bundle exec tapioca gem --verify
 해당 버전의 MatchSnapshot serializer/file 프로토콜에 JSON 및 엄격한 파일 어댑터를 전달한다.
 기존 젬의 글로벌 matcher hook이나 ENV 변경은 하지 않는다.
 
-기준 JSON 105개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
+기준 JSON 139개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
 검증·갱신했고, 서로 다른 두 seed로 갱신 없이 재검증했다.
 `Gemfile.lock` 변경에 맞춰 `RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`으로
 새 gem RBI(`rspec`, `rspec-snapshot`, `awesome_print`)를 함께 커밋한다.
@@ -64,8 +64,9 @@ bundle exec tapioca gem --verify
   cursor 값의 계약은 아직 스냅샷화하지 않고 실제 다음 페이지 요청으로 검증한다.
 - 비밀 필드 원문은 저장하지 않는다. 승인한 경로만 `redact: [ [ 'refresh_token' ] ]`로
   비어 있지 않은 문자열을 [REDACTED]로 치환한다. null·누락·타입 변화는 숨기지 않는다.
-  비밀이 아니어도 요청마다 무작위로 정해지는 새 글·댓글의 `slug`와 그 값이 든 `permalink`는 같은 방식으로 치환한다.
-  치환 전에 `slug` 형식과 `permalink == "/posts/<slug>"` 일치를 RSpec·HTTP 비교 양쪽에서 확인하며,
+  비밀이 아니어도 요청마다 무작위로 정해지는 새 글·댓글의 `slug`와 그 값이 든 `permalink`, 새 블로그 초안의 `id`(slug),
+  보관 키 `draft_key`는 같은 방식으로 치환한다.
+  새 글·댓글은 치환 전에 `slug` 형식과 `permalink == "/posts/<slug>"` 일치를 RSpec·HTTP 비교 양쪽에서 확인하며,
   Request Spec에서는 저장된 레코드의 `slug`와 일치하는지도 함께 단언한다.
   Authorization 헤더와 Set-Cookie는 저장하지 않으며, 헤더의 토큰·쿠키 값(쿠키 이름과 무관하게
   모든 비-빈 값)이 본문에 복제되면 거부한다. 해당 토큰 존재/형식/세션 인증은 별도 단언한다.
@@ -163,14 +164,16 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 
 ### HTTP 비교 범위
 
-스냅샷 105개 중 98개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
-빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 7개는 RSpec에서만 검증한다.
+스냅샷 139개 중 130개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 9개는 RSpec에서만 검증한다.
 
 | 제외한 시나리오 | 이유 |
 |---|---|
 | `get_api_v1_sidebar_internal_error` | 내부 예외를 강제로 일으킨 응답이라 HTTP 요청만으로 만들 수 없다 |
 | `post_api_v1_auth_login_rate_limited`, `post_api_v1_auth_signup_rate_limited`, `post_api_v1_articles_rate_limited` | 횟수 카운터가 서버 내부 저장소에 있어 구현마다 다르고, DB 초기화로 되돌릴 수 없어 반복 실행 결과가 달라진다 |
 | `get_api_v1_auth_oauth_signup_success`, `post_api_v1_auth_oauth_signup_created`, `post_api_v1_auth_oauth_signup_invalid` | 외부 OAuth 로그인을 마친 콜백이 세션을 먼저 만들어야 해서 요청 하나로 재현할 수 없다 |
+| `get_api_v1_blog_drafts_key_success` | 보관한 본문이 DB가 아니라 서버 캐시에 있어 상태 SQL로 만들 수 없다 |
+| `post_api_v1_blog_drafts_stash_failed` | 캐시 쓰기 실패를 강제로 일으킨 응답이라 HTTP 요청만으로 만들 수 없다 |
 
 ## 도입 범위 및 후속 작업
 
@@ -196,6 +199,12 @@ Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
   요청이 CSRF 검사에서 먼저 422로 거부된다(`delete_api_v1_articles_slug_like_invalid_csrf`와 같은 응답).
 - 글·댓글 작성의 429: 기사 등록과 같은 메서드(`render_rate_limit_error`)로 답해 기사 등록 하나만 남긴다.
 - 같은 상태 코드의 다른 사유(다른 기사의 댓글·삭제된 부모에 단 답글, 중간 초안, 깊이 제한, 남의 초안 블로그 등)는 기존 단언으로 검증한다.
+
+#1448에서 블로그 관리 API 10개를 더했다. 적용하지 않은 응답은 다음과 같다.
+
+- `POST /api/v1/blog_posts`의 422: 빈 제목을 서버가 채워 실제 요청으로는 닿지 않는다. 같은 형식(`validation_failed`)은 저장의 422로 남긴다.
+- `DELETE /api/v1/blog_posts/{slug}`의 401: #1447의 `DELETE`와 같이 운영에서는 CSRF 검사가 먼저 422로 거부한다.
+- 같은 상태 코드의 다른 사유(없는 slug, 빈 본문 발행, 일본어 검증 문장, 저장값으로 발행 등)는 기존 단언으로 검증한다.
 
 다음 목록은 현재 Swagger에 있는 모든 API v1 operation과 문서화된 상태/인증을 기록한
 인벤토리다. 일부 대표 시나리오만 적용했으며, 나머지는 모두 후속 작업 대상이다.
@@ -230,16 +239,16 @@ Swagger에 없는 Rack 오류 경로와 HEAD도 위 초기 대상에 포함한�
 | `PUT /api/v1/auth/password` | 200, 422, 429 | anonymous | 200/422(잘못된 토큰) |
 | `POST /api/v1/auth/refresh` | 200, 401 | anonymous | 200/401 |
 | `POST /api/v1/auth/signup` | 201, 422, 429 | anonymous | 201/422/429 |
-| `POST /api/v1/blog_drafts` | 201, 503, 401 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/blog_drafts/{key}` | 200, 404, 401 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/blog_posts` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
-| `POST /api/v1/blog_posts` | 201, 422, 400, 401 | cookie_auth / bearer_auth | 미적용 |
-| `GET /api/v1/blog_posts/{slug}` | 200, 403, 404, 401 | cookie_auth / bearer_auth | 미적용 |
-| `PATCH /api/v1/blog_posts/{slug}` | 200, 422, 403, 404, 400 | cookie_auth / bearer_auth | 미적용 |
-| `DELETE /api/v1/blog_posts/{slug}` | 200, 403, 404, 401 | cookie_auth / bearer_auth | 미적용 |
-| `DELETE /api/v1/blog_posts/{slug}/permanent` | 200, 403, 404 | cookie_auth / bearer_auth | 미적용 |
-| `PATCH /api/v1/blog_posts/{slug}/publish` | 200, 422, 403, 404, 400 | cookie_auth / bearer_auth | 미적용 |
-| `PATCH /api/v1/blog_posts/{slug}/undiscard` | 200, 403, 404 | cookie_auth / bearer_auth | 미적용 |
+| `POST /api/v1/blog_drafts` | 201, 503, 401 | cookie_auth / bearer_auth | 201/503/401 |
+| `GET /api/v1/blog_drafts/{key}` | 200, 404, 401 | cookie_auth / bearer_auth | 200/404/401 |
+| `GET /api/v1/blog_posts` | 200, 401 | cookie_auth / bearer_auth | 200/401 |
+| `POST /api/v1/blog_posts` | 201, 422, 400, 401 | cookie_auth / bearer_auth | 201/400/401 |
+| `GET /api/v1/blog_posts/{slug}` | 200, 403, 404, 401 | cookie_auth / bearer_auth | 200/403/404/401 |
+| `PATCH /api/v1/blog_posts/{slug}` | 200, 422, 403, 404, 400 | cookie_auth / bearer_auth | 200/422/403/404/400 |
+| `DELETE /api/v1/blog_posts/{slug}` | 200, 403, 404, 401 | cookie_auth / bearer_auth | 200/403/404 |
+| `DELETE /api/v1/blog_posts/{slug}/permanent` | 200, 403, 404 | cookie_auth / bearer_auth | 200/403/404 |
+| `PATCH /api/v1/blog_posts/{slug}/publish` | 200, 422, 403, 404, 400 | cookie_auth / bearer_auth | 200/422/403/404/400 |
+| `PATCH /api/v1/blog_posts/{slug}/undiscard` | 200, 403, 404 | cookie_auth / bearer_auth | 200/403/404 |
 | `GET /api/v1/feed` | 200, 401 | cookie_auth / bearer_auth | 미적용 |
 | `DELETE /api/v1/followings/{id}` | 204, 401, 403, 404 | cookie_auth / bearer_auth | 미적용 |
 | `PUT /api/v1/followings/{id}/accept` | 200, 401, 403, 404, 422 | cookie_auth / bearer_auth | 미적용 |

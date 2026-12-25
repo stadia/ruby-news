@@ -1,0 +1,12 @@
+{
+  "body": {
+    "id": "발행할-제목",
+    "permalink": "/@john/blog/%EB%B0%9C%ED%96%89%ED%95%A0-%EC%A0%9C%EB%AA%A9"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

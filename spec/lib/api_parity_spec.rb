@@ -272,7 +272,8 @@ RSpec.describe ApiParity do
     expect(names.call(ApiSnapshots::DIRECTORY) - names.call(ApiSnapshots::REQUEST_DIRECTORY)).to contain_exactly(
       'get_api_v1_sidebar_internal_error', 'post_api_v1_auth_login_rate_limited', 'post_api_v1_auth_signup_rate_limited',
       'post_api_v1_articles_rate_limited',
-      'get_api_v1_auth_oauth_signup_success', 'post_api_v1_auth_oauth_signup_created', 'post_api_v1_auth_oauth_signup_invalid'
+      'get_api_v1_auth_oauth_signup_success', 'post_api_v1_auth_oauth_signup_created', 'post_api_v1_auth_oauth_signup_invalid',
+      'get_api_v1_blog_drafts_key_success', 'post_api_v1_blog_drafts_stash_failed'
     )
     expect(names.call(ApiSnapshots::REQUEST_DIRECTORY) - names.call(ApiSnapshots::DIRECTORY)).to be_empty
   end

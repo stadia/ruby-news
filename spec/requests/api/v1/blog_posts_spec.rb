@@ -1,8 +1,16 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'BlogPosts', type: :request do
+  include ApiSnapshots
+  include ActiveSupport::Testing::TimeHelpers
+
+  around(:each, :api_snapshot_time) do |example|
+    travel_to(Time.zone.parse('2026-11-29 12:00:00')) { example.run }
+  end
+
   fixtures :users, :fedipub_actors
 
   def auth_token(user)
@@ -13,6 +21,12 @@ RSpec.describe 'BlogPosts', type: :request do
   def create_blog(user:, slug:, title: '긴 글', status: :draft, **attrs)
     published_at = Time.current if status == :published
     Post.create!(title:, body: '<p>본문</p>', user:, post_type: :blog, status:, published_at:, slug:, **attrs)
+  end
+
+  # HTTP 비교와 같은 상태를 넣고 그 안의 글을 돌려준다. 바깥 let!이 먼저 부르므로 상태도 여기서 넣는다.
+  def snapshot_blog(name, slug)
+    load_api_state(name)
+    Post.find_by!(slug:)
   end
 
   let(:john) { users(:john) }
@@ -53,23 +67,18 @@ RSpec.describe 'BlogPosts', type: :request do
                },
                required: %w[drafts published trash]
 
-        let!(:old_draft) { create_blog(user: john, slug: 'bp-old-draft', title: '오래된 초안', updated_at: 3.days.ago) }
-        let!(:new_draft) { create_blog(user: john, slug: 'bp-new-draft', title: '   ', updated_at: 1.day.ago) }
-        let!(:old_pub) { create_blog(user: john, slug: 'bp-old-pub', status: :published).tap { |p| p.update_columns(published_at: 5.days.ago) } }
-        let!(:new_pub) { create_blog(user: john, slug: 'bp-new-pub', status: :published).tap { |p| p.update_columns(published_at: 1.day.ago) } }
-        let!(:trashed) { create_blog(user: john, slug: 'bp-trashed', status: :published).tap(&:discard!) }
-        let!(:trashed_draft) { create_blog(user: john, slug: 'bp-trashed-draft').tap(&:discard!) }
-        let!(:others) { create_blog(user: jane, slug: 'bp-others') }
+        before { load_api_state('get_api_v1_blog_posts_list') }
 
         run_test! do |response|
           body = JSON.parse(response.body)
           expect(body['drafts'].pluck('id')).to eq(%w[bp-new-draft bp-old-draft])
           expect(body['published'].pluck('id')).to eq(%w[bp-new-pub bp-old-pub])
-          expect(body['trash'].pluck('id')).to contain_exactly('bp-trashed', 'bp-trashed-draft')
+          expect(body['trash'].pluck('id')).to eq(%w[bp-trashed-draft bp-trashed])
           expect(body['drafts'].first).to include('title' => '', 'status' => 'draft', 'published_at' => nil, 'permalink' => nil)
           expect(body['published'].first).to include('status' => 'published', 'permalink' => '/@john/blog/bp-new-pub')
           expect(body['published'].first['published_at']).to be_present
           expect(body['trash'].pluck('permalink')).to all(be_nil)
+          expect_api_snapshot(response, 'get_api_v1_blog_posts_list')
         end
       end
 
@@ -77,7 +86,7 @@ RSpec.describe 'BlogPosts', type: :request do
         schema error_schema
         let(:Authorization) { nil }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_blog_posts_unauthorized') }
       end
     end
   end
@@ -127,11 +136,12 @@ RSpec.describe 'BlogPosts', type: :request do
                properties: { id: { type: :string }, saved_at: { type: :string } },
                required: %w[id saved_at]
 
-        run_test! do |response|
+        run_test!(api_snapshot_time: true) do |response|
           json = JSON.parse(response.body)
           created = Post.blog.find_by!(slug: json['id'])
           expect(created).to have_attributes(user_id: john.id, status: 'draft', title: I18n.t('posts.blog.untitled_draft'))
           expect(json['saved_at']).to be_a(String)
+          expect_api_snapshot(response, 'post_api_v1_blog_posts_created', redact: [ %w[id] ])
         end
       end
 
@@ -152,13 +162,16 @@ RSpec.describe 'BlogPosts', type: :request do
         schema parameter_missing_schema
         let(:payload) { {} }
 
-        run_test! { |response| expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'post') }
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'post')
+          expect_api_snapshot(response, 'post_api_v1_blog_posts_missing_parameter')
+        end
       end
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_blog_posts_unauthorized') }
       end
     end
   end
@@ -179,6 +192,7 @@ RSpec.describe 'BlogPosts', type: :request do
 
       response '200', '조회 성공' do
         schema editor_schema
+        let(:blog) { snapshot_blog('get_api_v1_blog_posts_slug_editor', 'bp-edit') }
 
         run_test! do |response|
           json = JSON.parse(response.body)
@@ -186,6 +200,7 @@ RSpec.describe 'BlogPosts', type: :request do
                                   'permalink' => '/@john/blog/bp-edit')
           expect(json['body']).to eq(BlogBody.editor_value(blog.body))
           expect(json['body']).to include('<action-text-attachment')
+          expect_api_snapshot(response, 'get_api_v1_blog_posts_slug_editor')
         end
 
         context '태그가 있는 발행 글' do
@@ -201,22 +216,28 @@ RSpec.describe 'BlogPosts', type: :request do
 
       response '403', '남의 글' do
         schema error_schema
-        let(:Authorization) { auth_token(jane) }
+        let(:blog) { snapshot_blog('get_api_v1_blog_posts_slug_forbidden', 'bp-jane') }
 
-        run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'forbidden') }
+        run_test! do |response|
+          expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
+          expect_api_snapshot(response, 'get_api_v1_blog_posts_slug_forbidden')
+        end
       end
 
       response '404', '휴지통 글 또는 없는 글' do
         schema error_schema
-        before { blog.discard! }
+        let(:blog) { snapshot_blog('get_api_v1_blog_posts_slug_not_found', 'bp-undel') }
 
-        run_test!
+        run_test! do |response|
+          expect_api_snapshot(response, 'get_api_v1_blog_posts_slug_not_found')
+        end
       end
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
+        let(:blog) { snapshot_blog('get_api_v1_blog_posts_slug_unauthorized', 'bp-edit') }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_blog_posts_slug_unauthorized') }
       end
     end
 
@@ -237,47 +258,59 @@ RSpec.describe 'BlogPosts', type: :request do
         schema type: :object,
                properties: { id: { type: :string }, saved_at: { type: :string }, permalink: { type: :string } },
                required: %w[id saved_at permalink]
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_updated', 'bp-upd') }
 
-        run_test! do |response|
+        run_test!(api_snapshot_time: true) do |response|
           json = JSON.parse(response.body)
           expect(json).to include('id' => 'bp-upd', 'permalink' => '/@john/blog/bp-upd')
           expect(json['saved_at']).to be_a(String)
           expect(blog.reload).to have_attributes(title: '새 제목', body: '<p>새 본문</p>')
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_updated')
         end
       end
 
       response '422', '검증 실패(제목·본문이 모두 빈 초안)' do
         schema validation_failed_schema
         let(:payload) { { post: { title: '', body: '' } } }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_blank_draft', 'bp-upd') }
 
         run_test! do |response|
           expect(response.parsed_body['messages']).to eq([ I18n.t('posts.blog.errors.blank_draft') ])
           expect(blog.reload.title).to eq('이전 제목')
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_blank_draft')
         end
       end
 
       response '403', '남의 글' do
         schema error_schema
-        let(:Authorization) { auth_token(jane) }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_forbidden', 'bp-jane') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
           expect(blog.reload.title).to eq('이전 제목')
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_forbidden')
         end
       end
 
       response '404', '휴지통 글' do
         schema error_schema
-        before { blog.discard! }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_not_found', 'bp-undel') }
 
-        run_test! { expect(blog.reload.title).to eq('이전 제목') }
+        run_test! do |response|
+          expect(blog.reload.title).to eq('이전 제목')
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_not_found')
+        end
       end
 
       response '400', 'post 파라미터 없음' do
         schema parameter_missing_schema
         let(:payload) { {} }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_missing_parameter', 'bp-upd') }
 
-        run_test! { expect(blog.reload.title).to eq('이전 제목') }
+        run_test! do |response|
+          expect(blog.reload.title).to eq('이전 제목')
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_missing_parameter')
+        end
       end
     end
   end
@@ -303,49 +336,60 @@ RSpec.describe 'BlogPosts', type: :request do
         schema type: :object,
                properties: { id: { type: :string }, permalink: { type: :string } },
                required: %w[id permalink]
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_publish_published', 'bp-pub') }
 
-        run_test! do |response|
+        run_test!(api_snapshot_time: true) do |response|
           json = JSON.parse(response.body)
           blog.reload
           expect(blog).to be_published
           expect(blog.title).to eq('발행할 제목')
           expect(json['permalink']).to eq("/@john/blog/#{ERB::Util.url_encode(blog.to_param)}")
           expect(json['id']).to eq(blog.to_param)
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_publish_published')
         end
       end
 
       response '422', '검증 실패(빈 제목)' do
         schema validation_failed_schema
         let(:payload) { { post: { title: '', body: '<p>본문</p>' } } }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_publish_blank_title', 'bp-pub') }
 
         run_test! do |response|
           expect(response.parsed_body['messages']).to be_present
           expect(blog.reload).to be_draft
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_publish_blank_title')
         end
       end
 
       response '403', '남의 글' do
         schema error_schema
-        let(:Authorization) { auth_token(jane) }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_publish_forbidden', 'bp-jane') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
           expect(blog.reload).to be_draft
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_publish_forbidden')
         end
       end
 
       response '404', '휴지통 글' do
         schema error_schema
-        before { blog.discard! }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_publish_not_found', 'bp-undel') }
 
-        run_test!
+        run_test! do |response|
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_publish_not_found')
+        end
       end
 
       response '400', 'post가 title·body를 담은 객체가 아님' do
         schema parameter_missing_schema
         let(:payload) { { post: '발행' } }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_publish_missing_parameter', 'bp-pub') }
 
-        run_test! { expect(blog.reload).to be_draft }
+        run_test! do |response|
+          expect(blog.reload).to be_draft
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_publish_missing_parameter')
+        end
       end
     end
   end
@@ -363,20 +407,23 @@ RSpec.describe 'BlogPosts', type: :request do
 
       response '200', '삭제 성공' do
         schema id_schema
+        let(:blog) { snapshot_blog('delete_api_v1_blog_posts_slug_success', 'bp-del') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('id' => 'bp-del')
           expect(blog.reload).to be_discarded
+          expect_api_snapshot(response, 'delete_api_v1_blog_posts_slug_success')
         end
       end
 
       response '403', '남의 글' do
         schema error_schema
-        let(:Authorization) { auth_token(jane) }
+        let(:blog) { snapshot_blog('delete_api_v1_blog_posts_slug_forbidden', 'bp-jane') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
           expect(blog.reload).not_to be_discarded
+          expect_api_snapshot(response, 'delete_api_v1_blog_posts_slug_forbidden')
         end
       end
 
@@ -384,9 +431,12 @@ RSpec.describe 'BlogPosts', type: :request do
         schema error_schema
 
         context '이미 휴지통' do
-          before { blog.discard! }
+          let(:blog) { snapshot_blog('delete_api_v1_blog_posts_slug_not_found', 'bp-undel') }
 
-          run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'not_found') }
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect_api_snapshot(response, 'delete_api_v1_blog_posts_slug_not_found')
+          end
         end
 
         context '없는 slug' do
@@ -417,28 +467,33 @@ RSpec.describe 'BlogPosts', type: :request do
 
       response '200', '복원 성공' do
         schema id_schema
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_undiscard_success', 'bp-undel') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('id' => 'bp-undel')
           expect(blog.reload).to be_kept
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_undiscard_success')
         end
       end
 
       response '403', '남의 글' do
         schema error_schema
-        let(:Authorization) { auth_token(jane) }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_undiscard_forbidden', 'bp-jane-trashed') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
           expect(blog.reload).to be_discarded
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_undiscard_forbidden')
         end
       end
 
       response '404', '휴지통에 없는 글' do
         schema error_schema
-        before { blog.undiscard! }
+        let(:blog) { snapshot_blog('patch_api_v1_blog_posts_slug_undiscard_not_found', 'bp-edit') }
 
-        run_test!
+        run_test! do |response|
+          expect_api_snapshot(response, 'patch_api_v1_blog_posts_slug_undiscard_not_found')
+        end
       end
     end
   end
@@ -456,29 +511,33 @@ RSpec.describe 'BlogPosts', type: :request do
 
       response '200', '영구 삭제 성공' do
         schema id_schema
+        let(:blog) { snapshot_blog('delete_api_v1_blog_posts_slug_permanent_success', 'bp-perm') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('id' => 'bp-perm')
           expect(Post.exists?(blog.id)).to be(false)
+          expect_api_snapshot(response, 'delete_api_v1_blog_posts_slug_permanent_success')
         end
       end
 
       response '403', '남의 글' do
         schema error_schema
-        let(:Authorization) { auth_token(jane) }
+        let(:blog) { snapshot_blog('delete_api_v1_blog_posts_slug_permanent_forbidden', 'bp-jane-trashed') }
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('error' => 'forbidden')
           expect(Post.exists?(blog.id)).to be(true)
+          expect_api_snapshot(response, 'delete_api_v1_blog_posts_slug_permanent_forbidden')
         end
       end
 
       response '404', '휴지통에 없는 글' do
         schema error_schema
-        before { blog.undiscard! }
+        let(:blog) { snapshot_blog('delete_api_v1_blog_posts_slug_permanent_not_found', 'bp-edit') }
 
-        run_test! do
+        run_test! do |response|
           expect(Post.exists?(blog.id)).to be(true)
+          expect_api_snapshot(response, 'delete_api_v1_blog_posts_slug_permanent_not_found')
         end
       end
     end

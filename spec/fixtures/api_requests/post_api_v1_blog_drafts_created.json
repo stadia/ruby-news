@@ -1,0 +1,15 @@
+{
+  "method": "POST",
+  "path": "/api/v1/blog_drafts",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "redact": [
+    [
+      "draft_key"
+    ]
+  ],
+  "body": "{\"body\":\"\\u003cp\\u003e넘길 본문\\u003c/p\\u003e\"}"
+}

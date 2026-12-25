@@ -1,0 +1,13 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/blog_posts/bp-jane/publish",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "blog_editor"
+  ],
+  "body": "{\"post\":{\"title\":\"발행할 제목\",\"body\":\"\\u003cp\\u003e발행 본문\\u003c/p\\u003e\"}}"
+}

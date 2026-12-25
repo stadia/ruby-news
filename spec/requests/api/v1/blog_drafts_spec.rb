@@ -1,8 +1,11 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'BlogDrafts', type: :request do
+  include ApiSnapshots
+
   fixtures :users
 
   def auth_token(user)
@@ -43,6 +46,7 @@ RSpec.describe 'BlogDrafts', type: :request do
           key = JSON.parse(response.body)['draft_key']
           expect(key).to match(/\A\h{16}\z/)
           expect(Rails.cache.read("blog_draft:#{users(:john).id}:#{key}")).to eq('<p>넘길 본문</p>')
+          expect_api_snapshot(response, 'post_api_v1_blog_drafts_created', redact: [ %w[draft_key] ])
         end
 
         context 'body가 없음' do
@@ -64,13 +68,14 @@ RSpec.describe 'BlogDrafts', type: :request do
           body = JSON.parse(response.body)
           expect(body['error']).to eq('draft_stash_failed')
           expect(body['message']).to eq(I18n.t('posts.blog.draft_stash_failed'))
+          expect_api_snapshot(response, 'post_api_v1_blog_drafts_stash_failed')
         end
       end
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'post_api_v1_blog_drafts_unauthorized') }
       end
     end
   end
@@ -100,6 +105,7 @@ RSpec.describe 'BlogDrafts', type: :request do
 
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('body' => '<p>보관한 본문</p>')
+          expect_api_snapshot(response, 'get_api_v1_blog_drafts_key_success')
         end
       end
 
@@ -112,16 +118,31 @@ RSpec.describe 'BlogDrafts', type: :request do
 
       response '404', '없거나 남의 키' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
-        let(:owner) { users(:jane) }
 
-        run_test! { |response| expect(JSON.parse(response.body)).to eq('error' => 'not_found') }
+        context '없는 키' do
+          let(:key) { 'abcdef0123456789' }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect_api_snapshot(response, 'get_api_v1_blog_drafts_key_not_found')
+          end
+        end
+
+        context '남의 키' do
+          let(:owner) { users(:jane) }
+
+          run_test! do |response|
+            expect(JSON.parse(response.body)).to eq('error' => 'not_found')
+            expect(BlogDrafts.read(user: owner, key:)).to eq('<p>보관한 본문</p>')
+          end
+        end
       end
 
       response '401', '인증 실패' do
         let(:Authorization) { nil }
         let(:key) { 'abcdef0123456789' }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_blog_drafts_key_unauthorized') }
       end
     end
   end

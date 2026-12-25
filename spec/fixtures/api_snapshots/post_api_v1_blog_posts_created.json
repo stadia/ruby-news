@@ -1,0 +1,12 @@
+{
+  "body": {
+    "id": "[REDACTED]",
+    "saved_at": "11월 29일 12:00"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 201
+}
