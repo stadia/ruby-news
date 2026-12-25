@@ -44,15 +44,13 @@ module ApiSnapshots
 
   class JsonSerializer
     def dump(value)
-      "#{JSON.pretty_generate(sort_keys(value))}\n"
+      "#{JSON.pretty_generate(canonical(value))}\n"
     end
 
-    private
-
-    def sort_keys(value)
+    def canonical(value)
       case value
-      when Hash then value.sort.to_h.transform_values { |child| sort_keys(child) }
-      when Array then value.map { |child| sort_keys(child) }
+      when Hash then value.sort.to_h.transform_values { |child| canonical(child) }
+      when Array then value.map { |child| canonical(child) }
       else value
       end
     end
@@ -106,13 +104,17 @@ module ApiSnapshots
       fail_snapshot!('invalid snapshot response encoding or JSON')
     end
 
-    # 앱 테이블을 비우고 상태 SQL을 넣는다. 트랜잭션은 호출하는 쪽이 연다.
-    def load_state!(connection, sql_files)
-      tables = connection.exec(<<~SQL).column_values(0)
+    def app_tables(connection)
+      connection.exec(<<~SQL).column_values(0)
         SELECT quote_ident(tablename) FROM pg_tables
         WHERE schemaname = 'ra_news' AND tablename NOT IN ('schema_migrations', 'ar_internal_metadata')
+        ORDER BY tablename
       SQL
-      connection.exec("TRUNCATE #{tables.join(', ')} RESTART IDENTITY CASCADE")
+    end
+
+    # 앱 테이블을 비우고 상태 SQL을 넣는다. 트랜잭션은 호출하는 쪽이 연다.
+    def load_state!(connection, sql_files)
+      connection.exec("TRUNCATE #{app_tables(connection).join(', ')} RESTART IDENTITY CASCADE")
       sql_files.each { |path| connection.exec(File.read(path)) }
     end
 

@@ -305,7 +305,7 @@ jobs:
       - name: Check API snapshot drift
         if: ${{ !cancelled() }}
         run: |
-          status="$(git status --porcelain --untracked-files=all -- spec/fixtures/api_snapshots)"
+          status="$(git status --porcelain --untracked-files=all -- spec/fixtures/api_snapshots spec/fixtures/api_effects)"
           if [ -n "$status" ]; then
             printf '%s\n' "$status"
             exit 1

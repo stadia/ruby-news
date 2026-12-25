@@ -102,7 +102,9 @@ PARITY_DATABASE_URL="$PARITY_DB" bin/api-parity http://127.0.0.1:3000 get_api_v1
   일반 테스트 DB(`ra-news_test`)는 거부되며, 실행 중에는 PostgreSQL 세션 advisory lock으로
   동시 실행이 같은 parity DB를 덮어쓰지 못하게 막는다. 일반 RSpec의 자식 CLI 테스트는
   `PARITY_DATABASE_URL`을 명시적으로 비워 셸 환경 변수가 섞이지 않게 격리한다.
-  값이 없으면 DB와 외부 응답을 준비하지 않는다.
+  값이 없으면 DB와 외부 응답을 준비하지 않고 부수 효과도 비교하지 않는다.
+- `spec/fixtures/api_effects/`에 같은 이름의 파일이 있는 시나리오는 DB 변경과 Job 등록도 비교한다.
+  방법은 [api-side-effects.md](api-side-effects.md)에 있다.
 
 ### 비교 대상 서버가 맞출 조건
 
@@ -114,7 +116,7 @@ Rails는 `spec/support/api_parity_rails.rb`가 맞춘다. 다른 구현은 같�
 | 현재 시각 | `2026-11-29T12:00:00+09:00`에 고정. 홈의 48시간·24시간 창과 목록의 최근 기사 제외가 현재 시각에 의존하고, 스냅샷에 절대 시각이 있어 데이터를 실행 시각에 맞출 수 없다 |
 | 임베딩 | Gemini API 주소를 `http://127.0.0.1:3944/gemini`로 바꾼다 |
 | 외부 페이지 | URL 검사 후 `http://127.0.0.1:3944/external?url=<원래 URL>`로 요청한다 |
-| Job | 등록만 하고 실행하지 않는다 |
+| Job | 실행하지 않고, 등록할 때마다 응답 전에 `POST http://127.0.0.1:3944/jobs`로 알린다([형식](api-side-effects.md#비교-방법)) |
 | CSRF·오류 화면 | 운영과 같게 켠다 |
 | 재설정 토큰 키 | Rails `secret_key_base`를 `api-parity-secret-key-base-for-tests-only`로 둔다. Devise의 재설정 토큰 digest가 이 값에 묶이고 `reset_password_token.sql`에 그 digest가 있다 |
 | 의미 검색 후보 수 | 운영 값 100 (Rails test 환경은 10) |
