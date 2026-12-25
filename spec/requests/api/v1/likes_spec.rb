@@ -9,11 +9,6 @@ RSpec.describe 'Likes', type: :request do
   fixtures :users, :articles, :sites, :fedipub_actors
 
   # Helper to get a valid JWT
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   path '/api/v1/articles/{article_id}/like' do
     post '기사 좋아요' do
       tags 'Likes'

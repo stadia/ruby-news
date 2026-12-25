@@ -1,0 +1,11 @@
+{
+  "method": "DELETE",
+  "path": "/api/v1/followings/00000000-0000-4000-8000-000000000002",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "pending_follows"
+  ]
+}

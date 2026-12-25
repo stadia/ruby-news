@@ -394,6 +394,13 @@ module ApiSnapshots
     ApiSnapshots.verify!(response, name, **options)
   end
 
+  # 별도 세션으로 Bearer 토큰만 발급해 대상 요청에 로그인 세션 쿠키가 남지 않게 한다.
+  def auth_token(user)
+    session = open_session
+    session.post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
+    session.response.headers.fetch('Authorization')
+  end
+
   # HTTP 비교 도구가 보낼 요청 파일이 이 spec의 실제 요청과 어긋나지 않게 한다.
   def expect_same_request(response, name, expected: ApiSnapshots.read_request!(name))
     actual = response.request
@@ -403,8 +410,18 @@ module ApiSnapshots
     same = actual.request_method == expected['method'] && actual.original_fullpath == expected['path'] &&
       actual_headers == expected_headers &&
       actual.raw_post.to_s.b == expected['body'].to_s.b &&
-      actual.headers['authorization'].present? == (expected['auth'] == 'bearer')
+      same_auth_request?(actual, expected['auth'])
     ApiSnapshots.fail_snapshot!("request mismatch: #{name}.json") unless same
+  end
+
+  def same_auth_request?(actual, expected_auth)
+    has_bearer = actual.headers['authorization'].present?
+    has_cookie = actual.headers['cookie'].present?
+    case expected_auth
+    when 'bearer' then has_bearer && !has_cookie
+    when 'session' then !has_bearer
+    else !has_bearer && !has_cookie
+    end
   end
 
   # HTTP 비교와 같은 상태를 테스트 트랜잭션에 넣는다. SQL의 id가 fixture와 같아 articles(:ruby_article) 등을 그대로 쓴다.
@@ -415,6 +432,8 @@ module ApiSnapshots
     ApiSnapshots.verify_test_transaction!(ar_connection, raw_connection)
     states = ApiSnapshots.read_request!(name).fetch('state', [])
     ApiSnapshots.load_state!(raw_connection, ApiSnapshots.state_files!(states, name))
+    # raw 연결로 넣은 SQL은 쿼리 캐시를 비우지 않아, 앞선 요청의 조회 결과가 남는다.
+    ar_connection.clear_query_cache
   end
 
   def extract_request_headers(headers, keys, expected_headers:, raw_post:)

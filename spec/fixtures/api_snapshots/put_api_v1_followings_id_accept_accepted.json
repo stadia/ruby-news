@@ -1,0 +1,20 @@
+{
+  "body": {
+    "following": {
+      "actor": {
+        "avatar_url": null,
+        "handle": "@alice@remote.example",
+        "name": "Alice",
+        "profile_path": null
+      },
+      "id": "00000000-0000-4000-8000-000000000001",
+      "status": "accepted"
+    }
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

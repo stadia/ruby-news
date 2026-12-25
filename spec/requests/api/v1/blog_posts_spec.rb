@@ -13,11 +13,6 @@ RSpec.describe 'BlogPosts', type: :request do
 
   fixtures :users, :fedipub_actors
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   def create_blog(user:, slug:, title: '긴 글', status: :draft, **attrs)
     published_at = Time.current if status == :published
     Post.create!(title:, body: '<p>본문</p>', user:, post_type: :blog, status:, published_at:, slug:, **attrs)

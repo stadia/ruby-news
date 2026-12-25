@@ -8,11 +8,6 @@ RSpec.describe 'BlogDrafts', type: :request do
 
   fixtures :users
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   path '/api/v1/blog_drafts' do
     post '블로그 편집기로 넘길 작성창 본문 보관' do
       tags 'BlogDrafts'

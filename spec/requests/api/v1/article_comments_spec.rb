@@ -14,11 +14,6 @@ RSpec.describe 'Article comments', type: :request do
 
   fixtures :users, :articles, :sites, :fedipub_actors
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   let(:article) { articles(:ruby_article) }
   let(:slug) { article.slug }
 

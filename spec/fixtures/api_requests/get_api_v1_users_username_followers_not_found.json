@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/no-such-user/followers",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer"
+}

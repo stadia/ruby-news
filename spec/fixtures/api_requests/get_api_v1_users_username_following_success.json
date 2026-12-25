@@ -1,0 +1,11 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/john/following",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "mutual_follows"
+  ]
+}

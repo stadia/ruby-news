@@ -14,11 +14,6 @@ RSpec.describe 'Posts', type: :request do
 
   fixtures :users, :fedipub_actors, :articles, :sites
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   let(:root) { Post.create!(body: '<p>원글</p>', user: users(:john)) }
 
   path '/api/v1/posts/{slug}' do

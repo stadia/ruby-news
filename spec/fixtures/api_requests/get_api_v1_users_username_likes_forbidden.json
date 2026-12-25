@@ -1,0 +1,8 @@
+{
+  "method": "GET",
+  "path": "/api/v1/users/korean_user/likes",
+  "headers": {
+    "accept": "application/json"
+  },
+  "auth": "bearer"
+}

@@ -10,11 +10,6 @@ RSpec.describe 'Users', type: :request do
 
   fixtures :users, :articles, :sites, :fedipub_actors
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
-
   # 픽스처 글이 없는 사용자라 목록 기대값이 이 spec에서 만든 글로만 정해진다.
   let(:owner) { users(:korean_user) }
   let(:site_host) { URI.parse(Fedipub.configuration.site_host).host }
@@ -160,18 +155,17 @@ RSpec.describe 'Users', type: :request do
                },
                required: %w[items page pages count]
 
+        let(:owner) { users(:john) }
         let(:Authorization) { auth_token(owner) }
         let(:username) { owner.username }
         let(:page) { 1 }
 
-        before do
-          Like.create!(actor: owner.fedipub_actor, likeable: articles(:ruby_article))
-          Like.create!(actor: owner.fedipub_actor, likeable: Post.create!(body: '<p>좋아한 글</p>', user: users(:jane)))
-        end
+        before { load_api_state('get_api_v1_users_username_likes_success') }
 
         run_test! do |response|
           expect(response.parsed_body['items'].map { |item| item['kind'] }).to eq(%w[post article])
           expect(response.parsed_body).to include('page' => 1, 'pages' => 1, 'count' => 2)
+          expect_api_snapshot(response, 'get_api_v1_users_username_likes_success')
         end
       end
 
@@ -180,25 +174,28 @@ RSpec.describe 'Users', type: :request do
 
         let(:username) { owner.username }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_likes_unauthorized') }
       end
 
       response '403', '다른 사용자' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:Authorization) { auth_token(users(:jane)) }
+        let(:Authorization) { auth_token(users(:john)) }
         let(:username) { owner.username }
 
-        run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
+        run_test! do |response|
+          expect(response.parsed_body).to eq('error' => 'forbidden')
+          expect_api_snapshot(response, 'get_api_v1_users_username_likes_forbidden')
+        end
       end
 
       response '404', '없는 사용자' do
         schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-        let(:Authorization) { auth_token(owner) }
+        let(:Authorization) { auth_token(users(:john)) }
         let(:username) { 'no-such-user' }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_users_username_likes_not_found') }
       end
     end
   end
@@ -246,19 +243,15 @@ RSpec.describe 'Users', type: :request do
                  },
                  required: %w[items]
 
+          let(:owner) { users(:john) }
           let(:Authorization) { auth_token(owner) }
           let(:username) { owner.username }
 
-          before do
-            if direction == 'followers'
-              Fedipub::Following.create!(actor: users(:jane).fedipub_actor, target_actor: owner.fedipub_actor, status: 'accepted')
-            else
-              Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: users(:jane).fedipub_actor, status: 'accepted')
-            end
-          end
+          before { load_api_state("get_api_v1_users_username_#{direction}_success") }
 
           run_test! do |response|
             expect(response.parsed_body['items'].size).to eq(1)
+            expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_success")
           end
         end
 
@@ -267,25 +260,28 @@ RSpec.describe 'Users', type: :request do
 
           let(:username) { owner.username }
 
-          run_test!
+          run_test! { |response| expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_unauthorized") }
         end
 
         response '403', '다른 사용자' do
           schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-          let(:Authorization) { auth_token(users(:jane)) }
+          let(:Authorization) { auth_token(users(:john)) }
           let(:username) { owner.username }
 
-          run_test! { |response| expect(response.parsed_body).to eq('error' => 'forbidden') }
+          run_test! do |response|
+            expect(response.parsed_body).to eq('error' => 'forbidden')
+            expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_forbidden")
+          end
         end
 
         response '404', '없는 사용자' do
           schema type: :object, properties: { error: { type: :string } }, required: %w[error]
 
-          let(:Authorization) { auth_token(owner) }
+          let(:Authorization) { auth_token(users(:john)) }
           let(:username) { 'no-such-user' }
 
-          run_test!
+          run_test! { |response| expect_api_snapshot(response, "get_api_v1_users_username_#{direction}_not_found") }
         end
       end
     end
@@ -296,7 +292,6 @@ RSpec.describe 'Users', type: :request do
       get "/api/v1/users/#{owner.username}", headers: { 'Authorization' => auth_token(users(:jane)) }
       expect(response.parsed_body.dig('user', 'own')).to be(false)
 
-      reset! # 로그인 응답이 남긴 세션 쿠키를 지운다.
       get "/api/v1/users/#{owner.username}", headers: { 'Authorization' => auth_token(owner) }
       expect(response.parsed_body.dig('user', 'own')).to be(true)
     end
@@ -409,15 +404,29 @@ RSpec.describe 'Users', type: :request do
       expect(items.last['actor']).to include('handle' => "@#{users(:jane).username}", 'profile_path' => "/@#{users(:jane).username}")
     end
 
-    it '팔로잉은 target_actor를 낸다' do
-      [ users(:jane), users(:john), users(:admin) ].each do |target|
-        Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: target.fedipub_actor)
-      end
+    it 'Bearer 토큰 발급 후에도 세션 쿠키 없이 토큰만으로 인증한다' do
+      token = auth_token(owner)
+
+      get "/api/v1/users/#{owner.username}/likes", headers: { 'Accept' => 'application/json' }
+      expect(response).to have_http_status(:unauthorized)
+
+      get "/api/v1/users/#{owner.username}/likes", headers: { 'Accept' => 'application/json', 'Authorization' => token }
+      expect(response).to have_http_status(:ok)
+      expect(request.headers['Cookie']).to be_blank
+    end
+
+    it '팔로잉은 target_actor를 created_at desc, id desc 순으로 낸다' do
+      same_time = 1.hour.ago
+      same_time_first = Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: users(:jane).fedipub_actor, created_at: same_time)
+      same_time_second = Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: users(:john).fedipub_actor, created_at: same_time)
+      older = Fedipub::Following.create!(actor: owner.fedipub_actor, target_actor: users(:admin).fedipub_actor, created_at: 2.hours.ago)
 
       get_as(owner, "/api/v1/users/#{owner.username}/following")
 
-      expect(response.parsed_body['items'].map { |item| item.dig('actor', 'profile_path') })
-        .to match_array(%i[jane john admin].map { |key| "/@#{users(key).username}" })
+      items = response.parsed_body['items']
+      expect(items.pluck('id')).to eq([ same_time_second.to_param, same_time_first.to_param, older.to_param ])
+      expect(items.map { |item| item.dig('actor', 'profile_path') })
+        .to eq(%i[john jane admin].map { |key| "/@#{users(key).username}" })
     end
 
     it 'actor가 없는 본인은 세 탭 모두 빈 목록 200이다' do

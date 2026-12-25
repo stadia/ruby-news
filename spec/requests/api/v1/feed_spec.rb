@@ -1,15 +1,18 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 require_relative '../../../support/post_schema'
 
 RSpec.describe 'Feed', type: :request do
-  fixtures :users, :fedipub_actors
+  include ApiSnapshots
+  include ActiveSupport::Testing::TimeHelpers
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
+  around(:each, :api_snapshot_time) do |example|
+    travel_to(Time.zone.parse('2026-11-29 12:00:00')) { example.run }
   end
+
+  fixtures :users, :fedipub_actors
 
   path '/api/v1/feed' do
     get '피드 조회' do
@@ -39,14 +42,15 @@ RSpec.describe 'Feed', type: :request do
                required: %w[posts pagination]
 
         let(:Authorization) { auth_token(users(:john)) }
-        run_test!
+
+        context '기본 조회' do
+          run_test!
+        end
 
         # 기본 케이스는 다음 페이지가 없어 next_page가 null이라 타입이 검증되지
         # 않는다. 2페이지가 생기는 상황을 따로 태워 정수임을 고정한다.
         context '다음 페이지가 있을 때' do
           before { 25.times { |i| Post.create!(body: "feed post #{i}", user: users(:john)) } }
-
-          let(:Authorization) { auth_token(users(:john)) }
 
           run_test! do |response|
             next_page = JSON.parse(response.body).dig('pagination', 'next_page')
@@ -58,28 +62,21 @@ RSpec.describe 'Feed', type: :request do
 
         # 원격 글이 본인 부스트로만 피드에 오른 경우 부스트한 사람의 표시 이름(name)을 낸다.
         context '부스트로 올라온 글이 있을 때' do
-          let(:boosted_post) do
-            stranger = Fedipub::Actor.create!(
-              federated_url: 'https://remote.example/users/stranger', username: 'stranger', name: 'Stranger',
-              server: 'remote.example', inbox_url: 'https://remote.example/users/stranger/inbox',
-              outbox_url: 'https://remote.example/users/stranger/outbox', profile_url: 'https://remote.example/@stranger',
-              actor_type: 'Person', local: false
-            )
-            Post.create!(body: 'boosted', fedipub_actor: stranger, federated_url: 'https://remote.example/notes/boosted')
-          end
+          let(:boosted_post) { Post.find_by!(slug: 'feed-boosted') }
           let(:boosted_item) { JSON.parse(response.body)['posts'].find { |post| post['id'] == boosted_post.id } }
 
-          let!(:own_post) { Post.create!(body: 'own', user: users(:john)) }
+          let(:own_post) { Post.find_by!(slug: 'feed-own') }
 
-          before { Boost.create!(actor: users(:john).fedipub_actor, boostable: boosted_post) }
+          before { load_api_state('get_api_v1_feed_boosted') }
 
-          let(:Authorization) { auth_token(users(:john)) }
+          context '표시 이름이 있을 때' do
+            run_test!(api_snapshot_time: true) do |response|
+              own_item = JSON.parse(response.body)['posts'].find { |post| post['id'] == own_post.id }
 
-          run_test! do |response|
-            own_item = JSON.parse(response.body)['posts'].find { |post| post['id'] == own_post.id }
-
-            expect(boosted_item['boosted_by']).to eq(users(:john).name)
-            expect(own_item).to include('boosted_by' => nil)
+              expect(boosted_item['boosted_by']).to eq(users(:john).name)
+              expect(own_item).to include('boosted_by' => nil)
+              expect_api_snapshot(response, 'get_api_v1_feed_boosted')
+            end
           end
 
           # null은 "부스트 아님"이라 이름이 비면 빈 문자열을 내고, SPA가 "알 수 없음"으로 대신한다.
@@ -101,7 +98,7 @@ RSpec.describe 'Feed', type: :request do
                required: %w[error]
 
         let(:Authorization) { nil }
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'get_api_v1_feed_unauthorized') }
       end
     end
   end

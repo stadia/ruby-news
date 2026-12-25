@@ -1,14 +1,12 @@
 # frozen_string_literal: true
 
 require 'swagger_helper'
+require_relative '../../../support/api_snapshots'
 
 RSpec.describe 'Followings', type: :request do
-  fixtures :users, :sites, :fedipub_actors
+  include ApiSnapshots
 
-  def auth_token(user)
-    post api_v1_auth_login_path, params: { user: { email: user.email, password: 'password' } }, as: :json
-    response.headers['Authorization']
-  end
+  fixtures :users, :sites, :fedipub_actors
 
   let(:john) { users(:john) }
   error_schema = { type: :object, properties: { error: { type: :string } }, required: %w[error] }
@@ -26,6 +24,12 @@ RSpec.describe 'Followings', type: :request do
       Fedipub::Activity.create!(actor: remote_actor, action: 'Follow', entity: john.fedipub_actor, to: [ john.fedipub_actor.federated_url ])
       expect(following.follow_activity).to be_present
     end
+  end
+
+  # HTTP 비교와 같은 상태를 넣고 그 안의 대기 요청을 돌려준다. 바깥 let!이 먼저 부르므로 상태도 여기서 넣는다.
+  def snapshot_following(name, target)
+    load_api_state(name)
+    Fedipub::Following.find_by!(target_actor: users(target).fedipub_actor)
   end
 
   path '/api/v1/followings/{id}/accept' do
@@ -65,12 +69,14 @@ RSpec.describe 'Followings', type: :request do
                required: %w[following]
 
         let(:Authorization) { auth_token(john) }
+        let(:pending_following) { snapshot_following('put_api_v1_followings_id_accept_accepted', :john) }
         let(:id) { pending_following.to_param }
 
         run_test! do |response|
           expect(response.parsed_body['following']).to include('id' => id, 'status' => 'accepted')
           expect(pending_following.reload).to be_accepted
           expect(Fedipub::Activity.where(action: 'Accept', actor: john.fedipub_actor).count).to eq(1)
+          expect_api_snapshot(response, 'put_api_v1_followings_id_accept_accepted')
         end
       end
 
@@ -83,34 +89,37 @@ RSpec.describe 'Followings', type: :request do
 
       response '403', '대상이 아닌 사용자(관계없는 제3자)' do
         schema error_schema
-                let(:Authorization) { auth_token(users(:jane)) }
+        let(:Authorization) { auth_token(john) }
+        let(:pending_following) { snapshot_following('put_api_v1_followings_id_accept_forbidden', :jane) }
         let(:id) { pending_following.to_param }
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'forbidden')
           expect(pending_following.reload).to be_pending
+          expect_api_snapshot(response, 'put_api_v1_followings_id_accept_forbidden')
         end
       end
 
       response '404', '없는 팔로우(이미 거절·취소돼 삭제됨)' do
         schema error_schema
         let(:Authorization) { auth_token(john) }
-        let(:id) { SecureRandom.uuid }
+        let(:pending_following) { snapshot_following('put_api_v1_followings_id_accept_not_found', :john) }
+        let(:id) { '00000000-0000-4000-8000-000000000009' }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'put_api_v1_followings_id_accept_not_found') }
       end
 
       response '422', 'Follow 활동이 없어 수락 실패' do
         schema error_schema
         let(:Authorization) { auth_token(john) }
+        let(:pending_following) { snapshot_following('put_api_v1_followings_id_accept_failed', :john) }
         let(:id) { pending_following.to_param }
-
-        before { pending_following.follow_activity&.destroy! }
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'accept_failed')
           expect(pending_following.reload).to be_pending
           expect(Fedipub::Activity.where(action: 'Accept').count).to eq(0)
+          expect_api_snapshot(response, 'put_api_v1_followings_id_accept_failed')
         end
       end
     end
@@ -129,9 +138,13 @@ RSpec.describe 'Followings', type: :request do
 
       response '204', '삭제 성공' do
         let(:Authorization) { auth_token(john) }
+        let(:pending_following) { snapshot_following('delete_api_v1_followings_id_success', :john) }
         let(:id) { pending_following.to_param }
 
-        run_test! { expect(Fedipub::Following.exists?(pending_following.id)).to be(false) }
+        run_test! do |response|
+          expect(Fedipub::Following.exists?(pending_following.id)).to be(false)
+          expect_api_snapshot(response, 'delete_api_v1_followings_id_success')
+        end
       end
 
       response '401', '비로그인' do
@@ -143,21 +156,24 @@ RSpec.describe 'Followings', type: :request do
 
       response '403', '관계없는 사용자' do
         schema error_schema
-        let(:Authorization) { auth_token(users(:jane)) }
+        let(:Authorization) { auth_token(john) }
+        let(:pending_following) { snapshot_following('delete_api_v1_followings_id_forbidden', :jane) }
         let(:id) { pending_following.to_param }
 
         run_test! do |response|
           expect(response.parsed_body).to eq('error' => 'forbidden')
           expect(Fedipub::Following.exists?(pending_following.id)).to be(true)
+          expect_api_snapshot(response, 'delete_api_v1_followings_id_forbidden')
         end
       end
 
       response '404', '없는 팔로우(이미 거절·취소돼 삭제됨)' do
         schema error_schema
         let(:Authorization) { auth_token(john) }
-        let(:id) { SecureRandom.uuid }
+        let(:pending_following) { snapshot_following('delete_api_v1_followings_id_not_found', :john) }
+        let(:id) { '00000000-0000-4000-8000-000000000009' }
 
-        run_test!
+        run_test! { |response| expect_api_snapshot(response, 'delete_api_v1_followings_id_not_found') }
       end
     end
   end
