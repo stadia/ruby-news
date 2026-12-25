@@ -1,0 +1,11 @@
+{
+  "body": {
+    "id": "bp-del"
+  },
+  "body_kind": "json",
+  "headers": {
+    "cache-control": "max-age=0, private, must-revalidate",
+    "content-type": "application/json; charset=utf-8"
+  },
+  "status": 200
+}

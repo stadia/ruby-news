@@ -646,4 +646,22 @@ RSpec.describe 'BlogPosts', type: :request do
       expect(Post.exists?(blog.id)).to be(false)
     end
   end
+
+  # 응답은 초안과 같지만 발행한 글은 변경할 때마다 연합 활동을 남긴다. 활동은 api_effects 기준 파일이 비교한다.
+  {
+    'patch_api_v1_blog_posts_slug_updated_published' => [ 'bp-upd', [ 'Update' ] ],
+    'delete_api_v1_blog_posts_slug_published' => [ 'bp-del', [ 'Delete' ] ],
+    'patch_api_v1_blog_posts_slug_undiscard_published' => [ 'bp-undel', %w[Undo Update] ],
+    'delete_api_v1_blog_posts_slug_permanent_published' => [ 'bp-perm', [ 'Delete' ] ]
+  }.each do |name, (slug, actions)|
+    it "발행한 글(#{slug})을 바꾸면 응답은 같고 연합 활동 #{actions.join('·')}만 남긴다", :api_snapshot_time do
+      blog = snapshot_blog(name, slug)
+      request = ApiSnapshots.read_request!(name)
+
+      process(request['method'].downcase.to_sym, request['path'], params: request['body'], headers: request['headers'].merge('Authorization' => auth_token(john)))
+
+      expect_api_snapshot(response, name)
+      expect(Fedipub::Activity.where(entity_type: 'Post', entity_id: blog.id).order(:id).pluck(:action)).to contain_exactly('Create', *actions)
+    end
+  end
 end

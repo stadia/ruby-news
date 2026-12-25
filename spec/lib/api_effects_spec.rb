@@ -181,6 +181,16 @@ RSpec.describe ApiEffects, type: :request do
     expect(names.call(described_class::DIRECTORY) - names.call(ApiSnapshots::REQUEST_DIRECTORY)).to be_empty
   end
 
+  it 'HTTP로 재현하는 쓰기 성공 시나리오마다 기준 파일이 있다' do
+    writes = Dir.children(ApiSnapshots::REQUEST_DIRECTORY).map { |file| File.basename(file, '.json') }.select do |name|
+      name.match?(/\A(?:post|put|patch|delete)_/) && JSON.parse(File.read(File.join(ApiSnapshots::DIRECTORY, "#{name}.json")))['status'] < 300
+    end
+    # 인증·계정 API는 #1463에서 더한다.
+    expected = writes.grep_v(/_api_v1_(?:auth|account)_/)
+
+    expect(expected.reject { |name| described_class.exist?(name) }).to be_empty
+  end
+
   describe '기준 파일 보호와 정규화' do
     let(:name) { 'post_api_v1_articles_created' }
 

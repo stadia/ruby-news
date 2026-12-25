@@ -1,0 +1,14 @@
+{
+  "method": "PATCH",
+  "path": "/api/v1/blog_posts/bp-upd",
+  "headers": {
+    "accept": "application/json",
+    "content-type": "application/json"
+  },
+  "auth": "bearer",
+  "state": [
+    "blog_editor",
+    "blog_published"
+  ],
+  "body": "{\"post\":{\"title\":\"새 제목\",\"body\":\"\\u003cp\\u003e새 본문\\u003c/p\\u003e\"}}"
+}

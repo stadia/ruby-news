@@ -45,7 +45,7 @@
 | `PATCH /blog_posts/{slug}` | `title`, `body` | 발행한 글이면 연합 `Update` |
 | `PATCH /blog_posts/{slug}/publish` | `title`, `body`, `slug`, `status`, `published_at` | 첫 발행이면 연합 `Create` |
 | `DELETE /blog_posts/{slug}` | `deleted_at` 기록 | 발행한 글이면 연합 `Delete` |
-| `PATCH /blog_posts/{slug}/undiscard` | `deleted_at` 비움 | 발행한 글이면 연합 `Undo` |
+| `PATCH /blog_posts/{slug}/undiscard` | `deleted_at` 비움 | 발행한 글이면 연합 `Update`와 `Undo` |
 | `DELETE /blog_posts/{slug}/permanent` | `posts` 삭제, 다른 글의 `lft`·`rgt` 갱신 | 발행한 글이면 연합 `Delete` |
 | `POST /blog_drafts` | 없음. `Rails.cache`에 1주 보관 | 없음 |
 
@@ -105,7 +105,9 @@ Rust가 등록한 Job을 Rails 워커가 실행하려면 이 값까지 같아야
 - 불일치하면 값 없이 달라진 테이블 이름과 `jobs`만 출력한다.
 - 메일, 캐시, 실제 연합 전송은 비교하지 않는다. 연합은 `fedipub_activities` 행과 `NotifyInboxJob` 등록까지 본다.
 
-기사·좋아요·부스트·글·댓글의 쓰기 성공 시나리오에 적용했다(#1462).
+HTTP로 재현하는 쓰기 성공 시나리오에 모두 적용하며, 빠지면 `spec/lib/api_effects_spec.rb`가 실패한다(#1462). 인증·계정 API는 아직 적용하지 않았다(#1463).
+바뀌는 것이 없는 `post_api_v1_articles_duplicate`, `post_api_v1_blog_drafts_created`와 연합하지 않는 초안도 그 사실을 기준으로 남긴다.
+취소·언팔로우·발행한 글의 시나리오는 앞서 보낸 활동을 상태 SQL에 넣어 `Undo`·`Update`·`Delete`까지 비교한다.
 RSpec(`spec/lib/api_effects_spec.rb`)은 그중 `post_api_v1_articles_created`, `post_api_v1_articles_slug_like_created`로 도구 자체를 검사한다.
 
 ```sh

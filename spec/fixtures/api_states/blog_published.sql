@@ -1,0 +1,7 @@
+-- blog_editor의 저장·삭제·복원·영구 삭제할 글을 발행한 글로 바꾼다. 초안과 달리 변경할 때마다 연합 활동이 나간다.
+UPDATE posts SET status = 1, published_at = '2026-11-28 03:00:00' WHERE slug IN ('bp-upd', 'bp-del', 'bp-undel', 'bp-perm');
+INSERT INTO fedipub_activities (id, uuid, action, actor_id, entity_type, entity_id, "to", cc, created_at, updated_at) VALUES
+  (900000030, '00000000-0000-4000-8000-000000000030', 'Create', 27076042, 'Post', 900000071, E'---\n- https://www.w3.org/ns/activitystreams#Public\n', E'---\n- http://localhost/federation/actors/00000000-0000-4000-8000-000000000101/followers\n', '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
+  (900000031, '00000000-0000-4000-8000-000000000031', 'Create', 27076042, 'Post', 900000073, E'---\n- https://www.w3.org/ns/activitystreams#Public\n', E'---\n- http://localhost/federation/actors/00000000-0000-4000-8000-000000000101/followers\n', '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
+  (900000032, '00000000-0000-4000-8000-000000000032', 'Create', 27076042, 'Post', 900000074, E'---\n- https://www.w3.org/ns/activitystreams#Public\n', E'---\n- http://localhost/federation/actors/00000000-0000-4000-8000-000000000101/followers\n', '2026-11-29 03:00:00', '2026-11-29 03:00:00'),
+  (900000033, '00000000-0000-4000-8000-000000000033', 'Create', 27076042, 'Post', 900000075, E'---\n- https://www.w3.org/ns/activitystreams#Public\n', E'---\n- http://localhost/federation/actors/00000000-0000-4000-8000-000000000101/followers\n', '2026-11-29 03:00:00', '2026-11-29 03:00:00');

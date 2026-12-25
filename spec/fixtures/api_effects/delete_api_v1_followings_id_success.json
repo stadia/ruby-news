@@ -1,0 +1,19 @@
+{
+  "database": {
+    "fedipub_followings": {
+      "deleted": [
+        {
+          "actor_id": 900000003,
+          "created_at": "2026-11-29T03:00:00",
+          "federated_url": null,
+          "id": 900000001,
+          "status": 0,
+          "target_actor_id": 27076042,
+          "updated_at": "2026-11-29T03:00:00",
+          "uuid": "[UUID]"
+        }
+      ]
+    }
+  },
+  "jobs": []
+}

@@ -33,7 +33,7 @@ bundle exec tapioca gem --verify
 해당 버전의 MatchSnapshot serializer/file 프로토콜에 JSON 및 엄격한 파일 어댑터를 전달한다.
 기존 젬의 글로벌 matcher hook이나 ENV 변경은 하지 않는다.
 
-기준 JSON 160개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
+기준 JSON 165개는 PostgreSQL 18(`ghcr.io/stadia/ra-pg:18`)에서 실제 Rails 응답으로
 검증·갱신했고, 서로 다른 두 seed로 갱신 없이 재검증했다.
 `Gemfile.lock` 변경에 맞춰 `RUBYOPT="-r$PWD/sorbet/tapioca/skip_broken_rbs_rewrite.rb" bin/tapioca gem`으로
 새 gem RBI(`rspec`, `rspec-snapshot`, `awesome_print`)를 함께 커밋한다.
@@ -166,7 +166,7 @@ PostgreSQL 접속은 루프백 주소 검증으로 제한한다).
 
 ### HTTP 비교 범위
 
-스냅샷 160개 중 151개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
+스냅샷 165개 중 156개를 HTTP로 비교한다. 새 스냅샷에는 요청 파일도 함께 추가한다.
 빠지면 `spec/lib/api_parity_spec.rb`가 실패한다. 제외한 9개는 RSpec에서만 검증한다.
 
 | 제외한 시나리오 | 이유 |
@@ -208,6 +208,9 @@ Rack/Rails 오류(잘못된 JSON·CSRF·404·500·HEAD).
 - `DELETE /api/v1/blog_posts/{slug}`, `PUT /api/v1/followings/{id}/accept`, `DELETE /api/v1/followings/{id}`의 401: #1447의 `DELETE`와 같이 운영에서는 JSON `Content-Type`과 `Bearer` 토큰이 모두 없는 요청이 CSRF 검사에서 먼저 422로 거부된다.
 - 같은 상태 코드의 다른 사유(없는 slug, 빈 본문 발행, 일본어 검증 문장, 저장값으로 발행, 건 쪽의 수락 시도 등)와
   피드 첫 응답의 `next_page`, 대기·수락이 섞인 팔로워·팔로잉 목록 순서(`created_at desc, id desc`)는 기존 단언으로 검증한다.
+
+#1462에서 발행한 블로그 글의 저장·삭제·복원·영구 삭제와 언팔로우 5개를 더했다. 응답은 초안·거절과 같고
+[부수 효과](api-side-effects.md)만 다르다.
 
 다음 목록은 현재 Swagger에 있는 모든 API v1 operation과 문서화된 상태/인증을 기록한
 인벤토리다. 모든 operation에 대표 시나리오를 적용했고, 적용하지 않은 상태 코드의 이유는 위에 적었다.

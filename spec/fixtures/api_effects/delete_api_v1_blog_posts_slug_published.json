@@ -1,0 +1,51 @@
+{
+  "database": {
+    "fedipub_activities": {
+      "inserted": [
+        {
+          "action": "Delete",
+          "actor_id": 27076042,
+          "audience": null,
+          "bcc": null,
+          "bto": null,
+          "cc": "---\n- http://localhost/federation/actors/00000000-0000-4000-8000-000000000101/followers\n",
+          "created_at": "2026-11-29T03:00:00",
+          "entity_id": 900000073,
+          "entity_type": "Post",
+          "federated_url": null,
+          "id": 1,
+          "instrument": null,
+          "result": null,
+          "to": "---\n- https://www.w3.org/ns/activitystreams#Public\n",
+          "updated_at": "2026-11-29T03:00:00",
+          "uuid": "[UUID]"
+        }
+      ]
+    },
+    "posts": {
+      "updated": [
+        {
+          "changes": {
+            "deleted_at": [
+              null,
+              "2026-11-29T03:00:00"
+            ]
+          },
+          "id": 900000073
+        }
+      ]
+    }
+  },
+  "jobs": [
+    {
+      "arguments": [
+        {
+          "_aj_globalid": "gid://ruby-news/Fedipub::Activity/1"
+        }
+      ],
+      "job": "Fedipub::NotifyInboxJob",
+      "queue": "federation",
+      "scheduled_at": null
+    }
+  ]
+}
