@@ -91,5 +91,6 @@
       "queue": "federation",
       "scheduled_at": null
     }
-  ]
+  ],
+  "mails": []
 }

@@ -85,7 +85,7 @@ module ApiParity
       redact = request.fetch('redact', [])
       # env를 비워 UPDATE_SNAPSHOTS가 있어도 기준 파일을 덮어쓰지 않는다.
       ApiSnapshots.verify!(response, name, env: {}, redact:)
-      verify_effects!(connection, name, before, update_effects, response:, redact:) if before
+      verify_effects!(connection, name, before, update_effects, response:, redact:, authorization: auth['authorization']) if before
       out.puts "PASS #{label}"
       true
     rescue RSpec::Expectations::ExpectationNotMetError => e
@@ -161,14 +161,18 @@ module ApiParity
       ApiSnapshots.fail_snapshot!('invalid request path')
     end
 
-    # 로그인이 남긴 DB 변경과 Job은 요청의 부수 효과가 아니므로 로그인 뒤를 기준으로 삼는다.
+    # 로그인이 남긴 DB 변경과 Job·메일은 요청의 부수 효과가 아니므로 로그인 뒤를 기준으로 삼는다.
     def effects_baseline(connection)
       ApiParityUpstream.take_jobs
+      ApiParityUpstream.take_mails
       ApiEffects.capture(connection)
     end
 
-    def verify_effects!(connection, name, before, update, response:, redact:)
-      effects = ApiEffects.diff(before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs, response:, redact:)
+    def verify_effects!(connection, name, before, update, response:, redact:, authorization:)
+      effects = ApiEffects.diff(
+        before, ApiEffects.capture(connection), ApiParityUpstream.take_jobs,
+        mails: ApiParityUpstream.take_mails, response:, redact:, authorization:
+      )
       ApiEffects.verify!(effects, name, update:)
     end
 

@@ -152,11 +152,12 @@ RSpec.describe 'Current User', type: :request do
         context '이메일 변경은 확인 대기' do
           let(:account_fields) { { email: 'changed@example.com', current_password: 'password' } }
 
-          run_test! do
+          run_test! do |response|
             user = users(:john).reload
             expect(user.unconfirmed_email).to eq('changed@example.com')
             expect(user.email).not_to eq('changed@example.com')
             expect(flash[:notice]).to eq(I18n.t('devise.registrations.update_needs_confirmation'))
+            expect_api_snapshot(response, 'patch_api_v1_account_email_changed')
           end
         end
 

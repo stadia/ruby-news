@@ -86,6 +86,7 @@ module ApiParityRails
       Rails.application.env_config.merge!('action_dispatch.show_exceptions' => :all, 'action_dispatch.show_detailed_exceptions' => false)
       ActionController::Base.allow_forgery_protection = true
       ActiveJob::Base.queue_adapter = ReportingQueueAdapter.new
+      install_mail_reporter!
       RubyLLM.configure do |config|
         config.gemini_api_base = "#{ApiParityUpstream::URL}/gemini"
         config.gemini_api_key = 'parity'
@@ -95,6 +96,19 @@ module ApiParityRails
       Articles::HybridSearch.send(:remove_const, :CANDIDATE_POOL)
       Articles::HybridSearch.const_set(:CANDIDATE_POOL, pool)
       SafeHttp.singleton_class.prepend(UpstreamFetch)
+    end
+
+    # 메일 본문·토큰·링크 원문은 보내지 않고 종류와 받는 사람만 비교 도구에 알린다.
+    def install_mail_reporter!
+      return if @mail_reporter_installed
+
+      @mail_reporter_installed = true
+      ActionMailer::Base.after_deliver do
+        next unless message.perform_deliveries
+
+        body = JSON.generate(ApiEffects.mail_entry(template: action_name, to: message.to))
+        Net::HTTP.post(URI("#{ApiParityUpstream::URL}/mails"), body, 'content-type' => 'application/json').value
+      end
     end
   end
 end

@@ -1,0 +1,69 @@
+{
+  "database": {
+    "fedipub_actors": {
+      "inserted": [
+        {
+          "actor_type": null,
+          "boostees_count": 0,
+          "created_at": "2026-11-29T03:00:00",
+          "entity_id": 1,
+          "entity_type": "User",
+          "extensions": {},
+          "federated_url": null,
+          "followers_url": null,
+          "followings_url": null,
+          "id": 1,
+          "inbox_url": null,
+          "likees_count": 0,
+          "local": true,
+          "name": null,
+          "outbox_url": null,
+          "private_key": null,
+          "profile_url": null,
+          "public_key": null,
+          "server": null,
+          "shared_inbox_url": null,
+          "tombstoned_at": null,
+          "updated_at": "2026-11-29T03:00:00",
+          "username": null,
+          "uuid": "[UUID]"
+        }
+      ]
+    },
+    "users": {
+      "inserted": [
+        {
+          "confirmation_sent_at": "2026-11-29T03:00:00",
+          "confirmation_token": "[REDACTED]",
+          "confirmed_at": null,
+          "created_at": "2026-11-29T03:00:00",
+          "email": "newbie@example.com",
+          "encrypted_password": "[REDACTED]",
+          "id": 1,
+          "likees_count": 0,
+          "locale": "ko",
+          "name": "뉴비",
+          "remember_created_at": null,
+          "reset_password_sent_at": null,
+          "reset_password_token": null,
+          "roles": [
+            "user"
+          ],
+          "signup_host": "ruby-news.dev",
+          "unconfirmed_email": null,
+          "updated_at": "2026-11-29T03:00:00",
+          "username": "newbie"
+        }
+      ]
+    }
+  },
+  "jobs": [],
+  "mails": [
+    {
+      "template": "confirmation_instructions",
+      "to": [
+        "newbie@example.com"
+      ]
+    }
+  ]
+}
