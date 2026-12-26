@@ -6,7 +6,7 @@ require "tmpdir"
 
 # 도메인별 사이트맵 빌드(`SitemapBuildJob`)와 캐시 조회(`SitemapsController`)가 공유하는 함수 모듈.
 # 동일한 Solid Cache 키·TTL·인덱스 계약을 공유하고 별도 트랜잭션·다중 Failure 분기 정책이 없으므로
-# `OperationService`로 분리하지 않고 `app/functions/`에 유지한다(캐시 쓰기 실패는 `CacheWriteError`로 잡 재시도에 위임).
+# `OperationService`로 분리하지 않고 `app/functions/`에 유지한다(캐시 쓰기 실패는 `CacheWriteError`로 호출자에게 전파).
 module SitemapBuilder
   extend FunctionLogger
 
@@ -52,7 +52,8 @@ module SitemapBuilder
   CACHE_NAMESPACE = "sitemap_files"
   INDEX_FILE = "sitemap.xml.gz"
 
-  # 캐시 쓰기 실패(Solid Cache failsafe는 DB 오류를 삼키고 false를 돌려준다)를 잡 재시도로 넘긴다.
+  # 캐시 쓰기 실패(Solid Cache failsafe는 DB 오류를 삼키고 false를 돌려준다)를 호출자에게 알린다.
+  # SitemapBuildJob은 이 예외를 자동 재시도하지 않고 실패로 남긴다.
   CacheWriteError = Class.new(StandardError)
 
   class << self

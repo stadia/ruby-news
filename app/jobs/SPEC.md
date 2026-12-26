@@ -23,4 +23,6 @@ ArticleJob은 kept 기사만 처리 서비스로 넘긴다. 일시 실패 기사
 
 ## 사이트맵 빌드와 캐시 조회
 
-`SitemapBuildJob`과 `SitemapsController`는 공통 모듈 `SitemapBuilder`(`app/functions/sitemap_builder.rb`)에 의존한다. 사이트맵 생성(`build`·`store`)과 캐시 조회(`read`·`rebuild_needed_for?`·`cache_key`)가 동일한 Solid Cache 키·TTL·인덱스 계약을 공유하며, 다중 `Failure` 분기 정책이나 트랜잭션 오케스트레이션이 없다(캐시 쓰기 실패는 `SitemapBuilder::CacheWriteError`로 올려 `SitemapBuildJob`의 재시도에 위임한다). 따라서 `OperationService`로 분리하지 않고 `app/functions/sitemap_builder.rb`에 유지한다.
+`SitemapBuilder`(`app/functions/sitemap_builder.rb`)는 사이트맵 생성과 캐시 조회가 함께 쓰는 모듈이다. `SitemapBuildJob`과 `config/sitemap.rb`는 `build`를, `SitemapsController`는 `read`와 `rebuild_needed_for?`를 직접 호출한다. 모듈 안에서 `store`는 빌드가, `cache_key`는 두 흐름이 쓰는 헬퍼다. 두 흐름은 동일한 Solid Cache 키·TTL·인덱스 계약을 공유하며, 다중 `Failure` 분기 정책이나 트랜잭션 오케스트레이션이 없다. 따라서 `OperationService`로 분리하지 않고 `app/functions/`에 유지한다.
+
+캐시 쓰기 실패는 `SitemapBuilder::CacheWriteError`로 호출자에게 전파한다. `SitemapBuildJob`에는 이 예외의 `retry_on`이 없어 자동 재시도 없이 실패한 잡으로 남는다. 다음 정기 실행이나 캐시에 없는 사이트맵 요청이 새 빌드를 넣는다.
