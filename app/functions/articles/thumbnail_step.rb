@@ -3,11 +3,11 @@
 # rbs_inline: enabled
 
 # ArticleAgentsService 파이프라인의 썸네일 단계. 이미지를 그릴 만한 기사인지와 일일 상한을 보고
-# ArticleThumbnailJob을 예약한다. 썸네일은 부가 산출물이라 파이프라인은 이 결과와 관계없이 진행한다.
+# ArticleThumbnailJob을 큐에 등록한다. 이미지 생성·첨부는 잡에 맡긴다.
+# 처리 결과 심볼을 반환한다. :scheduled는 등록을 시도했다는 뜻이며 큐가 받았는지는 확인하지 않는다.
 module Articles
   module ThumbnailStep
     extend FunctionLogger
-    extend(Dry::Monads::Result::Mixin)
 
     # YouTube가 아닌 기사에 하루에 붙이는 썸네일 수의 기준. 오늘 붙은 수가 이 값 이하이면 하나 더 예약한다.
     DAILY_LIMIT = 5
@@ -15,37 +15,37 @@ module Articles
     class << self
       # will_discard는 파이프라인 끝에서 무관 기사로 정리될지 여부다(ArticleAgentsService#unrelated_auto_discard?).
       # 정리 조건과 같은 곳에서 나와야 하므로 호출부가 판정해 넘긴다.
-      #: (Article article, will_discard: bool) -> Dry::Monads::Result
+      #: (Article article, will_discard: bool) -> Symbol
       def schedule(article, will_discard:)
         if article.thumbnail.attached?
           logger.info "ArticleThumbnailJob skip: article #{article.id} already has thumbnail"
-          return Success(article)
+          return :already_attached
         end
 
         if article.discarded? || (article.slug.blank? || article.title_ko.blank?)
           logger.info "ArticleThumbnailJob skip: article #{article.id} is discarded or has no slug or title_ko"
-          return Failure(:invalid_article)
+          return :invalid_article
         end
 
         # 어차피 파이프라인 끝에서 정리될 기사에는 AI 이미지 생성 비용을 쓰지 않는다.
         if will_discard
           logger.info "ArticleThumbnailJob skip: article #{article.id} will be discarded as unrelated"
-          return Failure(:unrelated_article)
+          return :unrelated_article
         end
 
         summary_key = article.summary_key
         if summary_key.blank? || !summary_key.is_a?(Array) || summary_key.empty?
           logger.info "ArticleThumbnailJob skip: article #{article.id} has no summary_key"
-          return Failure(:no_summary_key)
+          return :no_summary_key
         end
 
-        if article.is_youtube? || !daily_limit_reached?
-          ArticleThumbnailJob.perform_later(article.id)
-        else
+        unless article.is_youtube? || !daily_limit_reached?
           logger.info "ArticleThumbnailJob skip: thumbnail article count exceeded limit for article #{article.id}"
+          return :daily_limit_reached
         end
 
-        Success(article)
+        ArticleThumbnailJob.perform_later(article.id)
+        :scheduled
       end
 
       private

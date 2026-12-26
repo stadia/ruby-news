@@ -306,9 +306,9 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
     # assignment made inside the block below.
     result = nil #: Dry::Monads::Result?
     received_will_discard = nil
-    schedule = lambda do |a, will_discard:|
+    schedule = lambda do |_a, will_discard:|
       received_will_discard = will_discard
-      Dry::Monads::Success(a)
+      :unrelated_article
     end
     agent_runner_service = Object.new
     agent_runner_service.define_singleton_method(:call) { |**| Dry::Monads::Success(article) }
