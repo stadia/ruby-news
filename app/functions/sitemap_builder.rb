@@ -4,6 +4,9 @@
 
 require "tmpdir"
 
+# 도메인별 사이트맵 빌드(`SitemapBuildJob`)와 캐시 조회(`SitemapsController`)가 공유하는 함수 모듈.
+# 동일한 Solid Cache 키·TTL·인덱스 계약을 공유하고 별도 트랜잭션·다중 Failure 분기 정책이 없으므로
+# `OperationService`로 분리하지 않고 `app/functions/`에 유지한다(캐시 쓰기 실패는 `CacheWriteError`로 잡 재시도에 위임).
 module SitemapBuilder
   extend FunctionLogger
 
