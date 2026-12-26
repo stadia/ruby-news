@@ -29,20 +29,20 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
     end
   end
 
-  test "예약 조건을 모두 갖추면 ArticleThumbnailJob을 예약한다" do
+  test "예약 조건을 모두 갖추면 ArticleThumbnailJob을 예약하고 :scheduled를 반환한다" do
     result = nil
     assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { result = schedule }
 
-    assert_predicate result, :success?
+    assert_equal :scheduled, result
   end
 
-  test "이미 썸네일이 있으면 예약하지 않고 성공으로 넘긴다" do
+  test "이미 썸네일이 있으면 예약하지 않고 :already_attached를 반환한다" do
     @article.thumbnail.attach(io: StringIO.new("png"), filename: "t.png", content_type: "image/png")
 
     result = nil
     assert_no_enqueued_jobs(only: ArticleThumbnailJob) { result = schedule }
 
-    assert_predicate result, :success?
+    assert_equal :already_attached, result
   end
 
   {
@@ -54,7 +54,7 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
       invalidate.call(@article)
 
       assert_no_enqueued_jobs(only: ArticleThumbnailJob) do
-        assert_equal :invalid_article, schedule.failure
+        assert_equal :invalid_article, schedule
       end
     end
   end
@@ -65,31 +65,30 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
       result = schedule(will_discard: true)
     end
 
-    assert_predicate result, :failure?
-    assert_equal :unrelated_article, result.failure
+    assert_equal :unrelated_article, result
   end
 
   test "summary_key가 비어 있으면 :no_summary_key로 건너뛴다" do
     @article.summary_key = []
 
     assert_no_enqueued_jobs(only: ArticleThumbnailJob) do
-      assert_equal :no_summary_key, schedule.failure
+      assert_equal :no_summary_key, schedule
     end
   end
 
   test "오늘 만든 썸네일이 상한(5건)과 같으면 예약한다" do
     attach_thumbnails(5)
 
-    assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { schedule }
+    assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { assert_equal :scheduled, schedule }
   end
 
-  test "오늘 만든 썸네일이 상한을 넘으면 예약하지 않지만 성공으로 넘긴다" do
+  test "오늘 만든 썸네일이 상한을 넘으면 예약하지 않고 :daily_limit_reached를 반환한다" do
     attach_thumbnails(6)
 
     result = nil
     assert_no_enqueued_jobs(only: ArticleThumbnailJob) { result = schedule }
 
-    assert_predicate result, :success?
+    assert_equal :daily_limit_reached, result
   end
 
   test "YouTube·어제 만든·정리된·미확정 기사의 썸네일은 일일 상한에 세지 않는다" do
@@ -99,7 +98,7 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
     attach_thumbnails(1, deleted_at: Time.zone.now)
     attach_thumbnails(1, slug: nil)
 
-    assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { schedule }
+    assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { assert_equal :scheduled, schedule }
   end
 
   test "YouTube 기사는 일일 상한과 관계없이 예약한다" do
@@ -109,6 +108,6 @@ class Articles::ThumbnailStepTest < ActiveSupport::TestCase
     result = nil
     assert_enqueued_with(job: ArticleThumbnailJob, args: [ @article.id ]) { result = schedule }
 
-    assert_predicate result, :success?
+    assert_equal :scheduled, result
   end
 end
