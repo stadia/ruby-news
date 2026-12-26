@@ -67,6 +67,16 @@ module Articles
       def semantic_ids; end
     end
   end
+
+  class SubmissionService
+    class Outcome
+      sig { returns(Symbol) }
+      def status; end
+
+      sig { returns(Article) }
+      def article; end
+    end
+  end
 end
 
 module HumanizeKoreanGoldenChecks
