@@ -76,6 +76,43 @@ jobs:
       - name: Check built CSS
         run: python3 scripts/check_built_css.py
 
+  # 수동 CI에서 운영 이미지와 동일한 Dockerfile을 빌드한다. 레지스트리 push·배포는 하지 않는다.
+  docker_verify:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build production image without publishing
+        run: |
+          docker buildx build --platform linux/amd64 --pull --no-cache --load \
+            --tag ruby-news:premerge .
+
+      # 진입점(DB 준비)을 실행하지 않고 최종 이미지에서 네이티브 확장을 실제로 로드한다.
+      - name: Verify locked gems and native extensions
+        run: |
+          docker run --rm --network none --entrypoint bundle ruby-news:premerge check
+          docker run --rm --network none --entrypoint bundle ruby-news:premerge exec ruby -e '
+            expected = File.read(".ruby-version").strip.delete_prefix("ruby-")
+            abort "Unexpected Ruby: #{RUBY_VERSION}" unless RUBY_VERSION == expected || RUBY_VERSION.start_with?("#{expected}.")
+            %w[cruise ffi google/protobuf herb inkmark mxc nokogiri pg rubydex sqlite3].each do |name|
+              require name
+              puts "Loaded #{name}"
+            end
+          '
+          docker run --rm --network none --entrypoint sh ruby-news:premerge -ec '
+            ! command -v cargo && ! command -v rustc
+          '
+
   scan_ruby:
     runs-on: ubuntu-latest
 
