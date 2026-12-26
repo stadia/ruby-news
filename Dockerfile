@@ -30,9 +30,12 @@ ENV RAILS_ENV="production" \
     BUNDLE_WITHOUT="development" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
+# 네이티브 젬과 SPA가 같은 버전의 Rust 도구를 사용한다.
+FROM docker.io/library/rust:1.100.1-slim AS rust-toolchain
+
 # SPA(web/) 빌드. 결과 dist는 최종 이미지의 public/spa-assets로 들어간다.
 # 도구 버전은 CI web job과 같다(toolchain 1.100.1, trunk 0.22.3). tailwind는 web/Trunk.toml의 [tools]대로 trunk가 받는다.
-FROM docker.io/library/rust:1.100.1-slim AS web
+FROM rust-toolchain AS web
 RUN apt-get update -qq && apt-get install --no-install-recommends -y curl ca-certificates && \
     rustup target add wasm32-unknown-unknown && \
     curl -fsSL "https://github.com/trunk-rs/trunk/releases/download/v0.22.3/trunk-$(uname -m)-unknown-linux-gnu.tar.gz" | tar -xz -C /usr/local/bin && \
@@ -47,8 +50,17 @@ FROM base AS build
 
 # Install packages needed to build gems
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential git libpq-dev libvips libyaml-dev pkg-config && \
+    apt-get install --no-install-recommends -y build-essential git libclang-dev libpq-dev libvips libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
+
+# Ruby ABI 대응 바이너리가 없을 때 Rust 네이티브 젬을 소스에서 빌드한다.
+# web의 WASM 빌드 산출물·캐시는 복사하지 않고 깨끗한 호스트 툴체인만 가져온다.
+COPY --from=rust-toolchain /usr/local/cargo /usr/local/cargo
+COPY --from=rust-toolchain /usr/local/rustup /usr/local/rustup
+ENV CARGO_HOME=/usr/local/cargo \
+    RUSTUP_HOME=/usr/local/rustup \
+    PATH=/usr/local/cargo/bin:$PATH
+RUN rustc --version && cargo --version
 
 # Install application gems
 COPY vendor/* ./vendor/
