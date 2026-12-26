@@ -18,8 +18,10 @@ class PageLinksClientTest < ActiveSupport::TestCase
       </html>
     HTML
 
-    Faraday.stub(:get, stub_faraday_get(status: 200, body: html)) do
-      assert_equal [ "https://example.com/a", "/relative/path" ], PageLinksClient.fetch("https://example.com/list")
+    [ 200, 201, 299 ].each do |status|
+      Faraday.stub(:get, stub_faraday_get(status:, body: html)) do
+        assert_equal [ "https://example.com/a", "/relative/path" ], PageLinksClient.fetch("https://example.com/list"), "HTTP #{status}"
+      end
     end
   end
 
