@@ -2039,8 +2039,16 @@ module Fedipub::Rails::Server::InboxPayload
   private
 
   def compact_payload(payload); end
+  def extract_activity_id(value); end
+  def http_url?(url); end
+  def parse_inbox_json(payload_string); end
   def payload_from_params; end
+  def raw_inbox_payload; end
+  def read_request_body; end
+  def skip_unknown_actor_delete!; end
   def supported_inbox_content_type?; end
+  def unknown_actor_self_delete?(payload); end
+  def unknown_distant_actor?(url); end
   def validate_payload(hash); end
 end
 
