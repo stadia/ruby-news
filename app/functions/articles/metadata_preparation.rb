@@ -20,15 +20,6 @@ module Articles
     YOUTUBE_QUERY_KEYS = %w[t feature si].freeze
 
     class << self
-      # 리다이렉트를 따라간 마지막 응답과 그 URL. 네트워크 오류면 nil.
-      #: (String url) -> SafeHttp::Fetched?
-      def fetch_url_content(url)
-        SafeHttp.get_following_redirects(url)
-      rescue Faraday::Error => e
-        logger.error "Error fetching URL #{url}: #{e.message}"
-        nil
-      end
-
       #: (String url) -> ActiveSupport::TimeWithZone?
       def url_to_published_at(url)
         match_data = URI.parse(url).path&.match(%r{(\d{4})[/-](\d{1,2})[/-](\d{1,2})})
