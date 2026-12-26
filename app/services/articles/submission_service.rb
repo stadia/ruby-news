@@ -23,7 +23,7 @@ module Articles
     #: (url: String, user: User) -> Dry::Monads::Result
     def call(url:, user:)
       article = Article.new(url:, origin_url: url, user: User.first_bot)
-      save_outcome = step persist_submitted(article, user_id: user.id)
+      save_outcome = save_submitted(article, user_id: user.id)
       step finalize_submission(article, save_outcome, user:)
     end
 
@@ -31,11 +31,6 @@ module Articles
 
     # 저장 결과를 :created, :discarded, :duplicate, :invalid 중 하나로 돌려준다. rescue를 저장에만 걸어,
     # 저장 이후 단계(like!·job)의 예외를 "이미 등록된 기사"로 오인하지 않게 한다.
-    #: (Article article, user_id: Integer) -> Dry::Monads::Result
-    def persist_submitted(article, user_id:)
-      Success(save_submitted(article, user_id:))
-    end
-
     #: (Article article, user_id: Integer) -> Symbol
     def save_submitted(article, user_id:)
       outcome = save_with_slug_retry(article)

@@ -170,6 +170,25 @@ module Articles
       assert result.failure.of_kind?(:user, :blank)
     end
 
+    test "중복 충돌에서도 URL 중복 오류만 안내로 바꾸고 다른 오류는 보존한다" do
+      article = new_article
+      failed_save = lambda do
+        article.errors.add(:url, :taken, prepared: true)
+        article.errors.add(:origin_url, :taken)
+        article.errors.add(:user, :blank)
+        false
+      end
+
+      result = with_article(article) do
+        article.stub(:save, failed_save) do
+          SubmissionService.new.call(url: article.url, user: users(:john))
+        end
+      end
+
+      assert_predicate result, :failure?
+      assert_equal [ [ :user, :blank ], [ :base, :submit_conflict ] ], result.failure.map { |error| [ error.attribute, error.type ] }
+    end
+
     test "재시도 검증에서 준비된 URL이 중복되면 중복으로 돌려준다" do
       existing = articles(:similar_article)
       article = new_article
