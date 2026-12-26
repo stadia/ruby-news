@@ -32,15 +32,16 @@ module Articles
 
     #: (Article article) -> Dry::Monads::Result
     def resolve_response(article)
-      fetched = MetadataPreparation.fetch_url_content(article.url.to_s)
-      return Failure(:fetch_failed) if fetched.nil?
-
+      fetched = SafeHttp.get_following_redirects(article.url.to_s)
       article.url = fetched.url
       step normalize_article_url(article)
       Success(fetched.response)
     rescue SafeHttp::BlockedUrlError => e
       logger.warn e.message
       Failure(:blocked_url)
+    rescue Faraday::Error => e
+      logger.error "Error fetching URL #{article.url}: #{e.message}"
+      Failure(:fetch_failed)
     end
 
     #: (Article article) -> Dry::Monads::Result
