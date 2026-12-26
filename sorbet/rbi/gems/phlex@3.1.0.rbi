@@ -11,19 +11,19 @@ class Object < ::BasicObject
 
   private
 
-  # pkg:gem/phlex#lib/phlex.rb:194
+  # pkg:gem/phlex#lib/phlex.rb:205
   def 💪; end
 end
 
 # pkg:gem/phlex#lib/phlex.rb:8
 module Phlex
   class << self
-    # pkg:gem/phlex#lib/phlex.rb:56
+    # pkg:gem/phlex#lib/phlex.rb:67
     def __add_compiled_source_map__(compiled_path, generation); end
 
     # The C extension serialises attributes faster than a cache can look them up, on any Ractor.
     #
-    # pkg:gem/phlex#lib/phlex.rb:144
+    # pkg:gem/phlex#lib/phlex.rb:155
     def __attribute_cache__; end
 
     # pkg:gem/phlex#lib/phlex.rb:52
@@ -31,46 +31,52 @@ module Phlex
 
     # Other Ractors size their caches from the main one, which only it can expand.
     #
-    # pkg:gem/phlex#lib/phlex.rb:99
+    # pkg:gem/phlex#lib/phlex.rb:110
     def __expand_attribute_cache__(file_path); end
 
-    # pkg:gem/phlex#lib/phlex.rb:136
+    # pkg:gem/phlex#lib/phlex.rb:147
     def __main_ractor__?; end
 
     # Rewrites the backtrace of an exception raised in compiled code to name the
     # original lines. It's called on Phlex, not self, because a compiled block
     # can run with any object as self.
     #
-    # pkg:gem/phlex#lib/phlex.rb:80
+    # pkg:gem/phlex#lib/phlex.rb:91
     def __map_exception__(exception); end
 
     # A Ractor’s own cache is kept as large as the main one.
     #
-    # pkg:gem/phlex#lib/phlex.rb:154
+    # pkg:gem/phlex#lib/phlex.rb:165
     def __ractor_attribute_cache__; end
 
-    # pkg:gem/phlex#lib/phlex.rb:117
+    # pkg:gem/phlex#lib/phlex.rb:128
     def __record_source_stamp__(component, path); end
 
-    # pkg:gem/phlex#lib/phlex.rb:62
+    # pkg:gem/phlex#lib/phlex.rb:73
     def __remove_compiled_source_maps__(compiled_paths); end
+
+    # pkg:gem/phlex#lib/phlex.rb:59
+    def __settling_epoch__; end
 
     # The original line for a location that may be in compiled code.
     #
-    # pkg:gem/phlex#lib/phlex.rb:69
+    # pkg:gem/phlex#lib/phlex.rb:80
     def __source_line__(location); end
 
-    # pkg:gem/phlex#lib/phlex.rb:126
+    # pkg:gem/phlex#lib/phlex.rb:137
     def __source_stamp__(path); end
+
+    # pkg:gem/phlex#lib/phlex.rb:61
+    def __unsettle__; end
 
     # Generate an HTML string using Phlex’ HTML DSL
     #
-    # pkg:gem/phlex#lib/phlex.rb:162
+    # pkg:gem/phlex#lib/phlex.rb:173
     def html(&block); end
 
     # Generate an SVG string using Phlex’ SVG DSL
     #
-    # pkg:gem/phlex#lib/phlex.rb:178
+    # pkg:gem/phlex#lib/phlex.rb:189
     def svg(&block); end
   end
 end
@@ -80,7 +86,7 @@ end
 # pkg:gem/phlex#lib/phlex.rb:35
 Phlex::ATTRIBUTE_CACHE = T.let(T.unsafe(nil), Phlex::AttributeCache)
 
-# pkg:gem/phlex#lib/phlex.rb:96
+# pkg:gem/phlex#lib/phlex.rb:107
 Phlex::ATTRIBUTE_CACHE_EXPANSION_MUTEX = T.let(T.unsafe(nil), Thread::Mutex)
 
 # pkg:gem/phlex#lib/phlex/errors/argument_error.rb:3
@@ -159,7 +165,7 @@ Phlex::AttributeCache::SLOT_BYTESIZE = T.let(T.unsafe(nil), Integer)
 # pkg:gem/phlex#lib/phlex.rb:32
 Phlex::CACHED_FILES = T.let(T.unsafe(nil), Set)
 
-# pkg:gem/phlex#lib/phlex.rb:54
+# pkg:gem/phlex#lib/phlex.rb:65
 Phlex::COMPILED_SOURCE_MAPS_MUTEX = T.let(T.unsafe(nil), Thread::Mutex)
 
 # pkg:gem/phlex#lib/phlex/csv.rb:3
@@ -321,7 +327,7 @@ Phlex::CSV::UNDEFINED = T.let(T.unsafe(nil), Object)
 # pkg:gem/phlex#lib/phlex/compiler.rb:97
 module Phlex::Compiler
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler.rb:722
+    # pkg:gem/phlex#lib/phlex/compiler.rb:751
     def __probe__(component, method_resolver, refinements, nesting); end
 
     # The aliases, in the component or a descendant, that share a body with
@@ -330,63 +336,63 @@ module Phlex::Compiler
     # may have overridden. A copy made by `define_method` shares the body too
     # but isn't equal to the method, so they're matched by source location.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:816
+    # pkg:gem/phlex#lib/phlex/compiler.rb:845
     def aliases_sharing(component, name); end
 
     # Compiles the methods of the component and its Phlex ancestors wherever
     # they're defined. The files must already be loaded.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:298
+    # pkg:gem/phlex#lib/phlex/compiler.rb:326
     def compile(component); end
 
     # On first render, an ancestor that says `compile false` is left alone. An
     # explicit compile of a class that compiled on its first render goes on to
     # the ancestors that left alone.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:307
+    # pkg:gem/phlex#lib/phlex/compiler.rb:335
     def compile_ancestry(component, only: T.unsafe(nil), failed: T.unsafe(nil)); end
 
     # Compiles the methods that the given components, by default every loaded
     # one, define in an already-loaded file.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:435
+    # pkg:gem/phlex#lib/phlex/compiler.rb:463
     def compile_file(path, components: T.unsafe(nil), recompile: T.unsafe(nil), inline: T.unsafe(nil), rollback: T.unsafe(nil)); end
 
-    # Runs on every render, so a component that's compiled, failed to, can't
-    # be or says not to returns without the lock, and doesn't wait for another
-    # to compile. A render the compiler itself causes, such as by autoloading
+    # Runs on every render until the class is settled, so a component that's
+    # compiled, failed to, can't be or says not to returns without the lock, and
+    # doesn't wait for another to compile. A render the compiler itself causes, such as by autoloading
     # a class that's precompiled as it loads, is left to the next one. The
     # check is repeated under the lock, so two first renders racing each other
     # still compile and report once. A render that starts during a
     # recompilation takes the lock, and so waits for the new methods. The
     # handler runs outside it, since it may well render something.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:213
+    # pkg:gem/phlex#lib/phlex/compiler.rb:229
     def compile_on_first_render(component, on_failure: T.unsafe(nil)); end
 
     # A class compiled at last, such as explicitly after its first render
     # failed, no longer reports that failure.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:349
+    # pkg:gem/phlex#lib/phlex/compiler.rb:377
     def compiled!(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:201
+    # pkg:gem/phlex#lib/phlex/compiler.rb:217
     def compiled?(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:868
+    # pkg:gem/phlex#lib/phlex/compiler.rb:897
     def component!(component); end
 
     # The file the class was first defined in, unless its name no longer
     # resolves to it, as after a code reload.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:862
+    # pkg:gem/phlex#lib/phlex/compiler.rb:891
     def constant_source_path(component); end
 
     # Reinstalls the component's original definitions. A frozen class can't be
     # recompiled when something it inlined changes, so Phlex::SGML.freeze
     # restores a compiled class first.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:689
+    # pkg:gem/phlex#lib/phlex/compiler.rb:718
     def decompile(component); end
 
     # Whether the method was made by a `def` in the file. Only CRuby can tell:
@@ -397,18 +403,18 @@ module Phlex::Compiler
     # labels them makes a `def` that one of those replaced refused, rather
     # than stopping compilation.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:798
+    # pkg:gem/phlex#lib/phlex/compiler.rb:827
     def defined_by_def?(method); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:851
+    # pkg:gem/phlex#lib/phlex/compiler.rb:880
     def defining_files(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:760
+    # pkg:gem/phlex#lib/phlex/compiler.rb:789
     def descendants_of(component); end
 
     # Stops every component compiling on its first render, whatever its class says.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:189
+    # pkg:gem/phlex#lib/phlex/compiler.rb:204
     def disable!; end
 
     # The source maps of a failed compilation's generations are kept only for
@@ -416,7 +422,7 @@ module Phlex::Compiler
     # until the next failed compilation, since a render that started before
     # the rollback may still be in one of their methods.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:620
+    # pkg:gem/phlex#lib/phlex/compiler.rb:649
     def discard_generations(paths, components); end
 
     # Components compile on their first render unless the class, or the
@@ -429,7 +435,7 @@ module Phlex::Compiler
     # `Phlex::Compiler.precompile` before starting them. Nor do they recompile
     # what inlined an element or helper they redefine on a class.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:183
+    # pkg:gem/phlex#lib/phlex/compiler.rb:197
     def enable!(on_failure: T.unsafe(nil)); end
 
     # pkg:gem/phlex#lib/phlex/compiler.rb:145
@@ -446,13 +452,13 @@ module Phlex::Compiler
     # Nothing is compiled, and a compiled method is explained from its source
     # as it was before compiling.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:358
+    # pkg:gem/phlex#lib/phlex/compiler.rb:386
     def explain(component); end
 
     # The AST can't tell us where the first token is because it leaves out
     # tokens such as a lone semicolon, so the lexer's tokens are read instead.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:932
+    # pkg:gem/phlex#lib/phlex/compiler.rb:961
     def first_token_offset(parse_result); end
 
     # Drops what compiling the components recorded once a code reloader has
@@ -461,10 +467,10 @@ module Phlex::Compiler
     # until each class that could run its methods, its owners and their
     # subclasses, has been forgotten. Pass every unloaded component at once.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:263
+    # pkg:gem/phlex#lib/phlex/compiler.rb:289
     def forget(*components); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:680
+    # pkg:gem/phlex#lib/phlex/compiler.rb:709
     def forget_inlined(component); end
 
     # Ruby only reads a frozen string literal comment from the comment block
@@ -472,7 +478,7 @@ module Phlex::Compiler
     # explicit false is forwarded too, since it isn't the same as no comment:
     # it overrides `--enable-frozen-string-literal` and unchills the strings.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:918
+    # pkg:gem/phlex#lib/phlex/compiler.rb:947
     def frozen_string_literal(parse_result); end
 
     # Parses the file and compiles the components' definitions in it, without
@@ -480,7 +486,7 @@ module Phlex::Compiler
     # visibilities, each class body ends by declaring its compiled methods'
     # visibility, which compile_file otherwise restores after evaluating them.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:404
+    # pkg:gem/phlex#lib/phlex/compiler.rb:432
     def generate(path, components:, recompile:, inline:, visibilities: T.unsafe(nil), verify: T.unsafe(nil)); end
 
     # Called by Phlex::SGML when methods are defined on, removed from or mixed
@@ -491,7 +497,7 @@ module Phlex::Compiler
     # on Phlex::SVG is recompiled too. An override on a single instance can't
     # be compiled for, so it's refused.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:527
+    # pkg:gem/phlex#lib/phlex/compiler.rb:555
     def inlining_changed(target, names); end
 
     # Compiled code builds splatted attributes with this rather than a Hash
@@ -500,14 +506,21 @@ module Phlex::Compiler
     # pkg:gem/phlex#lib/phlex/compiler.rb:149
     def keywords(**keywords); end
 
+    # Whether reading a kit component's constant path raised the exception
+    # because one of the path's own constants is private or missing, rather than
+    # as one was loaded. Any Ractor can call it, so it takes its own reflection.
+    #
+    # pkg:gem/phlex#lib/phlex/compiler.rb:165
+    def kit_constant_error?(exception, path); end
+
     # Whether the class is still the one its name refers to. After a reload the
     # old class object lingers, and reopening its name would reach the new one.
     # A constant waiting to be autoloaded isn't loaded, so it's never the class.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:729
+    # pkg:gem/phlex#lib/phlex/compiler.rb:758
     def live?(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:752
+    # pkg:gem/phlex#lib/phlex/compiler.rb:781
     def loaded_components; end
 
     # The generated source is always prefixed with exactly one line so the
@@ -515,32 +528,32 @@ module Phlex::Compiler
     # Emacs-style syntax lets the encoding and frozen string literal comments
     # share that line, which is the only place Ruby reads an encoding from.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:899
+    # pkg:gem/phlex#lib/phlex/compiler.rb:928
     def magic_comments(parse_result); end
 
     # Compiled code serialises one entry of a nested attribute hash with this,
     # as the runtime does within the whole hash.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:168
+    # pkg:gem/phlex#lib/phlex/compiler.rb:182
     def nested_attributes(key, value, base); end
 
     # The methods the component defines itself. `initialize` runs before the
     # component has any state to render into.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:833
+    # pkg:gem/phlex#lib/phlex/compiler.rb:862
     def own_methods(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:874
+    # pkg:gem/phlex#lib/phlex/compiler.rb:903
     def parse(source, path); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:748
+    # pkg:gem/phlex#lib/phlex/compiler.rb:777
     def phlex_ancestors(component); end
 
     # Compiles the component as its first render would: unless it says
     # `compile false`, and reporting a failure to the handler once, which
     # leaves it rendering uncompiled. Use it before forking or starting Ractors.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:252
+    # pkg:gem/phlex#lib/phlex/compiler.rb:278
     def precompile(component, on_failure: T.unsafe(nil)); end
 
     # Reopens the class and module statements around a definition with nothing
@@ -551,12 +564,12 @@ module Phlex::Compiler
     # superclasses, so they only reopen.
     # Bind and call separately: TruffleRuby's bind_call loses the caller's refinements.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:700
+    # pkg:gem/phlex#lib/phlex/compiler.rb:729
     def probe(namespace, usings: T.unsafe(nil)); end
 
     # Compiles the component's methods again, replacing the compiled ones.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:574
+    # pkg:gem/phlex#lib/phlex/compiler.rb:602
     def recompile(component, inline: T.unsafe(nil)); end
 
     # Puts back the methods a compilation that failed partway through replaced,
@@ -564,7 +577,7 @@ module Phlex::Compiler
     # couldn't keeps its record too, so a change to what it inlined still
     # recompiles it, or raises once frozen.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:596
+    # pkg:gem/phlex#lib/phlex/compiler.rb:625
     def restore(component, rollback); end
 
     # Only what compiling installed is put back, not what another thread defined
@@ -575,26 +588,32 @@ module Phlex::Compiler
     # compiled method's visibility was restored, it keeps whatever it has now,
     # which another thread may have changed since.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:641
+    # pkg:gem/phlex#lib/phlex/compiler.rb:670
     def restore_method(component, name, method, visibility, settled); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:674
+    # pkg:gem/phlex#lib/phlex/compiler.rb:703
     def restored?(component, name, method); end
 
     # Changing the visibility of an inherited method lists it on the component,
     # with the component as its owner, but its source is still the ancestor's.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:840
+    # pkg:gem/phlex#lib/phlex/compiler.rb:869
     def revisibilised?(component, name); end
 
     # A fresh top-level binding, so refinements a compiled file activates stay
     # in it, as they would in a real file. TOPLEVEL_BINDING is shared, and a
     # `using` evaluated there applies to everything evaluated there after.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:717
+    # pkg:gem/phlex#lib/phlex/compiler.rb:746
     def scope; end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:245
+    # Lets the class render without asking again until the epoch changes. A
+    # frozen class can't remember, so it asks each time.
+    #
+    # pkg:gem/phlex#lib/phlex/compiler.rb:270
+    def settle(component, epoch); end
+
+    # pkg:gem/phlex#lib/phlex/compiler.rb:264
     def settled?(component); end
 
     # The Ruby the component and its Phlex ancestors compile to, file by file,
@@ -603,14 +622,14 @@ module Phlex::Compiler
     # method is generated again from its source. It's for reading: each file's
     # part is a program of its own, evaluated in a scope of its own.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:384
+    # pkg:gem/phlex#lib/phlex/compiler.rb:412
     def source(component); end
 
     # Prism reports a binary file with valid UTF-8 in it as UTF-8, so the
     # encoding is read from the first two lines, the only ones Ruby reads it
     # from, with anything that isn't ASCII replaced.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:909
+    # pkg:gem/phlex#lib/phlex/compiler.rb:938
     def source_encoding(parse_result); end
 
     # Compiled code writes a Symbol attribute value with this, as the serialiser does.
@@ -625,51 +644,51 @@ module Phlex::Compiler
     # `define_method` has none of a `def`'s source to compile, so neither is a
     # target.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:770
+    # pkg:gem/phlex#lib/phlex/compiler.rb:799
     def targets(path, components, recompile: T.unsafe(nil)); end
 
     # An edit that moves definitions is refused by the FileCompiler, with the
     # line. This catches the rest, such as a changed method body. It's checked
     # after the source is read, so an edit made while reading is caught too.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:504
+    # pkg:gem/phlex#lib/phlex/compiler.rb:532
     def unchanged!(path, components); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:427
+    # pkg:gem/phlex#lib/phlex/compiler.rb:455
     def visibility_declarations(visibilities); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:664
+    # pkg:gem/phlex#lib/phlex/compiler.rb:693
     def visibility_of(component, name); end
 
     # Ruby drops a byte order mark before reading the encoding comment, but
     # Prism reads the mark as the encoding and ignores the comment.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:891
+    # pkg:gem/phlex#lib/phlex/compiler.rb:920
     def without_byte_order_mark(source); end
 
     # Replacing a method is the whole point, so the warning for it is noise.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:879
+    # pkg:gem/phlex#lib/phlex/compiler.rb:908
     def without_redefinition_warnings; end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:942
+    # pkg:gem/phlex#lib/phlex/compiler.rb:971
     def wrap_in_namespace(namespace, body); end
 
     # Compiled code yields to an element's block with this when the block can't
     # be inlined, as the element method yields to it.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:164
+    # pkg:gem/phlex#lib/phlex/compiler.rb:178
     def yield_component(component); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:809
+# pkg:gem/phlex#lib/phlex/compiler.rb:838
 Phlex::Compiler::ANCESTORS = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:745
+# pkg:gem/phlex#lib/phlex/compiler.rb:774
 Phlex::Compiler::AUTOLOAD = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:887
+# pkg:gem/phlex#lib/phlex/compiler.rb:916
 Phlex::Compiler::BYTE_ORDER_MARK = T.let(T.unsafe(nil), String)
 
 # Collects the names of calls Ruby would read as locals if a local of that name
@@ -786,18 +805,18 @@ end
 
 # Phlex's own setting, even where a class defines a compile? of its own.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:240
+# pkg:gem/phlex#lib/phlex/compiler.rb:259
 Phlex::Compiler::COMPILE = T.let(T.unsafe(nil), UnboundMethod)
 
 # An ancestor whose file failed isn't tried again for each of its subclasses.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:243
+# pkg:gem/phlex#lib/phlex/compiler.rb:262
 Phlex::Compiler::COMPILES_ON_FIRST_RENDER = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:744
+# pkg:gem/phlex#lib/phlex/compiler.rb:773
 Phlex::Compiler::CONST_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:746
+# pkg:gem/phlex#lib/phlex/compiler.rb:775
 Phlex::Compiler::CONST_GET = T.let(T.unsafe(nil), UnboundMethod)
 
 # The methods compiled code calls for the runtime, which calls them from its
@@ -811,19 +830,19 @@ module Phlex::Compiler::CoreCalls
 
   # Whether a core method is the original, as far as the engine can tell.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:123
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:125
   def native?(method); end
 
   # The first core method compiled code calls that's been redefined, or had
   # its visibility changed, since Phlex loaded, or that's defined in Ruby
   # where CRuby implements it in C.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:98
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:100
   def redefined; end
 
   # The first refined method compiled code calls, as "Class#method".
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:75
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:77
   def refined(modules, component, descendants = T.unsafe(nil)); end
 
   private
@@ -833,37 +852,37 @@ module Phlex::Compiler::CoreCalls
   # refinement of a subclass applies too, as the receiver may be one, except
   # for a class method, called on that class.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:136
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:138
   def affects?(receiver, called, target, name); end
 
   # The snapshot is taken when the compiler loads, which may be after an
   # override, so helpers must also still be Phlex's own, or its C extension's.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:114
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:116
   def defined_by_phlex?(method); end
 
   # CRuby writes some core methods in Ruby, under `<internal:…>` paths.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:128
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:130
   def defined_in_ruby?(method); end
 
   # Whether the target is a subclass of the receiver, or mixed into one, so
   # a value compiled code receives could be one. A module could also be
   # extended onto any one value.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:154
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:156
   def descends?(receiver, target); end
 
   # A named method compiled code calls that's missing is affected by a
   # refinement defining it; any other missing method isn't called. Where any
   # method counts, only those Phlex defines are called.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:165
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:167
   def found_after?(receiver, target, name, missing:, phlex_only:); end
 
   # A class method's owner is the singleton class of the module defining it.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:176
+  # pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:178
   def phlex?(owner); end
 end
 
@@ -875,52 +894,52 @@ Phlex::Compiler::CoreCalls::CALLS = T.let(T.unsafe(nil), Hash)
 # Called on the component itself, where element methods call them from
 # the file that defines them.
 #
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:42
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:43
 Phlex::Compiler::CoreCalls::COMPONENT_CALLS = T.let(T.unsafe(nil), Array)
 
 # Phlex's own methods compiled code calls, whose redefinition would change
 # it but not the runtime, which doesn't call them.
 #
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:59
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:60
 Phlex::Compiler::CoreCalls::HELPERS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:50
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:51
 Phlex::Compiler::CoreCalls::INSTANCE_METHODS = T.let(T.unsafe(nil), UnboundMethod)
 
 # Core methods implemented in C on CRuby, which a definition in Ruby replaced.
 #
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:45
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:46
 Phlex::Compiler::CoreCalls::NATIVE = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:66
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:68
 Phlex::Compiler::CoreCalls::ORIGINALS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:64
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:66
 Phlex::Compiler::CoreCalls::PHLEX_PATH = T.let(T.unsafe(nil), String)
 
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:51
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:52
 Phlex::Compiler::CoreCalls::PRIVATE_INSTANCE_METHODS = T.let(T.unsafe(nil), UnboundMethod)
 
 # Called unbound, so a refinement module can't hide what it refines.
 #
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:48
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:49
 Phlex::Compiler::CoreCalls::REFINEMENTS = T.let(T.unsafe(nil), UnboundMethod)
 
 # The core methods, and whether they were public, as they were when Phlex loaded.
 #
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:55
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:56
 Phlex::Compiler::CoreCalls::SUBCLASSES = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:49
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:50
 Phlex::Compiler::CoreCalls::TARGET = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:52
+# pkg:gem/phlex#lib/phlex/compiler/core_calls.rb:53
 Phlex::Compiler::CoreCalls::UNDEFINED_INSTANCE_METHODS = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex#lib/phlex/compiler.rb:130
 Phlex::Compiler::DEFAULT_FAILURE_HANDLER = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:588
+# pkg:gem/phlex#lib/phlex/compiler.rb:617
 Phlex::Compiler::DEFINE_METHOD = T.let(T.unsafe(nil), UnboundMethod)
 
 # compiled paths of the last failed compilation's discarded generations
@@ -993,7 +1012,7 @@ class Phlex::Compiler::Diagnostics::Diagnostic < ::Data
 end
 
 # Lowers the output nodes MethodCompiler left in a method's tree to Ruby.
-# Each run of appends becomes one chain of `<<` on the buffer behind the
+# Each run of appends becomes chains of `<<` on the buffer behind one
 # render check, with adjacent literals fused, and each enclosure becomes an
 # `ensure` that appends its closing text if the body exits early.
 #
@@ -1001,38 +1020,49 @@ end
 class Phlex::Compiler::Emitter < ::Refract::MutationVisitor
   include ::Phlex::Compiler::Builder
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:12
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:13
   def initialize(locals); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:20
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:21
   def visit_statements_node(node); end
 
   private
 
+  # Fold a short neighbouring literal into each branch, without copying
+  # whole sections of a page into every alternative.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:201
+  def adjacent_text(parts); end
+
   # Balanced, so a long run doesn't nest the predicate as deeply as it's long.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:99
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:100
   def all(guards); end
 
   # Each part is appended in its own `<<` so that if one raises, everything
   # before it has already reached the buffer, as at runtime. The whole
   # statement evaluates to nil, like the element methods it replaces.
+  # Attributes that aren't rendered are still collected, which can raise.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:152
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:154
   def append(parts); end
 
-  # One chain for each run of parts, and a choice of appends for each Choice.
+  # The guard runs after the tag name and before any attributes. Flush the
+  # current chain there, so the guard doesn't need to append a placeholder.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:157
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:161
   def appends(parts, receiver); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:133
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:134
   def ascii_text?(statement); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:172
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:241
   def chain(parts, receiver); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:137
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:205
+  def choice(part, receiver, before, after); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:138
   def enclose(node); end
 
   # A run of output that runs nothing else, with expected values in it, is
@@ -1043,13 +1073,13 @@ class Phlex::Compiler::Emitter < ::Refract::MutationVisitor
   # static is never part of a run, since if a read raised it would have to
   # close something already appended: it expects its own values inside.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:84
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:85
   def expect(statements); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:123
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:124
   def expected(statements, holds); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:115
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:116
   def expected_values(statement); end
 
   # Splices nested statements and enclosures that can't exit early into the
@@ -1057,30 +1087,40 @@ class Phlex::Compiler::Emitter < ::Refract::MutationVisitor
   # fuse with the text around it, since appending it can't fail or jump. An
   # enclosure whose body is then just another enclosure closes both at once.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:45
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:46
   def flatten(statements); end
 
   # The same enclosure is flattened again as each list around it is, so what
   # it flattens to is kept, and flattening that gives it back unchanged.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:59
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:60
   def flatten_enclosed(statement); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:176
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:247
   def fuse(parts); end
 
-  # The guard is an expression inside the append chain, so the opening tag's
-  # text has already been appended when the closing text is.
+  # Set the guard local before the chain because YJIT in Ruby 4.0 leaves
+  # compiled code for good at a constant first read just after a short run
+  # of local reads or writes.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:196
-  def guard(part, receiver); end
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:260
+  def guard(part, receiver, done); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:186
-  def lower(part, receiver); end
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:230
+  def native_attributes(part, receiver, before, after); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:106
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:107
   def quiet?(statement); end
+
+  # Only the leaves of a folded conditional are output. Leave its
+  # predicates alone, including any string literals they contain.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:213
+  def surround(node, before, after); end
 end
+
+# pkg:gem/phlex#lib/phlex/compiler/emitter.rb:11
+Phlex::Compiler::Emitter::BRANCH_LITERAL_LIMIT = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/phlex#lib/phlex/compiler/emitter.rb:10
 Phlex::Compiler::Emitter::Output = Phlex::Compiler::Output
@@ -1095,8 +1135,14 @@ class Phlex::Compiler::Environment
   # With `inline: false` nothing is recognised, so every method compiles to
   # its original definition. Used to restore a class before it's frozen.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:60
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:61
   def initialize(component, standard_set: T.unsafe(nil), method_resolver: T.unsafe(nil), refinements: T.unsafe(nil), nesting: T.unsafe(nil), inline: T.unsafe(nil)); end
+
+  # Whether a constant path can read a kit component: each constant along it
+  # is public, and no module has a `const_missing` a private one would reach.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:263
+  def constant_path?(path); end
 
   # What a constant path names in the class body's lexical scope, wrapped in
   # an array since it can be nil, if every constant on the path is loaded.
@@ -1104,71 +1150,71 @@ class Phlex::Compiler::Environment
   # const_missing runs and no module's own const_get does either. Reading a
   # deprecated constant warns, so none is read while those warnings are on.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:162
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:163
   def constant_value(names, root:); end
 
   # The element a bare call to the method renders, if it's a registered
   # element that no loaded descendant overrides.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:80
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:81
   def element(name); end
 
   # Whether a bare call to the method reaches one of the SGML helpers, such
   # as `plain`, that no loaded descendant overrides.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:99
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:100
   def helper?(name); end
 
   # The element and helper names whose implementation compiled methods have
   # baked in, by inlining them or by relying on what they return.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:49
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:50
   def inlined; end
 
   # The element names whose `super`, from the class's own override, compiled
   # methods have baked in.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:56
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:57
   def inlined_super; end
 
   # The Phlex::SVG methods an inlined svg block relies on.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:52
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:53
   def inlined_svg; end
 
   # Element and helper methods ask block_given? whether they were given a
   # block, so they're only inlined while it's Kernel's.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:196
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:197
   def kernel_block_given?; end
 
   # The path of the constant a bare call to the method renders, if it's the
   # method Phlex::Kit defined for a component in a kit, and no loaded
   # descendant overrides it.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:109
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:110
   def kit_component(name); end
 
   # An element called on an explicit receiver, so only if it's public.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:190
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:191
   def public_element(name); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:76
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:77
   def standard_set?; end
 
   # The element `super` renders from the class's own definition of the
   # method, if that's the registered element. A descendant overriding it
   # doesn't change where `super` goes.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:90
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:91
   def super_element(name); end
 
   # An environment for the Phlex::SVG that `svg` renders around its block,
   # if the block can be inlined: while svg is Phlex::HTML's, its super is
   # the registered element, and Phlex::SVG renders as Phlex wrote it.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:119
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:120
   def svg_environment; end
 
   private
@@ -1176,57 +1222,57 @@ class Phlex::Compiler::Environment
   # Still the core method, unless it was replaced before the compiler loaded
   # on an engine that can't tell.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:153
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:154
   def core?(method, original); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:290
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:306
   def descendants; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:183
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:184
   def inherited_owner(namespace, name); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:125
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:126
   def inline_svg?; end
 
   # The resolver runs in the file's lexical scope, where a refinement of
   # UnboundMethod#bind or Method#call could intercept it. Anything but the
   # named method counts as unresolved, which only keeps the call as it is.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:297
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:313
   def instance_method(name, component = T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:177
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:178
   def lexical_owner(name); end
 
   # Whether `Set` in the class body's lexical scope is ::Set, found by
   # reflection so a `Set` waiting to be autoloaded isn't loaded, and taken
   # not to be ::Set, since reading it would load whatever it is.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:209
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:210
   def lexical_standard_set?; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:173
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:174
   def loaded(owner, name); end
 
   # A compiled method is inherited, so it must not bake in a method that a
   # loaded subclass overrides.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:284
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:300
   def overridden_by_descendant?(name, owner); end
 
   # A `const_get` of the module's own could have effects, and arguments are
   # only evaluated first when they could have effects of their own.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:262
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:278
   def own_const_get?(path); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:228
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:229
   def registered_element(method, name); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:213
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:214
   def resolve_element(name); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:274
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:290
   def resolve_helper(name); end
 
   # A kit names `BEGIN` and `END` another way, since they can't be written as
@@ -1235,31 +1281,34 @@ class Phlex::Compiler::Environment
   # It finds the component through the kit's name if the kit had one when
   # the method was made, which compiled code does with the same calls.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:246
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:247
   def resolve_kit_component(name); end
 
   # A module prepended to the class can sit in front of its own definition.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:221
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:222
   def resolve_super_element(name); end
 
   # Whether `render(Phlex::SVG.new, &)` builds and recognises the SVG as Phlex wrote it.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:145
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:146
   def sgml_new?; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:202
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:203
   def standard?(name, owner); end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:21
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:22
 Phlex::Compiler::Environment::ANCESTORS = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:20
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:21
 Phlex::Compiler::Environment::AUTOLOAD = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:38
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:39
 Phlex::Compiler::Environment::CLASS_NEW = T.let(T.unsafe(nil), UnboundMethod)
+
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:20
+Phlex::Compiler::Environment::CONSTANTS = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex#lib/phlex/compiler/environment.rb:19
 Phlex::Compiler::Environment::CONST_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
@@ -1270,25 +1319,25 @@ Phlex::Compiler::Environment::CONST_GET = T.let(T.unsafe(nil), UnboundMethod)
 # pkg:gem/phlex#lib/phlex/compiler/environment.rb:8
 Phlex::Compiler::Environment::ELEMENTS_SOURCE_PATH = T.let(T.unsafe(nil), String)
 
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:24
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:25
 class Phlex::Compiler::Environment::Element < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:24
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:25
   def tag; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:24
+  # pkg:gem/phlex#lib/phlex/compiler/environment.rb:25
   def void; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:25
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:25
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:25
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/environment.rb:25
     def new(*_arg0); end
   end
 end
@@ -1302,13 +1351,13 @@ Phlex::Compiler::Environment::HELPER_SOURCE_PATHS = T.let(T.unsafe(nil), Set)
 # pkg:gem/phlex#lib/phlex/compiler/environment.rb:17
 Phlex::Compiler::Environment::INSTANCE_VARIABLE_GET = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:22
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:23
 Phlex::Compiler::Environment::KIT_SOURCE_PATH = T.let(T.unsafe(nil), String)
 
 # pkg:gem/phlex#lib/phlex/compiler/environment.rb:16
 Phlex::Compiler::Environment::METHOD = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:39
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:40
 Phlex::Compiler::Environment::MODULE_CASE_EQUALITY = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex#lib/phlex/compiler/environment.rb:10
@@ -1316,25 +1365,25 @@ Phlex::Compiler::Environment::SGML_SOURCE_PATH = T.let(T.unsafe(nil), String)
 
 # The class methods `render(Phlex::SVG.new, &)` calls.
 #
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:42
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:43
 Phlex::Compiler::Environment::SVG_CLASS_METHODS = T.let(T.unsafe(nil), Array)
 
 # The core methods `new` and render call on the Phlex::SVG, and
 # block_given?, which its render methods and elements ask, by owner.
 # Each as it was when the compiler loaded.
 #
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:33
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:34
 Phlex::Compiler::Environment::SVG_CORE = T.let(T.unsafe(nil), Hash)
 
 # Everything an inlined svg block relies on besides the elements it calls.
 #
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:45
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:46
 Phlex::Compiler::Environment::SVG_DEPENDENCIES = T.let(T.unsafe(nil), Array)
 
 # What Phlex::HTML#svg's Phlex::SVG runs around its block, which compiled
 # code skips when it inlines the block.
 #
-# pkg:gem/phlex#lib/phlex/compiler/environment.rb:28
+# pkg:gem/phlex#lib/phlex/compiler/environment.rb:29
 Phlex::Compiler::Environment::SVG_RENDER = T.let(T.unsafe(nil), Array)
 
 # Raised when a component can't be compiled faithfully, rather than
@@ -1355,7 +1404,7 @@ Phlex::Compiler::FAILURES = T.let(T.unsafe(nil), Hash)
 # pkg:gem/phlex#lib/phlex/compiler.rb:125
 Phlex::Compiler::FORGOTTEN = T.let(T.unsafe(nil), ObjectSpace::WeakMap)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:199
+# pkg:gem/phlex#lib/phlex/compiler.rb:215
 Phlex::Compiler::FROZEN = T.let(T.unsafe(nil), UnboundMethod)
 
 # Finds the definitions in a file that are the live methods of the given
@@ -1567,19 +1616,19 @@ class Phlex::Compiler::Generation < ::Data
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:590
+# pkg:gem/phlex#lib/phlex/compiler.rb:619
 Phlex::Compiler::INLINED = T.let(T.unsafe(nil), Array)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:197
+# pkg:gem/phlex#lib/phlex/compiler.rb:213
 Phlex::Compiler::IVAR_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
 # The compiler's own state on a class is read and written directly, so a
 # class overriding instance variable reflection can't change it.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:195
+# pkg:gem/phlex#lib/phlex/compiler.rb:211
 Phlex::Compiler::IVAR_GET = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:196
+# pkg:gem/phlex#lib/phlex/compiler.rb:212
 Phlex::Compiler::IVAR_SET = T.let(T.unsafe(nil), UnboundMethod)
 
 # Detects code that would change meaning if a block body were inlined into the
@@ -1787,13 +1836,13 @@ class Phlex::Compiler::LocalsScanner < ::Refract::Visitor
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:808
+# pkg:gem/phlex#lib/phlex/compiler.rb:837
 Phlex::Compiler::METHOD_DEFINED = T.let(T.unsafe(nil), Array)
 
 # Module's own method listings, called directly so a class overriding them
 # can't change what the compiler sees.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:807
+# pkg:gem/phlex#lib/phlex/compiler.rb:836
 Phlex::Compiler::METHOD_LISTS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/phlex#lib/phlex/compiler.rb:115
@@ -1806,72 +1855,78 @@ Phlex::Compiler::MUTEX = T.let(T.unsafe(nil), Thread::Mutex)
 class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   include ::Phlex::Compiler::Builder
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:31
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:35
   def initialize(environment, path, diagnostics: T.unsafe(nil)); end
 
   # Returns nil when there's nothing to compile, unless the method is being
   # recompiled, when the definition must still replace the compiled one.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:47
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:51
   def compile(node, keep_uncompiled: T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:153
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:157
   def visit_block_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:115
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:119
   def visit_call_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:55
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:59
   def visit_class_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:94
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:98
   def visit_def_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:130
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:134
   def visit_forwarding_super_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:72
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:76
   def visit_if_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:63
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:67
   def visit_lambda_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:59
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:63
   def visit_module_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:86
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:90
   def visit_source_file_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:130
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:134
   def visit_super_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:72
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:76
   def visit_unless_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:72
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:76
   def visit_until_node(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:72
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:76
   def visit_while_node(node); end
 
   private
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1532
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1679
   def append(*parts); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1295
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1651
+  def append_text(buffer, text); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1385
+  def attribute_hash(element, keyword_hash, closing); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1436
   def attribute_normalizer(element); end
 
   # The runtime builds the whole attribute string before appending any of
   # it, so if a value is invalid the tag closes empty. Serialisations are
   # all evaluated into locals in the first part, and appended after.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1212
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1302
   def attribute_parts(parts, closing); end
 
   # One attribute's parts of the opening tag.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:903
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:956
   def attribute_piece(key, key_value, value, hoisted, hoist:); end
 
   # Shorthand `title:` wraps its value in an ImplicitNode, which the
@@ -1879,39 +1934,39 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # shorthand named like a keyword, such as `class:`, can't be read by its
   # name anywhere else, so it's read back out of a hash of its own.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:889
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:942
   def attribute_value(assoc); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1169
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1256
   def branch_token(branch); end
 
   # Whether a `break` in the block, or in a default for one of its
   # parameters, would return from the call it's passed to.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:800
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:847
   def breaks?(block); end
 
   # Builds the attribute's text in the guard, as the serialiser builds it.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1025
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1114
   def built(typed); end
 
   # As the element method serialises them, through the attribute cache.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1271
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1412
   def cached_attributes(hash); end
 
   # Writes the value's text in the guard, to be appended as it is, which is
   # only safe for the last value serialised: a later serialiser could change
   # a String in place.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1010
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1099
   def choice(typed); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:208
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:212
   def compilable?(name); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1242
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1346
   def compile_attribute_hash(element, keyword_hash, closing); end
 
   # Serialises each attribute on its own when every key is a literal. Static
@@ -1921,51 +1976,51 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # is hoisted, and so is every dynamic value when there's more than one,
   # since serialising one could change what another reads.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:854
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:901
   def compile_attribute_pieces(node, keyword_hash, closing); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:829
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:876
   def compile_attributes(node, closing); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:523
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:570
   def compile_block_unguarded(block); end
 
   # A call lowered to output, or kept with output compiled inside its block,
   # relies on the method meaning what it did at compile time. A call kept
   # as it was, with nothing compiled inside, doesn't.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:231
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:235
   def compile_call(node); end
 
   # Keeps the runtime call, but still compiles inside its block. Only for
   # methods that yield without changing self.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:514
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:561
   def compile_call_with_content(node, because: T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1460
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1601
   def compile_comment(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:535
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:582
   def compile_content(node, element: T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1491
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1632
   def compile_doctype(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:303
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:336
   def compile_element(node, element); end
 
   # An element given the method's block, as the element method does it: the
   # buffer and whether to render are read when it's called, the block is
   # only yielded if there is one, and without one the element is empty.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:381
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:414
   def compile_forwarded_element(node, tag); end
 
   # A fragment always keeps its call, since it drives the render check, but
   # the content is still compiled.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1499
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1640
   def compile_fragment(node); end
 
   # `svg { |s| s.path(d: "…") }` renders a Phlex::SVG around its block. When
@@ -1973,7 +2028,7 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # static attributes and literal content, nothing it runs can tell the
   # Phlex::SVG apart from text, so the whole element is serialised now.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:439
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:486
   def compile_inline_svg(node); end
 
   # A kit's method renders a new component with the arguments it's given
@@ -1983,7 +2038,7 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # value as the arguments are evaluated, and a block argument as the
   # method is called, so those are only taken when that can't be seen.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:261
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:265
   def compile_kit_call(node, component); end
 
   # An interpolation that writes to the buffer changes what the runtime does
@@ -1992,26 +2047,33 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # it is appended, as at runtime. A conditional over literals is escaped
   # branch by branch.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:809
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:856
   def compile_literal_content(node); end
 
   # An interpolation is built, calling to_s on its parts, before the runtime
   # checks whether it's rendering, so it's evaluated into a local first.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1413
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1554
   def compile_plain(node); end
 
   # `raw safe("…")` is a literal that skips escaping.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1436
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1577
   def compile_raw(node); end
+
+  # Literal keys followed by one splat are written natively without building
+  # their Hash, unless a splatted key repeats one of them. Each value is
+  # evaluated once, in order, into a local either way.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1353
+  def compile_splatted_attributes(element, keyword_hash, closing); end
 
   # The runtime closes the element however its content exits, which the
   # enclosure reproduces. Only the method's own block is forwarded inline,
   # since another expression is evaluated, and may be nil, when the
   # element is called.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:350
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:383
   def compile_standard_element(node, tag); end
 
   # `super` passes the method's block when it isn't given one, which a void
@@ -2020,13 +2082,13 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # Kept as a call, it stays a `super`, with anything compiled inside its
   # block.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:312
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:345
   def compile_super(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:496
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:543
   def compile_void_element(node, tag); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1449
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1590
   def compile_whitespace(node); end
 
   # Unlike an element, the runtime has no `ensure`, so a jump out of the
@@ -2035,66 +2097,66 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # The runtime yields with __yield_content__, so its content is only
   # inlined while that's Phlex's.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1471
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1612
   def compile_wrapped_content(node, opening, closing); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:608
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:655
   def constant_names(node); end
 
   # An element method outputs its block's value itself, while other
   # helpers call __implicit_output__.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:712
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:759
   def content_output(content, element:); end
 
   # Whether decoding the string's character references can't raise.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:970
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1059
   def decodable(node); end
 
   # How an element method outputs its block's value.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:423
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:470
   def element_value_output(content, buffer); end
 
   # Each body is a node, or an array of statements.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1091
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1180
   def elsif_chain(*branches, otherwise:); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1510
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1657
   def escaped(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:600
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:647
   def expectation(value, reader, reads = T.unsafe(nil)); end
 
   # A local only ever assigned a literal that's the same object each time
   # is expected to hold it, and so to render as the literal would. True
   # and false aren't, since either can be extended with SafeObject.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:580
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:627
   def expected(variable); end
 
   # A constant is expected to hold what it held when compiling, if that's
   # a literal Ruby would make the same object of, read into a local before
   # the output around it.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:592
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:639
   def expected_constant(constant); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:672
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:719
   def expected_literal(value); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1528
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1675
   def expression(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:508
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:555
   def flush_after_head; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1352
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1493
   def fold(node, &leaf); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1373
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1514
   def fold_branch(branch, &leaf); end
 
   # Rebuilds a conditional with each literal branch replaced by the block's
@@ -2104,65 +2166,81 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # that's missing evaluates to nil, so it gets a nil leaf, which is why a
   # modifier form becomes a block form.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1344
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1485
   def fold_conditional(node, &leaf); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1381
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1522
   def fold_else(node, &leaf); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1367
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1508
   def fold_nested(node, &leaf); end
 
   # An element formats a number its block returns with format_object.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:691
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:738
   def formats_objects?; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:295
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:328
   def hoistable_argument?(argument); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1199
+  # Keep the expression in condition position, where e.g. a range is a flip-flop.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1025
+  def hoisted_condition(predicate, hoisted); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1289
   def hoisted_local(node, hoisted); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:721
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:768
   def implicit_output(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:747
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:794
   def inlinable?(block); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1483
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1624
   def inlinable_content?(block); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1505
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1646
   def keep_call(node, because); end
+
+  # Ruby caches a constant path, but not the `const_get` calls the kit's
+  # method makes, which unlike a path reach a private constant, or one with
+  # the same name at the top level. The constants may change after
+  # compiling, so when the path can't be read those calls are made instead.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:296
+  def kit_component(path); end
 
   # The kit's method finds its component with these calls, from the top level.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:289
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:322
   def kit_lookup(path); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1522
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1669
   def literal(text); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:821
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:868
   def literal_content(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:618
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:665
   def literal_value(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1034
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1123
   def lower_cases(outcome, &); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:193
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:197
   def mapping_block_exceptions(block); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:197
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:201
   def mapping_exceptions(body); end
 
   # The runtime outputs a block's value only if the block wrote nothing.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:699
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:746
   def measured_content(value, element:); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1045
+  def native_argument(kind, name, value); end
 
   # A hash of nested attributes with literal keys, such as `data:`, is
   # serialised entry by entry. Static entries are serialised now, and each
@@ -2171,32 +2249,32 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # left to the serialiser. A literal hash inside one is serialised the same
   # way, with its entry's name as its base, as the serialiser recurses.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1049
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1138
   def nested_attributes(key_value, name, value, hoisted); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1053
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1142
   def nested_entries(name, value, hoisted); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:762
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:809
   def nil_valued?(node, relied); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1289
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1430
   def normalize_attributes(element, attributes); end
 
   # Normalizers rewrite the hash in place.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1281
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1422
   def normalize_call(element, hash); end
 
   # A FloatNode holds its literal's source, such as `1e3`.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:683
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:730
   def numeric(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1539
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1686
   def opening(buffer, *parts); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1514
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1661
   def plain(text); end
 
   # Whether evaluating the node can't have side effects or raise, so it's
@@ -2206,25 +2284,25 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # that could have a `hash` method of their own. Conditionals over pure
   # operands are pure, since they only choose between them.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1391
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1532
   def pure?(node); end
 
   # The runtime only copies the string if it has characters to escape, and
   # checks for them as this does.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1187
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1274
   def quoted(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1518
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1665
   def raw(text); end
 
   # `render` returns nil, unless a `break` in its block, or in a default for
   # one of the block's parameters, returns from it.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:790
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:837
   def render_returns_nil?(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:662
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:709
   def rendered_text(value); end
 
   # Whether a statement's value is known to be nil, so the runtime's implicit
@@ -2232,7 +2310,7 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # helpers that answer is built on are recorded as relied on, but only
   # when the answer is yes, since otherwise nothing is built on them.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:755
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:802
   def returns_nil?(node); end
 
   # Whether an interpolated reference starts with text that rules out a
@@ -2241,13 +2319,13 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # text mustn't contain anything decoding could change, and what's left of
   # it must differ from `javascript:` before either ends.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:958
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1034
   def safe_reference_prefix?(node); end
 
   # Whether an expression means the same in condition position, where a
   # regular expression literal matches `$_` and a range is a flip-flop.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1157
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1244
   def same_as_condition?(node); end
 
   # Whether a literal written in the compiled code would evaluate to the
@@ -2259,60 +2337,68 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # Float zero is left out, since an engine comparing Floats by value
   # would take -0.0 for 0.0. Only core methods as Ruby loaded them run.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:648
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:695
   def same_as_literal?(value); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1557
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1704
   def self_local; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1205
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1295
   def serialized_attribute(key, value); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1331
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1472
   def set_literal?(node); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1018
+  def simple_conditional?(node); end
 
   # Guarded blocks read the state themselves, so only output outside them
   # needs it read on entry.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1548
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1695
   def state_local; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:212
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:216
   def statement?(node); end
 
   # The value wrapped in an array, since a static value can be nil.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1304
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1445
   def static_attribute_value(node); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1299
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1440
   def static_attributes(keyword_hash); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1308
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1449
   def static_hash(elements); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1316
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1457
   def static_value(node); end
+
+  # Normalizers only rewrite lists, so they leave these alone.
+  #
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:934
+  def string_literal?(node); end
 
   # Anonymous keywords can't be forwarded from a block, and compiled
   # content can end up in one, so they're only forwarded by a `super` in
   # the method's own statements.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:335
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:368
   def super_arguments; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:461
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:508
   def svg_body(body, parameter, svg, used); end
 
   # An element called on the block's parameter, serialised as Phlex::SVG
   # serialises it, or nil if it isn't static.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:471
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:518
   def svg_element(node, parameter, svg, used); end
 
   # A literal token, or a condition choosing between two.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1139
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1226
   def token_choice(node); end
 
   # A list of literal tokens, some chosen by conditions, is serialised now
@@ -2321,18 +2407,18 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # position, where some expressions mean something else. Only ASCII text is
   # chosen this way, since appending it can't fail whatever the buffer holds.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1102
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1191
   def token_list(key_value, value, hoisted); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1177
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1264
   def token_literal(node); end
 
   # The serialised text for each combination of the conditions.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1120
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1207
   def token_texts(key_value, tokens, conditions); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1132
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1219
   def token_tree(conditions, texts, picks = T.unsafe(nil)); end
 
   # A String only needs its quotes escaped, a Symbol its name too with
@@ -2342,14 +2428,20 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # than once, so it must be a local of the compiler's, which a String's
   # methods can't reassign.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:984
-  def typed_attribute(value, name); end
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1073
+  def typed_attribute(value, name, kind: T.unsafe(nil)); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1049
+  def value_kind(key, name); end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:463
+  def value_output(content, buffer); end
 
   # Visits code whose calls must stay as they are, so only `__FILE__` is
   # rewritten. Element and helper calls found there are reported with the
   # reason, unless the code is a copy of something compiled elsewhere.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:219
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:223
   def without_compiling_calls(because: T.unsafe(nil)); end
 
   # An element's block whose only parameter is the element's receiver, with
@@ -2357,13 +2449,13 @@ class Phlex::Compiler::MethodCompiler < ::Refract::MutationVisitor
   # with no arguments would read a local of the same name, so a name the
   # method uses as a local is left alone.
   #
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:733
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:780
   def without_self_parameter(block); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:725
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:772
   def yield_content(block); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:418
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:459
   def yield_self; end
 end
 
@@ -2390,129 +2482,146 @@ class Phlex::Compiler::MethodCompiler::Attributes < ::Data
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:29
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:33
 Phlex::Compiler::MethodCompiler::COMPILED_HELPERS = T.let(T.unsafe(nil), Set)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
 class Phlex::Compiler::MethodCompiler::Cases < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
   def cases; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
   def otherwise; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:635
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:682
 Phlex::Compiler::MethodCompiler::FINITE = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:634
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:681
 Phlex::Compiler::MethodCompiler::FLOAT_TEXT = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:630
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:677
 Phlex::Compiler::MethodCompiler::FROZEN = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:32
 Phlex::Compiler::MethodCompiler::GUARDED_BLOCK_DEPTH_LIMIT = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:633
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:680
 Phlex::Compiler::MethodCompiler::INTEGER_TEXT = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:631
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:678
 Phlex::Compiler::MethodCompiler::INTERNED = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:900
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:953
 Phlex::Compiler::MethodCompiler::KEYWORDS = T.let(T.unsafe(nil), Set)
+
+# What Phlex::Native.append_attributes calls each way of writing a value.
+#
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:23
+Phlex::Compiler::MethodCompiler::NATIVE_KINDS = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:10
 Phlex::Compiler::MethodCompiler::NO_ATTRIBUTES = T.let(T.unsafe(nil), Phlex::Compiler::MethodCompiler::Attributes)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:638
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:685
 Phlex::Compiler::MethodCompiler::PARSE_FLOAT = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:637
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:684
 Phlex::Compiler::MethodCompiler::PARSE_INTEGER = T.let(T.unsafe(nil), UnboundMethod)
 
-# A part of the opening tag that runs a serialiser, which can raise.
+# Whether splatting nil into a Hash literal is allowed, as it is in a call.
+# After another pair, a splat then builds the same Hash in either, but YJIT
+# doesn't compile a call that splats. A splat that comes first can keep the
+# splatted Hash's class and default.
 #
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:13
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:1344
+Phlex::Compiler::MethodCompiler::SPLATS_IN_LITERALS = T.let(T.unsafe(nil), TrueClass)
+
+# A part of the opening tag that runs a serialiser, which can raise, and
+# the arguments that have Phlex::Native.append_attributes write it instead.
+#
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
 class Phlex::Compiler::MethodCompiler::Serialized < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:13
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
+  def native; end
+
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
   def node; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:13
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:13
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:13
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:13
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:14
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:25
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:29
 Phlex::Compiler::MethodCompiler::TOKEN_CONDITIONS_LIMIT = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:22
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:26
 class Phlex::Compiler::MethodCompiler::Text < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:22
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:26
   def node; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:22
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:26
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:22
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:26
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:22
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:26
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:22
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:26
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
 class Phlex::Compiler::MethodCompiler::TokenChoice < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
   def condition; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
   def falsy; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
   def truthy; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:24
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:28
     def new(*_arg0); end
   end
 end
@@ -2522,65 +2631,68 @@ end
 # Value, whose text goes between the attribute's name and closing quote,
 # Text, which is the attribute's whole text, or further Cases.
 #
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:19
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
 class Phlex::Compiler::MethodCompiler::Typed < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:19
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
   def cases; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:19
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
   def name; end
 
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
+  def native; end
+
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:19
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:19
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:19
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:19
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:20
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:632
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:679
 Phlex::Compiler::MethodCompiler::UNFROZEN = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:27
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:31
 Phlex::Compiler::MethodCompiler::UNINLINABLE_BLOCK = T.let(T.unsafe(nil), String)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:629
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:676
 Phlex::Compiler::MethodCompiler::VALUE_CLASS = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:21
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:25
 class Phlex::Compiler::MethodCompiler::Value < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:21
+  # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:25
   def node; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:21
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:25
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:21
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:25
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:21
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:25
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:21
+    # pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:25
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:636
+# pkg:gem/phlex#lib/phlex/compiler/method_compiler.rb:683
 Phlex::Compiler::MethodCompiler::ZERO = T.let(T.unsafe(nil), UnboundMethod)
 
 # Module's reflection is called directly, so a class overriding name can't
 # pass for another, nor a namespace hide or invent its constants.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:743
+# pkg:gem/phlex#lib/phlex/compiler.rb:772
 Phlex::Compiler::NAME = T.let(T.unsafe(nil), UnboundMethod)
 
 # What a compiled method appends to the buffer, before it's lowered to Ruby.
@@ -2593,34 +2705,63 @@ module Phlex::Compiler::Output
     # Whether the statements can only append text that's known not to raise
     # or jump, so they need no guard.
     #
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:63
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:66
     def static?(node); end
   end
 end
 
 # Parts appended to the buffer in order.
 #
-# pkg:gem/phlex#lib/phlex/compiler/output.rb:34
+# pkg:gem/phlex#lib/phlex/compiler/output.rb:37
 class Phlex::Compiler::Output::Append < ::Data
   include ::Phlex::Compiler::Output::Statement
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:34
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:37
   def parts; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:37
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:40
   def static?; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:34
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:37
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:34
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:37
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:34
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:37
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:34
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:37
+    def new(*_arg0); end
+  end
+end
+
+# An opening tag's attributes, appended by one native call. When it declines,
+# having appended nothing, the prelude runs and the parts are appended.
+#
+# pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+class Phlex::Compiler::Output::Attributes < ::Data
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+  def arguments; end
+
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+  def parts; end
+
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+  def prelude; end
+
+  class << self
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+    def [](*_arg0); end
+
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+    def inspect; end
+
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+    def members; end
+
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:28
     def new(*_arg0); end
   end
 end
@@ -2685,30 +2826,30 @@ end
 # exit, unless none of it can exit early, and whether the text the closing
 # text closes was static.
 #
-# pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+# pkg:gem/phlex#lib/phlex/compiler/output.rb:52
 class Phlex::Compiler::Output::Enclosed < ::Data
   include ::Phlex::Compiler::Output::Statement
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:52
   def body; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:52
   def closing; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:52
   def opened; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:52
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:52
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:52
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:49
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:52
     def new(*_arg0); end
   end
 end
@@ -2718,33 +2859,33 @@ end
 # the value renders as when it holds, the statements that render it when
 # it doesn't, and those that read it, which go before the text around it.
 #
-# pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+# pkg:gem/phlex#lib/phlex/compiler/output.rb:60
 class Phlex::Compiler::Output::Expected < ::Data
   include ::Phlex::Compiler::Output::Statement
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
   def guard; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
   def otherwise; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
   def reads; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
   def text; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:57
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:60
     def new(*_arg0); end
   end
 end
@@ -2771,32 +2912,28 @@ class Phlex::Compiler::Output::Expression < ::Data
   end
 end
 
-# Statements that serialise attributes into locals, then the part to
-# append, with the closing text appended instead if the statements exit
-# early. The runtime closes an opening tag however serialisation exits.
+# Serialise every attribute before appending any of them, closing the
+# opening tag if serialisation exits early.
 #
-# pkg:gem/phlex#lib/phlex/compiler/output.rb:25
-class Phlex::Compiler::Output::Guarded < ::Data
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:25
+# pkg:gem/phlex#lib/phlex/compiler/output.rb:24
+class Phlex::Compiler::Output::Guard < ::Data
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:24
   def closing; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:25
-  def result; end
-
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:25
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:24
   def statements; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:25
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:24
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:25
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:24
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:25
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:24
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:25
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:24
     def new(*_arg0); end
   end
 end
@@ -2826,49 +2963,49 @@ end
 # Parts appended to a buffer read into a local, where rendering is already
 # known, as an element method appends its opening tag.
 #
-# pkg:gem/phlex#lib/phlex/compiler/output.rb:42
+# pkg:gem/phlex#lib/phlex/compiler/output.rb:45
 class Phlex::Compiler::Output::Opening < ::Data
   include ::Phlex::Compiler::Output::Statement
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:42
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:45
   def buffer; end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:42
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:45
   def parts; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:42
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:45
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:42
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:45
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:42
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:45
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/compiler/output.rb:42
+    # pkg:gem/phlex#lib/phlex/compiler/output.rb:45
     def new(*_arg0); end
   end
 end
 
 # Stands in for a statement in the method's tree until it's emitted.
 #
-# pkg:gem/phlex#lib/phlex/compiler/output.rb:28
+# pkg:gem/phlex#lib/phlex/compiler/output.rb:31
 module Phlex::Compiler::Output::Statement
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:30
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:33
   def accept(visitor); end
 
-  # pkg:gem/phlex#lib/phlex/compiler/output.rb:29
+  # pkg:gem/phlex#lib/phlex/compiler/output.rb:32
   def start_line; end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:661
+# pkg:gem/phlex#lib/phlex/compiler.rb:690
 Phlex::Compiler::PRIVATE_METHOD_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex#lib/phlex/compiler.rb:134
 Phlex::Compiler::PROBE_PATH = T.let(T.unsafe(nil), String)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:662
+# pkg:gem/phlex#lib/phlex/compiler.rb:691
 Phlex::Compiler::PROTECTED_METHOD_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
 # What reopening a definition's class and module statements reached.
@@ -2902,7 +3039,7 @@ class Phlex::Compiler::Probe < ::Data
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:198
+# pkg:gem/phlex#lib/phlex/compiler.rb:214
 Phlex::Compiler::REMOVE_IVAR = T.let(T.unsafe(nil), UnboundMethod)
 
 # Finds code in a block body that would behave differently if Ruby parsed it a
@@ -3064,7 +3201,7 @@ Phlex::Compiler::SCOPE_PATH = T.let(T.unsafe(nil), String)
 # Class#subclasses is called directly, so a class overriding it can't hide
 # or invent descendants.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:758
+# pkg:gem/phlex#lib/phlex/compiler.rb:787
 Phlex::Compiler::SUBCLASSES = T.let(T.unsafe(nil), UnboundMethod)
 
 # An element yields itself to its block, so in `svg do |s| s.path end` the
@@ -3710,7 +3847,7 @@ module Phlex::HTML::VoidElements
   def meta(attributes = T.unsafe(nil)); end
 
   # pkg:gem/phlex#lib/phlex/html/void_elements.rb:60
-  def source(attributes = T.unsafe(nil)); end
+  def source(**attributes); end
 
   # pkg:gem/phlex#lib/phlex/html/void_elements.rb:65
   def track(attributes = T.unsafe(nil)); end
@@ -3735,7 +3872,7 @@ end
 # the file is being loaded again, which it may recompile from. Only the
 # main Ractor compiles, so only it records them.
 #
-# pkg:gem/phlex#lib/phlex.rb:115
+# pkg:gem/phlex#lib/phlex.rb:126
 Phlex::IVAR_SET = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex#lib/phlex/kit.rb:3
@@ -3795,7 +3932,21 @@ class Phlex::NameError < ::NameError
 end
 
 # pkg:gem/phlex#lib/phlex.rb:40
-module Phlex::Native; end
+module Phlex::Native
+  class << self
+    # pkg:gem/phlex#lib/phlex.rb:40
+    def append_attributes(*_arg0); end
+
+    # pkg:gem/phlex#lib/phlex.rb:40
+    def append_content(_arg0, _arg1); end
+
+    # pkg:gem/phlex#lib/phlex.rb:40
+    def append_text(_arg0, _arg1); end
+
+    # pkg:gem/phlex#lib/phlex.rb:40
+    def escape_value(_arg0); end
+  end
+end
 
 # pkg:gem/phlex#lib/phlex.rb:40
 module Phlex::Native::Attributes
@@ -3830,7 +3981,13 @@ end
 class Phlex::SGML
   include ::Phlex::Helpers
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:524
+  # Kernel#class under a name a component can't override, so it can't change
+  # which class is compiled when it renders. YJIT inlines it, unlike `bind_call`.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml.rb:49
+  def __phlex_class__; end
+
+  # pkg:gem/phlex#lib/phlex/sgml.rb:554
   def __phlex_equal__?(_arg0); end
 
   # Cache a block of content.
@@ -3843,46 +4000,46 @@ class Phlex::SGML
   # end
   # ```
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:306
+  # pkg:gem/phlex#lib/phlex/sgml.rb:316
   def cache(*cache_key, **, &content); end
 
   # Components can only be rendered once, because Phlex can't reset their instance variables. Pass `rerenderable: true` to allow the component to be rendered again.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:66
+  # pkg:gem/phlex#lib/phlex/sgml.rb:72
   def call(buffer = T.unsafe(nil), context: T.unsafe(nil), fragments: T.unsafe(nil), rerenderable: T.unsafe(nil), &); end
 
   # Capture the output of the block and returns it as a string.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:226
+  # pkg:gem/phlex#lib/phlex/sgml.rb:238
   def capture(*args, &block); end
 
   # Wrap the output in an HTML comment.
   #
   # [MDN Docs](https://developer.mozilla.org/en-US/docs/Web/HTML/Comments)
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:192
+  # pkg:gem/phlex#lib/phlex/sgml.rb:204
   def comment(&); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:136
+  # pkg:gem/phlex#lib/phlex/sgml.rb:148
   def context; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:524
+  # pkg:gem/phlex#lib/phlex/sgml.rb:554
   def extend(*modules); end
 
   # Flush the current state to the output buffer.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:264
+  # pkg:gem/phlex#lib/phlex/sgml.rb:276
   def flush; end
 
   # Define a named fragment that can be selectively rendered.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:237
+  # pkg:gem/phlex#lib/phlex/sgml.rb:249
   def fragment(name); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:80
+  # pkg:gem/phlex#lib/phlex/sgml.rb:86
   def internal_call(parent: T.unsafe(nil), state: T.unsafe(nil), &); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:367
+  # pkg:gem/phlex#lib/phlex/sgml.rb:377
   def json_escape(string); end
 
   # Cache a block of content where you control the entire cache key.
@@ -3898,122 +4055,137 @@ class Phlex::SGML
   # Note: To allow you more control, this method does not take a splat of cache keys.
   # If you need to pass multiple cache keys, you should pass an array.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:335
+  # pkg:gem/phlex#lib/phlex/sgml.rb:345
   def low_level_cache(cache_key, **options, &content); end
 
   # The component that rendered this one, or `nil` if it was rendered from the outside.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:147
+  # pkg:gem/phlex#lib/phlex/sgml.rb:159
   def parent; end
 
   # Output plain text.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:158
+  # pkg:gem/phlex#lib/phlex/sgml.rb:170
   def plain(content); end
 
   # Output the given safe object as-is. You may need to use `safe` to mark a string as a safe object.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:210
+  # pkg:gem/phlex#lib/phlex/sgml.rb:222
   def raw(content); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:268
+  # pkg:gem/phlex#lib/phlex/sgml.rb:280
   def render(renderable = T.unsafe(nil), &); end
 
   # Returns `false` before rendering and `true` once the component has started rendering.
   # It will not reset back to false after rendering, unless the component was rendered with `rerenderable: true`.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:153
+  # pkg:gem/phlex#lib/phlex/sgml.rb:165
   def rendering?; end
 
   # Mark the given string as safe for HTML output.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:252
+  # pkg:gem/phlex#lib/phlex/sgml.rb:264
   def safe(value); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:61
+  # pkg:gem/phlex#lib/phlex/sgml.rb:67
   def to_proc; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:45
+  # pkg:gem/phlex#lib/phlex/sgml.rb:51
   def view_template; end
 
   # Output a single space character. If a block is given, a space will be output before and after the block.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:169
+  # pkg:gem/phlex#lib/phlex/sgml.rb:181
   def whitespace(&); end
 
   # Store a content block to render with, so the component can be rendered later without one, e.g. `render Card.new.with_content { "Hi" }`. A block passed to `render` or {#call} takes precedence.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:54
+  # pkg:gem/phlex#lib/phlex/sgml.rb:60
   def with_content(&block); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:261
+  # pkg:gem/phlex#lib/phlex/sgml.rb:273
   def 🦺(value); end
 
   private
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:510
+  # pkg:gem/phlex#lib/phlex/sgml.rb:540
   def __attributes__(attributes); end
 
   # The class or module that registered the element `tag` renders for `name`.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:421
+  # pkg:gem/phlex#lib/phlex/sgml.rb:428
   def __element_registrar__(name); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:463
+  # pkg:gem/phlex#lib/phlex/sgml.rb:482
   def __implicit_output__(content); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:118
+  # Renders what `render` doesn't recognise. An integration overrides this
+  # rather than `render`, because the compiler only inlines kit components and
+  # svg blocks while `render` is Phlex's own.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml.rb:532
+  def __render_object__(renderable, &); end
+
+  # pkg:gem/phlex#lib/phlex/sgml.rb:127
   def __render_with_content__(state, &block); end
 
   # same as __implicit_output__ but escapes even `safe` objects
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:488
+  # pkg:gem/phlex#lib/phlex/sgml.rb:508
   def __text__(content); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:427
+  # pkg:gem/phlex#lib/phlex/sgml.rb:434
   def __yield_content__; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:451
+  # pkg:gem/phlex#lib/phlex/sgml.rb:458
+  def __yield_content_with_arg__(arg); end
+
+  # pkg:gem/phlex#lib/phlex/sgml.rb:470
   def __yield_content_with_args__(*a); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:439
+  # pkg:gem/phlex#lib/phlex/sgml.rb:446
   def __yield_content_with_no_yield_args__; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:416
+  # pkg:gem/phlex#lib/phlex/sgml.rb:423
   def after_template(&); end
 
   # Override this method to use a different deployment key.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:378
+  # pkg:gem/phlex#lib/phlex/sgml.rb:388
   def app_version_key; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:407
+  # pkg:gem/phlex#lib/phlex/sgml.rb:414
   def around_template; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:412
+  # pkg:gem/phlex#lib/phlex/sgml.rb:419
   def before_template(&); end
 
   # Override this method to use a different cache store.
   #
-  # pkg:gem/phlex#lib/phlex/sgml.rb:383
+  # pkg:gem/phlex#lib/phlex/sgml.rb:393
   def cache_store; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:387
+  # pkg:gem/phlex#lib/phlex/sgml.rb:397
   def enable_cache_reloading?; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:400
+  # pkg:gem/phlex#lib/phlex/sgml.rb:410
   def format_object(object); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:396
+  # pkg:gem/phlex#lib/phlex/sgml.rb:406
   def render?; end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:524
+  # pkg:gem/phlex#lib/phlex/sgml.rb:554
   def singleton_method_added(method_name); end
 
-  # pkg:gem/phlex#lib/phlex/sgml.rb:391
+  # pkg:gem/phlex#lib/phlex/sgml.rb:401
   def vanish(*, **, &); end
 
   class << self
+    # The epoch in which the compiler last found it had nothing to do for the class.
+    #
+    # pkg:gem/phlex#lib/phlex/sgml.rb:36
+    def __phlex_settled__; end
+
     # Render the view to a String. Arguments are delegated to {.new} and the block to {#view_template}.
     #
     # pkg:gem/phlex#lib/phlex/sgml.rb:9
@@ -4025,19 +4197,19 @@ class Phlex::SGML
     # pkg:gem/phlex#lib/phlex/sgml.rb:20
     def compile(value); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:28
+    # pkg:gem/phlex#lib/phlex/sgml.rb:29
     def compile?; end
 
     # A frozen class can't be recompiled when an element or helper it inlined
     # changes, so its original definitions are put back first.
     #
-    # pkg:gem/phlex#lib/phlex/sgml.rb:551
+    # pkg:gem/phlex#lib/phlex/sgml.rb:581
     def freeze; end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:537
+    # pkg:gem/phlex#lib/phlex/sgml.rb:567
     def include(*modules); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:543
+    # pkg:gem/phlex#lib/phlex/sgml.rb:573
     def prepend(*modules); end
 
     # Build a component that keeps its content block, e.g. `render Card.with_content(title:) { "Hi" }`. Arguments are delegated to {.new}.
@@ -4047,28 +4219,28 @@ class Phlex::SGML
 
     private
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:560
+    # pkg:gem/phlex#lib/phlex/sgml.rb:590
     def __inlining_changed__(target, names); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:570
+    # pkg:gem/phlex#lib/phlex/sgml.rb:600
     def __svg_class_changed__(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:514
+    # pkg:gem/phlex#lib/phlex/sgml.rb:544
     def method_added(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:527
+    # pkg:gem/phlex#lib/phlex/sgml.rb:557
     def method_removed(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:532
+    # pkg:gem/phlex#lib/phlex/sgml.rb:562
     def method_undefined(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:576
+    # pkg:gem/phlex#lib/phlex/sgml.rb:606
     def singleton_method_added(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:576
+    # pkg:gem/phlex#lib/phlex/sgml.rb:606
     def singleton_method_removed(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml.rb:576
+    # pkg:gem/phlex#lib/phlex/sgml.rb:606
     def singleton_method_undefined(method_name); end
   end
 end
@@ -4080,24 +4252,29 @@ module Phlex::SGML::Attributes
 
   # The text to append for an attribute whose name has been validated.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:160
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:165
   def attribute(k, name, v); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:66
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:71
   def attribute_name(k); end
 
   # Whether the attribute is `data`, a reference unless its value is a Hash
   # that expands into `data-*` attributes.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:144
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:149
   def data_attribute?(name); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:423
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:428
   def decode_html_character_references(value); end
+
+  # Escapes an attribute value that may have nothing to escape.
+  #
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:67
+  def escape_value(value); end
 
   # Serialises one attribute into the buffer, with every check.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:75
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:80
   def generate_attribute(k, name, v, buffer); end
 
   # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:39
@@ -4106,34 +4283,34 @@ module Phlex::SGML::Attributes
   # Provides the nested-attributes case for serializing out attributes.
   # This allows us to skip many of the checks the `__attributes__` method must perform.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:300
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:305
   def generate_nested_attributes(attributes, base_name, buffer = T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:447
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:452
   def generate_nested_tokens(tokens, sep = T.unsafe(nil), gsub_from = T.unsafe(nil), gsub_to = T.unsafe(nil)); end
 
   # The result is unsafe so should be escaped.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:508
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:513
   def generate_styles(styles); end
 
   # The normalised name without any namespace prefix. In an SVG document parsed
   # as XML, any prefix can be bound to XLink, so `x:href` can be a reference.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:155
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:160
   def local_name(lower_name); end
 
   # The text to append for a validated attribute that references a URL.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:168
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:173
   def reference_attribute(k, name, v); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:138
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:143
   def reference_attribute?(name); end
 
   # Whether the attribute's value is a `;`-separated list of references.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:149
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:154
   def reference_list_attribute?(name); end
 
   # Detects `javascript:` URLs, including ones obfuscated with HTML character
@@ -4143,7 +4320,7 @@ module Phlex::SGML::Attributes
   # way to introduce a `j` or a `:` that isn't already present in the value,
   # and without an `&` there's nothing to decode.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:396
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:401
   def unsafe_reference?(value); end
 
   # Like `unsafe_reference?`, for a `;`-separated list such as `values`, where
@@ -4152,58 +4329,58 @@ module Phlex::SGML::Attributes
   # removed. Removing text can't break up an entry's `javascript:`, so the
   # list is unsafe if `javascript:` appears anywhere in it.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:412
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:417
   def unsafe_reference_list?(value); end
 
   # Raises if the name fails a check that doesn't depend on the value, so a
   # name that passes can be serialised with `attribute` or `reference_attribute`.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:132
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:137
   def validate_attribute_name(k, name); end
 
   private
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:287
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:292
   def append_attribute(buffer, name, value); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:188
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:193
   def attribute_value(k, name, v, buffer); end
 
   # Browsers decode surrogates and code points past Unicode as U+FFFD.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:440
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:445
   def character_reference(code_point); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:273
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:278
   def check_attribute_name(k, name, lower_name, simple_name); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:263
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:268
   def check_unsafe_attribute_name(k, normalized_name); end
 
   # Joined to its base, a nested name can spell an unsafe one, such as `http-equiv`.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:365
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:370
   def checked_nested_name(base_name, name); end
 
   # Dates serialise as `YYYY-MM-DD` and Times as ISO 8601, which is what the
   # `datetime` attribute and most `data-` consumers expect.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:241
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:246
   def date_time_value(v); end
 
   # Whether a reference should be dropped because it could run script. Only a
   # String can be a reference.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:251
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:256
   def drop_reference?(k, v, value, normalized_name); end
 
   # Digits past what U+10FFFF needs, once leading zeros are dropped, can only
   # be past Unicode, so they're decoded as U+FFFD without parsing them.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:434
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:439
   def numeric_character_reference(digits, base, max_length); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:107
+  # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:112
   def remember_checked_name(k, name); end
 end
 
@@ -4250,55 +4427,55 @@ Phlex::SGML::Attributes::UNSAFE_VALUE_CHARS = T.let(T.unsafe(nil), Regexp)
 # pkg:gem/phlex#lib/phlex/sgml/attributes.rb:27
 Phlex::SGML::Attributes::VALUE_ESCAPES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/phlex#lib/phlex/sgml.rb:40
-Phlex::SGML::CLASS = T.let(T.unsafe(nil), UnboundMethod)
-
 # pkg:gem/phlex#lib/phlex/sgml/elements.rb:3
 module Phlex::SGML::Elements
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:110
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:125
   def __element_registered__?(name); end
 
   # Frozen and replaced whole on each registration, so any Ractor can read it
   # and an element's tag is never seen without its void status.
   #
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:98
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:113
   def __element_registry__; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:230
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:243
   def __register_void_element__(method_name, tag: T.unsafe(nil)); end
 
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:102
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:117
   def __registered_elements__; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:106
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:121
   def __registered_void_elements__; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:114
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:129
   def register_element(method_name, tag: T.unsafe(nil)); end
 
   class << self
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:93
+    def append_text(value); end
+
     # Normalizers rewrite the attributes in place, so elements that have one keep
     # a keyword splat, which is always a fresh Hash.
     #
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:63
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:70
     def attributes_parameter(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:20
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:22
     def normalize_img_attributes(attributes); end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:49
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:56
     def normalize_input_attributes(attributes); end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:28
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:35
     def normalize_link_attributes(attributes); end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:86
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:101
     def normalizer_call(method_name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:77
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:84
     def record_registered_name(name); end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:73
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:80
     def registered_name?(name); end
   end
 end
@@ -4309,54 +4486,53 @@ end
 # pkg:gem/phlex#lib/phlex/sgml/elements.rb:6
 Phlex::SGML::Elements::ATTRIBUTE_NORMALIZERS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/phlex#lib/phlex/sgml/elements.rb:93
+# pkg:gem/phlex#lib/phlex/sgml/elements.rb:108
 Phlex::SGML::Elements::EMPTY_REGISTRY = T.let(T.unsafe(nil), Phlex::SGML::Elements::Registry)
 
 # The attributes each normalizer rewrites, so the compiler can serialise the
 # others on their own.
 #
-# pkg:gem/phlex#lib/phlex/sgml/elements.rb:14
+# pkg:gem/phlex#lib/phlex/sgml/elements.rb:15
 Phlex::SGML::Elements::NORMALIZED_ATTRIBUTES = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/phlex#lib/phlex/sgml/elements.rb:94
+# pkg:gem/phlex#lib/phlex/sgml/elements.rb:109
 Phlex::SGML::Elements::REGISTRATION_MUTEX = T.let(T.unsafe(nil), Thread::Mutex)
 
-# pkg:gem/phlex#lib/phlex/sgml/elements.rb:92
+# pkg:gem/phlex#lib/phlex/sgml/elements.rb:107
 class Phlex::SGML::Elements::Registry < ::Data
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:92
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:107
   def elements; end
 
-  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:92
+  # pkg:gem/phlex#lib/phlex/sgml/elements.rb:107
   def void_elements; end
 
   class << self
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:92
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:107
     def [](*_arg0); end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:92
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:107
     def inspect; end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:92
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:107
     def members; end
 
-    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:92
+    # pkg:gem/phlex#lib/phlex/sgml/elements.rb:107
     def new(*_arg0); end
   end
 end
 
-# pkg:gem/phlex#lib/phlex/sgml.rb:41
+# pkg:gem/phlex#lib/phlex/sgml.rb:43
 Phlex::SGML::FROZEN = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/sgml.rb:38
+# pkg:gem/phlex#lib/phlex/sgml.rb:41
 Phlex::SGML::IVAR_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/sgml.rb:39
+# pkg:gem/phlex#lib/phlex/sgml.rb:42
 Phlex::SGML::IVAR_GET = T.let(T.unsafe(nil), UnboundMethod)
 
-# Called directly, so a class overriding them can't change which setting it
-# inherits, nor a component which class is compiled when it renders.
+# Called directly, so a class overriding them can't change which setting it inherits.
 #
-# pkg:gem/phlex#lib/phlex/sgml.rb:37
+# pkg:gem/phlex#lib/phlex/sgml.rb:40
 Phlex::SGML::SUPERCLASS = T.let(T.unsafe(nil), UnboundMethod)
 
 # @api private
@@ -4387,7 +4563,7 @@ end
 # pkg:gem/phlex#lib/phlex/sgml/state.rb:3
 class Phlex::SGML::State
   # pkg:gem/phlex#lib/phlex/sgml/state.rb:4
-  def initialize(output_buffer:, fragments:, user_context: T.unsafe(nil)); end
+  def initialize(*, **, &); end
 
   # pkg:gem/phlex#lib/phlex/sgml/state.rb:182
   def append(content); end
