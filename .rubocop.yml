@@ -15,7 +15,7 @@ AllCops:
     - ruby
     - rake
   NewCops: enable
-  TargetRubyVersion: 4.0
+  TargetRubyVersion: 4.1
   TargetRailsVersion: 8.1
   Exclude:
     - "app/components/**/*"
