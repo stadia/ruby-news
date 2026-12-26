@@ -3,8 +3,8 @@
 # rbs_inline: enabled
 
 # ArticleAgentsService 파이프라인의 썸네일 단계. 이미지를 그릴 만한 기사인지와 일일 상한을 보고
-# ArticleThumbnailJob을 예약한다. 외부 I/O·DB 쓰기·트랜잭션이 없는 사전 가드 함수라
-# app/functions/에 유지하고, 처리 결과 심볼(:scheduled 등)을 반환한다.
+# ArticleThumbnailJob을 큐에 등록한다. 이미지 생성·첨부는 잡에 맡긴다.
+# 처리 결과 심볼을 반환한다. :scheduled는 등록을 시도했다는 뜻이며 큐가 받았는지는 확인하지 않는다.
 module Articles
   module ThumbnailStep
     extend FunctionLogger
