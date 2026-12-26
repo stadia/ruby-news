@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/stadia/federails.git
-  revision: 2c0ef0b5108d235e9e58e75bcb7ac5c671ef506a
+  revision: 5548fa008cc9939822a5c98a0af30eb1801ed75c
   specs:
     fedipub (0.12.1)
       alba (~> 4.0)
@@ -568,7 +568,7 @@ GEM
       packwerk (>= 3)
       railties (>= 6.0.0)
       zeitwerk
-    pagy (43.8.17)
+    pagy (43.9.0)
       json
       uri
       yaml
