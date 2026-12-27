@@ -4,7 +4,7 @@ gem:
     # and yields an RBI large enough to slow `srb tc` down for no benefit --
     # the app references no Phlex::Icons constants.
     - phlex-icons
-    # A Ruby 4.0 default gem: Sorbet's own payload already declares Net::IMAP,
+    # A Ruby default gem: Sorbet's own payload already declares Net::IMAP,
     # and tapioca's version disagrees about class parents (Literal, QuotedString).
     - net-imap
     # A Ruby default gem whose methods Sorbet's payload already types. date 3.7.0

@@ -40,7 +40,7 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
 
 ### 백엔드
 
-- **Ruby 4.0**
+- **Ruby 4.1**
 - **Rails 8** (Solid Queue / Solid Cache / Solid Cable)
 - **PostgreSQL**
   - ParadeDB `pg_search`(BM25) 전문 검색
@@ -142,7 +142,7 @@ RSS, 이메일 뉴스레터, YouTube, Hacker News 등 다양한 소스를 수집
 
 ### 1. 요구 사항
 
-- Ruby 4.0
+- Ruby 4.1
 - PostgreSQL 14+ with 확장:
   - pg_search (ParadeDB BM25 기사 검색)
   - pg_bigm (검색어 제안)
