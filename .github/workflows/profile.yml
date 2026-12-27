@@ -1,0 +1,97 @@
+name: Profile
+
+# 테스트 프로파일링. 결과는 Actions 요약 화면에 바로 뜨고, Vernier
+# 플레임그래프는 아티팩트로 받아 profiler.firefox.com 에 올린다.
+#
+# 회귀 추이를 보는 용도라 매일 한 번이면 충분하다. main push마다 돌리면 하루 여러 번
+# 두 스위트를 CI와 겹쳐 다시 돌리느라 main 실행이 이 잡을 기다린다. 특정 커밋은
+# workflow_dispatch로 돌린다. 테스트 통과 여부는 CI의 test 잡이 판정한다.
+on:
+  schedule:
+    - cron: "0 18 * * *" # 매일 03:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        # Public image, so no credentials: Dependabot-triggered runs cannot read
+        # Actions secrets, and an empty password makes the whole job invalid.
+        image: ghcr.io/stadia/ra-pg:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+
+    env:
+      RAILS_ENV: test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
+      RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
+      PGGSSENCMODE: disable
+      # ruby_llm의 부팅 때 샌드박스 점검(mxc가 러너의 /usr 전체를 훑는다)을 생략한다. test 환경의 secret_key_base는 바뀌지 않는다.
+      SECRET_KEY_BASE_DUMMY: "1"
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
+
+      - name: Prepare database
+        run: bin/rails db:create db:migrate
+
+      # 프로파일러 ENV는 잡이 아니라 스텝에만 건다. 잡 레벨에 두면 test-prof가
+      # Bundler.require로 부팅 때 실려 있는 탓에 `db:create db:migrate`까지
+      # 프로파일돼, 접미사 없는 Vernier 리포트가 아티팩트에 섞인다.
+      #
+      # 두 러너의 Vernier 산출물은 같은 파일명을 쓰므로 TEST_PROF_REPORT로
+      # 접미사를 갈라 뒤 실행이 앞 실행을 덮어쓰지 않게 한다.
+      #
+      # `|| true`: 프로파일 실행이 실패해도 요약과 아티팩트는 남겨야 한다.
+      # 테스트 통과 여부는 test 잡이 판정하므로 여기서 중단할 이유가 없다.
+      - name: Profile minitest
+        env:
+          EVENT_PROF: sql.active_record
+          EVENT_PROF_TOP: "10"
+          TAG_PROF: type
+          TEST_VERNIER: "1"
+          TEST_PROF_REPORT: minitest
+        run: bin/rails test 2>&1 | tee tmp/profile-minitest.log || true
+
+      - name: Profile RSpec
+        env:
+          EVENT_PROF: sql.active_record
+          EVENT_PROF_TOP: "10"
+          TAG_PROF: type
+          TEST_VERNIER: "1"
+          TEST_PROF_REPORT: rspec
+        run: bundle exec rspec 2>&1 | tee tmp/profile-rspec.log || true
+
+      - name: Write step summary
+        run: |
+          bin/test-profile-summary \
+            minitest:tmp/profile-minitest.log \
+            rspec:tmp/profile-rspec.log >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload profile artifacts
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-profile
+          path: |
+            tmp/test_prof/
+            tmp/profile-*.log
+          retention-days: 7
