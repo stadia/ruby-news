@@ -60,28 +60,42 @@ jobs:
       # 두 러너의 Vernier 산출물은 같은 파일명을 쓰므로 TEST_PROF_REPORT로
       # 접미사를 갈라 뒤 실행이 앞 실행을 덮어쓰지 않게 한다.
       #
-      # `|| true`: 프로파일 실행이 실패해도 요약과 아티팩트는 남겨야 한다.
-      # 테스트 통과 여부는 test 잡이 판정하므로 여기서 중단할 이유가 없다.
+      # `continue-on-error: true`: 한 스위트가 실패해도 나머지 스위트·요약·아티팩트 업로드를
+      # 끝까지 진행하고, 마지막 단계에서 스위트별 실패 여부를 요약에 남긴 뒤 잡을 실패시킨다.
       - name: Profile minitest
+        id: minitest
+        continue-on-error: true
         env:
           EVENT_PROF: sql.active_record
           EVENT_PROF_TOP: "10"
           TAG_PROF: type
           TEST_VERNIER: "1"
           TEST_PROF_REPORT: minitest
-        run: bin/rails test 2>&1 | tee tmp/profile-minitest.log || true
+        run: |
+          set -o pipefail
+          bin/rails test 2>&1 | tee tmp/profile-minitest.log
 
       - name: Profile RSpec
+        id: rspec
+        continue-on-error: true
         env:
           EVENT_PROF: sql.active_record
           EVENT_PROF_TOP: "10"
           TAG_PROF: type
           TEST_VERNIER: "1"
           TEST_PROF_REPORT: rspec
-        run: bundle exec rspec 2>&1 | tee tmp/profile-rspec.log || true
+        run: |
+          set -o pipefail
+          bundle exec rspec 2>&1 | tee tmp/profile-rspec.log
 
       - name: Write step summary
         run: |
+          {
+            echo "## Suite status"
+            echo "- minitest: ${{ steps.minitest.outcome }}"
+            echo "- rspec: ${{ steps.rspec.outcome }}"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
           bin/test-profile-summary \
             minitest:tmp/profile-minitest.log \
             rspec:tmp/profile-rspec.log >> "$GITHUB_STEP_SUMMARY"
@@ -95,3 +109,9 @@ jobs:
             tmp/test_prof/
             tmp/profile-*.log
           retention-days: 7
+
+      - name: Fail if any profile suite failed
+        if: steps.minitest.outcome != 'success' || steps.rspec.outcome != 'success'
+        run: |
+          echo "::error::Profile suite failed (minitest: ${{ steps.minitest.outcome }}, rspec: ${{ steps.rspec.outcome }})"
+          exit 1
