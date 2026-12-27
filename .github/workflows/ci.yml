@@ -137,25 +137,9 @@ jobs:
       - name: Check built CSS
         run: python3 scripts/check_built_css.py
 
-  scan_ruby:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Scan for common Rails security vulnerabilities using static analysis
-        run: bin/brakeman --no-pager
-
-      - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
-
-  lint:
+  # DB 없이 몇 초면 끝나는 검사를 한 러너에 모은다. 잡으로 나누면 검사보다 Ruby 준비에 시간을 더 쓴다.
+  # 앞 검사가 실패해도 나머지 결과를 모두 보여 준다.
+  static:
     runs-on: ubuntu-latest
     env:
       RUBOCOP_CACHE_ROOT: tmp/rubocop
@@ -164,6 +148,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Ruby
+        id: ruby
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: .ruby-version
@@ -180,20 +165,16 @@ jobs:
             rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
 
       - name: Lint code for consistent style
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
         run: bin/rubocop -f github
 
-  typecheck:
-    runs-on: ubuntu-latest
+      - name: Scan for common Rails security vulnerabilities using static analysis
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
+        run: bin/brakeman --no-pager
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
+      - name: Scan for known security vulnerabilities in gems used
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
+        run: bin/bundler-audit
 
       # Sorbet is the only type checker. Steep, the `sig/` RBS tree and the
       # `rbs collection` were removed on 2026-08-05: the inline `#:` comments
@@ -221,6 +202,7 @@ jobs:
       # A NEW file with no sigil defaults to `false` and is therefore invisible
       # to this gate -- add one when creating files.
       - name: Type check with Sorbet
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
         run: bundle exec srb tc
 
       # `srb tc` reads sorbet/rbi/gems but never asks whether those RBIs still
@@ -240,6 +222,7 @@ jobs:
       #
       # Fix a failure with `bin/tapioca gem` and commit the result.
       - name: Check gem RBIs match Gemfile.lock
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
         run: bundle exec tapioca gem --verify
 
   # Packwerk 계층 경계 검사. 규칙과 기존 위반 목록은 docs/architecture-layers.md를 본다.
