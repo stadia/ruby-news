@@ -1,0 +1,18 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+# rbs_inline: disabled
+
+# 동시에 돈 RSpec·Minitest의 커버리지를 합쳐 품질 게이트가 읽는 스냅샷으로 저장한다.
+
+require "bundler/setup"
+require "pathname"
+require "simplecov"
+require_relative "../lib/quality/coverage_snapshot"
+
+SimpleCov.configure { load_profile "rails" }
+result = SimpleCov::ResultMerger.merged_result
+missing = %w[RSpec Minitest] - result&.command_name.to_s.split(", ")
+abort "커버리지 결과가 없습니다: #{missing.join(", ")}" if missing.any?
+
+Quality::CoverageSnapshot.persist_result!(result, Pathname.pwd)
+puts "merged coverage (#{result.command_name}): line #{result.covered_percent.round(2)}%"
