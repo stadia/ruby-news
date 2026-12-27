@@ -4,13 +4,35 @@ description: Ruby·젬과 앱 부팅에 필요한 libvips를 함께 준비한다
 runs:
   using: composite
   steps:
+    # apt 미러가 가끔 수십 초에서 수 분씩 멈춘다. 받은 .deb를 러너 이미지 버전별로 캐시해 미러에 가지 않는다.
+    - name: Read runner image version
+      id: image
+      shell: bash
+      run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - name: Restore libvips packages
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/libvips-debs
+        key: libvips-debs-${{ steps.image.outputs.version }}
+
     # Ruby를 준비하는 동안 뒤에서 설치하고, 마지막 단계가 끝나기를 기다린다.
     - name: Start installing libvips
       shell: bash
       run: |
         (
-          sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
-          echo $? > "$RUNNER_TEMP/apt-status"
+          debs="$HOME/.cache/libvips-debs"
+          mkdir -p "$debs"
+          status=0
+          if ! sudo dpkg -i "$debs"/*.deb; then
+            sudo rm -rf "$debs"/*
+            sudo apt-get update && sudo apt-get install --no-install-recommends -y \
+              -o Dir::Cache::archives="$debs" -o APT::Keep-Downloaded-Packages=true libvips42t64
+            status=$?
+          fi
+          sudo rm -rf "$debs/partial" "$debs/lock"
+          sudo chown -R "$USER" "$debs"
+          echo "$status" > "$RUNNER_TEMP/apt-status"
         ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
 
     - name: Set up Ruby
