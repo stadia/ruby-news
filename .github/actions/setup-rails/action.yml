@@ -1,0 +1,28 @@
+name: Set up Rails
+description: Ruby·젬과 앱 부팅에 필요한 libvips를 함께 준비한다.
+
+runs:
+  using: composite
+  steps:
+    # Ruby를 준비하는 동안 뒤에서 설치하고, 마지막 단계가 끝나기를 기다린다.
+    - name: Start installing libvips
+      shell: bash
+      run: |
+        (
+          sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
+          echo $? > "$RUNNER_TEMP/apt-status"
+        ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
+
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: .ruby-version
+        bundler-cache: true
+
+    - name: Finish installing libvips
+      shell: bash
+      run: |
+        for _ in $(seq 1500); do [ -s "$RUNNER_TEMP/apt-status" ] && break; sleep 0.2; done
+        cat "$RUNNER_TEMP/apt.log"
+        [ -s "$RUNNER_TEMP/apt-status" ] || { echo "::error::libvips 설치가 5분 안에 끝나지 않았다"; exit 1; }
+        exit "$(cat "$RUNNER_TEMP/apt-status")"
