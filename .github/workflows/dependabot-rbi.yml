@@ -1,6 +1,6 @@
 name: Dependabot RBI
 
-# Dependabot은 Gemfile.lock만 올리고 sorbet/rbi/gems는 그대로 둔다. 그래서 CI typecheck의
+# Dependabot은 Gemfile.lock만 올리고 sorbet/rbi/gems는 그대로 둔다. 그래서 CI static 잡의
 # `tapioca gem --verify`가 실패한다(#1190). Dependabot의 bundler PR에서 바뀐 젬의 RBI만 재생성해
 # 같은 브랜치에 커밋한다.
 on:
