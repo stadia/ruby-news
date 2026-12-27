@@ -9640,6 +9640,7 @@ async fn blog_editor_publish_finishing_after_leave_notifies() {
         "{:?}",
         writes()
     );
+    assert!(!page_text(&container).contains(LEAVE_SAVE_FAILED));
 }
 
 /// 발행 요청이 나간 뒤 떠났는데 발행이 실패하면, 그 내용을 한 번 저장하고 발행 실패를 알린다.

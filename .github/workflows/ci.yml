@@ -307,8 +307,8 @@ jobs:
       - name: Check db/schema.rb round-trips
         run: git diff --exit-code -- db/schema.rb
 
-      # 레이아웃이 builds/tailwind.css를 직접 링크한다. bin/rails test는 test:prepare에서 빌드하지만
-      # RSpec은 따로 빌드한 파일이 필요하다(프로덕션은 assets:precompile이 빌드).
+      # 레이아웃이 builds/tailwind.css를 직접 링크한다. 여기서 한 번만 빌드해 세 레인이 공유하고,
+      # bin/ci-test-lanes의 minitest 레인은 SKIP_TAILWIND_BUILD=1로 test:prepare의 중복 빌드를 건너뛴다.
       - name: Build Tailwind CSS
         run: bin/rails tailwindcss:build
 
