@@ -58,19 +58,22 @@ jobs:
       - name: Format
         run: cargo fmt --check
 
-      - name: Clippy
+      # 릴리스 빌드는 target 프로파일이 달라 clippy·cargo test와 잠금이 겹치지 않으므로 함께 돌린다.
+      # 타이밍에 민감한 컴포넌트 테스트는 빌드가 끝난 뒤 따로 돌린다.
+      - name: Clippy, unit and contract tests, release build
         run: |
-          cargo clippy --all-targets -- -D warnings
-          cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
-
-      - name: Unit and contract tests
-        run: cargo test
+          trunk build --release > "$RUNNER_TEMP/trunk.log" 2>&1 &
+          build=$!
+          status=0
+          cargo clippy --all-targets -- -D warnings &&
+            cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings &&
+            cargo test || status=1
+          wait "$build" || { echo "::error::trunk build failed"; status=1; }
+          echo "::group::trunk build --release"; cat "$RUNNER_TEMP/trunk.log"; echo "::endgroup::"
+          exit $status
 
       - name: Component tests (headless Chrome)
         run: wasm-pack test --headless --chrome --test web
-
-      - name: Release build
-        run: trunk build --release
 
       # wasm 테스트는 app.css를 로드하지 않으므로, 지연 로딩 CSS(#1279)와 반응형 페이지네이션 표시·넘침을 빌드 산출물로 검증한다.
       - name: Check built CSS
