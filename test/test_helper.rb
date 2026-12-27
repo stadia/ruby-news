@@ -6,7 +6,8 @@ require "simplecov"
 # 커버리지 시작은 .simplecov가 아닌 여기서 호출(SimpleCov 2.0 deprecation 대응).
 SimpleCov.start "rails"
 # command_name을 분리해 RSpec 결과와 병합되게 한다(서로 덮어쓰지 않음).
-SimpleCov.command_name "Minitest"
+# CI는 갈래마다 이름을 달리 준다(bin/ci-test-lanes).
+SimpleCov.command_name ENV.fetch("COVERAGE_COMMAND_NAME", "Minitest")
 
 SimpleCov.at_exit do
   result = SimpleCov.result

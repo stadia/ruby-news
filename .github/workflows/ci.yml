@@ -240,14 +240,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
-
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
+      - name: Set up Rails
+        uses: ./.github/actions/setup-rails
 
       - name: Prepare database
         run: bin/rails db:create:primary db:schema:load:primary
@@ -264,16 +258,38 @@ jobs:
       - name: Check layer boundaries reject upward references
         run: bin/packwerk-layer-probe
 
+      # 마이그레이션만으로 커밋된 schema.rb를 재현할 수 있는지 본다. schema.rb가 있으면
+      # 빈 DB의 `db:migrate`가 그것을 먼저 로드하므로, 파일을 치우고 별도 DB에서 전체
+      # 마이그레이션을 실제로 돌린다. 비교 기준은 git에서 꺼낸 커밋본이다.
+      #
+      # 실패하면 로컬에서 같은 절차(schema.rb 치우고 새 DB에 db:migrate)로 덤프해 커밋한다.
+      # `!cancelled()`: 앞 단계가 실패해도 드리프트 여부는 따로 알려 준다.
+      - name: Check db/schema.rb matches migrations
+        if: ${{ !cancelled() }}
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_schema_check
+        run: |
+          git show HEAD:db/schema.rb > "$RUNNER_TEMP/schema.committed.rb"
+          rm db/schema.rb
+          bin/rails db:create:primary db:migrate:primary
+          diff -u "$RUNNER_TEMP/schema.committed.rb" db/schema.rb
+
+  # 스위트를 러너 셋에 나누고, 러너 안에서는 bin/ci-test-lanes가 DB만 나눠 갈래를 동시에 돌린다.
+  # 커버리지는 quality 잡이 합친다.
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [rspec, minitest, contract]
 
     env:
+      RAILS_ENV: test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
+      PGGSSENCMODE: disable
       # ruby_llm이 부팅마다 하는 샌드박스 점검을 생략한다. mxc 0.5가 러너의 /usr 전체를 훑어 첫 부팅이 20초 넘게 느려진다.
       # test 환경의 secret_key_base는 바뀌지 않는다. 점검 자체는 boundaries 잡이 계속 한다.
       SECRET_KEY_BASE_DUMMY: "1"
-
-    permissions:
-      packages: write
 
     services:
       postgres:
@@ -290,20 +306,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
+      - name: Set up Rails
+        uses: ./.github/actions/setup-rails
 
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
+      # 잡이 끝나면 버리는 DB라 디스크 동기화를 끈다. 갈래들이 커밋마다 서로의 fsync를 기다리지 않게 한다.
+      - name: Turn off PostgreSQL disk syncs
+        run: |
+          psql "${TEST_DATABASE_URL%/*}/postgres" -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "SELECT pg_reload_conf()"
 
-      - name: Prepare database
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
-        run: bin/rails db:create db:migrate
+      # 레이아웃이 builds/tailwind.css를 직접 링크한다. DB와 서로 기대지 않아 함께 준비한다.
+      - name: Prepare database and Tailwind CSS
+        # Rails가 첫 부팅에 만드는 비밀값 파일을 미리 둔다. 없으면 동시에 부팅한 한쪽이 쓰다 만 빈 파일을 읽어 실패한다.
+        run: |
+          mkdir -p tmp && openssl rand -hex 64 > tmp/local_secret.txt
+          bin/rails tailwindcss:build & tailwind=$!
+          bin/rails db:create db:migrate
+          wait "$tailwind"
 
       # 빈 DB의 `db:migrate`는 커밋된 schema.rb를 로드하고, 그 버전 이후의 마이그레이션을
       # 실행한 뒤 schema.rb를 다시 덤프해 워킹트리 파일을 덮어쓴다(test는
@@ -313,44 +335,44 @@ jobs:
       - name: Check db/schema.rb round-trips
         run: git diff --exit-code -- db/schema.rb
 
-      # 레이아웃이 builds/tailwind.css를 직접 링크한다. 여기서 한 번만 빌드해 세 레인이 공유하고,
-      # bin/ci-test-lanes의 minitest 레인은 SKIP_TAILWIND_BUILD=1로 test:prepare의 중복 빌드를 건너뛴다.
-      - name: Build Tailwind CSS
-        run: bin/rails tailwindcss:build
-
-      # RSpec(rswag 문서·스냅샷 드리프트 검사 포함), HTTP 동등성, Minitest를 DB만 나눠 동시에 돌린다.
-      # 갈래별 로그는 끝난 뒤 그룹으로 출력된다.
       - name: Run test suites
         env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
           RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          PGGSSENCMODE: disable
-        run: bin/ci-test-lanes
+        run: bin/ci-test-lanes ${{ matrix.suite }}
 
-      # 두 스위트가 동시에 끝나므로 병합 스냅샷은 모두 끝난 여기서 만든다. 실패는 test 잡을 실패시킨다.
+      - name: Upload coverage
+        if: matrix.suite != 'contract'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.suite }}
+          path: coverage/.resultset.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  quality:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      SECRET_KEY_BASE_DUMMY: "1" # test 잡과 같은 이유
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Rails
+        uses: ./.github/actions/setup-rails
+
+      - name: Download coverage
+        uses: actions/download-artifact@v8
+        with:
+          pattern: coverage-*
+          path: tmp/coverage
+
       - name: Check quality gates
         run: |
-          bin/persist-merged-coverage
+          bin/persist-merged-coverage tmp/coverage/*/.resultset.json
           bin/rake quality
-
-      # 마이그레이션만으로 커밋된 schema.rb를 재현할 수 있는지 본다. schema.rb가 있으면
-      # 빈 DB의 `db:migrate`가 그것을 먼저 로드하므로, 파일을 치우고 별도 DB에서 전체
-      # 마이그레이션을 실제로 돌린다. 워킹트리의 schema.rb는 Prepare database가 이미
-      # 다시 덤프한 파일이라, 비교 기준은 git에서 커밋본을 꺼낸다.
-      #
-      # 실패하면 로컬에서 같은 절차(schema.rb 치우고 새 DB에 db:migrate)로 덤프해 커밋한다.
-      # `!cancelled()`: 테스트가 실패해도 드리프트 여부는 따로 알려 준다.
-      - name: Check db/schema.rb matches migrations
-        if: ${{ !cancelled() }}
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_schema_check
-        run: |
-          git show HEAD:db/schema.rb > "$RUNNER_TEMP/schema.committed.rb"
-          rm db/schema.rb
-          bin/rails db:create:primary db:migrate:primary
-          diff -u "$RUNNER_TEMP/schema.committed.rb" db/schema.rb
 
   # 복잡도 × 변경 빈도 참고 리포트(docs/quality/rubycritic.md). 머지를 막는 게이트가
   # 아니라 추세를 보는 용도라 main push와 수동 실행에서 돈다. 머지 전 확인·재실행은
