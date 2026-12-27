@@ -166,7 +166,7 @@ CI runs `bin/rake quality` in the `quality` job after the `test` runners finish;
 - `bin/rake quality` reads coverage from `coverage/.quality_last_run.json` first.
 - Locally, `bin/rails test` (full suite) refreshes that snapshot; partial test runs only update `coverage/.last_run.json` so they do not lower the quality gate coverage baseline.
 - To refresh merged coverage locally, run `bundle exec rspec`, then `bin/rails test`, then `bin/rake quality`.
-- In CI, `bin/ci-test-lanes` runs RSpec and Minitest shards on separate runners, and the `quality` job merges their coverage with `bin/persist-merged-coverage` into `coverage/.quality_last_run.json` before `bin/rake quality`.
+- In CI, RSpec and Minitest run on separate runners, each running two parallel shards against separate databases via `bin/ci-test-lanes`, and the `quality` job merges their coverage with `bin/persist-merged-coverage` into `coverage/.quality_last_run.json` before `bin/rake quality`.
 - Use the current gate output as the baseline; do not rely on historical measurements in this document.
 
 ### RubyCritic (참고 리포트, 게이트 아님)
