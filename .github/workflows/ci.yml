@@ -10,6 +10,11 @@ on:
   # 수동 실행. push 전용 잡(rubycritic)을 머지 전 브랜치에서 미리 돌리거나 다시 돌릴 때 쓴다.
   workflow_dispatch:
 
+# 같은 PR에 새 커밋이 올라오면 앞 커밋의 실행을 멈춘다. push·수동 실행은 서로 막지 않는다.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   web_changes:
     if: github.event_name == 'pull_request'
