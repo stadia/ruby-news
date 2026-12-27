@@ -31,6 +31,7 @@ jobs:
       RAILS_ENV: test
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
       PGGSSENCMODE: disable
+      SECRET_KEY_BASE_DUMMY: "1" # 부팅 때 샌드박스 점검(/usr 전체 탐색)을 생략한다. ci.yml test 잡 참고
 
     services:
       postgres:
@@ -42,9 +43,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 30
 
     steps:
       - name: Checkout PR branch
