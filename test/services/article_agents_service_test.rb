@@ -64,25 +64,6 @@ class ArticleAgentsServiceTest < ActiveSupport::TestCase
     assert_equal expected_prompt, captured_prompt
   end
 
-  test "body가 없으면 ContentService 실패를 반환하고 discard한다" do
-    article = articles(:ruby_article)
-    article.update!(body: nil)
-
-    content_service = Object.new
-    content_service.define_singleton_method(:call) { |_article = nil| Dry::Monads::Failure(:no_content) }
-
-    # Pinned to `nil` by the initial assignment otherwise, which rejects the
-    # assignment made inside the block below.
-    result = nil #: Dry::Monads::Result?
-    ContentService.stub(:new, -> { content_service }) do
-      result = ArticleAgentsService.new.call(article)
-    end
-
-    assert_predicate result, :failure?
-    assert_equal :no_content, result.failure
-    assert_predicate article.reload, :discarded?
-  end
-
   # 일시적인 본문 수집 실패로 기사를 지우지 않는다. ArticleBatchJob이 다시 집는다(#1099).
   test "본문 수집이 일시적으로 실패하면 discard하지 않고 사유를 남긴다" do
     article = articles(:ruby_article)

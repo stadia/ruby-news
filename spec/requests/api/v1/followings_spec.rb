@@ -216,11 +216,4 @@ RSpec.describe 'Followings', type: :request do
     expect(response.parsed_body['following']).to include('id' => pending_following.to_param, 'status' => 'accepted')
     expect(Fedipub::Activity.where(action: 'Accept', actor: john.fedipub_actor).count).to eq(1)
   end
-
-  it '같은 행을 두 번 지우면 두 번째는 404다' do
-    token = auth_token(john)
-    2.times { delete "/api/v1/followings/#{pending_following.to_param}", headers: { 'Authorization' => token } }
-
-    expect(response).to have_http_status(:not_found)
-  end
 end

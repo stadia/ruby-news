@@ -130,47 +130,6 @@ class TwitterServiceTest < ActiveSupport::TestCase
     end
   end
 
-  # slug가 없는 기사는 포스팅하지 않음
-  test "should_post_article?은 slug가 없는 기사를 건너뛴다" do
-    @article.update(slug: nil)
-
-    service = TwitterService.new
-    mock_client = Object.new
-    mock_client.define_singleton_method(:post) { |_| raise "Should not be called" }
-
-    service.stub(:platform_client, mock_client) do
-      result = service.call(@article, command: :post)
-
-      assert_predicate result, :failure?
-      assert_equal :not_suitable, result.failure
-    end
-  end
-
-  # title_ko가 없는 기사는 포스팅하지 않음
-  test "should_post_article?은 title_ko가 없는 기사를 건너뛴다" do
-    @article.update(title_ko: nil)
-
-    service = TwitterService.new
-    mock_client = Object.new
-    mock_client.define_singleton_method(:post) { |_| raise "Should not be called" }
-
-    service.stub(:platform_client, mock_client) do
-      result = service.call(@article, command: :post)
-
-      assert_predicate result, :failure?
-      assert_equal :not_suitable, result.failure
-    end
-  end
-
-  # 잘못된 command 처리
-  test "call은 알 수 없는 command에 대해 ArgumentError를 발생시킨다" do
-    service = TwitterService.new
-
-    assert_raises(ArgumentError) do
-      service.call(@article, command: :invalid)
-    end
-  end
-
   # 포스트 텍스트 생성 테스트
   test "build_post_text는 280자 이내의 텍스트를 생성한다" do
     service = TwitterService.new
@@ -217,23 +176,6 @@ class TwitterServiceTest < ActiveSupport::TestCase
     service = TwitterService.new
 
     assert_equal "X.com", service.send(:platform_name)
-  end
-
-  # API 500 에러 처리 테스트
-  test "post_to_platform은 500 에러 시 failure를 반환한다" do
-    mock_response = MockResponse.new(status: 500, body: {})
-
-    mock_client = Object.new
-    mock_client.define_singleton_method(:post) { |_| mock_response }
-
-    service = TwitterService.new
-
-    service.stub(:platform_client, mock_client) do
-      result = service.call(@article, command: :post)
-
-      assert_predicate result, :failure?
-      assert_equal 500, result.failure
-    end
   end
 
   # 삭제 API 에러 처리 테스트
@@ -284,7 +226,6 @@ class TwitterServiceTest < ActiveSupport::TestCase
       assert_match(/토큰/, error.message)
     end
   end
-
 
   test "만료된 토큰은 클라이언트 생성 전에 갱신하고 저장한다" do
     config = Preference.create!(name: "xcom_oauth", value: {

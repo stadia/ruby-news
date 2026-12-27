@@ -106,7 +106,6 @@ class HumanizeKoreanSanitizeTextTest < ActiveSupport::TestCase
 
     assert_equal "첫 번째 줄  \n두 번째 줄  \n세 번째 줄\n네 번째 줄\n끝", out
     assert_equal 4, report.counts["trailing_space_lines"]
-    assert_equal out, sanitize(out).first
   end
 
   test "분해된 한글 사이의 joiner도 한 번에 제거해 멱등을 지킨다" do

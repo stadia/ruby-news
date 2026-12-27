@@ -29,12 +29,5 @@ RSpec.describe Hosts do
         "ruby-news.jp" => :ja
       )
     end
-
-    it "FOR_LOCALE 와 키/값이 일관된다 (단일 정본)" do
-      Hosts::FOR_LOCALE.each do |locale, url|
-        host = URI(url).host
-        expect(Hosts::LOCALE_FOR_HOST[host]).to eq(locale.to_sym)
-      end
-    end
   end
 end

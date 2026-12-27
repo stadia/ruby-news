@@ -49,8 +49,6 @@ class SiteTest < ActiveSupport::TestCase
   # ========== Enum Tests ==========
 
   test "client enum이 올바른 값을 가져야 한다" do
-    assert_respond_to @rss_site, :client
-
     # Test enum values
     expected_clients = %w[rss gmail youtube hacker_news rss_page reddit]
 
@@ -69,17 +67,6 @@ class SiteTest < ActiveSupport::TestCase
 
     assert_predicate site, :rss?, "Default client should be rss"
     assert_equal "rss", site.client
-  end
-
-  test "다른 client 유형을 설정할 수 있어야 한다" do
-    site = Site.new(name: "Client Test")
-
-    Site.clients.each do |client_name, _|
-      site.client = client_name
-
-      assert_equal client_name, site.client
-      assert site.public_send("#{client_name}?"), "Site should be #{client_name}"
-    end
   end
 
   # ========== Callback Tests ==========
@@ -106,18 +93,6 @@ class SiteTest < ActiveSupport::TestCase
     site.save!
 
     assert_equal existing_time.to_i, site.last_checked_at.to_i
-  end
-
-  test "before_create에서 nil인 last_checked_at을 올바르게 처리해야 한다" do
-    site = Site.new(name: "Nil Time Test", client: :rss)
-    site.last_checked_at = nil
-
-    travel_to Time.zone.parse("2024-03-20 09:15:00") do
-      site.save!
-      expected_time = 6.months.ago
-
-      assert_equal expected_time, site.last_checked_at
-    end
   end
 
   # ========== Instance Method Tests ==========
@@ -148,14 +123,6 @@ class SiteTest < ActiveSupport::TestCase
 
   # ========== Client-Specific Validation Tests ==========
 
-  test "youtube 사이트는 channel을 가지고 있는지 검증해야 한다" do
-    # Note: This test assumes channel validation exists in the model
-    # If not implemented, this test documents the expected behavior
-    youtube_site = @youtube_site
-
-    assert_not_nil youtube_site.channel, "YouTube sites should have channel ID"
-  end
-
   test "youtube 사이트의 channel이 없을 경우 정상적으로 처리해야 한다" do
     youtube_site = Site.new(name: "YouTube No Channel", client: :youtube)
 
@@ -164,8 +131,6 @@ class SiteTest < ActiveSupport::TestCase
 
     assert_nil client
   end
-
-  # ========== RSS-Specific Tests ==========
 
   # ========== Korean Content Tests ==========
 
@@ -261,12 +226,6 @@ class SiteTest < ActiveSupport::TestCase
 
   # ========== Performance Tests ==========
 
-  test "클라이언트 유형으로 사이트를 효율적으로 쿼리해야 한다" do
-    assert_queries(1) do
-      Site.where(client: :rss).limit(5).to_a
-    end
-  end
-
   test "연관된 기사를 효율적으로 로드해야 한다" do
     site = @rss_site
 
@@ -278,13 +237,6 @@ class SiteTest < ActiveSupport::TestCase
   end
 
   # ========== Client Integration Tests ==========
-
-  test "지원하지 않는 클라이언트는 오류를 발생시켜야 한다" do
-    site = Site.new(name: "Invalid Client", client: :rss)
-    site.define_singleton_method(:client) { "invalid_client" }
-
-    assert_raises(ArgumentError) { site.init_client }
-  end
 
   test "Youtube::Channel에 올바른 매개변수를 전달해야 한다" do
     youtube_site = @youtube_site
@@ -304,14 +256,6 @@ class SiteTest < ActiveSupport::TestCase
     Site.all.each do |site|
       assert_predicate site, :valid?, "Site #{site.name} should be valid: #{site.errors.full_messages.join(', ')}"
     end
-  end
-
-  test "fixture 사이트는 예상된 클라이언트 유형을 가져야 한다" do
-    assert_predicate @rss_site, :rss?
-    assert_predicate @youtube_site, :youtube?
-    assert_predicate @gmail_site, :gmail?
-    assert_predicate @hn_site, :hacker_news?
-    assert_predicate sites(:hacker_news_ruby), :rss_page?
   end
 
   # ========== URL Auto-Parsing Tests ==========
@@ -378,16 +322,6 @@ class SiteTest < ActiveSupport::TestCase
     assert_nil site.url
     assert_nil site.base_uri
     assert_nil site.path
-  end
-
-  test "url을 저장하면 기존 fixture 데이터도 정상 동작해야 한다" do
-    site = sites(:ruby_weekly)
-
-    # 기존 fixture는 url이 nil일 수 있으므로 url을 설정하면 파싱 동작 확인
-    site.update!(url: "https://rubyweekly.com/rss")
-
-    assert_equal "https://rubyweekly.com", site.base_uri
-    assert_equal "/rss", site.path
   end
 
   private

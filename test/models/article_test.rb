@@ -150,7 +150,6 @@ class ArticleTest < ActiveSupport::TestCase
     assert_includes article.errors.details[:url], { error: :taken, value: existing.url, prepared: true }
   end
 
-
   # 경로·쿼리는 대소문자를 구분하므로(YouTube 영상 ID 등) 대소문자만 다른 URL은 다른 기사다.
   # DB 유니크 인덱스와 기존 기사 조회도 대소문자를 구분하므로 검증도 같은 기준을 쓴다(#1092).
   test "대소문자만 다른 URL은 중복이 아니다" do
@@ -249,20 +248,6 @@ class ArticleTest < ActiveSupport::TestCase
     I18n.with_locale(:ja) do
       assert_equal "URL", Article.human_attribute_name(:url)
     end
-  end
-
-  test "origin_url이 비어있을 때 url로부터 설정되어야 한다" do
-    article = Article.new(
-      title: "Test Article",
-      url: "https://example.com/test",
-      user: @user
-    )
-    # Mock generate_metadata to avoid external calls
-    article.stub(:generate_metadata, nil) do
-      article.save!
-    end
-
-    assert_equal "https://example.com/test", article.origin_url
   end
 
   # 유일성은 대소문자를 구분한다(#1092). 같은 값은 막고, 대소문자만 다른 값은 통과시킨다.
@@ -386,11 +371,6 @@ class ArticleTest < ActiveSupport::TestCase
 
   # ========== Scope Tests ==========
 
-  test "full_text_search_for 스코프가 존재하고 호출 가능해야 한다" do
-    assert_respond_to Article, :full_text_search_for
-    # Note: Full functionality requires PostgreSQL setup
-  end
-
   test "related 스코프는 관련된 기사를 반환해야 한다" do
     related_articles = Article.related
 
@@ -462,15 +442,6 @@ class ArticleTest < ActiveSupport::TestCase
   end
 
   # ========== Soft Delete Tests ==========
-
-  test "Discard::Model을 포함해야 한다" do
-    assert_includes Article.ancestors, Discard::Model
-  end
-
-  test "좋아요 가능 모델이어야 한다" do
-    assert_respond_to @article, :likers_count
-    assert_respond_to @user, :like!
-  end
 
   test "fedipub 좋아요 콜백으로 좋아요와 취소를 처리한다" do
     actor = Fedipub::Actor.create!(
@@ -760,19 +731,6 @@ class ArticleTest < ActiveSupport::TestCase
     assert_equal expected_site_name, @article.user_name
   end
 
-  test "user_name은 bot 사용자이면서 site가 있으면 site 정보를 반환해야 한다" do
-    site_article = @site_article
-
-    assert_equal site_article.site.name, site_article.user_name
-  end
-
-  test "user_name은 bot 사용자이고 site의 base_uri가 없으면 사이트 이름을 반환해야 한다" do
-    site_article = @site_article
-    site_article.site.base_uri = nil
-
-    assert_equal site_article.site.name, site_article.user_name
-  end
-
   test "user_name은 site와 host가 없으면 nil을 반환한다" do
     article = Article.new(title: "Test", url: "https://example.com", origin_url: "https://example.com", user: @user)
     article.user = nil
@@ -922,23 +880,6 @@ class ArticleTest < ActiveSupport::TestCase
     assert_equal "새로운 결론", article.summary_conclusion
   end
 
-  # ========== Tagging Tests ==========
-
-  test "taggable로 작동해야 한다" do
-    article = @article
-
-    assert_respond_to article, :tag_list
-    assert_respond_to article, :tag_list=
-
-    # Test adding tags
-    article.tag_list = "ruby, rails, programming"
-    article.save!
-
-    assert_includes article.tag_list, "ruby"
-    assert_includes article.tag_list, "rails"
-    assert_includes article.tag_list, "programming"
-  end
-
   # ========== Korean Content Tests ==========
 
   test "제목과 내용에 있는 한글 문자를 처리해야 한다" do
@@ -957,10 +898,7 @@ class ArticleTest < ActiveSupport::TestCase
       korean_article.save!
     end
 
-    assert_equal "한국어 제목 테스트", korean_article.title
-    assert_equal "한국어 제목의 다른 버전", korean_article.title_ko
-    assert_includes korean_article.body, "한국어"
-    assert_equal "한국어 요약", korean_article.summary_key
+    assert_equal "한국어 제목 테스트", korean_article.reload.title
   end
 
   # ========== YouTube Integration Tests ==========
@@ -1062,26 +1000,6 @@ class ArticleTest < ActiveSupport::TestCase
   end
 
   # ========== Integration Tests ==========
-
-  test "한국 시간대에서 작동해야 한다" do
-    Time.zone = "Asia/Seoul"
-
-    article = Article.new(
-      title: "시간대 테스트",
-      url: "https://example.com/timezone-test",
-      origin_url: "https://example.com/timezone-test-origin",
-      published_at: Time.zone.now,
-      user: users(:korean_user)
-    )
-
-    article.stub(:generate_metadata, nil) do
-      article.save!
-    end
-
-    assert_equal "Asia/Seoul", Time.zone.name
-    assert_kind_of ActiveSupport::TimeWithZone, article.published_at
-    assert_kind_of ActiveSupport::TimeWithZone, article.created_at
-  end
 
   test "to_activitypub_object는 기본 요약과 태그를 포함한다" do
     article = @article

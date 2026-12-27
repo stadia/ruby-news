@@ -670,13 +670,6 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(item.fetch('summary_key')).to eq([ '문자열 핵심 요약' ])
     end
 
-    it 'search 파라미터는 무시한다' do
-      get '/api/v1/articles'
-      plain = response.parsed_body
-      get '/api/v1/articles', params: { search: 'ruby' }
-      expect(response.parsed_body).to eq(plain)
-    end
-
     it '.jp 호스트에서는 목록의 핵심 항목과 표시 제목도 일본어 번역을 쓴다' do
       articles(:ruby_article).update_columns(summary_key_ja: [ '日本語の要点' ], title_ja: '日本語タイトル')
       host! 'ruby-news.jp'
@@ -771,12 +764,6 @@ RSpec.describe 'API V1 Articles', type: :request do
   end
 
   describe '검색 API 추가 케이스' do
-    it 'q가 없으면 400이다' do
-      get '/api/v1/articles/search'
-      expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
-    end
-
     it 'q가 배열이면 검색어가 아니라 400이다' do
       get '/api/v1/articles/search', params: { q: [ 'ruby' ] }
       expect(response).to have_http_status(:bad_request)

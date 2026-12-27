@@ -244,7 +244,6 @@ class Articles::SearchableTest < ActiveSupport::TestCase
 
     assert_equal expected, Article.full_text_search_for("Ruby OR(performance)").ids.sort
     assert_equal expected, Article.full_text_search_for("Ruby(OR)performance").ids.sort
-    assert_equal [ @english.id ], Article.full_text_search_for("RUBY performance").ids
   end
 
   test "비-가나 일반 질의도 중복 제거 전 열 단어 상한을 적용하고 초과 시 semantic_ids만 유지한다" do

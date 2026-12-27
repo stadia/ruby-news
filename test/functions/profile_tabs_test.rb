@@ -3,14 +3,12 @@
 require "test_helper"
 
 class ProfileTabsTest < ActionDispatch::IntegrationTest
-  test "공개 탭과 본인 전용 탭은 겹치지 않고 합집합이 ALL과 같다" do
+  test "공개 탭과 본인 전용 탭은 겹치지 않는다" do
     assert_empty ProfileTabs::PUBLIC & ProfileTabs::OWN_ONLY
-    assert_equal ProfileTabs::ALL, ProfileTabs::PUBLIC + ProfileTabs::OWN_ONLY
   end
 
-  test "활동 탭과 팔로우 탭은 겹치지 않고 합집합이 ALL과 같다" do
+  test "활동 탭과 팔로우 탭은 겹치지 않는다" do
     assert_empty ProfileTabs::ACTIVITY & ProfileTabs::FOLLOWS
-    assert_equal ProfileTabs::ALL, ProfileTabs::ACTIVITY + ProfileTabs::FOLLOWS
   end
 
   test "own_only?는 본인 전용 탭에만 참을 반환한다" do

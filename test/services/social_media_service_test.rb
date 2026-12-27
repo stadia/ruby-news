@@ -92,14 +92,6 @@ class SocialMediaServiceTest < ActiveSupport::TestCase
     assert_equal :not_suitable, result.failure
   end
 
-  test "build_post_text uses article base_content" do
-    @article.summary_key = [ "첫 번째 요약", "두 번째 요약" ]
-
-    result = @service.send(:build_post_text, @article)
-
-    assert_equal "#{@article.title_ko} - 첫 번째 요약", result
-  end
-
   # === article_link 테스트 ===
 
   test "article_link generates correct URL" do

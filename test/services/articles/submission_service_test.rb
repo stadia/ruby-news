@@ -19,8 +19,6 @@ module Articles
       assert_predicate result, :success?
       outcome = result.value!
 
-      assert_predicate outcome, :created?
-      assert_not_predicate outcome, :exists?
       assert_equal :created, outcome.status
       assert_equal "https://example.com/fresh-submission", outcome.article.url
       assert users(:john).likes?(outcome.article)

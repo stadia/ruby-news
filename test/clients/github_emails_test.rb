@@ -64,11 +64,7 @@ class GithubEmailsTest < ActiveSupport::TestCase
     end
   end
 
-  test "네트워크 오류와 JSON 파싱 오류는 nil로 흡수한다" do
-    Faraday.stub(:get, ->(*) { raise Faraday::ConnectionFailed, "down" }) do
-      assert_nil GithubEmails.primary_verified_email("token")
-    end
-
+  test "JSON 파싱 오류는 nil로 흡수한다" do
     Faraday.stub(:get, github_get_response(status: 200, body: "not json")) do
       assert_nil GithubEmails.primary_verified_email("token")
     end

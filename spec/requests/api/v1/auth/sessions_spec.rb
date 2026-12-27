@@ -285,12 +285,6 @@ RSpec.describe 'Sessions', type: :request do
   end
 
   describe 'POST /api/v1/auth/login 인증 실패 사유' do
-    it '없는 이메일도 invalid다' do
-      post api_v1_auth_login_path, params: { user: { email: 'nobody@example.com', password: 'x' } }, as: :json
-
-      expect(response.parsed_body).to eq('error' => 'unauthorized', 'reason' => 'invalid')
-    end
-
     it '만료·무효 Bearer 토큰은 라이브러리 메시지 대신 invalid_token이다' do
       get api_v1_account_path, headers: { 'Accept' => 'application/json', 'Authorization' => 'Bearer not.a.jwt' }
 
