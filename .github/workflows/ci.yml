@@ -217,7 +217,7 @@ jobs:
           bundler-cache: true
 
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
 
       - name: Prepare database
         run: bin/rails db:create:primary db:schema:load:primary
@@ -262,7 +262,7 @@ jobs:
           bundler-cache: true
 
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
 
       - name: Prepare database
         env:
@@ -364,7 +364,7 @@ jobs:
           bundler-cache: true
 
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
 
       - name: Prepare database
         run: bin/rails db:create db:migrate
