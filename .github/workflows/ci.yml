@@ -46,14 +46,49 @@ jobs:
         with:
           toolchain: 1.100.1
           target: wasm32-unknown-unknown
-          components: clippy, rustfmt
           rustflags: ""
           cache-workspaces: web
 
-      - name: Install trunk and wasm-pack
+      - name: Install wasm-pack
         uses: taiki-e/install-action@v2
         with:
-          tool: trunk@0.22.3,wasm-pack@0.15.2
+          tool: wasm-pack@0.15.2
+
+      - name: Unit and contract tests
+        run: cargo test
+
+      - name: Component tests (headless Chrome)
+        run: wasm-pack test --headless --chrome --test web
+
+  # web 잡과 나란히 돌려 PR 벽시계를 줄인다. 릴리스·clippy 산출물은 테스트 빌드와 공유되지 않는다.
+  web_build:
+    needs: web_changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: 1.100.1
+          target: wasm32-unknown-unknown
+          components: clippy, rustfmt
+          rustflags: ""
+          cache-workspaces: web
+          # 저장소 캐시 한도를 더 쓰지 않도록 web 잡의 캐시를 읽기만 한다.
+          cache-shared-key: web
+          cache-save-if: false
+
+      - name: Install trunk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk@0.22.3
 
       - name: Format
         run: cargo fmt --check
@@ -62,12 +97,6 @@ jobs:
         run: |
           cargo clippy --all-targets -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
-
-      - name: Unit and contract tests
-        run: cargo test
-
-      - name: Component tests (headless Chrome)
-        run: wasm-pack test --headless --chrome --test web
 
       - name: Release build
         run: trunk build --release
