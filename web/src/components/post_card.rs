@@ -18,12 +18,16 @@ use crate::config::{Config, Features};
 use crate::i18n::I18n;
 use crate::types::{MediaAttachment, Post, PostArticle, ReactionState};
 
-/// 로컬 회원은 프로필(`/@username`), 원격 작성자는 actor 화면으로 잇는다.
-pub fn author_path(post: &Post) -> Option<String> {
+/// 로컬 회원은 프로필(`/@username`), 원격 작성자는 연합이 켜져 있을 때만 actor 화면으로 잇는다.
+pub fn author_path(post: &Post, features: Features) -> Option<String> {
     post.author_username
         .as_ref()
         .map(|username| format!("/@{username}"))
-        .or_else(|| post.author_actor_path.clone())
+        .or_else(|| {
+            post.author_actor_path
+                .clone()
+                .filter(|_| features.federation)
+        })
 }
 
 /// 미디어 주소는 http(s)나 같은 출처 경로만 쓴다(`javascript:` 등 차단).
@@ -37,13 +41,13 @@ fn media_url(attachment: &MediaAttachment) -> Option<String> {
 const POST_PERMALINK_PREFIX: &str = "/posts/";
 
 /// 기능 토글(`config.features`)에 따라 글 퍼머링크가 열린 라우트인지 판정한다.
-/// 블로그 글은 `blog`가 꺼지면 경로와 무관하게 닫고, `/posts/...` 경로는 `feed`가 켜져 있을 때만 링크로 둔다.
+/// 블로그 글은 `blog`가 꺼지면 경로와 무관하게 닫고, `/posts/...` 경로는 `federation`이 켜져 있을 때만 링크로 둔다.
 pub fn permalink_enabled(post: &Post, features: Features) -> bool {
     if post.is_blog() && !features.blog {
         return false;
     }
     if post.permalink.starts_with(POST_PERMALINK_PREFIX) {
-        features.feed
+        features.federation
     } else {
         true
     }
@@ -69,7 +73,7 @@ pub fn PostCard(
         .map(|seconds| i18n.time_ago(seconds))
         .unwrap_or_else(|| post.created_at.clone());
     let name = post.author_name.clone();
-    let author = match author_path(&post) {
+    let author = match author_path(&post, features) {
         Some(href) => view! {
             <a href=href class="inline-flex min-h-11 min-w-11 items-center font-semibold text-content text-sm hover:underline">{name.clone()}</a>
         }
@@ -267,14 +271,27 @@ mod tests {
     #[test]
     fn links_local_authors_to_profiles_and_remote_authors_to_actors() {
         assert_eq!(
-            author_path(&post(Some("jane"), None)).as_deref(),
+            author_path(&post(Some("jane"), None), Features::default()).as_deref(),
             Some("/@jane")
         );
         assert_eq!(
-            author_path(&post(None, Some("/actors/7"))).as_deref(),
+            author_path(&post(None, Some("/actors/7")), Features::default()).as_deref(),
             Some("/actors/7")
         );
-        assert_eq!(author_path(&post(None, None)), None);
+        assert_eq!(author_path(&post(None, None), Features::default()), None);
+    }
+
+    #[test]
+    fn federation_off_keeps_local_author_links_only() {
+        let off = Features {
+            federation: false,
+            blog: true,
+        };
+        assert_eq!(
+            author_path(&post(Some("jane"), None), off).as_deref(),
+            Some("/@jane")
+        );
+        assert_eq!(author_path(&post(None, Some("/actors/7")), off), None);
     }
 
     #[test]
@@ -302,15 +319,15 @@ mod tests {
         fallback_blog.permalink = "/posts/456".into();
 
         let both = Features {
-            feed: true,
+            federation: true,
             blog: true,
         };
         let blog_only = Features {
-            feed: false,
+            federation: false,
             blog: true,
         };
         let feed_only = Features {
-            feed: true,
+            federation: true,
             blog: false,
         };
 

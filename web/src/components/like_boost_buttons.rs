@@ -157,7 +157,7 @@ pub fn ReactionButton(
     }
 }
 
-/// 좋아요·부스트 버튼과 실패 알림. 부모의 flex 행 안에 그대로 놓인다.
+/// 좋아요·부스트 버튼과 실패 알림. 부스트는 `config.features.federation`이 켜져 있을 때만 그린다. 부모의 flex 행 안에 그대로 놓인다.
 #[component]
 pub fn Reactions(
     target: ReactionTarget,
@@ -168,11 +168,12 @@ pub fn Reactions(
     #[prop(optional_no_strip)] on_change: Option<Callback<(Reaction, ReactionState)>>,
 ) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let federation = expect_context::<Arc<Config>>().features.federation;
     let failed = RwSignal::new(false);
     let failed_message = i18n.t("error.generic");
     view! {
         <ReactionButton reaction=Reaction::Like target=target.clone() active=liked count=likes_count failed on_change />
-        <ReactionButton reaction=Reaction::Boost target active=boosted count=boosts_count failed on_change />
+        {federation.then(|| view! { <ReactionButton reaction=Reaction::Boost target active=boosted count=boosts_count failed on_change /> })}
         // 상태 영역은 항상 DOM에 두어(비었을 때 sr-only) 알림이 읽히게 한다.
         <p role="status" class=move || if failed.get() { "basis-full text-sm text-danger-text" } else { "sr-only" }>
             {move || failed.get().then(|| failed_message.clone())}

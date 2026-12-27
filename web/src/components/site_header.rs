@@ -104,7 +104,7 @@ impl AccountState {
 #[component]
 pub fn AccountPrimaryLinks(state: AccountState) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
-    let feed = expect_context::<Arc<Config>>().features.feed;
+    let feed = expect_context::<Arc<Config>>().features.federation;
     match state {
         AccountState::LoadingUser => view! {
             {feed.then(|| view! { <li aria-hidden="true" class="invisible"><span class=NAV_LINK>{i18n.t("nav.feed")}</span></li> })}

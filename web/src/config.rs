@@ -32,8 +32,8 @@ pub struct Config {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(default)]
 pub struct Features {
-    /// 피드·짧은 글 상세 기능.
-    pub feed: bool,
+    /// 연합 기능: 피드·짧은 글 상세, 팔로우, 부스트, 원격 작성자 링크.
+    pub federation: bool,
     /// 블로그 상세·편집기·관리 기능.
     pub blog: bool,
 }
@@ -41,7 +41,7 @@ pub struct Features {
 impl Default for Features {
     fn default() -> Self {
         Self {
-            feed: true,
+            federation: true,
             blog: true,
         }
     }
@@ -174,7 +174,7 @@ mod tests {
         assert_eq!(
             config.features,
             Features {
-                feed: true,
+                federation: true,
                 blog: true
             }
         );
@@ -184,17 +184,17 @@ mod tests {
     fn features_turn_off_one_by_one() {
         let config = Config::parse(
             r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1",
-                "features":{"feed":false}}"#,
+                "features":{"federation":false}}"#,
         )
         .unwrap();
-        assert!(!config.features.feed);
+        assert!(!config.features.federation);
         assert!(config.features.blog);
     }
 
     #[test]
     fn rejects_invalid_feature_value_types() {
         for bad in [
-            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"feed":null}}"#,
+            r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"federation":null}}"#,
             r#"{"service_name":"x","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"blog":"false"}}"#,
         ] {
             assert!(Config::parse(bad).is_err(), "{bad}");

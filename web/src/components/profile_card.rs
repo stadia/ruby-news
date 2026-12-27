@@ -1,5 +1,6 @@
 //! 프로필 카드(Rails `Views::Profiles::Show#profile_card`): 배너 → 아바타 → 이름·@username →
 //! (본인) 설정·팔로우 검색 → 팔로워·팔로잉 수 → (actor가 있으면) fediverse 배지.
+//! 팔로우 검색·수·배지는 `config.features.federation`이 켜져 있을 때만 그린다.
 
 use std::sync::Arc;
 
@@ -7,6 +8,7 @@ use leptos::prelude::*;
 
 use crate::api::encode_component;
 use crate::components::ui::UserAvatar;
+use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::Profile;
 
@@ -24,6 +26,7 @@ pub fn profile_href(username: &str, suffix: &str) -> String {
 #[component]
 pub fn ProfileCard(profile: Profile) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let federation = expect_context::<Arc<Config>>().features.federation;
     // Rails `initials`처럼 이름이 비면 username 머리글자를 쓴다.
     let avatar_name = Some(profile.name.clone())
         .filter(|name| !name.is_empty())
@@ -32,8 +35,10 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
         view! {
             <div class="flex items-center gap-3 mt-2 lg:justify-center">
                 <a href="/account/edit" rel="external" class=format!("{MUTED_LINK} mt-2")>{i18n.t("profiles.show.settings")}</a>
-                <span aria-hidden="true" class="text-content-disabled">"·"</span>
-                <a href="/actors/lookup" rel="external" class=format!("{MUTED_LINK} mt-2")>{i18n.t("profiles.show.find_follow")}</a>
+                {federation.then(|| view! {
+                    <span aria-hidden="true" class="text-content-disabled">"·"</span>
+                    <a href="/actors/lookup" rel="external" class=format!("{MUTED_LINK} mt-2")>{i18n.t("profiles.show.find_follow")}</a>
+                })}
             </div>
         }
     });
@@ -47,13 +52,14 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
             </a>
         }
     };
-    let counts = view! {
+    let counts = federation.then(|| view! {
         <div data-profile-counts="" class="flex flex-wrap items-center gap-x-4 mt-2 lg:justify-center">
             {count_link("/followers", profile.followers_count, i18n.t("profiles.show.followers_suffix"))}
             {count_link("/following", profile.following_count, i18n.t("profiles.show.following_suffix"))}
         </div>
-    };
-    let fediverse = profile.fediverse_handle.clone().map(|handle| {
+    });
+    let handle = profile.fediverse_handle.clone().filter(|_| federation);
+    let fediverse = handle.map(|handle| {
         view! {
             <div class="items-center px-0 pt-6 pb-0 border-t border-border-subtle/60">
                 <div data-fediverse="" class="flex flex-col sm:flex-row sm:items-center lg:flex-col lg:items-center gap-3">

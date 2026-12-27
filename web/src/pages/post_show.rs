@@ -209,9 +209,9 @@ fn ThreadView(
         }
     });
     let reply_button = move || can_write.get().then_some(on_reply);
-    // 피드가 꺼진 서비스에서는 블로그 글만 열리므로(짧은 글 상세는 NotFound) 작성자의 블로그로 돌아간다.
+    // 연합이 꺼진 서비스에서는 블로그 글만 열리므로(짧은 글 상세는 NotFound) 작성자의 블로그로 돌아간다.
     // author_username이 없는 비정상 응답이면 목적지와 라벨이 어긋나지 않도록 링크를 숨긴다.
-    let back_link = if config.features.feed {
+    let back_link = if config.features.federation {
         Some(("/feed".to_string(), "posts.show.back_to_feed"))
     } else {
         thread.with_untracked(|found| {
@@ -420,8 +420,8 @@ fn OwnerControls(post: Post) -> impl IntoView {
         }
     });
     // 로컬 블로그 작성자는 항상 username이 있어 `/@{username}/blog` SPA 경로로 이동한다.
-    // 블로그가 꺼졌거나 author_username이 없는 비정상 응답이면 피드 활성 시 `/feed`, 비활성 시 `/`로 폴백한다.
-    let feed_enabled = config.features.feed;
+    // 블로그가 꺼졌거나 author_username이 없는 비정상 응답이면 연합 활성 시 `/feed`, 비활성 시 `/`로 폴백한다.
+    let feed_enabled = config.features.federation;
     let blog_enabled = config.features.blog;
     let blog_index = post
         .author_username
