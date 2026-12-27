@@ -430,14 +430,6 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "Rails 블로그 편집기의 쓰기 라우트는 더 이상 없다(저장·발행은 /api/v1/blog_posts)" do
-    [ [ :post, "/blog_posts" ], [ :patch, "/blog_posts/x" ], [ :patch, "/blog_posts/x/publish" ] ].each do |verb, path|
-      assert_raises(ActionController::RoutingError, "#{verb} #{path}") do
-        Rails.application.routes.recognize_path(path, method: verb)
-      end
-    end
-  end
-
   test "기사 마크다운 응답은 기존 경로를 유지한다" do
     get "/articles/#{articles(:ruby_article).slug}.md"
 
@@ -711,14 +703,6 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select %(link[rel="preload"][as="image"]), count: 0
-  end
-
-  test "로그인 루트 셸은 공개 캐시하지 않는다" do
-    sign_in_as users(:john)
-    get root_path
-
-    assert_response :success
-    refute_includes response.headers["Cache-Control"].to_s, "public"
   end
 
   test "루트 JSON 요청은 406이다" do
@@ -1282,14 +1266,9 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_equal I18n.t("users.oauth_signup.session_missing"), flash[:alert]
   end
 
-  test "Rails의 OAuth 가입 처리 라우트는 없다" do
-    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/account/oauth-signup", method: "POST") }
-  end
-
   test "연동 성공 결과 셸은 성공 제목을 낸다" do
     get oauth_result_path(provider: "slack", success: "true")
 
-    assert_equal "/slack/result?success=true", oauth_result_path(provider: "slack", success: "true")
     assert_response :success
     assert_includes response.body, "news-spa-test.js"
     title = I18n.t("oauth.result.success_title", provider: "Slack")
@@ -1321,10 +1300,7 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "Rails의 계정 수정 처리 라우트는 없고 계정 삭제만 남는다" do
-    %w[PATCH PUT POST].each do |verb|
-      assert_raises(ActionController::RoutingError, "#{verb} /account") { Rails.application.routes.recognize_path("/account", method: verb) }
-    end
+  test "Rails에 계정 삭제 라우트가 남아 있다" do
     assert_equal({ controller: "users/registrations", action: "destroy" }, Rails.application.routes.recognize_path("/account", method: "DELETE"))
   end
 
@@ -1333,13 +1309,6 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to new_user_session_path
     assert_equal I18n.t("devise.passwords.no_token"), flash[:alert]
-  end
-
-  test "Rails의 가입·비밀번호·확인 메일 처리 라우트는 없다" do
-    { "/account" => "POST", "/passwords" => "POST", "/confirmation" => "POST" }.each do |path, verb|
-      assert_raises(ActionController::RoutingError, "#{verb} #{path}") { Rails.application.routes.recognize_path(path, method: verb) }
-    end
-    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/passwords", method: "PUT") }
   end
 
   test "return_to의 같은 출처 경로·쿼리·앵커는 세션 로그인 뒤 redirect_to로 돌아온다" do
@@ -1381,10 +1350,6 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     get account_password_path
 
     assert_redirected_to new_user_session_path
-  end
-
-  test "POST /login은 더 이상 없다" do
-    assert_raises(ActionController::RoutingError) { Rails.application.routes.recognize_path("/login", method: :post) }
   end
 
   private

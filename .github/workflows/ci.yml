@@ -10,15 +10,26 @@ on:
   # 수동 실행. push 전용 잡(rubycritic)을 머지 전 브랜치에서 미리 돌리거나 다시 돌릴 때 쓴다.
   workflow_dispatch:
 
+# 같은 PR에 새 커밋이 올라오면 앞 커밋의 실행을 멈춘다.
+# 이전 커밋의 재실행(run_attempt > 1)과 push·수동 실행은 run ID 기준 별도 그룹으로 격리한다.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && github.run_attempt == '1' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-run-{0}-{1}', github.run_id, github.run_attempt) }}
+  cancel-in-progress: true
+
 jobs:
   web_changes:
-    if: github.event_name == 'pull_request'
+    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: read
     outputs:
       web: ${{ steps.paths.outputs.web }}
     steps:
+      # push에서는 API 대신 git으로 직전 커밋과 비교한다.
+      - uses: actions/checkout@v7
+        if: github.event_name == 'push'
+
       - uses: dorny/paths-filter@v4
         id: paths
         with:
@@ -29,9 +40,40 @@ jobs:
               - 'spec/requests/spa_contract_fixtures_spec.rb'
               - '.github/workflows/ci.yml'
 
+  # web 잡 셋은 빌드 산출물(호스트 테스트·clippy / wasm 테스트 / 릴리스)이 서로 겹치지 않아 따로 돌린다.
+  # 의존성 캐시도 잡마다 따로 두고, 저장소 캐시 한도(10GB)를 아끼려고 main에서만 저장한다.
   web:
     needs: web_changes
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
+    if: ${{ !cancelled() && (needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: 1.100.1
+          target: wasm32-unknown-unknown
+          rustflags: ""
+          cache-workspaces: web
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack@0.15.2
+
+      - name: Component tests (headless Chrome)
+        run: wasm-pack test --headless --chrome --test web
+
+  web_check:
+    needs: web_changes
+    if: ${{ !cancelled() && (needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -49,25 +91,44 @@ jobs:
           components: clippy, rustfmt
           rustflags: ""
           cache-workspaces: web
-
-      - name: Install trunk and wasm-pack
-        uses: taiki-e/install-action@v2
-        with:
-          tool: trunk@0.22.3,wasm-pack@0.15.2
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
 
       - name: Format
         run: cargo fmt --check
+
+      - name: Unit and contract tests
+        run: cargo test
 
       - name: Clippy
         run: |
           cargo clippy --all-targets -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
 
-      - name: Unit and contract tests
-        run: cargo test
+  web_build:
+    needs: web_changes
+    if: ${{ !cancelled() && (needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
 
-      - name: Component tests (headless Chrome)
-        run: wasm-pack test --headless --chrome --test web
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: 1.100.1
+          target: wasm32-unknown-unknown
+          rustflags: ""
+          cache-workspaces: web
+          cache-save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Install trunk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk@0.22.3
 
       - name: Release build
         run: trunk build --release
@@ -76,62 +137,9 @@ jobs:
       - name: Check built CSS
         run: python3 scripts/check_built_css.py
 
-  # 수동 CI에서 운영 이미지와 동일한 Dockerfile을 빌드한다. 레지스트리 push·배포는 하지 않는다.
-  docker_verify:
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build production image without publishing
-        run: |
-          docker buildx build --platform linux/amd64 --pull --no-cache --load \
-            --tag ruby-news:premerge .
-
-      # 진입점(DB 준비)을 실행하지 않고 최종 이미지에서 네이티브 확장을 실제로 로드한다.
-      - name: Verify locked gems and native extensions
-        run: |
-          docker run --rm --network none --entrypoint bundle ruby-news:premerge check
-          docker run --rm --network none --entrypoint bundle ruby-news:premerge exec ruby -e '
-            expected = File.read(".ruby-version").strip.delete_prefix("ruby-")
-            abort "Unexpected Ruby: #{RUBY_VERSION}" unless RUBY_VERSION == expected || RUBY_VERSION.start_with?("#{expected}.")
-            %w[cruise ffi google/protobuf herb inkmark mxc nokogiri pg rubydex sqlite3].each do |name|
-              require name
-              puts "Loaded #{name}"
-            end
-          '
-          docker run --rm --network none --entrypoint sh ruby-news:premerge -ec '
-            ! command -v cargo && ! command -v rustc
-          '
-
-  scan_ruby:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          bundler-cache: true
-
-      - name: Scan for common Rails security vulnerabilities using static analysis
-        run: bin/brakeman --no-pager
-
-      - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
-
-  lint:
+  # DB 없이 몇 초면 끝나는 검사를 한 러너에 모은다. 잡으로 나누면 검사보다 Ruby 준비에 시간을 더 쓴다.
+  # 앞 검사가 실패해도 나머지 결과를 모두 보여 준다.
+  static:
     runs-on: ubuntu-latest
     env:
       RUBOCOP_CACHE_ROOT: tmp/rubocop
@@ -140,6 +148,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Set up Ruby
+        id: ruby
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: .ruby-version
@@ -156,20 +165,16 @@ jobs:
             rubocop-${{ runner.os }}-${{ env.DEPENDENCIES_HASH }}-
 
       - name: Lint code for consistent style
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
         run: bin/rubocop -f github
 
-  typecheck:
-    runs-on: ubuntu-latest
+      - name: Scan for common Rails security vulnerabilities using static analysis
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
+        run: bin/brakeman --no-pager
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
+      - name: Scan for known security vulnerabilities in gems used
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
+        run: bin/bundler-audit
 
       # Sorbet is the only type checker. Steep, the `sig/` RBS tree and the
       # `rbs collection` were removed on 2026-08-05: the inline `#:` comments
@@ -197,6 +202,7 @@ jobs:
       # A NEW file with no sigil defaults to `false` and is therefore invisible
       # to this gate -- add one when creating files.
       - name: Type check with Sorbet
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
         run: bundle exec srb tc
 
       # `srb tc` reads sorbet/rbi/gems but never asks whether those RBIs still
@@ -216,11 +222,13 @@ jobs:
       #
       # Fix a failure with `bin/tapioca gem` and commit the result.
       - name: Check gem RBIs match Gemfile.lock
+        if: ${{ !cancelled() && steps.ruby.outcome == 'success' }}
         run: bundle exec tapioca gem --verify
 
   # Packwerk 계층 경계 검사. 규칙과 기존 위반 목록은 docs/architecture-layers.md를 본다.
   # Packwerk가 config/environment로 앱 전체를 부팅하므로 libvips와
   # 모델 로딩에 필요한 PostgreSQL 스키마를 테스트 환경에 준비한다.
+  # SECRET_KEY_BASE_DUMMY를 주지 않는다: Linux에서 스킬 샌드박스를 쓸 수 있는지 부팅 때 확인하는 유일한 CI 잡이다.
   boundaries:
     runs-on: ubuntu-latest
 
@@ -239,22 +247,16 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 50
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
-
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+      - name: Set up Rails
+        uses: ./.github/actions/setup-rails
 
       - name: Prepare database
         run: bin/rails db:create:primary db:schema:load:primary
@@ -271,11 +273,38 @@ jobs:
       - name: Check layer boundaries reject upward references
         run: bin/packwerk-layer-probe
 
+      # 마이그레이션만으로 커밋된 schema.rb를 재현할 수 있는지 본다. schema.rb가 있으면
+      # 빈 DB의 `db:migrate`가 그것을 먼저 로드하므로, 파일을 치우고 별도 DB에서 전체
+      # 마이그레이션을 실제로 돌린다. 비교 기준은 git에서 꺼낸 커밋본이다.
+      #
+      # 실패하면 로컬에서 같은 절차(schema.rb 치우고 새 DB에 db:migrate)로 덤프해 커밋한다.
+      # `!cancelled()`: 앞 단계가 실패해도 드리프트 여부는 따로 알려 준다.
+      - name: Check db/schema.rb matches migrations
+        if: ${{ !cancelled() }}
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_schema_check
+        run: |
+          git show HEAD:db/schema.rb > "$RUNNER_TEMP/schema.committed.rb"
+          rm db/schema.rb
+          bin/rails db:create:primary db:migrate:primary
+          diff -u "$RUNNER_TEMP/schema.committed.rb" db/schema.rb
+
+  # 스위트를 러너 셋에 나누고, 러너 안에서는 bin/ci-test-lanes가 DB만 나눠 갈래를 동시에 돌린다.
+  # 커버리지는 quality 잡이 합친다.
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [rspec, minitest, contract]
 
-    permissions:
-      packages: write
+    env:
+      RAILS_ENV: test
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
+      PGGSSENCMODE: disable
+      # ruby_llm이 부팅마다 하는 샌드박스 점검을 생략한다. mxc 0.5가 러너의 /usr 전체를 훑어 첫 부팅이 20초 넘게 느려진다.
+      # test 환경의 secret_key_base는 바뀌지 않는다. 점검 자체는 boundaries 잡이 계속 한다.
+      SECRET_KEY_BASE_DUMMY: "1"
 
     services:
       postgres:
@@ -292,20 +321,26 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
-        with:
-          ruby-version: .ruby-version
-          bundler-cache: true
+      - name: Set up Rails
+        uses: ./.github/actions/setup-rails
 
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+      # 잡이 끝나면 버리는 DB라 디스크 동기화를 끈다. 갈래들이 커밋마다 서로의 fsync를 기다리지 않게 한다.
+      - name: Turn off PostgreSQL disk syncs
+        run: |
+          psql "${TEST_DATABASE_URL%/*}/postgres" -v ON_ERROR_STOP=1 \
+            -c "ALTER SYSTEM SET fsync = off" \
+            -c "ALTER SYSTEM SET full_page_writes = off" \
+            -c "ALTER SYSTEM SET synchronous_commit = off" \
+            -c "SELECT pg_reload_conf()"
 
-      - name: Prepare database
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
-        run: bin/rails db:create db:migrate
+      # 레이아웃이 builds/tailwind.css를 직접 링크한다. DB와 서로 기대지 않아 함께 준비한다.
+      - name: Prepare database and Tailwind CSS
+        # Rails가 첫 부팅에 만드는 비밀값 파일을 미리 둔다. 없으면 동시에 부팅한 한쪽이 쓰다 만 빈 파일을 읽어 실패한다.
+        run: |
+          mkdir -p tmp && openssl rand -hex 64 > tmp/local_secret.txt
+          bin/rails tailwindcss:build & tailwind=$!
+          bin/rails db:create db:migrate
+          wait "$tailwind"
 
       # 빈 DB의 `db:migrate`는 커밋된 schema.rb를 로드하고, 그 버전 이후의 마이그레이션을
       # 실행한 뒤 schema.rb를 다시 덤프해 워킹트리 파일을 덮어쓴다(test는
@@ -315,180 +350,44 @@ jobs:
       - name: Check db/schema.rb round-trips
         run: git diff --exit-code -- db/schema.rb
 
-      # RSpec를 먼저 실행해 커버리지를 계측하고, 이어서 Minitest를 실행한다.
-      # 두 스텝은 같은 job의 동일한 coverage/ 디렉토리를 공유하므로 결과가 병합되며,
-      # Minitest의 at_exit(persist_result!)가 마지막에 돌아 병합된 최종 스냅샷을 저장한다.
-      # 레이아웃이 builds/tailwind.css를 직접 링크한다. bin/rails test는 test:prepare에서 빌드하지만
-      # RSpec이 먼저 돌므로 따로 빌드한다(프로덕션은 assets:precompile이 빌드).
-      - name: Build Tailwind CSS
-        run: bin/rails tailwindcss:build
-
-      - name: Check OpenAPI document matches rswag specs
+      - name: Run test suites
         env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
-        run: |
-          bin/rake rswag:specs:swaggerize
-          git diff --exit-code -- swagger/v1/swagger.yaml
-
-      - name: Run RSpec with coverage
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
           RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          PGGSSENCMODE: disable
-        run: bundle exec rspec
+        run: bin/ci-test-lanes ${{ matrix.suite }}
 
-      - name: Check API snapshot drift
-        if: ${{ !cancelled() }}
-        run: |
-          status="$(git status --porcelain --untracked-files=all -- spec/fixtures/api_snapshots spec/fixtures/api_effects)"
-          if [ -n "$status" ]; then
-            printf '%s\n' "$status"
-            exit 1
-          fi
+      - name: Upload coverage
+        if: matrix.suite != 'contract'
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.suite }}
+          path: coverage/.resultset.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
-      # 스냅샷을 RSpec 밖의 HTTP 서버에서도 재현할 수 있는지 본다. 상태를 비우므로 별도 DB를 쓴다.
-      - name: Check API parity over HTTP
-        env:
-          RAILS_ENV: test
-          PARITY_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_parity_test
-          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          PGGSSENCMODE: disable
-        run: |
-          TEST_DATABASE_URL="$PARITY_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary
-          bin/api-parity-rails
-          bin/api-parity-rails \
-            post_api_v1_auth_login_token \
-            post_api_v1_auth_login_session \
-            post_api_v1_articles_created \
-            get_api_v1_home_authenticated \
-            delete_api_v1_articles_slug_like_invalid_csrf
-
-      - name: Run tests with coverage
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
-          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          PGGSSENCMODE: disable
-        run: bin/rails test
-
-      # 위 두 스위트의 병합 스냅샷으로 판정하며 실패는 test 잡을 실패시킨다.
-      - name: Check quality gates
-        run: bin/rake quality
-
-      # 마이그레이션만으로 커밋된 schema.rb를 재현할 수 있는지 본다. schema.rb가 있으면
-      # 빈 DB의 `db:migrate`가 그것을 먼저 로드하므로, 파일을 치우고 별도 DB에서 전체
-      # 마이그레이션을 실제로 돌린다. 워킹트리의 schema.rb는 Prepare database가 이미
-      # 다시 덤프한 파일이라, 비교 기준은 git에서 커밋본을 꺼낸다.
-      #
-      # 실패하면 로컬에서 같은 절차(schema.rb 치우고 새 DB에 db:migrate)로 덤프해 커밋한다.
-      # `!cancelled()`: 테스트가 실패해도 드리프트 여부는 따로 알려 준다.
-      - name: Check db/schema.rb matches migrations
-        if: ${{ !cancelled() }}
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_schema_check
-        run: |
-          git show HEAD:db/schema.rb > "$RUNNER_TEMP/schema.committed.rb"
-          rm db/schema.rb
-          bin/rails db:create:primary db:migrate:primary
-          diff -u "$RUNNER_TEMP/schema.committed.rb" db/schema.rb
-
-  # 테스트 프로파일링. 결과는 Actions 요약 화면에 바로 뜨고, Vernier
-  # 플레임그래프는 아티팩트로 받아 profiler.firefox.com 에 올린다.
-  #
-  # PR이 아니라 main push에만 돈다. 계측 고유 비용은 15초 남짓인데, 별도 잡을
-  # 두는 한 셋업(Ruby 설치·libvips·컨테이너)이 통째로 중복되고 test 잡과
-  # 병렬로 같은 캐시·네트워크를 다투느라 잡 하나가 3분을 먹었다 -- PR 파이프라인
-  # 벽시계가 2분에서 3분으로 늘어난다. 프로파일은 회귀 추이를 보는 용도라
-  # 머지마다 쌓이면 충분하다.
-  #
-  # `continue-on-error`: 계측이 깨져도 머지를 막지 않는다. 테스트 통과 여부는
-  # test 잡이 판정한다.
-  profile:
-    if: github.event_name == 'push'
+  quality:
+    needs: test
     runs-on: ubuntu-latest
-    continue-on-error: true
-
-    permissions:
-      packages: write
-
-    services:
-      postgres:
-        # Public image, so no credentials: Dependabot-triggered runs cannot read
-        # Actions secrets, and an empty password makes the whole job invalid.
-        image: ghcr.io/stadia/ra-pg:18
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        ports:
-          - 5432:5432
-
     env:
-      RAILS_ENV: test
-      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
-      RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-      PGGSSENCMODE: disable
+      SECRET_KEY_BASE_DUMMY: "1" # test 잡과 같은 이유
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@v1
+      - name: Set up Rails
+        uses: ./.github/actions/setup-rails
+
+      - name: Download coverage
+        uses: actions/download-artifact@v8
         with:
-          ruby-version: .ruby-version
-          bundler-cache: true
+          pattern: coverage-*
+          path: tmp/coverage
 
-      - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
-
-      - name: Prepare database
-        run: bin/rails db:create db:migrate
-
-      # 프로파일러 ENV는 잡이 아니라 스텝에만 건다. 잡 레벨에 두면 test-prof가
-      # Bundler.require로 부팅 때 실려 있는 탓에 `db:create db:migrate`까지
-      # 프로파일돼, 접미사 없는 Vernier 리포트가 아티팩트에 섞인다.
-      #
-      # 두 러너의 Vernier 산출물은 같은 파일명을 쓰므로 TEST_PROF_REPORT로
-      # 접미사를 갈라 뒤 실행이 앞 실행을 덮어쓰지 않게 한다.
-      #
-      # `|| true`: 프로파일 실행이 실패해도 요약과 아티팩트는 남겨야 한다.
-      # 테스트 통과 여부는 test 잡이 판정하므로 여기서 중단할 이유가 없다.
-      - name: Profile minitest
-        env:
-          EVENT_PROF: sql.active_record
-          EVENT_PROF_TOP: "10"
-          TAG_PROF: type
-          TEST_VERNIER: "1"
-          TEST_PROF_REPORT: minitest
-        run: bin/rails test 2>&1 | tee tmp/profile-minitest.log || true
-
-      - name: Profile RSpec
-        env:
-          EVENT_PROF: sql.active_record
-          EVENT_PROF_TOP: "10"
-          TAG_PROF: type
-          TEST_VERNIER: "1"
-          TEST_PROF_REPORT: rspec
-        run: bundle exec rspec 2>&1 | tee tmp/profile-rspec.log || true
-
-      - name: Write step summary
+      - name: Check quality gates
         run: |
-          bin/test-profile-summary \
-            minitest:tmp/profile-minitest.log \
-            rspec:tmp/profile-rspec.log >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload profile artifacts
-        uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: test-profile
-          path: |
-            tmp/test_prof/
-            tmp/profile-*.log
-          retention-days: 7
+          bin/persist-merged-coverage tmp/coverage/*/.resultset.json
+          bin/rake quality
 
   # 복잡도 × 변경 빈도 참고 리포트(docs/quality/rubycritic.md). 머지를 막는 게이트가
   # 아니라 추세를 보는 용도라 main push와 수동 실행에서 돈다. 머지 전 확인·재실행은

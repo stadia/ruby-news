@@ -14,20 +14,6 @@ class TagTest < ActiveSupport::TestCase
     @article = articles(:ruby_article)
   end
 
-  # ========== Inheritance Tests ==========
-
-  test "ActsAsTaggableOn::Tag를 상속해야 한다" do
-    assert_includes Tag.ancestors, ActsAsTaggableOn::Tag
-  end
-
-  test "ActsAsTaggableOn 기능이 있어야 한다" do
-    # Test that basic taggable functionality is available
-    assert_respond_to Tag, :find_or_create_with_like_by_name
-    assert_respond_to Tag, :named
-    assert_respond_to @ruby_tag, :name
-    assert_respond_to @ruby_tag, :taggings
-  end
-
   # ========== Scope Tests ==========
 
   test "confirmed 스코프는 확정된 태그를 반환해야 한다" do
@@ -67,33 +53,6 @@ class TagTest < ActiveSupport::TestCase
   end
 
   # ========== Tag Name Tests ==========
-
-  test "다양한 태그 이름 형식을 처리해야 한다" do
-    valid_names = [
-      "ruby",
-      "rails",
-      "ruby-on-rails",
-      "ruby_on_rails",
-      "Ruby",
-      "RAILS",
-      "CamelCase",
-      "snake_case",
-      "kebab-case",
-      "MiXeD_CaSe-Format",
-      "ruby3.4",
-      "rails8.0"
-    ]
-
-    valid_names.each do |name|
-      tag = Tag.new(name: name)
-
-      # Basic creation should work (inherited from ActsAsTaggableOn)
-      assert tag.name = name
-      assert_nothing_raised do
-        tag.save! if tag.valid?
-      end
-    end
-  end
 
   test "한글 태그 이름을 처리해야 한다" do
     korean_names = [
@@ -150,15 +109,6 @@ class TagTest < ActiveSupport::TestCase
     assert_not_includes Tag.unconfirmed, confirmed_tag
   end
 
-  test "미확정 태그를 생성해야 한다" do
-    unconfirmed_tag = Tag.new(name: "unconfirmed-test", is_confirmed: false)
-    unconfirmed_tag.save!
-
-    assert_not unconfirmed_tag.is_confirmed?
-    assert_includes Tag.unconfirmed, unconfirmed_tag
-    assert_not_includes Tag.confirmed, unconfirmed_tag
-  end
-
   test "확정 상태를 변경할 수 있어야 한다" do
     tag = Tag.create!(name: "changeable-tag", is_confirmed: false)
 
@@ -172,41 +122,6 @@ class TagTest < ActiveSupport::TestCase
     # Should now be confirmed
     assert_includes Tag.confirmed, tag
     assert_not_includes Tag.unconfirmed, tag
-  end
-
-  # ========== Taggings Count Tests ==========
-
-  test "taggings 개수를 추적해야 한다" do
-    # Test that taggings_count reflects actual usage
-    tag = @ruby_tag
-
-    if tag.respond_to?(:taggings_count)
-      initial_count = tag.taggings_count
-
-      # Add tag to an article
-      @article.tag_list.add(tag.name)
-      @article.save!
-
-      # Count should increase (if counter cache is implemented)
-      tag.reload
-
-      # Note: This test depends on counter cache configuration
-      if tag.taggings_count == initial_count
-        assert true, "Counter cache not implemented or not updated yet"
-      else
-        assert_operator tag.taggings_count, :>, initial_count, "Taggings count should increase"
-      end
-    else
-      assert true, "taggings_count column not available"
-    end
-  end
-
-  test "taggings 개수가 0인 경우를 처리해야 한다" do
-    minimal_tag = tags(:minimal_tag)
-
-    if minimal_tag.respond_to?(:taggings_count)
-      assert_equal 0, minimal_tag.taggings_count
-    end
   end
 
   # ========== Integration with ActsAsTaggableOn Tests ==========
@@ -228,47 +143,6 @@ class TagTest < ActiveSupport::TestCase
     new_tag = Tag.find_by(name: "new-tag")
 
     assert_not_nil new_tag
-  end
-
-  test "find_or_create_with_like_by_name으로 태그를 찾거나 생성해야 한다" do
-    # Test existing tag
-    tag_name = "test-tag-" + SecureRandom.hex(4)
-    created_tag = Tag.create!(name: tag_name, is_confirmed: true)
-    found_tag = Tag.find_or_create_with_like_by_name(tag_name)
-
-    assert_equal created_tag, found_tag
-
-    # Test new tag creation
-    new_tag_name = "brand-new-tag-" + SecureRandom.hex(4)
-    newly_created_tag = Tag.find_or_create_with_like_by_name(new_tag_name)
-
-    assert_not_nil newly_created_tag
-    assert_equal new_tag_name, newly_created_tag.name
-    assert_predicate newly_created_tag, :persisted?
-  end
-
-  # ========== Case Sensitivity Tests ==========
-
-  test "대소문자 구분을 적절하게 처리해야 한다" do
-    # Test behavior with different cases
-    lower_case = "ruby"
-    upper_case = "RUBY"
-    mixed_case = "Ruby"
-
-    # This behavior depends on ActsAsTaggableOn configuration
-    tags = [ lower_case, upper_case, mixed_case ].map do |name|
-      Tag.find_or_create_with_like_by_name(name)
-    end
-
-    # Document the actual behavior - might be case sensitive or insensitive
-    if tags.uniq.size == 1
-      # Case insensitive
-      assert_equal tags[0], tags[1]
-      assert_equal tags[0], tags[2]
-    else
-      # Case sensitive
-      assert tags.all?(&:persisted?)
-    end
   end
 
   # ========== Special Characters Tests ==========
@@ -297,30 +171,6 @@ class TagTest < ActiveSupport::TestCase
         # If invalid, should have appropriate validation errors
         assert_not_empty tag.errors
       end
-    end
-  end
-
-  # ========== Performance Tests ==========
-
-  test "확정된 태그를 효율적으로 쿼리해야 한다" do
-    assert_queries(1) do
-      Tag.confirmed.limit(10).to_a
-    end
-  end
-
-  test "미확정 태그를 효율적으로 쿼리해야 한다" do
-    assert_queries(1) do
-      Tag.unconfirmed.limit(10).to_a
-    end
-  end
-
-  test "이름으로 태그를 효율적으로 찾아야 한다" do
-    tag_name = @ruby_tag.name
-
-    assert_queries(1) do
-      found_tag = Tag.find_by(name: tag_name)
-
-      assert_equal @ruby_tag, found_tag
     end
   end
 
@@ -410,130 +260,11 @@ class TagTest < ActiveSupport::TestCase
     assert_includes empty_tag.errors[:name], "내용을 입력해 주세요"
   end
 
-  test "태그 이름에 있는 공백을 처리해야 한다" do
-    whitespace_names = [
-      " leading-space",
-      "trailing-space ",
-      "  both-spaces  ",
-      "internal space",
-      "multiple   internal    spaces",
-      "\ttab-characters\t",
-      "\nnewline-characters\n"
-    ]
-
-    whitespace_names.each do |name|
-      tag = Tag.new(name: name, is_confirmed: false)
-
-      # Behavior depends on validation/normalization rules
-      if tag.valid?
-        tag.save!
-        # Tag name might be normalized or kept as-is
-        assert_not_nil tag.name
-      else
-        # If invalid, should have appropriate validation
-        assert_not_empty tag.errors
-      end
-    end
-  end
-
   # ========== Fixture Validation Tests ==========
 
   test "모든 fixture 태그는 유효해야 한다" do
     Tag.all.each do |tag|
       assert_predicate tag, :valid?, "Tag #{tag.name} should be valid: #{tag.errors.full_messages.join(', ')}"
     end
-  end
-
-  test "fixture 태그는 적절한 확정 상태를 가져야 한다" do
-    # Confirmed tags
-    confirmed_fixture_tags = [ @ruby_tag, @rails_tag, @performance_tag, @special_tag ]
-
-    confirmed_fixture_tags.each do |tag|
-      assert_predicate tag, :is_confirmed?, "Tag #{tag.name} should be confirmed"
-    end
-
-    # Unconfirmed tags
-    unconfirmed_fixture_tags = [ @new_feature_tag, @korean_tag ]
-
-    unconfirmed_fixture_tags.each do |tag|
-      assert_not tag.is_confirmed?, "Tag #{tag.name} should be unconfirmed"
-    end
-  end
-
-  test "fixture 태그는 합리적인 이름을 가져야 한다" do
-    Tag.all.each do |tag|
-      assert_not_nil tag.name
-      assert_not tag.name.empty?
-      assert_operator tag.name.length, :>, 0
-    end
-  end
-
-  # ========== Integration with Korean Timezone ==========
-
-  test "한국 시간대와 함께 작동해야 한다" do
-    Time.zone = "Asia/Seoul"
-
-    tag = Tag.create!(
-      name: "시간대-테스트",
-      is_confirmed: false
-    )
-
-    assert_equal "Asia/Seoul", Time.zone.name
-    assert_kind_of ActiveSupport::TimeWithZone, tag.created_at
-    assert_kind_of ActiveSupport::TimeWithZone, tag.updated_at
-  end
-
-  # ========== Batch Operations Tests ==========
-
-  test "일괄 확정을 효율적으로 처리해야 한다" do
-    # Create some unconfirmed tags
-    unconfirmed_tag_names = [ "batch-1", "batch-2", "batch-3" ]
-    unconfirmed_tags = unconfirmed_tag_names.map do |name|
-      Tag.create!(name: name, is_confirmed: false)
-    end
-
-    # Batch confirm them
-    Tag.where(id: unconfirmed_tags.map(&:id)).update_all(is_confirmed: true)
-
-    # Verify they're all confirmed
-    unconfirmed_tags.each do |tag|
-      tag.reload
-
-      assert_predicate tag, :is_confirmed?
-      assert_includes Tag.confirmed, tag
-    end
-  end
-
-  test "효율적인 태그 정리 작업을 지원해야 한다" do
-    # Create tags with no taggings
-    unused_tags = 3.times.map do |i|
-      Tag.create!(name: "unused-" + i.to_s, is_confirmed: false, taggings_count: 0)
-    end
-
-    # Should be able to clean up unused tags efficiently
-    initial_count = Tag.count
-
-    # Delete unused tags (those with 0 taggings_count)
-    Tag.where(taggings_count: 0, name: unused_tags.map(&:name)).delete_all
-
-    final_count = Tag.count
-
-    assert_equal initial_count - 3, final_count
-  end
-
-  private
-
-  # Helper method for testing query count
-  def assert_queries(expected_count)
-    queries = []
-    ActiveSupport::Notifications.subscribe("sql.active_record") do |name, start, finish, id, payload|
-      queries << payload[:sql] unless payload[:sql] =~ /^(BEGIN|COMMIT|ROLLBACK|SAVEPOINT|RELEASE)/i
-    end
-
-    yield
-
-    assert_equal expected_count, queries.size, "Expected #{expected_count} queries, got #{queries.size}"
-  ensure
-    ActiveSupport::Notifications.unsubscribe("sql.active_record")
   end
 end

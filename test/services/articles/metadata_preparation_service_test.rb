@@ -12,7 +12,7 @@ module Articles
       response = Response.new("<html><title>Redirected</title></html>", 200, {})
       fetched = SafeHttp::Fetched.new(response: response, url: "https://EXAMPLE.com:8443/Final?v=AbC&utm_source=x")
 
-      MetadataPreparation.stub(:fetch_url_content, fetched) do
+      SafeHttp.stub(:get_following_redirects, fetched) do
         assert_predicate MetadataPreparationService.new.call(article), :success?
       end
       assert_equal "https://example.com:8443/Final?v=AbC", article.url

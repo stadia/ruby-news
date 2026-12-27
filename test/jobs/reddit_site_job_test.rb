@@ -7,10 +7,6 @@ class RedditSiteJobTest < ActiveSupport::TestCase
 
   MockMetadataResponse = Struct.new(:body, :status, :headers)
 
-  test "RedditSiteJob은 ApplicationJob을 상속한다" do
-    assert_includes RedditSiteJob.ancestors, ActiveJob::Base
-  end
-
   test "REDDIT_HOSTS 상수가 정의되어 있다" do
     assert_includes RedditSiteJob::REDDIT_HOSTS, "reddit.com"
     assert_includes RedditSiteJob::REDDIT_HOSTS, "redd.it"
@@ -186,7 +182,7 @@ class RedditSiteJobTest < ActiveSupport::TestCase
   def with_stubbed_metadata_fetch(body = "<html><head><title>Fetched Title</title></head><body>Body</body></html>")
     response = MockMetadataResponse.new(body, 200, {})
 
-    Articles::MetadataPreparation.stub(:fetch_url_content, ->(url) { SafeHttp::Fetched.new(response:, url:) }) do
+    SafeHttp.stub(:get_following_redirects, ->(url) { SafeHttp::Fetched.new(response:, url:) }) do
       yield
     end
   end

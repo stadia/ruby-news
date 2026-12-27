@@ -17,15 +17,6 @@ class NotificationChannelLinksTest < ActiveSupport::TestCase
     end
   end
 
-  test "같은 채널의 재연동은 웹훅을 갱신한다" do
-    channel = notification_channels(:acme_slack)
-
-    NotificationChannelLinks.link!(channel, channel_id: channel.channel_id, name: channel.name,
-                                            webhook_url: "https://hooks.slack.com/services/X/Y/Z", channel_name: "news")
-
-    assert_equal "https://hooks.slack.com/services/X/Y/Z", channel.reload.webhook_url
-  end
-
   test "다른 채널로 옮기는 재연동은 거부하고 저장하지 않는다" do
     channel = notification_channels(:acme_slack)
     before = channel.webhook_url

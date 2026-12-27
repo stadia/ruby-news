@@ -10,7 +10,7 @@
 # 정제 전에 <figure><img><figcaption>으로 바꿔 둔다. 그대로 두면 태그째 지워진다.
 #
 # 본문은 저장할 때(sanitize)와 API로 내보낼 때(PostSerializer의 sanitize 헬퍼) 두 번
-# 정제된다. 헬퍼는 HTML5 파서를 쓰므로 저장 쪽도 같은 파서(SANITIZER)로 맞춰, 저장본을
+# 정제된다. 헬퍼는 HTML5 파서를 쓰므로 저장 쪽도 같은 파서(sanitizer)로 맞춰, 저장본을
 # 다시 정제해도 어느 경로에서든 모양이 그대로이게 한다(#1026).
 module BlogBody
   # 섹션 제목·구분선·이미지, 취소선·밑줄·글자색/배경색, 표.
@@ -105,13 +105,19 @@ module BlogBody
   end
 
   SCRUBBER = Scrubber.new
-  # 화면의 sanitize 헬퍼와 같은 vendor를 사용한다.
-  SANITIZER = ActionView::Helpers::SanitizeHelper.sanitizer_vendor.safe_list_sanitizer
 
   class << self
+    # ActionView::Railtie는 config.after_initialize(eager_load! 이후)에서 sanitizer_vendor를
+    # HTML5로 설정한다. 모듈 로드 시점에 상수로 고정하면 production·CI(eager_load = true)에서
+    # HTML4로 묶이므로 호출 시점에 읽는다.
+    #: () -> singleton(Rails::HTML::Sanitizer)
+    def sanitizer
+      ActionView::Helpers::SanitizeHelper.sanitizer_vendor.safe_list_sanitizer
+    end
+
     #: (String?) -> String
     def sanitize(html)
-      SANITIZER.new.sanitize(expand_image_attachments(html.to_s), scrubber: SCRUBBER).to_s
+      sanitizer.new.sanitize(expand_image_attachments(html.to_s), scrubber: SCRUBBER).to_s
     end
 
     # 저장된 본문을 에디터에 다시 넣을 값으로 바꾼다. Lexxy는 <img>만 이미지로 읽고

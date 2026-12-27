@@ -14,8 +14,6 @@ FROM docker.io/library/ruby:$RUBY_VERSION-slim AS base
 # Rails app lives here
 WORKDIR /rails
 
-ARG COMMIT_SHA=unknown
-
 # Install base packages
 RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y curl libjemalloc2 libvips postgresql-client && \
@@ -24,7 +22,6 @@ RUN apt-get update -qq && \
 
 # Set production environment variables and enable jemalloc for reduced memory usage and latency.
 ENV RAILS_ENV="production" \
-    APP_REVISION="${COMMIT_SHA}" \
     BUNDLE_DEPLOYMENT="1" \
     BUNDLE_PATH="/usr/local/bundle" \
     BUNDLE_WITHOUT="development" \
@@ -74,8 +71,6 @@ RUN bundle install && \
 # Copy application code
 COPY . .
 
-RUN curl -sLo app/assets/tailwind/tw-animate.css https://raw.githubusercontent.com/Wombosvideo/tw-animate-css/refs/heads/main/src/tw-animate.css
-
 # Precompile bootsnap code for faster boot times.
 # -j 1 disable parallel compilation to avoid a QEMU bug: https://github.com/rails/bootsnap/issues/495
 RUN bundle exec bootsnap precompile -j 1 app/ lib/
@@ -104,6 +99,10 @@ COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
 RUN test -s /rails/public/spa-assets/index.html && grep -qF '<!--HEAD-->' /rails/public/spa-assets/index.html || (echo 'SPA 셸(public/spa-assets/index.html)이 없거나 <!--HEAD--> 마커가 없다: web stage 빌드를 확인한다' >&2 && false)
 RUN test -s /rails/public/spa-assets/config.json || (echo 'SPA 설정(public/spa-assets/config.json)이 없다: config/spa 복사를 확인한다' >&2 && false)
+
+# 커밋마다 바뀌는 값이라 마지막 단계에 둔다. base에 두면 bundle install까지 매번 다시 돈다.
+ARG COMMIT_SHA=unknown
+ENV APP_REVISION="${COMMIT_SHA}"
 
 # Entrypoint prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]

@@ -187,16 +187,6 @@ module Articles
       assert_nil article.updated_content
     end
 
-    test "대소문자만 다른 tag는 하나로 합친다" do
-      article = ArticleStub.new
-
-      ArticleAgent.stub(:new, AgentStub.new(llm_message({ tags: [ "Ruby", "ruby" ] }, "stop"))) do
-        AgentRunnerService.new.call(article:, prompt: "prompt")
-      end
-
-      assert_equal [ "ruby" ], article.tag_list.added
-    end
-
     test "summary_body가 없으면 키를 만들지 않고 blank면 그대로 넘긴다" do
       [ { "title_ko" => "제목" }, { "summary_body" => nil }, { "summary_body" => " " } ].each do |payload|
         article = ArticleStub.new

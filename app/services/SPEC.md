@@ -11,6 +11,10 @@ depends-on: [ruby-news-domain, ruby-news-discovery]
 
 코드 분석을 바탕으로 작성했으며 사용자 검토와 승인을 거쳤다. 인스턴스 기반 서비스는 처리 순서·실패 전파·외부 전달 정책을 소유한다. 순수 계산과 영속 모델의 제약은 각각의 소유 경계에 둔다. 전체 연결은 `ruby-news-architecture`를 따른다.
 
+## 기사 등록
+
+`Articles::SubmissionService`는 사용자가 제출한 URL의 저장·유니크 제약 판정(slug 재시도 포함)·기존 기사 조회·초기 좋아요와 `ArticleJob` 등록·사용자용 오류 치환을 하나의 `OperationService` 유스케이스로 소유한다. `RecordNotUnique` 복구는 저장 단계에만 한정해 저장 이후의 좋아요·잡 등록 예외가 중복 안내로 가려지지 않게 한다.
+
 ## 기사 파이프라인
 
 ArticleAgentsService는 본문 확보 → 임베딩 → 한국어 요약·메타데이터 → 윤문 → 썸네일 예약 → 일본어 번역 → 무관 기사 정리 순으로 동작한다. 보조 산출물 실패를 모두 기사 본문 실패와 동일하게 다루지 않는다.

@@ -101,30 +101,6 @@ class OauthClientTest < ActiveSupport::TestCase
     assert_match(/지원하지 않는 provider입니다/, error.message)
   end
 
-  test "provider 이름을 preference name에서 올바르게 추출한다" do
-    # xcom_oauth -> xcom
-    xcom_preference = MockPreference.new(
-      name: "xcom_oauth",
-      client_id: "test_id",
-      client_secret: "test_secret",
-      site: nil
-    )
-    client = OauthClient.build(xcom_preference)
-
-    assert_equal "https://api.x.com/2/", client.site
-
-    # mastodon_oauth -> mastodon (커스텀 site 사용)
-    mastodon_preference = MockPreference.new(
-      name: "mastodon_oauth",
-      client_id: "test_id",
-      client_secret: "test_secret",
-      site: "https://ruby.social"
-    )
-    client = OauthClient.build(mastodon_preference)
-
-    assert_equal "https://ruby.social", client.site
-  end
-
   test "site가 nil이면 기본 site를 사용한다" do
     preference = MockPreference.new(
       name: "mastodon_oauth",

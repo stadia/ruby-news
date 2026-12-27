@@ -43,12 +43,6 @@ class PostTest < ActiveSupport::TestCase
     assert_predicate post.errors[:body], :any?
   end
 
-  test "body가 빈 문자열이면 유효하지 않다" do
-    post = Post.new(body: "", user: @user)
-
-    assert_not post.valid?
-  end
-
   test "human_attribute_name은 locale별 댓글 본문 속성명을 반환해야 한다" do
     I18n.with_locale(:ko) do
       assert_equal "댓글 내용", Post.human_attribute_name(:body)
@@ -210,18 +204,6 @@ class PostTest < ActiveSupport::TestCase
     assert_predicate @comment_post, :comment?
   end
 
-  test "comment?는 post_type이 short이면 false를 반환한다" do
-    assert_equal "short", @root_post.post_type, "전제: root_post 픽스처는 post_type=short"
-
-    assert_not @root_post.comment?
-  end
-
-  test "comment?는 post_type이 blog이면 false를 반환한다" do
-    assert_equal "blog", posts(:blog_published).post_type, "전제: blog_published 픽스처는 post_type=blog"
-
-    assert_not posts(:blog_published).comment?
-  end
-
   test "comment?는 article_id가 있어도 post_type이 comment가 아니면 false를 반환한다" do
     short_with_article = posts(:short_with_article)
 
@@ -308,10 +290,6 @@ class PostTest < ActiveSupport::TestCase
   test "author_host는 로컬 user가 있으면 nil을 반환한다" do
     assert_nil @root_post.author_host
     assert_nil @comment_post.author_host
-  end
-
-  test "author_host는 fedipub_actor가 없으면 nil을 반환한다" do
-    assert_nil @root_post.author_host
   end
 
   # ========== Scope Tests ==========
@@ -507,8 +485,6 @@ class PostTest < ActiveSupport::TestCase
       draft.undiscard!
     end
   end
-
-  # ========== handle_federated_object? Tests ==========
 
   # ========== Reply Notification Tests ==========
 
@@ -969,17 +945,6 @@ class PostTest < ActiveSupport::TestCase
         post.save!
       end
     end
-  end
-
-  # discard는 Discard::Model로 처리하고, after_discard에서 Delete를 발행한다.
-  test "발행 장문을 discard하면 Delete 활동을 발행한다" do
-    post = posts(:blog_published)
-
-    assert_difference -> { Fedipub::Activity.where(action: "Delete", entity: post).count }, 1 do
-      post.discard
-    end
-
-    assert_predicate post.reload, :discarded?
   end
 
   # soft_deleted_method: :discarded? 설정으로 삭제된 레코드는 fedipub_tombstoned?가

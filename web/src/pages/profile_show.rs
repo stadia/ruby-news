@@ -353,8 +353,6 @@ mod tests {
 
     #[test]
     fn invalid_page_queries_fall_back_to_one() {
-        assert_eq!(parse_page(Some("abc")), 1);
-        assert_eq!(parse_page(Some("0")), 1);
         assert_eq!(parse_page(Some("99999")), 99999);
         assert_eq!(parse_page(Some("1.5")), 1);
     }

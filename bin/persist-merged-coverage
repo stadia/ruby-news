@@ -1,0 +1,25 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+# rbs_inline: disabled
+
+# CI 러너들이 남긴 SimpleCov .resultset.json을 합쳐 품질 게이트가 읽는 스냅샷으로 저장한다.
+#
+#   bin/persist-merged-coverage tmp/coverage/*/.resultset.json
+
+require "bundler/setup"
+require "fileutils"
+require "pathname"
+require "simplecov"
+require_relative "../lib/quality/coverage_snapshot"
+
+# bin/ci-test-lanes의 갈래 이름. 하나라도 빠지면 낮은 커버리지로 조용히 통과·실패하지 않게 멈춘다.
+EXPECTED = %w[Minitest-1 Minitest-2 RSpec-1 RSpec-2].freeze
+
+SimpleCov.configure { load_profile "rails" }
+result = SimpleCov::ResultMerger.merge_results(*ARGV, ignore_timeout: true)
+missing = EXPECTED - result&.command_name.to_s.split(", ")
+abort "커버리지 결과가 없습니다: #{missing.join(", ")}" if missing.any?
+
+FileUtils.mkdir_p("coverage")
+Quality::CoverageSnapshot.persist_result!(result, Pathname.pwd)
+puts "merged coverage (#{result.command_name}): line #{result.covered_percent.round(2)}%"

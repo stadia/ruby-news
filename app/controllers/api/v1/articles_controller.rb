@@ -69,35 +69,15 @@ class Api::V1::ArticlesController < Api::V1::BaseController
   def create
     # 스칼라 url(숫자·불리언 등)은 500 대신 모델 검증(422)으로 보낸다(배열·해시는 params.expect에서 400).
     url = article_params[:url].to_s.strip
-    article = Article.new(url:, origin_url: url, user: User.first_bot)
+    result = Articles::SubmissionService.new.call(url:, user: current_user)
 
-    case Articles::Submission.save_submitted(article, user_id: current_user.id)
-    when :created
-      current_user.like!(article)
-      ArticleJob.perform_later(article.id)
+    if result.success?
+      outcome = result.value!
       # 원문을 가져오지 못한 기사는 slug 없이 저장될 수 있다. to_param은 그때 id를 준다(상세 API가 id로도 찾는다).
-      render json: { slug: article.to_param, status: "created" }, status: :created
-    when :duplicate
-      existing = Articles::Submission.existing_for(article)
-      return render json: { slug: existing.to_param, status: "exists" } if existing&.kept?
-
-      # 중복 판정의 URL 오류만 안내 문구로 치환하고 다른 검증 오류는 보존한다.
-      article.errors.delete(:url, :taken)
-      article.errors.delete(:origin_url, :taken)
-      article.errors.add(:base, existing ? :discarded_url : :submit_conflict)
-      render_validation_failed(article.errors)
-    when :discarded
-      # 폐기된 행의 다른 오류는 보이지 않고 재등록 불가만 알린다.
-      render_validation_failed(Article.new.tap { |a| a.errors.add(:base, :discarded_url) }.errors)
-    when :invalid
-      # 폼에 없는 origin_url의 검증 항목명을 노출하지 않는다.
-      if article.errors.of_kind?(:origin_url, :taken)
-        article.errors.delete(:origin_url, :taken)
-        article.errors.add(:base, :partial_duplicate)
-      end
-      render_validation_failed(article.errors)
+      render json: { slug: outcome.article.to_param, status: outcome.status.to_s },
+             status: outcome.created? ? :created : :ok
     else
-      raise "Unexpected article submission result"
+      render_validation_failed(result.failure)
     end
   end
 

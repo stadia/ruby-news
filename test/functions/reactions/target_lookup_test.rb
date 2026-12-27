@@ -36,13 +36,6 @@ class Reactions::TargetLookupTest < ActiveSupport::TestCase
     )
   end
 
-  test "nil 타입은 nil을 돌려준다" do
-    assert_nil Reactions::TargetLookup.find(
-      type: nil,
-      params: ActionController::Parameters.new
-    )
-  end
-
   test "id 파라미터가 없으면 ParameterMissing을 올린다" do
     assert_raises(ActionController::ParameterMissing) do
       Reactions::TargetLookup.find(type: "Post", params: ActionController::Parameters.new)

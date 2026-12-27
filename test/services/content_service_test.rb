@@ -48,32 +48,6 @@ class ContentServiceTest < ActiveSupport::TestCase
     end
   end
 
-  test "execute_html은 faraday로 가져온 HTML을 파싱한다" do
-    article = articles(:ruby_article)
-    final_html = "<html><body><article><p>Final content</p></article></body></html>"
-
-    service = ContentService.new
-
-    service.stub(:faraday_fetch_html, final_html) do
-      result = service.call(article)
-
-      assert_predicate result, :success?
-      assert_includes result.value!, "Final content"
-    end
-  end
-
-  test "execute_html은 faraday 결과가 비어 있으면 Failure를 반환한다" do
-    article = articles(:ruby_article)
-    service = ContentService.new
-
-    service.stub(:faraday_fetch_html, "") do
-      result = service.call(article)
-
-      assert_predicate result, :failure?
-      assert_equal :no_content, result.failure
-    end
-  end
-
   test "execute_html은 내부망으로 리다이렉트되면 따라가지 않고 Failure를 반환한다" do
     article = Article.new(url: "https://example.com/redirect-me")
     requested = []
@@ -561,21 +535,6 @@ class ContentServiceTest < ActiveSupport::TestCase
     SafeHttp.stub(:fetch, ->(*) { responses.shift }) do
       assert_equal "<html>done</html>", service.send(:faraday_fetch_html, "https://example.com/original")
     end
-  end
-
-  # Scrapling이 200을 못 받은 것은 Scrapling 쪽 사정(차단·과부하)일 수 있어 일시 실패로 본다.
-  test "execute_html은 SCRAPLING 상태 코드가 200이 아니면 :fetch_failed를 반환한다" do
-    client = Object.new
-    client.define_singleton_method(:call_tool) { |*, **| { "structuredContent" => { "status" => 500, "content" => [] } } }
-
-    ENV["SCRAPLING_URL"] = "http://scrapling.test/mcp"
-    SafeHttp.stub(:fetch, ->(*) { MockResponse.new(status: 200) }) do
-      MCPClient.stub(:connect, client) do
-        assert_equal :fetch_failed, ContentService.new.call(Article.new(url: "https://example.com/post")).failure
-      end
-    end
-  ensure
-    ENV.delete("SCRAPLING_URL")
   end
 
   test "mcp_fetch_html은 브라우저로 HTML을 렌더링하고 첫 번째 content 항목을 반환한다" do

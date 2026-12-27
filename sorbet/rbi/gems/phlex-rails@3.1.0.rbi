@@ -141,7 +141,7 @@ module Phlex::Rails::Helpers::ActionCableMetaTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/action_cable_meta_tag.rb:9
-  def action_cable_meta_tag(*args, **kwargs, &block); end
+  def action_cable_meta_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/action_name.rb:3
@@ -149,7 +149,7 @@ module Phlex::Rails::Helpers::ActionName
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/action_name.rb:9
-  def action_name(*args, **kwargs, &block); end
+  def action_name(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/asset_path.rb:3
@@ -157,7 +157,7 @@ module Phlex::Rails::Helpers::AssetPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/asset_path.rb:9
-  def asset_path(*args, **kwargs, &block); end
+  def asset_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/asset_url.rb:3
@@ -165,7 +165,7 @@ module Phlex::Rails::Helpers::AssetURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/asset_url.rb:9
-  def asset_url(*args, **kwargs, &block); end
+  def asset_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/audio_path.rb:3
@@ -173,7 +173,7 @@ module Phlex::Rails::Helpers::AudioPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/audio_path.rb:9
-  def audio_path(*args, **kwargs, &block); end
+  def audio_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/audio_tag.rb:3
@@ -181,7 +181,7 @@ module Phlex::Rails::Helpers::AudioTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/audio_tag.rb:7
-  def audio_tag(*args, **kwargs, &block); end
+  def audio_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/audio_url.rb:3
@@ -189,7 +189,7 @@ module Phlex::Rails::Helpers::AudioURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/audio_url.rb:7
-  def audio_url(*args, **kwargs, &block); end
+  def audio_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/auto_discovery_link_tag.rb:3
@@ -197,7 +197,7 @@ module Phlex::Rails::Helpers::AutoDiscoveryLinkTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/auto_discovery_link_tag.rb:7
-  def auto_discovery_link_tag(*args, **kwargs, &block); end
+  def auto_discovery_link_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/build_tag_values.rb:3
@@ -205,7 +205,7 @@ module Phlex::Rails::Helpers::BuildTagValues
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/build_tag_values.rb:7
-  def build_tag_values(*args, **kwargs, &block); end
+  def build_tag_values(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/button_tag.rb:3
@@ -213,7 +213,7 @@ module Phlex::Rails::Helpers::ButtonTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/button_tag.rb:7
-  def button_tag(*args, **kwargs, &block); end
+  def button_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/button_to.rb:3
@@ -221,7 +221,7 @@ module Phlex::Rails::Helpers::ButtonTo
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/button_to.rb:7
-  def button_to(*args, **kwargs, &block); end
+  def button_to(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csp_meta_tag.rb:3
@@ -229,7 +229,7 @@ module Phlex::Rails::Helpers::CSPMetaTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csp_meta_tag.rb:7
-  def csp_meta_tag(*args, **kwargs, &block); end
+  def csp_meta_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csrf_meta_tags.rb:3
@@ -237,10 +237,10 @@ module Phlex::Rails::Helpers::CSRFMetaTags
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csrf_meta_tags.rb:10
-  def csrf_meta_tag(*args, **kwargs, &block); end
+  def csrf_meta_tag(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/csrf_meta_tags.rb:7
-  def csrf_meta_tags(*args, **kwargs, &block); end
+  def csrf_meta_tags(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/checkbox.rb:3
@@ -248,10 +248,10 @@ module Phlex::Rails::Helpers::Checkbox
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/checkbox.rb:10
-  def check_box(*args, **kwargs, &block); end
+  def check_box(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/checkbox.rb:7
-  def checkbox(*args, **kwargs, &block); end
+  def checkbox(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/checkbox_tag.rb:3
@@ -259,10 +259,10 @@ module Phlex::Rails::Helpers::CheckboxTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/checkbox_tag.rb:10
-  def check_box_tag(*args, **kwargs, &block); end
+  def check_box_tag(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/checkbox_tag.rb:7
-  def checkbox_tag(*args, **kwargs, &block); end
+  def checkbox_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/class_names.rb:3
@@ -270,7 +270,7 @@ module Phlex::Rails::Helpers::ClassNames
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/class_names.rb:7
-  def class_names(*args, **kwargs, &block); end
+  def class_names(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/collection_checkboxes.rb:3
@@ -278,10 +278,10 @@ module Phlex::Rails::Helpers::CollectionCheckboxes
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/collection_checkboxes.rb:10
-  def collection_check_boxes(*args, **kwargs); end
+  def collection_check_boxes(*, **); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/collection_checkboxes.rb:7
-  def collection_checkboxes(*args, **kwargs); end
+  def collection_checkboxes(*, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/collection_radio_buttons.rb:3
@@ -289,7 +289,7 @@ module Phlex::Rails::Helpers::CollectionRadioButtons
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/collection_radio_buttons.rb:7
-  def collection_radio_buttons(*args, **kwargs); end
+  def collection_radio_buttons(*, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/collection_select.rb:3
@@ -297,7 +297,7 @@ module Phlex::Rails::Helpers::CollectionSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/collection_select.rb:7
-  def collection_select(*args, **kwargs, &block); end
+  def collection_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/color_field.rb:3
@@ -305,7 +305,7 @@ module Phlex::Rails::Helpers::ColorField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/color_field.rb:7
-  def color_field(*args, **kwargs, &block); end
+  def color_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/color_field_tag.rb:3
@@ -313,7 +313,7 @@ module Phlex::Rails::Helpers::ColorFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/color_field_tag.rb:7
-  def color_field_tag(*args, **kwargs, &block); end
+  def color_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/compute_asset_extname.rb:3
@@ -321,7 +321,7 @@ module Phlex::Rails::Helpers::ComputeAssetExtname
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/compute_asset_extname.rb:7
-  def compute_asset_extname(*args, **kwargs, &block); end
+  def compute_asset_extname(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/compute_asset_host.rb:3
@@ -329,7 +329,7 @@ module Phlex::Rails::Helpers::ComputeAssetHost
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/compute_asset_host.rb:7
-  def compute_asset_host(*args, **kwargs, &block); end
+  def compute_asset_host(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/compute_asset_path.rb:3
@@ -337,7 +337,7 @@ module Phlex::Rails::Helpers::ComputeAssetPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/compute_asset_path.rb:7
-  def compute_asset_path(*args, **kwargs, &block); end
+  def compute_asset_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/content_for.rb:3
@@ -345,10 +345,10 @@ module Phlex::Rails::Helpers::ContentFor
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/content_for.rb:7
-  def content_for(*args, **kwargs, &block); end
+  def content_for(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/content_for.rb:10
-  def content_for?(*args, **kwargs, &block); end
+  def content_for?(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/content_security_policy_nonce.rb:3
@@ -356,7 +356,7 @@ module Phlex::Rails::Helpers::ContentSecurityPolicyNonce
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/content_security_policy_nonce.rb:7
-  def content_security_policy_nonce(*args, **kwargs, &block); end
+  def content_security_policy_nonce(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/content_tag.rb:3
@@ -364,7 +364,7 @@ module Phlex::Rails::Helpers::ContentTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/content_tag.rb:7
-  def content_tag(*args, **kwargs, &block); end
+  def content_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/controller_name.rb:3
@@ -372,7 +372,7 @@ module Phlex::Rails::Helpers::ControllerName
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/controller_name.rb:7
-  def controller_name(*args, **kwargs, &block); end
+  def controller_name(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/controller_path.rb:3
@@ -380,7 +380,7 @@ module Phlex::Rails::Helpers::ControllerPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/controller_path.rb:7
-  def controller_path(*args, **kwargs, &block); end
+  def controller_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/current_cycle.rb:3
@@ -388,7 +388,7 @@ module Phlex::Rails::Helpers::CurrentCycle
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/current_cycle.rb:7
-  def current_cycle(*args, **kwargs, &block); end
+  def current_cycle(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/current_page.rb:3
@@ -396,7 +396,7 @@ module Phlex::Rails::Helpers::CurrentPage
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/current_page.rb:7
-  def current_page?(*args, **kwargs, &block); end
+  def current_page?(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/cycle.rb:3
@@ -404,7 +404,7 @@ module Phlex::Rails::Helpers::Cycle
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/cycle.rb:7
-  def cycle(*args, **kwargs, &block); end
+  def cycle(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_class.rb:3
@@ -412,7 +412,7 @@ module Phlex::Rails::Helpers::DOMClass
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_class.rb:7
-  def dom_class(*args, **kwargs, &block); end
+  def dom_class(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_id.rb:3
@@ -420,7 +420,7 @@ module Phlex::Rails::Helpers::DOMID
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_id.rb:7
-  def dom_id(*args, **kwargs, &block); end
+  def dom_id(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_target.rb:3
@@ -428,7 +428,7 @@ module Phlex::Rails::Helpers::DOMTarget
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/dom_target.rb:7
-  def dom_target(*args, **kwargs, &block); end
+  def dom_target(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datalist_tag.rb:3
@@ -436,7 +436,7 @@ module Phlex::Rails::Helpers::DatalistTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datalist_tag.rb:7
-  def datalist_tag(*args, **kwargs, &block); end
+  def datalist_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/date_field.rb:3
@@ -444,7 +444,7 @@ module Phlex::Rails::Helpers::DateField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/date_field.rb:7
-  def date_field(*args, **kwargs, &block); end
+  def date_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/date_field_tag.rb:3
@@ -452,7 +452,7 @@ module Phlex::Rails::Helpers::DateFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/date_field_tag.rb:7
-  def date_field_tag(*args, **kwargs, &block); end
+  def date_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/date_select.rb:3
@@ -460,7 +460,7 @@ module Phlex::Rails::Helpers::DateSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/date_select.rb:7
-  def date_select(*args, **kwargs, &block); end
+  def date_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_field.rb:3
@@ -468,7 +468,7 @@ module Phlex::Rails::Helpers::DatetimeField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_field.rb:7
-  def datetime_field(*args, **kwargs, &block); end
+  def datetime_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_field_tag.rb:3
@@ -476,7 +476,7 @@ module Phlex::Rails::Helpers::DatetimeFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_field_tag.rb:7
-  def datetime_field_tag(*args, **kwargs, &block); end
+  def datetime_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_local_field.rb:3
@@ -484,7 +484,7 @@ module Phlex::Rails::Helpers::DatetimeLocalField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_local_field.rb:7
-  def datetime_local_field(*args, **kwargs, &block); end
+  def datetime_local_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_local_field_tag.rb:3
@@ -492,7 +492,7 @@ module Phlex::Rails::Helpers::DatetimeLocalFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_local_field_tag.rb:7
-  def datetime_local_field_tag(*args, **kwargs, &block); end
+  def datetime_local_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_select.rb:3
@@ -500,7 +500,7 @@ module Phlex::Rails::Helpers::DatetimeSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/datetime_select.rb:7
-  def datetime_select(*args, **kwargs, &block); end
+  def datetime_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/debug.rb:3
@@ -508,7 +508,7 @@ module Phlex::Rails::Helpers::Debug
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/debug.rb:7
-  def debug(*args, **kwargs, &block); end
+  def debug(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/default_url_options.rb:3
@@ -516,7 +516,7 @@ module Phlex::Rails::Helpers::DefaultURLOptions
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/default_url_options.rb:7
-  def default_url_options(*args, **kwargs, &block); end
+  def default_url_options(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/distance_of_time_in_words.rb:3
@@ -524,7 +524,7 @@ module Phlex::Rails::Helpers::DistanceOfTimeInWords
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/distance_of_time_in_words.rb:7
-  def distance_of_time_in_words(*args, **kwargs, &block); end
+  def distance_of_time_in_words(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/distance_of_time_in_words_to_now.rb:3
@@ -532,7 +532,7 @@ module Phlex::Rails::Helpers::DistanceOfTimeInWordsToNow
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/distance_of_time_in_words_to_now.rb:7
-  def distance_of_time_in_words_to_now(*args, **kwargs, &block); end
+  def distance_of_time_in_words_to_now(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/email_field.rb:3
@@ -540,7 +540,7 @@ module Phlex::Rails::Helpers::EmailField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/email_field.rb:7
-  def email_field(*args, **kwargs, &block); end
+  def email_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/email_field_tag.rb:3
@@ -548,7 +548,7 @@ module Phlex::Rails::Helpers::EmailFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/email_field_tag.rb:7
-  def email_field_tag(*args, **kwargs, &block); end
+  def email_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/error_message.rb:3
@@ -556,7 +556,7 @@ module Phlex::Rails::Helpers::ErrorMessage
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/error_message.rb:7
-  def error_message(*args, **kwargs, &block); end
+  def error_message(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/error_wrapping.rb:3
@@ -564,7 +564,7 @@ module Phlex::Rails::Helpers::ErrorWrapping
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/error_wrapping.rb:7
-  def error_wrapping(*args, **kwargs, &block); end
+  def error_wrapping(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/escape_once.rb:3
@@ -572,7 +572,7 @@ module Phlex::Rails::Helpers::EscapeOnce
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/escape_once.rb:7
-  def escape_once(*args, **kwargs, &block); end
+  def escape_once(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/excerpt.rb:3
@@ -580,7 +580,7 @@ module Phlex::Rails::Helpers::Excerpt
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/excerpt.rb:7
-  def excerpt(*args, **kwargs, &block); end
+  def excerpt(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/favicon_link_tag.rb:3
@@ -588,7 +588,7 @@ module Phlex::Rails::Helpers::FaviconLinkTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/favicon_link_tag.rb:7
-  def favicon_link_tag(*args, **kwargs, &block); end
+  def favicon_link_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_id.rb:3
@@ -596,7 +596,7 @@ module Phlex::Rails::Helpers::FieldID
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_id.rb:7
-  def field_id(*args, **kwargs, &block); end
+  def field_id(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_name.rb:3
@@ -604,7 +604,7 @@ module Phlex::Rails::Helpers::FieldName
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_name.rb:7
-  def field_name(*args, **kwargs, &block); end
+  def field_name(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_set_tag.rb:3
@@ -612,10 +612,10 @@ module Phlex::Rails::Helpers::FieldSetTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_set_tag.rb:7
-  def field_set_tag(*args, **kwargs, &block); end
+  def field_set_tag(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/field_set_tag.rb:10
-  def fieldset_tag(*args, **kwargs, &block); end
+  def fieldset_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/fields.rb:3
@@ -623,7 +623,7 @@ module Phlex::Rails::Helpers::Fields
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/fields.rb:7
-  def fields(*args, **kwargs); end
+  def fields(*, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/fields_for.rb:3
@@ -631,7 +631,7 @@ module Phlex::Rails::Helpers::FieldsFor
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/fields_for.rb:7
-  def fields_for(*args, **kwargs); end
+  def fields_for(*, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/file_field.rb:3
@@ -639,7 +639,7 @@ module Phlex::Rails::Helpers::FileField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/file_field.rb:7
-  def file_field(*args, **kwargs, &block); end
+  def file_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/file_field_tag.rb:3
@@ -647,7 +647,7 @@ module Phlex::Rails::Helpers::FileFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/file_field_tag.rb:7
-  def file_field_tag(*args, **kwargs, &block); end
+  def file_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/flash.rb:3
@@ -655,7 +655,7 @@ module Phlex::Rails::Helpers::Flash
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/flash.rb:7
-  def flash(*args, **kwargs, &block); end
+  def flash(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/font_path.rb:3
@@ -663,7 +663,7 @@ module Phlex::Rails::Helpers::FontPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/font_path.rb:7
-  def font_path(*args, **kwargs, &block); end
+  def font_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/font_url.rb:3
@@ -671,7 +671,7 @@ module Phlex::Rails::Helpers::FontURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/font_url.rb:7
-  def font_url(*args, **kwargs, &block); end
+  def font_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_authenticity_token.rb:3
@@ -679,7 +679,7 @@ module Phlex::Rails::Helpers::FormAuthenticityToken
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_authenticity_token.rb:7
-  def form_authenticity_token(*args, **kwargs, &block); end
+  def form_authenticity_token(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_for.rb:3
@@ -687,7 +687,7 @@ module Phlex::Rails::Helpers::FormFor
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_for.rb:7
-  def form_for(*args, **kwargs); end
+  def form_for(*, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_tag.rb:3
@@ -695,7 +695,7 @@ module Phlex::Rails::Helpers::FormTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_tag.rb:7
-  def form_tag(*args, **kwargs, &block); end
+  def form_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_with.rb:3
@@ -703,7 +703,7 @@ module Phlex::Rails::Helpers::FormWith
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/form_with.rb:7
-  def form_with(*args, **kwargs); end
+  def form_with(*, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/grouped_collection_select.rb:3
@@ -711,7 +711,7 @@ module Phlex::Rails::Helpers::GroupedCollectionSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/grouped_collection_select.rb:7
-  def grouped_collection_select(*args, **kwargs, &block); end
+  def grouped_collection_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/grouped_options_for_select.rb:3
@@ -719,7 +719,7 @@ module Phlex::Rails::Helpers::GroupedOptionsForSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/grouped_options_for_select.rb:7
-  def grouped_options_for_select(*args, **kwargs, &block); end
+  def grouped_options_for_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/hidden_field.rb:3
@@ -727,7 +727,7 @@ module Phlex::Rails::Helpers::HiddenField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/hidden_field.rb:7
-  def hidden_field(*args, **kwargs, &block); end
+  def hidden_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/hidden_field_tag.rb:3
@@ -735,7 +735,7 @@ module Phlex::Rails::Helpers::HiddenFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/hidden_field_tag.rb:7
-  def hidden_field_tag(*args, **kwargs, &block); end
+  def hidden_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/highlight.rb:3
@@ -743,7 +743,7 @@ module Phlex::Rails::Helpers::Highlight
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/highlight.rb:7
-  def highlight(*args, **kwargs, &block); end
+  def highlight(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_path.rb:3
@@ -751,7 +751,7 @@ module Phlex::Rails::Helpers::ImagePath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_path.rb:7
-  def image_path(*args, **kwargs, &block); end
+  def image_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_submit_tag.rb:3
@@ -759,7 +759,7 @@ module Phlex::Rails::Helpers::ImageSubmitTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_submit_tag.rb:7
-  def image_submit_tag(*args, **kwargs, &block); end
+  def image_submit_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_tag.rb:3
@@ -767,7 +767,7 @@ module Phlex::Rails::Helpers::ImageTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_tag.rb:7
-  def image_tag(*args, **kwargs, &block); end
+  def image_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_url.rb:3
@@ -775,7 +775,7 @@ module Phlex::Rails::Helpers::ImageURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/image_url.rb:7
-  def image_url(*args, **kwargs, &block); end
+  def image_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_import_module_tag.rb:3
@@ -783,7 +783,7 @@ module Phlex::Rails::Helpers::JavaScriptImportModuleTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_import_module_tag.rb:7
-  def javascript_import_module_tag(*args, **kwargs, &block); end
+  def javascript_import_module_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_importmap_module_preload_tags.rb:3
@@ -791,7 +791,7 @@ module Phlex::Rails::Helpers::JavaScriptImportmapModulePreloadTags
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_importmap_module_preload_tags.rb:7
-  def javascript_importmap_module_preload_tags(*args, **kwargs, &block); end
+  def javascript_importmap_module_preload_tags(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_importmap_tags.rb:3
@@ -799,7 +799,7 @@ module Phlex::Rails::Helpers::JavaScriptImportmapTags
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_importmap_tags.rb:7
-  def javascript_importmap_tags(*args, **kwargs, &block); end
+  def javascript_importmap_tags(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_include_tag.rb:3
@@ -807,7 +807,7 @@ module Phlex::Rails::Helpers::JavaScriptIncludeTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_include_tag.rb:7
-  def javascript_include_tag(*args, **kwargs, &block); end
+  def javascript_include_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_inline_importmap_tag.rb:3
@@ -815,7 +815,7 @@ module Phlex::Rails::Helpers::JavaScriptInlineImportmapTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_inline_importmap_tag.rb:7
-  def javascript_inline_importmap_tag(*args, **kwargs, &block); end
+  def javascript_inline_importmap_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_module_preload_tag.rb:3
@@ -823,7 +823,7 @@ module Phlex::Rails::Helpers::JavaScriptModulePreloadTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_module_preload_tag.rb:7
-  def javascript_module_preload_tag(*args, **kwargs, &block); end
+  def javascript_module_preload_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_path.rb:3
@@ -831,7 +831,7 @@ module Phlex::Rails::Helpers::JavaScriptPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_path.rb:7
-  def javascript_path(*args, **kwargs, &block); end
+  def javascript_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_tag.rb:3
@@ -839,7 +839,7 @@ module Phlex::Rails::Helpers::JavaScriptTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_tag.rb:7
-  def javascript_tag(*args, **kwargs, &block); end
+  def javascript_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_url.rb:3
@@ -847,7 +847,7 @@ module Phlex::Rails::Helpers::JavaScriptURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/javascript_url.rb:7
-  def javascript_url(*args, **kwargs, &block); end
+  def javascript_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/l.rb:3
@@ -855,7 +855,7 @@ module Phlex::Rails::Helpers::L
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/l.rb:7
-  def l(*args, **kwargs, &block); end
+  def l(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/label.rb:3
@@ -863,7 +863,7 @@ module Phlex::Rails::Helpers::Label
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/label.rb:7
-  def label(*args, **kwargs); end
+  def label(*, **); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/label_tag.rb:3
@@ -871,7 +871,7 @@ module Phlex::Rails::Helpers::LabelTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/label_tag.rb:9
-  def label_tag(*args, **kwargs, &block); end
+  def label_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to.rb:3
@@ -879,7 +879,7 @@ module Phlex::Rails::Helpers::LinkTo
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to.rb:7
-  def link_to(*args, **kwargs, &block); end
+  def link_to(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to_if.rb:3
@@ -887,7 +887,7 @@ module Phlex::Rails::Helpers::LinkToIf
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to_if.rb:7
-  def link_to_if(*args, **kwargs, &block); end
+  def link_to_if(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to_unless.rb:3
@@ -895,7 +895,7 @@ module Phlex::Rails::Helpers::LinkToUnless
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to_unless.rb:7
-  def link_to_unless(*args, **kwargs, &block); end
+  def link_to_unless(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to_unless_current.rb:3
@@ -903,7 +903,7 @@ module Phlex::Rails::Helpers::LinkToUnlessCurrent
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/link_to_unless_current.rb:7
-  def link_to_unless_current(*args, **kwargs, &block); end
+  def link_to_unless_current(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/localize.rb:3
@@ -911,7 +911,7 @@ module Phlex::Rails::Helpers::Localize
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/localize.rb:7
-  def localize(*args, **kwargs, &block); end
+  def localize(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/mail_to.rb:3
@@ -919,7 +919,7 @@ module Phlex::Rails::Helpers::MailTo
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/mail_to.rb:7
-  def mail_to(*args, **kwargs, &block); end
+  def mail_to(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/month_field.rb:3
@@ -927,7 +927,7 @@ module Phlex::Rails::Helpers::MonthField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/month_field.rb:7
-  def month_field(*args, **kwargs, &block); end
+  def month_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/month_field_tag.rb:3
@@ -935,7 +935,7 @@ module Phlex::Rails::Helpers::MonthFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/month_field_tag.rb:7
-  def month_field_tag(*args, **kwargs, &block); end
+  def month_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/notice.rb:3
@@ -943,7 +943,7 @@ module Phlex::Rails::Helpers::Notice
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/notice.rb:7
-  def notice(*args, **kwargs, &block); end
+  def notice(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_field.rb:3
@@ -951,7 +951,7 @@ module Phlex::Rails::Helpers::NumberField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_field.rb:7
-  def number_field(*args, **kwargs, &block); end
+  def number_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_field_tag.rb:3
@@ -959,7 +959,7 @@ module Phlex::Rails::Helpers::NumberFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_field_tag.rb:7
-  def number_field_tag(*args, **kwargs, &block); end
+  def number_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_currency.rb:3
@@ -967,7 +967,7 @@ module Phlex::Rails::Helpers::NumberToCurrency
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_currency.rb:7
-  def number_to_currency(*args, **kwargs, &block); end
+  def number_to_currency(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_human.rb:3
@@ -975,7 +975,7 @@ module Phlex::Rails::Helpers::NumberToHuman
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_human.rb:7
-  def number_to_human(*args, **kwargs, &block); end
+  def number_to_human(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_human_size.rb:3
@@ -983,7 +983,7 @@ module Phlex::Rails::Helpers::NumberToHumanSize
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_human_size.rb:7
-  def number_to_human_size(*args, **kwargs, &block); end
+  def number_to_human_size(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_percentage.rb:3
@@ -991,7 +991,7 @@ module Phlex::Rails::Helpers::NumberToPercentage
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_percentage.rb:7
-  def number_to_percentage(*args, **kwargs, &block); end
+  def number_to_percentage(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_phone.rb:3
@@ -999,7 +999,7 @@ module Phlex::Rails::Helpers::NumberToPhone
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_to_phone.rb:7
-  def number_to_phone(*args, **kwargs, &block); end
+  def number_to_phone(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_with_delimiter.rb:3
@@ -1007,7 +1007,7 @@ module Phlex::Rails::Helpers::NumberWithDelimiter
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_with_delimiter.rb:7
-  def number_with_delimiter(*args, **kwargs, &block); end
+  def number_with_delimiter(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_with_precision.rb:3
@@ -1015,7 +1015,7 @@ module Phlex::Rails::Helpers::NumberWithPrecision
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/number_with_precision.rb:7
-  def number_with_precision(*args, **kwargs, &block); end
+  def number_with_precision(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/object.rb:3
@@ -1023,7 +1023,7 @@ module Phlex::Rails::Helpers::Object
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/object.rb:7
-  def object(*args, **kwargs, &block); end
+  def object(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/option_groups_from_collection_for_select.rb:3
@@ -1031,7 +1031,7 @@ module Phlex::Rails::Helpers::OptionGroupsFromCollectionForSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/option_groups_from_collection_for_select.rb:7
-  def option_groups_from_collection_for_select(*args, **kwargs, &block); end
+  def option_groups_from_collection_for_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/options_for_select.rb:3
@@ -1059,7 +1059,7 @@ module Phlex::Rails::Helpers::PasswordField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/password_field.rb:7
-  def password_field(*args, **kwargs, &block); end
+  def password_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/password_field_tag.rb:3
@@ -1067,7 +1067,7 @@ module Phlex::Rails::Helpers::PasswordFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/password_field_tag.rb:7
-  def password_field_tag(*args, **kwargs, &block); end
+  def password_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_asset.rb:3
@@ -1075,7 +1075,7 @@ module Phlex::Rails::Helpers::PathToAsset
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_asset.rb:7
-  def path_to_asset(*args, **kwargs, &block); end
+  def path_to_asset(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_audio.rb:3
@@ -1083,7 +1083,7 @@ module Phlex::Rails::Helpers::PathToAudio
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_audio.rb:7
-  def path_to_audio(*args, **kwargs, &block); end
+  def path_to_audio(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_font.rb:3
@@ -1091,7 +1091,7 @@ module Phlex::Rails::Helpers::PathToFont
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_font.rb:7
-  def path_to_font(*args, **kwargs, &block); end
+  def path_to_font(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_image.rb:3
@@ -1099,7 +1099,7 @@ module Phlex::Rails::Helpers::PathToImage
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_image.rb:7
-  def path_to_image(*args, **kwargs, &block); end
+  def path_to_image(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_javascript.rb:3
@@ -1107,7 +1107,7 @@ module Phlex::Rails::Helpers::PathToJavaScript
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_javascript.rb:7
-  def path_to_javascript(*args, **kwargs, &block); end
+  def path_to_javascript(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_stylesheet.rb:3
@@ -1115,7 +1115,7 @@ module Phlex::Rails::Helpers::PathToStyleSheet
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_stylesheet.rb:7
-  def path_to_stylesheet(*args, **kwargs, &block); end
+  def path_to_stylesheet(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_video.rb:3
@@ -1123,7 +1123,7 @@ module Phlex::Rails::Helpers::PathToVideo
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/path_to_video.rb:7
-  def path_to_video(*args, **kwargs, &block); end
+  def path_to_video(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/phone_field.rb:3
@@ -1131,7 +1131,7 @@ module Phlex::Rails::Helpers::PhoneField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/phone_field.rb:7
-  def phone_field(*args, **kwargs, &block); end
+  def phone_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/phone_field_tag.rb:3
@@ -1139,7 +1139,7 @@ module Phlex::Rails::Helpers::PhoneFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/phone_field_tag.rb:7
-  def phone_field_tag(*args, **kwargs, &block); end
+  def phone_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/phone_to.rb:3
@@ -1147,7 +1147,7 @@ module Phlex::Rails::Helpers::PhoneTo
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/phone_to.rb:7
-  def phone_to(*args, **kwargs, &block); end
+  def phone_to(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/picture_tag.rb:3
@@ -1155,7 +1155,7 @@ module Phlex::Rails::Helpers::PictureTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/picture_tag.rb:7
-  def picture_tag(*args, **kwargs, &block); end
+  def picture_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/pluralize.rb:3
@@ -1163,7 +1163,7 @@ module Phlex::Rails::Helpers::Pluralize
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/pluralize.rb:7
-  def pluralize(*args, **kwargs, &block); end
+  def pluralize(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_path.rb:3
@@ -1171,7 +1171,7 @@ module Phlex::Rails::Helpers::PolymorphicPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_path.rb:7
-  def polymorphic_path(*args, **kwargs, &block); end
+  def polymorphic_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_url.rb:3
@@ -1179,7 +1179,7 @@ module Phlex::Rails::Helpers::PolymorphicURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/polymorphic_url.rb:7
-  def polymorphic_url(*args, **kwargs, &block); end
+  def polymorphic_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/preload_link_tag.rb:3
@@ -1187,7 +1187,7 @@ module Phlex::Rails::Helpers::PreloadLinkTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/preload_link_tag.rb:7
-  def preload_link_tag(*args, **kwargs, &block); end
+  def preload_link_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/provide.rb:3
@@ -1195,7 +1195,7 @@ module Phlex::Rails::Helpers::Provide
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/provide.rb:7
-  def provide(*args, **kwargs, &block); end
+  def provide(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/public_compute_asset_path.rb:3
@@ -1203,7 +1203,7 @@ module Phlex::Rails::Helpers::PublicComputeAssetPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/public_compute_asset_path.rb:7
-  def public_compute_asset_path(*args, **kwargs, &block); end
+  def public_compute_asset_path(*, **, &block); end
 end
 
 # These will not be suggested by RubyLSP, but they work as
@@ -1217,7 +1217,7 @@ module Phlex::Rails::Helpers::RadioButton
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/radio_button.rb:7
-  def radio_button(*args, **kwargs, &block); end
+  def radio_button(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/radio_button_tag.rb:3
@@ -1225,7 +1225,7 @@ module Phlex::Rails::Helpers::RadioButtonTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/radio_button_tag.rb:7
-  def radio_button_tag(*args, **kwargs, &block); end
+  def radio_button_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/range_field.rb:3
@@ -1233,7 +1233,7 @@ module Phlex::Rails::Helpers::RangeField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/range_field.rb:7
-  def range_field(*args, **kwargs, &block); end
+  def range_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/range_field_tag.rb:3
@@ -1241,7 +1241,7 @@ module Phlex::Rails::Helpers::RangeFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/range_field_tag.rb:7
-  def range_field_tag(*args, **kwargs, &block); end
+  def range_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/relative_time_in_words.rb:3
@@ -1249,7 +1249,7 @@ module Phlex::Rails::Helpers::RelativeTimeInWords
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/relative_time_in_words.rb:7
-  def relative_time_in_words(*args, **kwargs, &block); end
+  def relative_time_in_words(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/request.rb:3
@@ -1257,7 +1257,7 @@ module Phlex::Rails::Helpers::Request
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/request.rb:7
-  def request(*args, **kwargs, &block); end
+  def request(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/reset_cycle.rb:3
@@ -1265,7 +1265,7 @@ module Phlex::Rails::Helpers::ResetCycle
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/reset_cycle.rb:7
-  def reset_cycle(*args, **kwargs, &block); end
+  def reset_cycle(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea.rb:3
@@ -1273,10 +1273,10 @@ module Phlex::Rails::Helpers::RichTextArea
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea.rb:10
-  def rich_text_area(*args, **kwargs, &block); end
+  def rich_text_area(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea.rb:7
-  def rich_textarea(*args, **kwargs, &block); end
+  def rich_textarea(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea_tag.rb:3
@@ -1284,10 +1284,10 @@ module Phlex::Rails::Helpers::RichTextAreaTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea_tag.rb:10
-  def rich_text_area_tag(*args, **kwargs, &block); end
+  def rich_text_area_tag(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/rich_textarea_tag.rb:7
-  def rich_textarea_tag(*args, **kwargs, &block); end
+  def rich_textarea_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/routes.rb:5
@@ -1315,7 +1315,7 @@ module Phlex::Rails::Helpers::SMSTo
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/sms_to.rb:7
-  def sms_to(*args, **kwargs, &block); end
+  def sms_to(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/sanitize.rb:3
@@ -1323,7 +1323,7 @@ module Phlex::Rails::Helpers::Sanitize
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/sanitize.rb:7
-  def sanitize(*args, **kwargs, &block); end
+  def sanitize(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/sanitize_css.rb:3
@@ -1331,7 +1331,7 @@ module Phlex::Rails::Helpers::SanitizeCSS
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/sanitize_css.rb:7
-  def sanitize_css(*args, **kwargs, &block); end
+  def sanitize_css(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/search_field.rb:3
@@ -1339,7 +1339,7 @@ module Phlex::Rails::Helpers::SearchField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/search_field.rb:7
-  def search_field(*args, **kwargs, &block); end
+  def search_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/search_field_tag.rb:3
@@ -1347,7 +1347,7 @@ module Phlex::Rails::Helpers::SearchFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/search_field_tag.rb:7
-  def search_field_tag(*args, **kwargs, &block); end
+  def search_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select.rb:3
@@ -1355,7 +1355,7 @@ module Phlex::Rails::Helpers::Select
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select.rb:7
-  def select(*args, **kwargs, &block); end
+  def select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_date.rb:3
@@ -1363,7 +1363,7 @@ module Phlex::Rails::Helpers::SelectDate
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_date.rb:7
-  def select_date(*args, **kwargs, &block); end
+  def select_date(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_datetime.rb:3
@@ -1371,7 +1371,7 @@ module Phlex::Rails::Helpers::SelectDatetime
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_datetime.rb:7
-  def select_datetime(*args, **kwargs, &block); end
+  def select_datetime(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_day.rb:3
@@ -1379,7 +1379,7 @@ module Phlex::Rails::Helpers::SelectDay
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_day.rb:7
-  def select_day(*args, **kwargs, &block); end
+  def select_day(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_hour.rb:3
@@ -1387,7 +1387,7 @@ module Phlex::Rails::Helpers::SelectHour
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_hour.rb:7
-  def select_hour(*args, **kwargs, &block); end
+  def select_hour(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_minute.rb:3
@@ -1395,7 +1395,7 @@ module Phlex::Rails::Helpers::SelectMinute
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_minute.rb:7
-  def select_minute(*args, **kwargs, &block); end
+  def select_minute(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_month.rb:3
@@ -1403,7 +1403,7 @@ module Phlex::Rails::Helpers::SelectMonth
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_month.rb:7
-  def select_month(*args, **kwargs, &block); end
+  def select_month(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_second.rb:3
@@ -1411,7 +1411,7 @@ module Phlex::Rails::Helpers::SelectSecond
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_second.rb:7
-  def select_second(*args, **kwargs, &block); end
+  def select_second(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_tag.rb:3
@@ -1430,7 +1430,7 @@ module Phlex::Rails::Helpers::SelectTime
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_time.rb:7
-  def select_time(*args, **kwargs, &block); end
+  def select_time(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_year.rb:3
@@ -1438,7 +1438,7 @@ module Phlex::Rails::Helpers::SelectYear
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/select_year.rb:7
-  def select_year(*args, **kwargs, &block); end
+  def select_year(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/simple_format.rb:3
@@ -1446,7 +1446,7 @@ module Phlex::Rails::Helpers::SimpleFormat
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/simple_format.rb:7
-  def simple_format(*args, **kwargs, &block); end
+  def simple_format(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/strip_links.rb:3
@@ -1454,7 +1454,7 @@ module Phlex::Rails::Helpers::StripLinks
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/strip_links.rb:7
-  def strip_links(*args, **kwargs, &block); end
+  def strip_links(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/strip_tags.rb:3
@@ -1462,7 +1462,7 @@ module Phlex::Rails::Helpers::StripTags
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/strip_tags.rb:7
-  def strip_tags(*args, **kwargs, &block); end
+  def strip_tags(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/stylesheet_link_tag.rb:3
@@ -1470,7 +1470,7 @@ module Phlex::Rails::Helpers::StyleSheetLinkTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/stylesheet_link_tag.rb:7
-  def stylesheet_link_tag(*args, **kwargs, &block); end
+  def stylesheet_link_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/stylesheet_path.rb:3
@@ -1478,7 +1478,7 @@ module Phlex::Rails::Helpers::StyleSheetPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/stylesheet_path.rb:7
-  def stylesheet_path(*args, **kwargs, &block); end
+  def stylesheet_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/stylesheet_url.rb:3
@@ -1486,7 +1486,7 @@ module Phlex::Rails::Helpers::StyleSheetURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/stylesheet_url.rb:7
-  def stylesheet_url(*args, **kwargs, &block); end
+  def stylesheet_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers.rb:31
@@ -1497,7 +1497,7 @@ module Phlex::Rails::Helpers::SubmitTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/submit_tag.rb:7
-  def submit_tag(*args, **kwargs, &block); end
+  def submit_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/t.rb:3
@@ -1516,7 +1516,7 @@ module Phlex::Rails::Helpers::TelephoneField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/telephone_field.rb:7
-  def telephone_field(*args, **kwargs, &block); end
+  def telephone_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/telephone_field_tag.rb:3
@@ -1524,7 +1524,7 @@ module Phlex::Rails::Helpers::TelephoneFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/telephone_field_tag.rb:7
-  def telephone_field_tag(*args, **kwargs, &block); end
+  def telephone_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/textarea.rb:3
@@ -1532,10 +1532,10 @@ module Phlex::Rails::Helpers::TextArea
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/textarea.rb:10
-  def text_area(*args, **kwargs, &block); end
+  def text_area(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/textarea.rb:7
-  def textarea(*args, **kwargs, &block); end
+  def textarea(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/textarea_tag.rb:3
@@ -1543,10 +1543,10 @@ module Phlex::Rails::Helpers::TextAreaTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/textarea_tag.rb:10
-  def text_area_tag(*args, **kwargs, &block); end
+  def text_area_tag(*, **, &block); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/textarea_tag.rb:7
-  def textarea_tag(*args, **kwargs, &block); end
+  def textarea_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/text_field.rb:3
@@ -1554,7 +1554,7 @@ module Phlex::Rails::Helpers::TextField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/text_field.rb:7
-  def text_field(*args, **kwargs, &block); end
+  def text_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/text_field_tag.rb:3
@@ -1562,7 +1562,7 @@ module Phlex::Rails::Helpers::TextFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/text_field_tag.rb:7
-  def text_field_tag(*args, **kwargs, &block); end
+  def text_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_ago_in_words.rb:3
@@ -1570,7 +1570,7 @@ module Phlex::Rails::Helpers::TimeAgoInWords
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_ago_in_words.rb:7
-  def time_ago_in_words(*args, **kwargs, &block); end
+  def time_ago_in_words(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_field.rb:3
@@ -1578,7 +1578,7 @@ module Phlex::Rails::Helpers::TimeField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_field.rb:7
-  def time_field(*args, **kwargs, &block); end
+  def time_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_field_tag.rb:3
@@ -1586,7 +1586,7 @@ module Phlex::Rails::Helpers::TimeFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_field_tag.rb:7
-  def time_field_tag(*args, **kwargs, &block); end
+  def time_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_select.rb:3
@@ -1594,7 +1594,7 @@ module Phlex::Rails::Helpers::TimeSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_select.rb:7
-  def time_select(*args, **kwargs, &block); end
+  def time_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_tag.rb:3
@@ -1602,7 +1602,7 @@ module Phlex::Rails::Helpers::TimeTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_tag.rb:7
-  def time_tag(*args, **kwargs, &block); end
+  def time_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_zone_options_for_select.rb:3
@@ -1610,7 +1610,7 @@ module Phlex::Rails::Helpers::TimeZoneOptionsForSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_zone_options_for_select.rb:7
-  def time_zone_options_for_select(*args, **kwargs, &block); end
+  def time_zone_options_for_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_zone_select.rb:3
@@ -1618,7 +1618,7 @@ module Phlex::Rails::Helpers::TimeZoneSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/time_zone_select.rb:7
-  def time_zone_select(*args, **kwargs, &block); end
+  def time_zone_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/token_list.rb:3
@@ -1626,7 +1626,7 @@ module Phlex::Rails::Helpers::TokenList
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/token_list.rb:7
-  def token_list(*args, **kwargs, &block); end
+  def token_list(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/translate.rb:3
@@ -1660,7 +1660,7 @@ module Phlex::Rails::Helpers::Truncate
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/truncate.rb:7
-  def truncate(*args, **kwargs, &block); end
+  def truncate(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache.rb:3
@@ -1668,7 +1668,7 @@ module Phlex::Rails::Helpers::TurboExemptsPageFromCache
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache.rb:7
-  def turbo_exempts_page_from_cache(*args, **kwargs, &block); end
+  def turbo_exempts_page_from_cache(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache_tag.rb:3
@@ -1676,7 +1676,7 @@ module Phlex::Rails::Helpers::TurboExemptsPageFromCacheTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_cache_tag.rb:7
-  def turbo_exempts_page_from_cache_tag(*args, **kwargs, &block); end
+  def turbo_exempts_page_from_cache_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview.rb:3
@@ -1684,7 +1684,7 @@ module Phlex::Rails::Helpers::TurboExemptsPageFromPreview
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview.rb:7
-  def turbo_exempts_page_from_preview(*args, **kwargs, &block); end
+  def turbo_exempts_page_from_preview(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview_tag.rb:3
@@ -1692,7 +1692,7 @@ module Phlex::Rails::Helpers::TurboExemptsPageFromPreviewTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_exempts_page_from_preview_tag.rb:7
-  def turbo_exempts_page_from_preview_tag(*args, **kwargs, &block); end
+  def turbo_exempts_page_from_preview_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_frame_tag.rb:3
@@ -1700,7 +1700,7 @@ module Phlex::Rails::Helpers::TurboFrameTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_frame_tag.rb:7
-  def turbo_frame_tag(*args, **kwargs, &block); end
+  def turbo_frame_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_include_tags.rb:3
@@ -1708,7 +1708,7 @@ module Phlex::Rails::Helpers::TurboIncludeTags
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_include_tags.rb:7
-  def turbo_include_tags(*args, **kwargs, &block); end
+  def turbo_include_tags(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload.rb:3
@@ -1716,7 +1716,7 @@ module Phlex::Rails::Helpers::TurboPageRequiresReload
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload.rb:7
-  def turbo_page_requires_reload(*args, **kwargs, &block); end
+  def turbo_page_requires_reload(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload_tag.rb:3
@@ -1724,7 +1724,7 @@ module Phlex::Rails::Helpers::TurboPageRequiresReloadTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_page_requires_reload_tag.rb:7
-  def turbo_page_requires_reload_tag(*args, **kwargs, &block); end
+  def turbo_page_requires_reload_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refresh_method_tag.rb:3
@@ -1732,7 +1732,7 @@ module Phlex::Rails::Helpers::TurboRefreshMethodTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refresh_method_tag.rb:7
-  def turbo_refresh_method_tag(*args, **kwargs, &block); end
+  def turbo_refresh_method_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refresh_scroll_tag.rb:3
@@ -1740,7 +1740,7 @@ module Phlex::Rails::Helpers::TurboRefreshScrollTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refresh_scroll_tag.rb:7
-  def turbo_refresh_scroll_tag(*args, **kwargs, &block); end
+  def turbo_refresh_scroll_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_refreshes_with.rb:3
@@ -1771,7 +1771,7 @@ module Phlex::Rails::Helpers::TurboStreamActionTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_action_tag.rb:7
-  def turbo_stream_action_tag(*args, **kwargs, &block); end
+  def turbo_stream_action_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_from.rb:3
@@ -1779,7 +1779,7 @@ module Phlex::Rails::Helpers::TurboStreamFrom
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_from.rb:7
-  def turbo_stream_from(*args, **kwargs, &block); end
+  def turbo_stream_from(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_refresh_tag.rb:3
@@ -1787,7 +1787,7 @@ module Phlex::Rails::Helpers::TurboStreamRefreshTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/turbo_stream_refresh_tag.rb:7
-  def turbo_stream_refresh_tag(*args, **kwargs, &block); end
+  def turbo_stream_refresh_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_field.rb:3
@@ -1795,7 +1795,7 @@ module Phlex::Rails::Helpers::URLField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_field.rb:7
-  def url_field(*args, **kwargs, &block); end
+  def url_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_field_tag.rb:3
@@ -1803,7 +1803,7 @@ module Phlex::Rails::Helpers::URLFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_field_tag.rb:7
-  def url_field_tag(*args, **kwargs, &block); end
+  def url_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_for.rb:3
@@ -1811,7 +1811,7 @@ module Phlex::Rails::Helpers::URLFor
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_for.rb:7
-  def url_for(*args, **kwargs, &block); end
+  def url_for(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_options.rb:3
@@ -1819,7 +1819,7 @@ module Phlex::Rails::Helpers::URLOptions
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_options.rb:7
-  def url_options(*args, **kwargs, &block); end
+  def url_options(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_asset.rb:3
@@ -1827,7 +1827,7 @@ module Phlex::Rails::Helpers::URLToAsset
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_asset.rb:7
-  def url_to_asset(*args, **kwargs, &block); end
+  def url_to_asset(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_audio.rb:3
@@ -1835,7 +1835,7 @@ module Phlex::Rails::Helpers::URLToAudio
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_audio.rb:7
-  def url_to_audio(*args, **kwargs, &block); end
+  def url_to_audio(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_font.rb:3
@@ -1843,7 +1843,7 @@ module Phlex::Rails::Helpers::URLToFont
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_font.rb:7
-  def url_to_font(*args, **kwargs, &block); end
+  def url_to_font(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_image.rb:3
@@ -1851,7 +1851,7 @@ module Phlex::Rails::Helpers::URLToImage
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_image.rb:7
-  def url_to_image(*args, **kwargs, &block); end
+  def url_to_image(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_javascript.rb:3
@@ -1859,7 +1859,7 @@ module Phlex::Rails::Helpers::URLToJavaScript
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_javascript.rb:7
-  def url_to_javascript(*args, **kwargs, &block); end
+  def url_to_javascript(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_stylesheet.rb:3
@@ -1867,7 +1867,7 @@ module Phlex::Rails::Helpers::URLToStyleSheet
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_stylesheet.rb:7
-  def url_to_stylesheet(*args, **kwargs, &block); end
+  def url_to_stylesheet(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_video.rb:3
@@ -1875,7 +1875,7 @@ module Phlex::Rails::Helpers::URLToVideo
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/url_to_video.rb:7
-  def url_to_video(*args, **kwargs, &block); end
+  def url_to_video(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/utf8_enforcer_tag.rb:3
@@ -1883,7 +1883,7 @@ module Phlex::Rails::Helpers::UTF8EnforcerTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/utf8_enforcer_tag.rb:7
-  def utf8_enforcer_tag(*args, **kwargs, &block); end
+  def utf8_enforcer_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/video_path.rb:3
@@ -1891,7 +1891,7 @@ module Phlex::Rails::Helpers::VideoPath
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/video_path.rb:7
-  def video_path(*args, **kwargs, &block); end
+  def video_path(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/video_tag.rb:3
@@ -1899,7 +1899,7 @@ module Phlex::Rails::Helpers::VideoTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/video_tag.rb:7
-  def video_tag(*args, **kwargs, &block); end
+  def video_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/video_url.rb:3
@@ -1907,7 +1907,7 @@ module Phlex::Rails::Helpers::VideoURL
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/video_url.rb:7
-  def video_url(*args, **kwargs, &block); end
+  def video_url(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/week_field.rb:3
@@ -1915,7 +1915,7 @@ module Phlex::Rails::Helpers::WeekField
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/week_field.rb:7
-  def week_field(*args, **kwargs, &block); end
+  def week_field(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/week_field_tag.rb:3
@@ -1923,7 +1923,7 @@ module Phlex::Rails::Helpers::WeekFieldTag
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/week_field_tag.rb:7
-  def week_field_tag(*args, **kwargs, &block); end
+  def week_field_tag(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/weekday_options_for_select.rb:3
@@ -1931,7 +1931,7 @@ module Phlex::Rails::Helpers::WeekdayOptionsForSelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/weekday_options_for_select.rb:7
-  def weekday_options_for_select(*args, **kwargs, &block); end
+  def weekday_options_for_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/weekday_select.rb:3
@@ -1939,7 +1939,7 @@ module Phlex::Rails::Helpers::WeekdaySelect
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/weekday_select.rb:7
-  def weekday_select(*args, **kwargs, &block); end
+  def weekday_select(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/with_output_buffer.rb:3
@@ -1947,7 +1947,7 @@ module Phlex::Rails::Helpers::WithOutputBuffer
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/with_output_buffer.rb:6
-  def with_output_buffer(*args, **kwargs, &block); end
+  def with_output_buffer(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/helpers/word_wrap.rb:3
@@ -1955,7 +1955,7 @@ module Phlex::Rails::Helpers::WordWrap
   extend ::Phlex::Rails::HelperMacros
 
   # pkg:gem/phlex-rails#lib/phlex/rails/helpers/word_wrap.rb:7
-  def word_wrap(*args, **kwargs, &block); end
+  def word_wrap(*, **, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails.rb:7
@@ -2099,16 +2099,16 @@ module Phlex::Rails::SGML
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:74
   def capture_context; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:152
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:146
   def enable_cache_reloading?; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:110
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:86
   def fragments(*names); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:45
   def helpers; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:116
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:92
   def low_level_cache(*, **, &); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:10
@@ -2117,17 +2117,22 @@ module Phlex::Rails::SGML
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:37
   def partial(*, **, &block); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:86
-  def render(renderable = T.unsafe(nil), &block); end
-
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:120
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:96
   def render_in(view_context, fragments: T.unsafe(nil), **options, &erb); end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:148
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:142
   def set_original_view_context(view_context); end
 
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:63
   def view_context; end
+
+  private
+
+  # Not an override of `render`, because the compiler only inlines kit
+  # components and svg blocks while `render` is Phlex's own.
+  #
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:126
+  def __render_object__(renderable, &block); end
 end
 
 # pkg:gem/phlex-rails#lib/phlex/rails/sgml.rb:4
@@ -2139,9 +2144,14 @@ end
 # pkg:gem/phlex-rails#lib/phlex/rails/sgml/state.rb:3
 module Phlex::Rails::SGML::State
   # pkg:gem/phlex-rails#lib/phlex/rails/sgml/state.rb:4
+  def initialize(*, **, &); end
+
+  # Not `super`: YJIT can't compile a `super` that reaches an attr_reader.
+  #
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml/state.rb:10
   def buffer; end
 
-  # pkg:gem/phlex-rails#lib/phlex/rails/sgml/state.rb:8
+  # pkg:gem/phlex-rails#lib/phlex/rails/sgml/state.rb:18
   def capture(cache: T.unsafe(nil)); end
 end
 

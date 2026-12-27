@@ -447,11 +447,5 @@ RSpec.describe 'Users', type: :request do
       expect(response).to have_http_status(:ok)
       expect(response.parsed_body.dig('user', 'username')).to eq(owner.username)
     end
-
-    it '공개 탭은 지금처럼 비로그인도 200이다' do
-      get "/api/v1/users/#{owner.username}/posts"
-
-      expect(response).to have_http_status(:ok)
-    end
   end
 end

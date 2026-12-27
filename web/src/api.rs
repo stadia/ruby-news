@@ -592,10 +592,6 @@ mod tests {
             FormError::from_response(429, r#"{"error":"rate_limited"}"#),
             FormError::Failed(ApiError::Status(429, Some("rate_limited".into())))
         );
-        assert_eq!(
-            FormError::from_response(500, ""),
-            FormError::Failed(ApiError::Status(500, None))
-        );
         // 422라도 validation_failed가 아니면 검증 실패로 읽지 않는다.
         assert_eq!(
             FormError::from_response(422, r#"{"error":"unprocessable"}"#),

@@ -148,8 +148,6 @@ RSpec.describe 'API V1 Articles', type: :request do
 
         let(:payload) { { article: { url: articles(:ruby_article).url } } }
 
-        before { allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate) }
-
         run_test! do |response|
           expect(response.parsed_body).to eq('slug' => articles(:ruby_article).slug, 'status' => 'exists')
           expect_api_snapshot(response, 'post_api_v1_articles_duplicate')
@@ -672,13 +670,6 @@ RSpec.describe 'API V1 Articles', type: :request do
       expect(item.fetch('summary_key')).to eq([ '문자열 핵심 요약' ])
     end
 
-    it 'search 파라미터는 무시한다' do
-      get '/api/v1/articles'
-      plain = response.parsed_body
-      get '/api/v1/articles', params: { search: 'ruby' }
-      expect(response.parsed_body).to eq(plain)
-    end
-
     it '.jp 호스트에서는 목록의 핵심 항목과 표시 제목도 일본어 번역을 쓴다' do
       articles(:ruby_article).update_columns(summary_key_ja: [ '日本語の要点' ], title_ja: '日本語タイトル')
       host! 'ruby-news.jp'
@@ -773,12 +764,6 @@ RSpec.describe 'API V1 Articles', type: :request do
   end
 
   describe '검색 API 추가 케이스' do
-    it 'q가 없으면 400이다' do
-      get '/api/v1/articles/search'
-      expect(response).to have_http_status(:bad_request)
-      expect(response.parsed_body).to eq('error' => 'parameter_missing', 'parameter' => 'q')
-    end
-
     it 'q가 배열이면 검색어가 아니라 400이다' do
       get '/api/v1/articles/search', params: { q: [ 'ruby' ] }
       expect(response).to have_http_status(:bad_request)
@@ -898,7 +883,6 @@ RSpec.describe 'API V1 Articles', type: :request do
     it '겹친 기사에 slug가 없으면 id를 slug 자리에 주고 좋아요·잡을 만들지 않는다' do
       existing = articles(:ruby_article)
       existing.update_columns(slug: nil)
-      allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
 
       expect { submit existing.url }.not_to change(Like, :count)
       expect(ArticleJob).not_to have_been_enqueued
@@ -909,8 +893,6 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '폐기된 기사와 겹치면 좋아요·잡 없이 discarded_url 문구로 422다' do
-      allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
-
       expect { submit articles(:deleted_article).url }.not_to change(Like, :count)
       expect(ArticleJob).not_to have_been_enqueued
 
@@ -919,7 +901,19 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '겹친 기사를 찾지 못하면 submit_conflict 문구로 422다' do
-      allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
+      conflict = begin
+        Article.transaction(requires_new: true) do
+          articles(:ruby_article).update_columns(url: articles(:similar_article).url)
+        end
+      rescue ActiveRecord::RecordNotUnique => e
+        e
+      end
+      original_new = Article.method(:new)
+      allow(Article).to receive(:new) do |*args, **kwargs, &block|
+        original_new.call(*args, **kwargs, &block).tap do |article|
+          allow(article).to receive(:save).and_raise(conflict)
+        end
+      end
 
       submit 'https://example.com/vanished'
 
@@ -928,7 +922,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it '저장 결과가 :discarded면 좋아요·잡 없이 discarded_url 문구로 422다' do
-      allow(Articles::Submission).to receive(:save_submitted).and_return(:discarded)
+      allow(SafeHttp).to receive(:fetch).and_return(Struct.new(:body, :status, :headers).new('<html><title>Show HN: Filtered</title></html>', 200, {}))
 
       expect { submit 'https://example.com/show-hn' }.not_to change(Like, :count)
       expect(ArticleJob).not_to have_been_enqueued
@@ -938,10 +932,7 @@ RSpec.describe 'API V1 Articles', type: :request do
     end
 
     it 'origin_url만 겹치면 항목명 없이 partial_duplicate 문구로 422다' do
-      allow(Articles::Submission).to receive(:save_submitted) do |article, **|
-        article.errors.add(:origin_url, :taken)
-        :invalid
-      end
+      articles(:similar_article).update_columns(origin_url: 'https://example.com/partial')
 
       submit 'https://example.com/partial'
 
@@ -1000,13 +991,20 @@ RSpec.describe 'API V1 Articles', type: :request do
         ActionController::Base.allow_forgery_protection = original
       end
 
-      before { allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate) }
+      let(:submission_service) do
+        instance_double(
+          Articles::SubmissionService,
+          call: Dry::Monads::Success(Articles::SubmissionService::Outcome.new(status: :exists, article: articles(:ruby_article)))
+        )
+      end
+
+      before { allow(Articles::SubmissionService).to receive(:new).and_return(submission_service) }
 
       it '폼 인코딩 POST는 거부한다' do
         post '/api/v1/articles', params: { article: { url: articles(:ruby_article).url } },
                                  headers: { 'Content-Type' => 'application/x-www-form-urlencoded', 'Accept' => 'application/json' }
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(Articles::Submission).not_to have_received(:save_submitted)
+        expect(submission_service).not_to have_received(:call)
       end
 
       it 'JSON POST는 통과한다' do
@@ -1024,7 +1022,11 @@ RSpec.describe 'API V1 Articles', type: :request do
           keys << key
           store.increment(key, *args, **opts)
         end
-        allow(Articles::Submission).to receive(:save_submitted).and_return(:duplicate)
+        submission_service = instance_double(
+          Articles::SubmissionService,
+          call: Dry::Monads::Success(Articles::SubmissionService::Outcome.new(status: :exists, article: articles(:ruby_article)))
+        )
+        allow(Articles::SubmissionService).to receive(:new).and_return(submission_service)
       end
 
       it '같은 회원의 6번째 요청은 429다' do

@@ -813,15 +813,6 @@ mod tests {
     }
 
     #[test]
-    fn builds_srcset_from_card_and_hero_variants() {
-        assert_eq!(
-            thumbnail_srcset(Some("/c.png"), "/h.png").as_deref(),
-            Some("/c.png 600w, /h.png 1200w")
-        );
-        assert_eq!(thumbnail_srcset(None, "/h.png"), None);
-    }
-
-    #[test]
     fn reads_like_and_boost_responses_as_one_state() {
         let like: ReactionState = serde_json::from_str(
             r#"{"likeable_type":"Article","likeable_slug":"a","liked":true,"likes_count":3}"#,

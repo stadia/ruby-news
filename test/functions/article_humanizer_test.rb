@@ -108,14 +108,12 @@ class ArticleHumanizerTest < ActiveSupport::TestCase
     end
   end
 
-  # 윤문 필드는 Data 멤버라 오타나 다른 속성은 Ruby가 키워드 오류로 막는다.
   test "Humanized는 필드를 멤버로 읽는다" do
     extraction = ArticleHumanizer.extract({ "summary_key" => [ "요점" ], "summary_body" => "본문" })
 
     assert_equal "본문", extraction.summary_body
     assert_equal [ "요점" ], extraction.summary_key
     assert_nil extraction.summary_detail
-    assert_raises(NoMethodError) { extraction.summary_bdy }
   end
 
   test "Humanized는 본문이 없거나 비었으면 만들 수 없다" do

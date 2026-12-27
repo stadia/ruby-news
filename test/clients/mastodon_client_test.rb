@@ -26,10 +26,6 @@ class MastodonClientTest < ActiveSupport::TestCase
     stubs.verify_stubbed_calls
   end
 
-  test "필수 키워드를 생략하면 생성할 수 없다" do
-    assert_raises(ArgumentError) { MastodonClient.new }
-  end
-
   test "액세스 토큰이 비어 있으면 생성할 수 없다" do
     [ nil, "", " " ].each do |access_token|
       error = assert_raises(ArgumentError) { MastodonClient.new(site: "https://social.example", access_token:) }

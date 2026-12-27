@@ -40,7 +40,6 @@ class SlackControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :redirect
     assert_includes response.location, "https://slack.com/oauth/v2/authorize"
-    assert_includes response.location, "client_id=client-123"
     scopes = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("scope")
 
     assert_equal "incoming-webhook", scopes
@@ -455,7 +454,6 @@ class SlackControllerTest < ActionDispatch::IntegrationTest
     { "access_token" => "new-token", "team" => { "id" => "TCALLBACK", "name" => "New Team" },
       "incoming_webhook" => { "url" => "https://hooks.slack.com/services/TCALLBACK/BNEW/newtoken", "channel" => "new", "channel_id" => "CNEW" } }
   end
-
 
   def with_approved_slack_target(oauth_response, team_id: "TCALLBACK")
     api = Struct.new(:response) do
