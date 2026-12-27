@@ -9,8 +9,14 @@ runs:
       shell: bash
       run: |
         (
-          sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
-          echo $? > "$RUNNER_TEMP/apt-status"
+          status=0
+          if sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64; then
+            status=0
+          else
+            status=$?
+          fi
+          printf '%s\n' "$status" > "$RUNNER_TEMP/apt-status.tmp"
+          mv "$RUNNER_TEMP/apt-status.tmp" "$RUNNER_TEMP/apt-status"
         ) > "$RUNNER_TEMP/apt.log" 2>&1 < /dev/null &
 
     - name: Set up Ruby
