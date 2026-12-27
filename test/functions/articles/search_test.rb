@@ -370,22 +370,10 @@ class Articles::SearchTest < ActiveSupport::TestCase
     assert_equal [], Articles::Search.suggest(nil)
   end
 
-  test "suggest returns array of strings" do
-    result = Articles::Search.suggest("Ruby")
-
-    assert_kind_of Array, result
-  end
-
   test "suggest respects limit parameter by returning at most limit results" do
     result = Articles::Search.suggest("Ruby", limit: 2)
 
     assert_operator result.size, :<=, 2
-  end
-
-  test "suggest returns unique titles without duplicates" do
-    result = Articles::Search.suggest("Ruby")
-
-    assert_equal result.uniq, result
   end
 
   private

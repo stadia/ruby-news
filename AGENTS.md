@@ -164,9 +164,9 @@ CI runs `bin/rake quality` in the `test` job after RSpec and Minitest; a failed 
 
 ### Coverage snapshot note
 - `bin/rake quality` reads coverage from `coverage/.quality_last_run.json` first.
-- `bin/rails test` (full suite) refreshes that snapshot.
-- Partial test runs only update `coverage/.last_run.json`, so they do not lower the quality gate coverage baseline.
-- To refresh merged coverage as CI does, run `bundle exec rspec`, then `bin/rails test`, then `bin/rake quality`.
+- Locally, `bin/rails test` (full suite) refreshes that snapshot; partial test runs only update `coverage/.last_run.json` so they do not lower the quality gate coverage baseline.
+- To refresh merged coverage locally, run `bundle exec rspec`, then `bin/rails test`, then `bin/rake quality`.
+- In CI, `bin/ci-test-lanes` runs RSpec and Minitest in parallel and `bin/persist-merged-coverage` writes the merged snapshot to `coverage/.quality_last_run.json` before `bin/rake quality`.
 - Use the current gate output as the baseline; do not rely on historical measurements in this document.
 
 ### RubyCritic (참고 리포트, 게이트 아님)

@@ -7,8 +7,4 @@ class JwtDenylistTest < ActiveSupport::TestCase
     assert_includes JwtDenylist.included_modules,
                     Devise::JWT::RevocationStrategies::Denylist
   end
-
-  test "uses jwt_denylists table" do
-    assert_equal "jwt_denylists", JwtDenylist.table_name
-  end
 end

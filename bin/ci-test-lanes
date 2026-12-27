@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# CI test 잡의 세 스위트를 한 러너에서 동시에 돌린다. 서로 다른 PostgreSQL DB를 쓰고 coverage/는 SimpleCov가 잠금으로 병합한다.
+# 준비된 $TEST_DATABASE_URL(이름이 _test로 끝나는 DB)이 필요하다.
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+base_url="${TEST_DATABASE_URL:?}"
+server="${base_url%/*}"
+minitest_url="$server/ra-news_minitest_test"
+parity_url="$server/ra-news_parity_test"
+logs="$(mktemp -d)"
+
+for name in ra-news_minitest_test ra-news_parity_test; do
+  psql "$server/postgres" -v ON_ERROR_STOP=1 -qc "CREATE DATABASE \"$name\" TEMPLATE \"${base_url##*/}\"" || exit 1
+done
+
+# 병렬 레인 중 minitest의 test:prepare가 공유 tailwind.css를 덮어쓰지 않도록 사전에 한 번만 보장한다.
+if [ ! -f app/assets/builds/tailwind.css ]; then
+  bin/rails tailwindcss:build || exit 1
+fi
+
+lane_rspec() {
+  bin/rake rswag:specs:swaggerize &&
+    git diff --exit-code -- swagger/v1/swagger.yaml || return 1
+  bundle exec rspec
+  local status=$?
+  local drift
+  drift="$(git status --porcelain --untracked-files=all -- spec/fixtures/api_snapshots spec/fixtures/api_effects)" || return 1
+  [ -z "$drift" ] || { echo "API snapshot drift:"; echo "$drift"; return 1; }
+  return $status
+}
+
+# 스냅샷을 RSpec 밖의 HTTP 서버에서도 재현할 수 있는지 본다. 두 번째 실행은 상태를 비운 뒤에도 같은지 확인한다.
+lane_parity() {
+  export PARITY_DATABASE_URL="$parity_url"
+  bin/api-parity-rails &&
+    bin/api-parity-rails \
+      post_api_v1_auth_login_token \
+      post_api_v1_auth_login_session \
+      post_api_v1_articles_created \
+      get_api_v1_home_authenticated \
+      delete_api_v1_articles_slug_like_invalid_csrf
+}
+
+lane_minitest() {
+  SKIP_TAILWIND_BUILD=1 TEST_DATABASE_URL="$minitest_url" bin/rails test
+}
+
+lanes=(rspec parity minitest)
+pids=()
+for lane in "${lanes[@]}"; do
+  ( SECONDS=0; "lane_$lane"; status=$?; echo "lane $lane: ${SECONDS}s, exit $status"; exit $status ) > "$logs/$lane.log" 2>&1 &
+  pids+=($!)
+done
+
+failed=0
+for i in "${!lanes[@]}"; do
+  lane="${lanes[$i]}"
+  if wait "${pids[$i]}"; then
+    echo "::group::$lane (passed)"; cat "$logs/$lane.log"; echo "::endgroup::"
+  else
+    failed=1
+    cat "$logs/$lane.log"
+    echo "::error::$lane lane failed"
+  fi
+  tail -1 "$logs/$lane.log"
+done
+exit $failed

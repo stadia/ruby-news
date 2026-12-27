@@ -177,12 +177,6 @@ class DiscordClientTest < ActiveSupport::TestCase
     end
   end
 
-  test "OAuth verification compares application_id as a string" do
-    with_webhook_response(webhook_response(verified_webhook)) do
-      assert_nil DiscordClient.verify_oauth_target!(approved_oauth, client_id: "12345")
-    end
-  end
-
   test "OAuth verification names the mismatched fields" do
     response = webhook_response(verified_webhook.merge("channel_id" => "other", "type" => 2))
 

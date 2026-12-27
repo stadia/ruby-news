@@ -5,10 +5,6 @@ require "test_helper"
 class HackerNewsSiteJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
-  test "HackerNewsSiteJob은 ApplicationJob을 상속한다" do
-    assert_includes HackerNewsSiteJob.ancestors, ActiveJob::Base
-  end
-
   test "URI.parse가 실패하는 잘못된 URL 아이템은 스킵하고 job은 끝까지 진행한다" do
     site = sites(:hn_site)
     # 공백이 포함된 URL은 URI.parse가 URI::InvalidURIError를 던진다

@@ -179,7 +179,7 @@ class BlogBodyTest < ActiveSupport::TestCase
   end
 
   test "저장 정제기는 화면 sanitize 헬퍼의 vendor를 사용한다" do
-    assert_equal ActionView::Helpers::SanitizeHelper.sanitizer_vendor.safe_list_sanitizer, BlogBody::SANITIZER
+    assert_equal ActionView::Helpers::SanitizeHelper.sanitizer_vendor.safe_list_sanitizer, BlogBody.sanitizer
   end
 
   test "HTML4 정제는 코드 블록 첫 줄바꿈을 보존하며 멱등이다" do

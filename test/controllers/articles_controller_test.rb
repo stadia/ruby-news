@@ -158,8 +158,6 @@ class ArticlesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_includes response.body, "news-spa"
-    assert_equal "/others", others_path
-    assert_equal "/tag/ruby-3.4", tag_path("ruby-3.4")
   end
 
   private

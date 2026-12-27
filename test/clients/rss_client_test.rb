@@ -8,10 +8,6 @@ class RssClientTest < ActiveSupport::TestCase
     assert_kind_of Module, RssClient
   end
 
-  test "feed 싱글톤 메서드를 가진다" do
-    assert_respond_to RssClient, :feed
-  end
-
   test "정상 RSS XML을 파싱한다" do
     xml = <<~XML
       <?xml version="1.0" encoding="UTF-8"?>

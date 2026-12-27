@@ -15,10 +15,6 @@ class SocialPostJobTest < ActiveSupport::TestCase
     end
   end
 
-  test "SocialPostJob은 ApplicationJob을 상속한다" do
-    assert_includes SocialPostJob.ancestors, ActiveJob::Base
-  end
-
   test "rate_limit_threshold가 2다" do
     job = SocialPostJob.new
 

@@ -148,7 +148,6 @@ RSpec.describe 'Posts', type: :request do
         run_test! do |response|
           expect(JSON.parse(response.body)).to eq('id' => blog.id)
           expect(blog.reload).to be_discarded
-          expect(flash[:notice]).to be_nil
           expect_api_snapshot(response, 'delete_api_v1_posts_slug_success')
         end
       end

@@ -18,6 +18,7 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require_relative "support/test_database_guard"
 require_relative "support/oklch_contrast"
+require_relative "support/loopback_tcp"
 require_relative "support/search_corpus_padding"
 require_relative "support/article_search_texts"
 TestDatabaseGuard.acquire!(ActiveRecord::Base.configurations.configs_for(env_name: "test", name: "primary").configuration_hash)
@@ -38,6 +39,8 @@ Minitest.load "test_prof"
 # SafeHttp의 주소 검사가 실제 DNS를 조회하지 않도록 고정 hosts 파일만 쓴다.
 # 여기 없는 호스트는 풀리지 않아 :blocked_url로 실패하니, 새 테스트 호스트는 fixtures/files/hosts에 추가한다.
 SafeHttp.resolver = Resolv.new([ Resolv::Hosts.new(File.expand_path("fixtures/files/hosts", __dir__)) ])
+
+LoopbackTcp.block_external!
 
 Warning[:deprecated] = true
 module ActiveSupport

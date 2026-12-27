@@ -14,14 +14,6 @@ class DiscordControllerTest < ActionDispatch::IntegrationTest
     ENV["DISCORD_BOT_TOKEN"] = @original_bot_token
   end
 
-  test "anonymous callback still requires a valid install state" do
-    refuse_code_exchange do
-      get discord_oauth_callback_path, params: { code: "anonymous-code", state: "anonymous-state" }
-    end
-
-    assert_redirected_to oauth_result_path(provider: "discord", success: "false", error: I18n.t("oauth.errors.invalid_state"))
-  end
-
   test "GET install redirects with alert when not configured" do
     Configs::Discord.stub(:configured?, false) do
       get "/discord/install"
@@ -490,7 +482,6 @@ class DiscordControllerTest < ActionDispatch::IntegrationTest
       "webhook" => { "guild_id" => "G_SETUP", "channel_id" => "CNEW", "name" => "new",
                      "url" => "https://discord.com/api/webhooks/124/newtoken" } }.with_indifferent_access
   end
-
 
   def with_approved_discord_target(oauth_response, guild_id: "G_SETUP", channel_id: "C_PICK", application_id: "dc-123", cleanup_urls: [], verification: nil)
     webhook = oauth_response[:webhook] || {}

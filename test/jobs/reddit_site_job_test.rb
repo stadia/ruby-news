@@ -7,10 +7,6 @@ class RedditSiteJobTest < ActiveSupport::TestCase
 
   MockMetadataResponse = Struct.new(:body, :status, :headers)
 
-  test "RedditSiteJob은 ApplicationJob을 상속한다" do
-    assert_includes RedditSiteJob.ancestors, ActiveJob::Base
-  end
-
   test "REDDIT_HOSTS 상수가 정의되어 있다" do
     assert_includes RedditSiteJob::REDDIT_HOSTS, "reddit.com"
     assert_includes RedditSiteJob::REDDIT_HOSTS, "redd.it"

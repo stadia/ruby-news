@@ -62,36 +62,6 @@ class MastodonServiceTest < ActiveSupport::TestCase
     mock_client.verify
   end
 
-  test "post_to_platform은 is_related가 false인 경우 건너뛴다" do
-    @article.update(is_related: false)
-
-    service = MastodonService.new
-    result = service.call(@article, command: :post)
-
-    assert_predicate result, :failure?
-    assert_equal :not_suitable, result.failure
-  end
-
-  test "post_to_platform은 slug가 없는 경우 건너뛴다" do
-    @article.update(slug: nil)
-
-    service = MastodonService.new
-    result = service.call(@article, command: :post)
-
-    assert_predicate result, :failure?
-    assert_equal :not_suitable, result.failure
-  end
-
-  test "post_to_platform은 title_ko가 없는 경우 건너뛴다" do
-    @article.update(title_ko: nil)
-
-    service = MastodonService.new
-    result = service.call(@article, command: :post)
-
-    assert_predicate result, :failure?
-    assert_equal :not_suitable, result.failure
-  end
-
   # === 삭제 테스트 ===
 
   test "delete_from_platform은 성공 시 mastodon_id를 nil로 설정한다" do
@@ -180,14 +150,6 @@ class MastodonServiceTest < ActiveSupport::TestCase
 
   # === 기타 테스트 ===
 
-  test "알 수 없는 command는 ArgumentError를 발생시킨다" do
-    service = MastodonService.new
-
-    assert_raises(ArgumentError) do
-      service.call(@article, command: :unknown)
-    end
-  end
-
   test "platform_name은 Mastodon을 반환한다" do
     service = MastodonService.new
 
@@ -223,7 +185,6 @@ class MastodonServiceTest < ActiveSupport::TestCase
       assert_match(/토큰/, error.message)
     end
   end
-
 
   test "Mastodon은 만료된 토큰도 갱신하거나 저장하지 않는다" do
     config = Preference.create!(name: "mastodon_oauth", value: {

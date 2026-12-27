@@ -190,13 +190,18 @@ RSpec.describe 'Followings', type: :request do
     expect_api_snapshot(response, 'delete_api_v1_followings_id_unfollowed')
   end
 
-  it '수락 전 본인이 건 팔로우 요청 취소도 204로 지운다' do
+  it '수락 전 본인이 건 팔로우 요청 취소도 204로 지우고 같은 ID를 다시 지우면 404다' do
     following = Fedipub::Following.create!(actor: john.fedipub_actor, target_actor: users(:jane).fedipub_actor, status: :pending)
+    headers = { 'Accept' => 'application/json', 'Authorization' => auth_token(john) }
 
-    delete "/api/v1/followings/#{following.to_param}", headers: { 'Accept' => 'application/json', 'Authorization' => auth_token(john) }
+    delete "/api/v1/followings/#{following.to_param}", headers: headers
 
     expect(response).to have_http_status(:no_content)
     expect(Fedipub::Following.exists?(following.id)).to be(false)
+
+    delete "/api/v1/followings/#{following.to_param}", headers: headers
+
+    expect(response).to have_http_status(:not_found)
   end
 
   it '팔로우를 건 쪽(actor)은 수락할 수 없다(accept?는 target만 허용)' do
@@ -215,12 +220,5 @@ RSpec.describe 'Followings', type: :request do
     expect(response).to have_http_status(:ok)
     expect(response.parsed_body['following']).to include('id' => pending_following.to_param, 'status' => 'accepted')
     expect(Fedipub::Activity.where(action: 'Accept', actor: john.fedipub_actor).count).to eq(1)
-  end
-
-  it '같은 행을 두 번 지우면 두 번째는 404다' do
-    token = auth_token(john)
-    2.times { delete "/api/v1/followings/#{pending_following.to_param}", headers: { 'Authorization' => token } }
-
-    expect(response).to have_http_status(:not_found)
   end
 end

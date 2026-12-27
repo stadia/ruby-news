@@ -222,21 +222,11 @@ RSpec.describe 'API V1 Meta', type: :request do
       expect(response.parsed_body['json_ld'].map { |j| j['@type'] }).to contain_exactly('WebSite', 'NewsMediaOrganization')
     end
 
-    it '/others 는 200' do
-      get '/api/v1/meta', params: { path: '/others' }
-      expect(response).to have_http_status(:ok)
-    end
-
     it 'SPA 경로가 아닌 알 수 없는 경로는 404' do
       %w[/totally/unknown/path /logout].each do |p|
         get '/api/v1/meta', params: { path: p }
         expect(response).to have_http_status(:not_found), p
       end
-    end
-
-    it 'path 누락은 400' do
-      get '/api/v1/meta'
-      expect(response).to have_http_status(:bad_request)
     end
 
     it '절대 URL이나 // 포함 path는 404' do

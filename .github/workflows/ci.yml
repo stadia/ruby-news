@@ -46,14 +46,49 @@ jobs:
         with:
           toolchain: 1.100.1
           target: wasm32-unknown-unknown
-          components: clippy, rustfmt
           rustflags: ""
           cache-workspaces: web
 
-      - name: Install trunk and wasm-pack
+      - name: Install wasm-pack
         uses: taiki-e/install-action@v2
         with:
-          tool: trunk@0.22.3,wasm-pack@0.15.2
+          tool: wasm-pack@0.15.2
+
+      - name: Unit and contract tests
+        run: cargo test
+
+      - name: Component tests (headless Chrome)
+        run: wasm-pack test --headless --chrome --test web
+
+  # web 잡과 나란히 돌려 PR 벽시계를 줄인다. 릴리스·clippy 산출물은 테스트 빌드와 공유되지 않는다.
+  web_build:
+    needs: web_changes
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.web_changes.result != 'success' || needs.web_changes.outputs.web == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Rust
+        uses: actions-rust-lang/setup-rust-toolchain@v2
+        with:
+          toolchain: 1.100.1
+          target: wasm32-unknown-unknown
+          components: clippy, rustfmt
+          rustflags: ""
+          cache-workspaces: web
+          # 저장소 캐시 한도를 더 쓰지 않도록 web 잡의 캐시를 읽기만 한다.
+          cache-shared-key: web
+          cache-save-if: false
+
+      - name: Install trunk
+        uses: taiki-e/install-action@v2
+        with:
+          tool: trunk@0.22.3
 
       - name: Format
         run: cargo fmt --check
@@ -62,12 +97,6 @@ jobs:
         run: |
           cargo clippy --all-targets -- -D warnings
           cargo clippy --target wasm32-unknown-unknown --all-targets -- -D warnings
-
-      - name: Unit and contract tests
-        run: cargo test
-
-      - name: Component tests (headless Chrome)
-        run: wasm-pack test --headless --chrome --test web
 
       - name: Release build
         run: trunk build --release
@@ -217,7 +246,7 @@ jobs:
           bundler-cache: true
 
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
 
       - name: Prepare database
         run: bin/rails db:create:primary db:schema:load:primary
@@ -262,7 +291,7 @@ jobs:
           bundler-cache: true
 
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
 
       - name: Prepare database
         env:
@@ -278,67 +307,26 @@ jobs:
       - name: Check db/schema.rb round-trips
         run: git diff --exit-code -- db/schema.rb
 
-      # RSpec를 먼저 실행해 커버리지를 계측하고, 이어서 Minitest를 실행한다.
-      # 두 스텝은 같은 job의 동일한 coverage/ 디렉토리를 공유하므로 결과가 병합되며,
-      # Minitest의 at_exit(persist_result!)가 마지막에 돌아 병합된 최종 스냅샷을 저장한다.
-      # 레이아웃이 builds/tailwind.css를 직접 링크한다. bin/rails test는 test:prepare에서 빌드하지만
-      # RSpec이 먼저 돌므로 따로 빌드한다(프로덕션은 assets:precompile이 빌드).
+      # 레이아웃이 builds/tailwind.css를 직접 링크한다. 여기서 한 번만 빌드해 세 레인이 공유하고,
+      # bin/ci-test-lanes의 minitest 레인은 SKIP_TAILWIND_BUILD=1로 test:prepare의 중복 빌드를 건너뛴다.
       - name: Build Tailwind CSS
         run: bin/rails tailwindcss:build
 
-      - name: Check OpenAPI document matches rswag specs
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
-        run: |
-          bin/rake rswag:specs:swaggerize
-          git diff --exit-code -- swagger/v1/swagger.yaml
-
-      - name: Run RSpec with coverage
+      # RSpec(rswag 문서·스냅샷 드리프트 검사 포함), HTTP 동등성, Minitest를 DB만 나눠 동시에 돌린다.
+      # 갈래별 로그는 끝난 뒤 그룹으로 출력된다.
+      - name: Run test suites
         env:
           RAILS_ENV: test
           TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
           RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           PGGSSENCMODE: disable
-        run: bundle exec rspec
+        run: bin/ci-test-lanes
 
-      - name: Check API snapshot drift
-        if: ${{ !cancelled() }}
-        run: |
-          status="$(git status --porcelain --untracked-files=all -- spec/fixtures/api_snapshots spec/fixtures/api_effects)"
-          if [ -n "$status" ]; then
-            printf '%s\n' "$status"
-            exit 1
-          fi
-
-      # 스냅샷을 RSpec 밖의 HTTP 서버에서도 재현할 수 있는지 본다. 상태를 비우므로 별도 DB를 쓴다.
-      - name: Check API parity over HTTP
-        env:
-          RAILS_ENV: test
-          PARITY_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_parity_test
-          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          PGGSSENCMODE: disable
-        run: |
-          TEST_DATABASE_URL="$PARITY_DATABASE_URL" bin/rails db:create:primary db:schema:load:primary
-          bin/api-parity-rails
-          bin/api-parity-rails \
-            post_api_v1_auth_login_token \
-            post_api_v1_auth_login_session \
-            post_api_v1_articles_created \
-            get_api_v1_home_authenticated \
-            delete_api_v1_articles_slug_like_invalid_csrf
-
-      - name: Run tests with coverage
-        env:
-          RAILS_ENV: test
-          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/ra-news_test
-          RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
-          PGGSSENCMODE: disable
-        run: bin/rails test
-
-      # 위 두 스위트의 병합 스냅샷으로 판정하며 실패는 test 잡을 실패시킨다.
+      # 두 스위트가 동시에 끝나므로 병합 스냅샷은 모두 끝난 여기서 만든다. 실패는 test 잡을 실패시킨다.
       - name: Check quality gates
-        run: bin/rake quality
+        run: |
+          bin/persist-merged-coverage
+          bin/rake quality
 
       # 마이그레이션만으로 커밋된 schema.rb를 재현할 수 있는지 본다. schema.rb가 있으면
       # 빈 DB의 `db:migrate`가 그것을 먼저 로드하므로, 파일을 치우고 별도 DB에서 전체
@@ -405,7 +393,7 @@ jobs:
           bundler-cache: true
 
       - name: Install system dependencies
-        run: sudo apt-get update && sudo apt-get install -y libvips-dev
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips42t64
 
       - name: Prepare database
         run: bin/rails db:create db:migrate

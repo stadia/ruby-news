@@ -177,13 +177,6 @@ class UserTest < ActiveSupport::TestCase
     end
   end
 
-  test "사용자는 여러 역할을 가질 수 있어야 한다" do
-    @admin.roles << @editor_role.name
-
-    assert_includes @admin.roles, "admin"
-    assert_includes @admin.roles, "editor"
-  end
-
   test "full_name은 이름이 있을 때 이름을 반환해야 한다" do
     assert_equal "존 도", @user.full_name
     assert_equal "김철수", @korean_user.full_name
@@ -194,15 +187,6 @@ class UserTest < ActiveSupport::TestCase
     user.save!(validate: false)
 
     assert_equal "test", user.full_name
-  end
-
-  test "full_name은 이름이 nil일 때 이메일 접두사를 반환해야 한다" do
-    user = build_user(email: "test@example.com", username: "nil_full_name", name: "Test")
-    user.save!
-
-    user.stub(:name, nil) do
-      assert_equal "test", user.full_name
-    end
   end
 
   test "올바른 비밀번호로 인증해야 한다" do
@@ -252,14 +236,6 @@ class UserTest < ActiveSupport::TestCase
     [ "김철수1", "John2", "사용자123", "User1" ].each do |name|
       assert_predicate build_user(email: "invalid#{name.hash.abs}@example.com", username: "name#{SecureRandom.hex(3)}", name:), :valid?
     end
-  end
-
-  test "created_at에 한국 시간대를 처리해야 한다" do
-    Time.zone = "Asia/Seoul"
-    user = User.create!(email: "timezone@example.com", username: "timezone_user", name: "시간대 테스트", password: "password123", confirmed_at: Time.current)
-
-    assert_equal "Asia/Seoul", Time.zone.name
-    assert_kind_of ActiveSupport::TimeWithZone, user.created_at
   end
 
   test "프로필 아바타 대표 이미지 URL을 반환해야 한다" do

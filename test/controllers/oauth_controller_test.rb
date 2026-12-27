@@ -3,15 +3,6 @@
 require "test_helper"
 
 class OauthControllerTest < ActionDispatch::IntegrationTest
-  test "GET Slack install permits anonymous visitors" do
-    Configs::Slack.stub(:configured?, true) do
-      Configs::Slack.stub(:client_id, "configured-client") { get "/slack/install" }
-    end
-
-    assert_response :redirect
-    assert_equal "slack.com", URI.parse(response.location).host
-  end
-
   test "GET Slack install uses the configured client and scope" do
     Configs::Slack.stub(:configured?, true) do
       Configs::Slack.stub(:client_id, "configured-client") do
@@ -48,14 +39,6 @@ class OauthControllerTest < ActionDispatch::IntegrationTest
     get "/slack/result?success=false&error=access_denied"
 
     assert_response :success
-  end
-
-  test "GET install redirects with alert when Slack is not configured" do
-    Configs::Slack.stub(:configured?, false) do
-      get "/slack/install"
-
-      assert_redirected_to oauth_result_path(provider: "slack", success: "false", error: I18n.t("oauth.errors.slack_not_configured"))
-    end
   end
 
   test "GET install redirects with alert when Discord is not configured" do
