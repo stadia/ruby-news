@@ -523,6 +523,9 @@ class Fedipub::Actor < ::Fedipub::ApplicationRecord
   def create_fedipub_activity(action, actor: T.unsafe(nil), to: T.unsafe(nil), cc: T.unsafe(nil)); end
 
   sig { void }
+  def enqueue_fetch_nodeinfo; end
+
+  sig { void }
   def ensure_key_pair_exists!; end
 
   sig { returns(T::Hash[::Symbol, ::String]) }
@@ -543,6 +546,14 @@ class Fedipub::Actor < ::Fedipub::ApplicationRecord
 
     sig { params(account: ::String).returns(::Fedipub::Actor) }
     def find_by_account(account); end
+
+    sig do
+      params(
+        canonical_url: T.nilable(::String),
+        requested_url: T.nilable(::String)
+      ).returns(T.nilable(::Fedipub::Actor))
+    end
+    def find_by_existing_federation_url(canonical_url, requested_url); end
 
     sig { params(federated_url: T.nilable(::String)).returns(T.nilable(::Fedipub::Actor)) }
     def find_by_federation_url(federated_url); end
@@ -1951,6 +1962,8 @@ class Fedipub::Rails::Server::ActivitiesController < ::Fedipub::Rails::ServerCon
     def __class_attr_helpers_path=(new_value); end
     def __class_attr_middleware_stack; end
     def __class_attr_middleware_stack=(new_value); end
+    def __class_attr_rescue_handlers; end
+    def __class_attr_rescue_handlers=(new_value); end
   end
 end
 
@@ -2045,6 +2058,7 @@ module Fedipub::Rails::Server::InboxPayload
   def payload_from_params; end
   def raw_inbox_payload; end
   def read_request_body; end
+  def remote_request_failed(error); end
   def skip_unknown_actor_delete!; end
   def supported_inbox_content_type?; end
   def unknown_actor_self_delete?(payload); end
@@ -2136,6 +2150,8 @@ class Fedipub::Rails::Server::SharedInboxController < ::Fedipub::Rails::ServerCo
     def __class_attr_helpers_path=(new_value); end
     def __class_attr_middleware_stack; end
     def __class_attr_middleware_stack=(new_value); end
+    def __class_attr_rescue_handlers; end
+    def __class_attr_rescue_handlers=(new_value); end
   end
 end
 
@@ -2528,7 +2544,7 @@ end
 
 # Wrapper around HTTP calls which ensures signatures etc are applied.
 #
-# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:10
+# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:11
 class Fedipub::Utils::JsonRequest
   include ::Singleton::SingletonInstanceMethods
   include ::Singleton
@@ -2536,7 +2552,7 @@ class Fedipub::Utils::JsonRequest
 
   # Makes a GET request signed by +from+ (the application actor by default), following redirects
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:45
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:49
   def get(url:, params: T.unsafe(nil), headers: T.unsafe(nil), from: T.unsafe(nil)); end
 
   # Makes a GET request and returns a +Hash+ from the parsed body
@@ -2553,38 +2569,56 @@ class Fedipub::Utils::JsonRequest
   # @raise [Faraday::Error] when the server cannot be reached
   # @raise [JSON::ParserError] when the response body is not valid JSON
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:37
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:41
   def get_json(url, params: T.unsafe(nil), headers: T.unsafe(nil), expected_status: T.unsafe(nil), from: T.unsafe(nil)); end
+
+  # Custom JSON-LD document loader that fetches remote HTTP(S) contexts through +JsonRequest+
+  # so they honor +OPEN_TIMEOUT+ and +GET_TIMEOUT+ instead of RDF::Util::File's 60,000s default.
+  #
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:60
+  def json_ld_document_loader(url, **options, &block); end
 
   # Makes a POST request, signed by +from+ when given. Redirects are not followed.
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:50
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:54
   def post(url:, message:, headers: T.unsafe(nil), from: T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:84
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:111
+  def apply_timeouts(req, method); end
+
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:125
+  def build_json_ld_document(url, response); end
+
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:99
   def build_request(method:, url:, params: T.unsafe(nil), headers: T.unsafe(nil), message: T.unsafe(nil)); end
 
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:100
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:143
   def connection; end
+
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:134
+  def default_headers(req); end
 
   # Follows redirects for GETs only, signing the request again for each new target: signatures cover the target URI.
   # POSTs are not redirected, so an activity is never replayed to a target we did not choose.
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:58
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:73
   def execute_request(method:, url:, params: T.unsafe(nil), headers: T.unsafe(nil), message: T.unsafe(nil), from: T.unsafe(nil)); end
+
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:116
+  def fetch_json_ld_context(url, options); end
 
   # Sends with an RFC9421 signature, then retries once with a draft-cavage-12 signature (double-knocking)
   # on a freshly built request if we signed and got a 400 or 401.
   #
-  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:75
+  # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:90
   def send_request(method:, url:, params:, headers:, message:, from:); end
 
   class << self
     # Makes a GET request signed by +from+ (the application actor by default), following redirects
     #
-    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:21
+    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:25
     def get(*, **, &); end
 
     # Makes a GET request and returns a +Hash+ from the parsed body
@@ -2601,30 +2635,45 @@ class Fedipub::Utils::JsonRequest
     # @raise [Faraday::Error] when the server cannot be reached
     # @raise [JSON::ParserError] when the response body is not valid JSON
     #
-    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:21
+    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:25
     def get_json(*, **, &); end
+
+    # Custom JSON-LD document loader that fetches remote HTTP(S) contexts through +JsonRequest+
+    # so they honor +OPEN_TIMEOUT+ and +GET_TIMEOUT+ instead of RDF::Util::File's 60,000s default.
+    #
+    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:25
+    def json_ld_document_loader(*, **, &); end
 
     # Makes a POST request, signed by +from+ when given. Redirects are not followed.
     #
-    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:21
+    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:25
     def post(*, **, &); end
 
     private
 
-    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:11
+    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:12
     def allocate; end
 
-    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:11
+    # pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:12
     def new(*_arg0); end
   end
 end
 
+# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:19
+Fedipub::Utils::JsonRequest::GET_TIMEOUT = T.let(T.unsafe(nil), Integer)
+
 # @rbs @connection: Faraday::Connection
 #
-# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:15
+# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:16
 Fedipub::Utils::JsonRequest::MAX_REDIRECTS = T.let(T.unsafe(nil), Integer)
 
-# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:16
+# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:18
+Fedipub::Utils::JsonRequest::OPEN_TIMEOUT = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:20
+Fedipub::Utils::JsonRequest::POST_TIMEOUT = T.let(T.unsafe(nil), Integer)
+
+# pkg:gem/fedipub#lib/fedipub/utils/json_request.rb:17
 Fedipub::Utils::JsonRequest::REDIRECT_STATUSES = T.let(T.unsafe(nil), Array)
 
 # Methods to manipulate incoming objects
@@ -2962,11 +3011,11 @@ class Fediverse::Notifier
 
     private
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:146
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:151
     sig { params(actor_url: T.nilable(::String)).returns(T.nilable(::String)) }
     def actor_inbox_for(actor_url); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:261
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:266
     sig { params(url: ::String).returns(T.nilable(T::Array[::Fedipub::Actor])) }
     def actors_for_local_collection(url); end
 
@@ -2974,7 +3023,7 @@ class Fediverse::Notifier
     sig { params(url: ::String, max_depth: ::Integer).returns(T::Array[::Fedipub::Actor]) }
     def collection_to_actors(url, max_depth: T.unsafe(nil)); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:209
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:214
     sig do
       params(
         inbox_url: ::String,
@@ -2986,7 +3035,7 @@ class Fediverse::Notifier
     end
     def delivery_error_message(inbox_url:, status:, body:, retry_after:, permanent:); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:155
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:160
     sig { params(collection_urls: T::Array[::String]).returns(T.nilable(::Fedipub::Actor)) }
     def forwarding_sender_for(collection_urls); end
 
@@ -2997,22 +3046,22 @@ class Fediverse::Notifier
     # pkg:gem/fedipub#lib/fediverse/notifier.rb:88
     def inboxes_for(activity); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:239
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:244
     sig { params(activity: ::Fedipub::Activity, json: T::Hash[::Symbol, T.untyped]).returns(::String) }
     def invalid_payload_message(activity, json); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:167
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:172
     sig { params(activity: ::Fedipub::Activity).returns(::String) }
     def payload(activity); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:204
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:209
     sig { params(status: ::Integer).returns(T::Boolean) }
     def permanent_delivery_status?(status); end
 
     # Extension point: host apps may override this to filter deliveries (e.g. moderation).
     # Must return a Faraday::Response or raise a Fedipub::*DeliveryError.
     #
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:177
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:182
     sig do
       params(
         inbox_url: ::String,
@@ -3022,15 +3071,15 @@ class Fediverse::Notifier
     end
     def post_to_inbox(inbox_url:, message:, from: T.unsafe(nil)); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:234
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:239
     sig { params(json: T::Hash[::Symbol, T.untyped]).returns(T::Boolean) }
     def update_object_id_missing?(json); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:256
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:261
     sig { params(activity: ::Fedipub::Activity, message: ::String).void }
     def validate_message!(activity, message); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:222
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:227
     sig { params(activity: ::Fedipub::Activity, json: T::Hash[::Symbol, T.untyped]).void }
     def validate_payload!(activity, json); end
   end
@@ -3068,7 +3117,7 @@ class Fediverse::Request
 
     private
 
-    # pkg:gem/fedipub#lib/fediverse/request.rb:33
+    # pkg:gem/fedipub#lib/fediverse/request.rb:35
     sig { params(json: T::Hash[::String, ::Object]).returns(T::Hash[::String, ::Object]) }
     def compact_json_ld(json); end
 
@@ -3127,6 +3176,11 @@ module Fediverse::Signature
     #
     # pkg:gem/fedipub#lib/fediverse/signature.rb:34
     def verify_sender!(request:); end
+
+    private
+
+    # pkg:gem/fedipub#lib/fediverse/signature.rb:90
+    def touch_sender(sender); end
   end
 end
 
@@ -3269,9 +3323,9 @@ class Fediverse::Webfinger
     # @param domain [String]
     # @param actor_url [String] Optional Federation URL to provide when known
     #
-    # @return [String] The URL to use as follow URL
+    # @return [String, nil] The URL to use as follow URL
     #
-    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:83
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:81
     def remote_follow_url(username, domain, actor_url: T.unsafe(nil)); end
 
     # Extracts username and domain from an account string.
@@ -3289,31 +3343,72 @@ class Fediverse::Webfinger
     # @param username [String]
     # @param domain [String]
     #
-    # @return [String, nil] Federation URL if found
+    # @return [String] Federation URL
+    # @raise [ActiveRecord::RecordNotFound] when the WebFinger response is invalid or has no ActivityPub link
     #
-    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:64
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:65
     def webfinger(username, domain); end
 
     private
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:159
+    sig { params(link: T::Hash[::Object, ::Object]).returns(T::Boolean) }
+    def activitypub_link?(link); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:198
+    sig { params(id: ::String).returns(T.nilable(::String)) }
+    def actor_server(id); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:217
+    sig { params(public_key: ::Object, id: ::String).returns(T.nilable(::String)) }
+    def extract_public_key(public_key, id); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:231
+    sig { params(entries: T::Array[::Object], id: ::String).returns(T.nilable(::String)) }
+    def extract_public_key_from_array(entries, id); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:245
+    sig { params(entry: T::Hash[::Object, ::Object], id: ::String).returns(T.nilable(::String)) }
+    def extract_public_key_pem(entry, id); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:205
+    sig { params(endpoints: ::Object, id: ::String).returns(T.nilable(::String)) }
+    def extract_shared_inbox(endpoints, id); end
 
     # Makes a GET request (signed as the application actor) and returns a +Hash+ from the parsed body
     # @return [Hash]
     # @raise [GoneError] when the server answers 410 Gone
     # @raise [ActiveRecord::RecordNotFound] when the response is invalid
     #
-    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:153
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:257
     def get_json(url, params = T.unsafe(nil)); end
 
     # Extracts the server and port from a string, omitting common ports
     # @return [String] Server and port
     #
-    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:111
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:105
     def server_and_port(string); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:193
+    sig { params(id: ::Object).returns(T::Boolean) }
+    def valid_actor_id?(id); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:167
+    sig { params(value: ::Object).returns(T::Boolean) }
+    def valid_utf8?(value); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:181
+    sig { params(value: ::Object).returns(T::Boolean) }
+    def valid_utf8_string?(value); end
+
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:146
+    sig { params(json: ::Object, label: ::String).returns(T::Array[T::Hash[::Object, ::Object]]) }
+    def webfinger_links(json, label); end
 
     # Makes a webfinger request for a given username/domain
     # @return [Hash] Webfinger response's content
     #
-    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:104
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:98
     def webfinger_response(username, domain); end
 
     # Builds an unsaved remote +Fedipub::Actor+ from an ActivityPub actor document
@@ -3321,7 +3416,7 @@ class Fediverse::Webfinger
     # @return [Fedipub::Actor]
     # @raise [ActiveRecord::RecordNotFound] when the payload is not a valid actor document
     #
-    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:124
+    # pkg:gem/fedipub#lib/fediverse/webfinger.rb:118
     def webfinger_to_actor(data); end
   end
 end
