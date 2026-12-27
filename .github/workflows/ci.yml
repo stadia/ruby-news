@@ -213,6 +213,7 @@ jobs:
   # Packwerk 계층 경계 검사. 규칙과 기존 위반 목록은 docs/architecture-layers.md를 본다.
   # Packwerk가 config/environment로 앱 전체를 부팅하므로 libvips와
   # 모델 로딩에 필요한 PostgreSQL 스키마를 테스트 환경에 준비한다.
+  # SECRET_KEY_BASE_DUMMY를 주지 않는다: Linux에서 스킬 샌드박스를 쓸 수 있는지 부팅 때 확인하는 유일한 CI 잡이다.
   boundaries:
     runs-on: ubuntu-latest
 
@@ -231,9 +232,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
+          --health-interval 1s
           --health-timeout 5s
-          --health-retries 5
+          --health-retries 50
 
     steps:
       - name: Checkout code
@@ -265,6 +266,11 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
+
+    env:
+      # ruby_llm이 부팅마다 하는 샌드박스 점검을 생략한다. mxc 0.5가 러너의 /usr 전체를 훑어 첫 부팅이 20초 넘게 느려진다.
+      # test 환경의 secret_key_base는 바뀌지 않는다. 점검 자체는 boundaries 잡이 계속 한다.
+      SECRET_KEY_BASE_DUMMY: "1"
 
     permissions:
       packages: write
