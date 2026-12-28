@@ -64,6 +64,9 @@ pub fn Home() -> impl IntoView {
 #[component]
 pub fn HomeBody(feed: HomeFeed, sidebar: Signal<Option<Sidebar>>) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let heading = use_context::<Arc<Config>>()
+        .and_then(|config| config.home_heading(i18n.locale()).map(str::to_string))
+        .unwrap_or_else(|| i18n.t("home.index.heading"));
     let HomeFeed {
         featured,
         articles,
@@ -86,7 +89,7 @@ pub fn HomeBody(feed: HomeFeed, sidebar: Signal<Option<Sidebar>>) -> impl IntoVi
     view! {
         <div class="flex flex-col gap-6 lg:flex-row">
             <div class="min-w-0 flex-1">
-                <h1 class="sr-only">{i18n.t("home.index.heading")}</h1>
+                <h1 class="sr-only">{heading}</h1>
                 <FeaturedArticles articles=featured />
                 <section>
                     <div class="mb-4 flex items-center">

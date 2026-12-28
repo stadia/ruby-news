@@ -39,6 +39,7 @@ use news_spa::pages::blog_editor::{AutosaveInterval, LeaveSaveWaitLimit};
 use news_spa::pages::feed::{FeedPage, FeedState};
 use news_spa::pages::home::HomeBody;
 use news_spa::pages::post_show::{BlogPostShow, PostShow};
+use news_spa::pages::static_docs::{AboutPage, PrivacyPolicyPage};
 use news_spa::types::{
     Account, ArticleEnvelope, ArticlesPage, Comments, FeaturedArticle, HomeFeed, RecentComment,
     Sidebar, SimilarArticles,
@@ -2535,6 +2536,29 @@ async fn google_search_renders_after_the_script_calls_back() {
         Some("execute|rails"),
         "{calls:?}"
     );
+}
+
+/// 설정한 CSE ID와 `gname` 접두사가 스크립트 주소와 위젯까지 전달된다.
+#[wasm_bindgen_test]
+async fn google_search_uses_the_configured_engine_and_gname() {
+    let cse = cse_sandbox();
+    let container = render_with_config(
+        r#"{"service_name":"Swift-News","logo_url":null,"login_url":"/login","api_base":"/api/v1",
+            "search":{"google_cse_id":"custom-cx","gname_prefix":"swift-custom"}}"#,
+        || view! { <GoogleSearch query="swift".to_string() /> },
+    );
+    wait_until(|| google_scripts().length() > 0).await;
+    let script: web_sys::Element = google_scripts().item(0).unwrap().unchecked_into();
+    assert_eq!(
+        script.get_attribute("data-src").as_deref(),
+        Some("https://cse.google.com/cse.js?cx=custom-cx")
+    );
+
+    let calls = cse.install_fake();
+    js_sys::eval("globalThis.__gcse.callback()").unwrap();
+    wait_until(|| !shown(&container, "[role=status]")).await;
+    let render_call = calls.get(0).as_string().unwrap();
+    assert!(render_call.contains("|swift-custom-"), "{render_call}");
 }
 
 /// CSE가 이미 떠 있으면 바로 결과 영역을 그리고 검색어를 실행한다.
@@ -6205,7 +6229,7 @@ async fn about_page_renders_from_app_routes() {
         vec!["서비스 소개", "콘텐츠 제작 방식", "큐레이션 기준", "연락처"]
     );
     assert_eq!(texts(&container, "strong"), vec!["AI 보조 번역"]);
-    let mastodon = container.query_selector("a[rel=me]").unwrap().unwrap();
+    let mastodon = container.query_selector("a[rel~=me]").unwrap().unwrap();
     assert_eq!(
         mastodon.get_attribute("href").as_deref(),
         Some("https://ruby.social/@news_kr")
@@ -6251,7 +6275,7 @@ async fn privacy_policy_page_renders_from_app_routes() {
             "서비스 이용 과정"
         ]
     );
-    assert!(container.query_selector("a[rel=me]").unwrap().is_some());
+    assert!(container.query_selector("a[rel~=me]").unwrap().is_some());
     assert!(!container.text_content().unwrap().contains("docs."));
 }
 
@@ -6264,8 +6288,102 @@ async fn terms_page_renders_from_app_routes() {
     assert_eq!(headings.len(), 10);
     assert_eq!(headings.first().unwrap(), "제1조 (목적)");
     assert_eq!(headings.last().unwrap(), "제10조 (문의)");
-    assert!(container.query_selector("a[rel=me]").unwrap().is_some());
+    assert!(container.query_selector("a[rel~=me]").unwrap().is_some());
     assert!(!container.text_content().unwrap().contains("docs."));
+}
+
+/// `docs`만 바꾼 Swift-News 설정.
+fn swift_docs_config(docs: &str) -> String {
+    format!(
+        r#"{{"service_name":"Swift-News","logo_url":null,"login_url":"/login","api_base":"/api/v1","docs":{docs}}}"#
+    )
+}
+
+#[wasm_bindgen_test]
+fn docs_about_body_uses_the_configured_service_name() {
+    let container = render_with_config(&swift_docs_config("{}"), || view! { <AboutPage /> });
+    let body = container.text_content().unwrap();
+    assert!(body.contains("Swift-News는 전 세계"), "{body}");
+    assert!(!body.contains("Ruby-News"), "{body}");
+}
+
+/// `contacts`를 생략해 기본 연락처를 쓸 때도 머리말은 다른 `docs.*` 키처럼 덮어쓴다.
+#[wasm_bindgen_test]
+fn docs_default_contact_prefixes_accept_overrides() {
+    let config = swift_docs_config(
+        r#"{"overrides":{"docs.contact.mastodon":"%{service_name} 마스토돈: ","docs.contact.x":"X 계정: "}}"#,
+    );
+    let container = render_with_config(&config, || view! { <AboutPage /> });
+    assert_eq!(
+        texts(&container, "li:has(> a)"),
+        [
+            "Swift-News 마스토돈: @news_kr@ruby.social",
+            "X 계정: @rubynewskr"
+        ]
+    );
+}
+
+/// 연락처 절을 숨기면 남은 절 번호를 이어 매기고, 사라진 연락처를 가리키는 안내도 숨긴다.
+#[wasm_bindgen_test]
+fn docs_privacy_without_contacts_renumbers_and_drops_the_contact_note() {
+    let container = render_with_config(&swift_docs_config(r#"{"contacts":[]}"#), || {
+        view! { <PrivacyPolicyPage /> }
+    });
+    let headings = texts(&container, "section h2");
+    assert_eq!(headings.len(), 8);
+    assert_eq!(headings[6], "7. 이용자의 권리");
+    assert_eq!(headings[7], "8. 방침 변경");
+    let body = container.text_content().unwrap();
+    assert!(!body.contains("아래 연락처"), "{body}");
+}
+
+/// 운영자가 문의 방법을 직접 적었으면 연락처 절이 없어도 보인다.
+#[wasm_bindgen_test]
+fn docs_privacy_without_contacts_keeps_an_overridden_contact_note() {
+    let config = swift_docs_config(
+        r#"{"contacts":[],"overrides":{"docs.privacy.s7.p2":"앱의 문의하기로 연락해 주세요."}}"#,
+    );
+    let container = render_with_config(&config, || view! { <PrivacyPolicyPage /> });
+    let body = container.text_content().unwrap();
+    assert!(body.contains("앱의 문의하기로 연락해 주세요."), "{body}");
+}
+
+/// 연락처는 http(s)·mailto만 링크로 잇고, `rel_me`여도 푸터 링크와 같은 새 탭 보호를 붙인다.
+#[wasm_bindgen_test]
+fn docs_contacts_link_only_allowed_schemes() {
+    let config = swift_docs_config(
+        r#"{"contacts":[
+            {"prefix":"Mastodon: ","label":"@swift","href":"https://example.social/@swift","rel_me":true},
+            {"prefix":"메일: ","label":"help@example.com","href":"mailto:help@example.com"},
+            {"prefix":"오설정: ","label":"눌러 보세요","href":"javascript:alert(1)"}
+        ]}"#,
+    );
+    let container = render_with_config(&config, || view! { <AboutPage /> });
+    let attr = |selector: &str, name: &str| {
+        let link = container.query_selector(selector).unwrap();
+        link.unwrap_or_else(|| panic!("{selector} not found"))
+            .get_attribute(name)
+    };
+    let mastodon = r#"a[href="https://example.social/@swift"]"#;
+    assert_eq!(
+        attr(mastodon, "rel").as_deref(),
+        Some("me noopener noreferrer")
+    );
+    assert_eq!(attr(mastodon, "target").as_deref(), Some("_blank"));
+    // 메일 앱을 여는 링크라 빈 새 탭을 만들지 않는다.
+    assert_eq!(attr(r#"a[href^="mailto:"]"#, "target"), None);
+    // 막힌 주소는 링크 없이 문구만 남긴다.
+    assert!(!exists(&container, r#"a[href^="javascript:"]"#));
+    assert!(texts(&container, "li").contains(&"오설정: 눌러 보세요".to_string()));
+}
+
+/// 설정으로 받는 라벨은 길이를 알 수 없어 좁은 화면에서 접히고, 터치 높이는 지킨다.
+#[wasm_bindgen_test]
+fn docs_contact_labels_can_wrap() {
+    let container = render(|| view! { <AboutPage /> });
+    let link = container.query_selector("li > a").unwrap().unwrap();
+    assert!(!has_class(&link, "whitespace-nowrap"));
+    assert_classes(&link, &["wrap-anywhere", "min-h-11"]);
 }
 
 /// 렌더링된 제목의 단계(h1=1 … h6=6)를 문서 순서대로.
@@ -10421,4 +10539,142 @@ async fn inline_config_features_apply_without_test_override() {
         "{:?}",
         logged(&fetch)
     );
+}
+
+/// `config.json`의 `service_name`, `home_heading`, `search.google_cse_id`, `docs`가
+/// 홈 제목·검색 탭·정적 문서에 반영된다.
+#[wasm_bindgen_test]
+async fn custom_brand_config_overrides_search_home_and_static_docs() {
+    let custom_config = Arc::new(
+        Config::parse(
+            r#"{
+                "service_name": "Swift-News",
+                "logo_url": null,
+                "login_url": "/login",
+                "api_base": "/api/v1",
+                "home_heading": { "ko": "Swift 개발자를 위한 한국어 AI 뉴스" },
+                "search": { "google_cse_id": null },
+                "docs": {
+                    "overrides": {
+                        "docs.about.lead": "Swift 생태계 소식을 매일 전합니다."
+                    },
+                    "contacts": [
+                        {
+                            "prefix": "GitHub: ",
+                            "label": "stadia/swift-news",
+                            "href": "https://github.com/stadia/swift-news"
+                        }
+                    ]
+                }
+            }"#,
+        )
+        .unwrap(),
+    );
+
+    // 1. 정적 문서: %{service_name} 치환, overrides, contacts 적용 (Ruby-News 흔적 없음)
+    set_url("/about");
+    let about: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&about).unwrap();
+    let about_cfg = custom_config.clone();
+    let about_handle = leptos::mount::mount_to(about.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(about_cfg);
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    leptos::task::tick().await;
+    assert_eq!(texts(&about, "h1"), vec!["Swift-News 소개"]);
+    assert_eq!(
+        texts(&about, "header p"),
+        vec!["Swift 생태계 소식을 매일 전합니다."]
+    );
+    let github = about
+        .query_selector(r#"a[href="https://github.com/stadia/swift-news"]"#)
+        .unwrap()
+        .unwrap();
+    assert_eq!(github.text_content().as_deref(), Some("stadia/swift-news"));
+    assert!(
+        about
+            .query_selector(r#"a[href="https://ruby.social/@news_kr"]"#)
+            .unwrap()
+            .is_none()
+    );
+    drop(about_handle);
+    about.remove();
+
+    // 2. 홈 화면: home_heading이 h1.sr-only에 반영된다
+    let feed: HomeFeed = serde_json::from_str(include_str!("../contract/home.json")).unwrap();
+    let home: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&home).unwrap();
+    let home_cfg = custom_config.clone();
+    let home_handle = leptos::mount::mount_to(home.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(home_cfg);
+        view! {
+            <leptos_router::components::Router>
+                <HomeBody feed sidebar=Signal::stored(None) />
+            </leptos_router::components::Router>
+        }
+    });
+    assert_eq!(
+        text(&home, "h1.sr-only"),
+        "Swift 개발자를 위한 한국어 AI 뉴스"
+    );
+    drop(home_handle);
+    home.remove();
+
+    // 3. 검색 화면: google_cse_id=null이면 Google 탭이 숨고 ?source=google도 사이트 검색을 부른다
+    let search_log = mock_fetch(&[
+        (
+            "/api/v1/articles/search?q=swift&page=1",
+            include_str!("../contract/articles_search.json").into(),
+        ),
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").into(),
+        ),
+    ]);
+    set_url("/articles?search=swift&source=google");
+    let search: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&search).unwrap();
+    let search_cfg = custom_config;
+    let search_handle = leptos::mount::mount_to(search.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(search_cfg);
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| exists(&search, "#articlesList")).await;
+    assert!(
+        search
+            .query_selector(r#"[role="tablist"]"#)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        logged(&search_log)
+            .iter()
+            .any(|path| path == "/api/v1/articles/search?q=swift&page=1"),
+        "{:?}",
+        logged(&search_log)
+    );
+    drop(search_handle);
+    search.remove();
 }
