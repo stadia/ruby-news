@@ -10,22 +10,22 @@
 # pkg:gem/madmin#lib/madmin/engine.rb:3
 module Madmin
   class << self
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def importmap; end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def importmap=(_arg0); end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def menu; end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def menu=(_arg0); end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def per_page; end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def per_page=(_arg0); end
 
     # Makes Madmin's settings, menu and resources Ractor-shareable, for apps
@@ -38,7 +38,7 @@ module Madmin
     # Madmin.importmap is left alone: Importmap::Map caches per request, so
     # it is importmap-rails' to share, as with Rails.application.importmap.
     #
-    # pkg:gem/madmin#lib/madmin.rb:167
+    # pkg:gem/madmin#lib/madmin.rb:174
     def ractorize!; end
 
     # pkg:gem/madmin#lib/madmin/engine.rb:5
@@ -50,13 +50,13 @@ module Madmin
     # pkg:gem/madmin#lib/madmin/engine.rb:5
     def railtie_routes_url_helpers(include_path_helpers = T.unsafe(nil)); end
 
-    # pkg:gem/madmin#lib/madmin.rb:153
+    # pkg:gem/madmin#lib/madmin.rb:160
     def reset_resources!; end
 
     # Returns the Madmin::Resource class for a model or model name, falling
     # back to the resource that declares the model when none is named after it
     #
-    # pkg:gem/madmin#lib/madmin.rb:134
+    # pkg:gem/madmin#lib/madmin.rb:141
     def resource_by_name(name); end
 
     # The one resource whose `model` is +klass+ or, failing that, its nearest
@@ -64,47 +64,47 @@ module Madmin
     # matching its name is ambiguous, and guessing would silently link to the
     # wrong admin page, so that raises.
     #
-    # pkg:gem/madmin#lib/madmin.rb:98
+    # pkg:gem/madmin#lib/madmin.rb:105
     def resource_declaring(klass); end
 
     # Returns a Madmin::Resource class for the given object
     #
-    # pkg:gem/madmin#lib/madmin.rb:69
+    # pkg:gem/madmin#lib/madmin.rb:76
     def resource_for(object); end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def resource_locations; end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def resource_locations=(_arg0); end
 
-    # pkg:gem/madmin#lib/madmin.rb:116
+    # pkg:gem/madmin#lib/madmin.rb:123
     def resource_name_for(object); end
 
-    # pkg:gem/madmin#lib/madmin.rb:174
+    # pkg:gem/madmin#lib/madmin.rb:181
     def resource_names; end
 
     # Frozen, like resources_by_model, so the memo is readable from any Ractor
     #
-    # pkg:gem/madmin#lib/madmin.rb:149
+    # pkg:gem/madmin#lib/madmin.rb:156
     def resources; end
 
-    # pkg:gem/madmin#lib/madmin.rb:112
+    # pkg:gem/madmin#lib/madmin.rb:119
     def resources_by_model; end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def site_name; end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def site_name=(_arg0); end
 
-    # pkg:gem/madmin#lib/madmin.rb:124
+    # pkg:gem/madmin#lib/madmin.rb:131
     def sti_resource_name_for(object); end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def stylesheets; end
 
-    # pkg:gem/madmin#lib/madmin.rb:52
+    # pkg:gem/madmin#lib/madmin.rb:55
     def stylesheets=(_arg0); end
 
     # pkg:gem/madmin#lib/madmin/engine.rb:5
@@ -122,9 +122,11 @@ module Madmin::ApplicationHelper
   def clear_search_params; end
   def current_path_with(changes); end
   def default_url_options=(val); end
+  def editable_nested_records(field, record); end
   def index_params_fields(except: T.unsafe(nil)); end
   def index_path_with(**changes); end
   def link_to_record(resource, record, **options); end
+  def select_url(field); end
 
   class << self
     def _routes; end
@@ -132,8 +134,190 @@ module Madmin::ApplicationHelper
   end
 end
 
+# What the signed in user can do and which records they can reach. Apps
+# override `authorized?` and `accessible_records` in Madmin::ApplicationController.
+#
+# Saving is checked by what would change rather than by which fields were
+# submitted, so it doesn't matter how a change was spelled:
+#
+# - `authorize_params` runs before assigning. Rails writes `comment_ids` as
+#   soon as it's assigned, and rules have to see nested records as they are
+#   saved, not as they were submitted
+# - `authorize_changes` runs between assigning and saving. It looks at the
+#   links and nested records that changed, whichever params changed them
+#
+# pkg:gem/madmin#lib/madmin/authorization.rb:15
+module Madmin::Authorization
+  extend ::ActiveSupport::Concern
+
+  private
+
+  # Narrows a relation of records to choose from to those `reachable?` allows
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:98
+  def accessible_choices(records); end
+
+  # Limits a relation to the records the signed in user can reach. Override
+  # it in Madmin::ApplicationController. Return the relation itself for no limit
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:38
+  def accessible_records(records); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:166
+  def association_for_ids(model, param); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:144
+  def authorize_change(action, record); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:317
+  def authorize_changed_links(record); end
+
+  # Checks the assigned but unsaved changes of the record and the records
+  # nested in it. The action on the record itself is already authorized
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:295
+  def authorize_changes(record, nested: T.unsafe(nil), seen: T.unsafe(nil)); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:177
+  def authorize_ids(record, association, value); end
+
+  # Linking or unlinking writes the other record, unless there is a join record
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:204
+  def authorize_link(linked, association, action: T.unsafe(nil)); end
+
+  # Saved records are checked before assigning. One that was missed is checked
+  # as it is in the database
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:308
+  def authorize_nested_change(record); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:221
+  def authorize_nested_params(record, association, value, siblings); end
+
+  # Checks a nested record as it's saved now. The submitted attributes could
+  # change what a rule looks at
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:247
+  def authorize_nested_record(record, association, saved, attributes); end
+
+  # Checks the records that the attributes link, unlink or nest, before any of
+  # them change
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:150
+  def authorize_params(record, attributes); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:284
+  def authorize_saved_change(action, record, reload: T.unsafe(nil)); end
+
+  # Whether the signed in user may do the action. Override it in
+  # Madmin::ApplicationController, so menus and links on every page follow it.
+  #
+  # `action` is :index, :show, :create (also asked for new), :update (also
+  # asked for edit), :destroy, or the name of a custom controller action.
+  # `record` is the model class when there is no record yet, as for :index
+  # and :create, and the record otherwise
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:32
+  def authorized?(action, record); end
+
+  # Whether the user may update or destroy the record, including the records
+  # it belongs to when it's a part of them, like an attachment
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:51
+  def changeable?(action, record); end
+
+  # Looks up whether many records are reachable at once, for `reachable?`
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:76
+  def check_reach(records, model = T.unsafe(nil)); end
+
+  # With destroy_async, taking a record out only clears its foreign key
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:217
+  def deletes_removed?(association); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:131
+  def direct_owners(record); end
+
+  # The accessible records of the model, or nil when they aren't limited
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:91
+  def limited_records(model); end
+
+  # The records linked to this one so far in the request, by associations that
+  # write the same foreign key. One with a join table shares nothing
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:195
+  def linked_to(record, association); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:172
+  def nested_association(model, param); end
+
+  # The saved records a nested has_one or belongs_to could change. Other
+  # params that link a different one are assigned before its attributes
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:259
+  def nested_candidates(record, association, siblings); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:280
+  def nested_id(id); end
+
+  # Attachments can't be changed when their record's resource is read-only
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:60
+  def owner_readonly?(record); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:55
+  def owners_changeable?(record); end
+
+  # The records this one is a part of, so changing it changes them. They can be
+  # parts themselves, like the rich text a file is embedded in
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:120
+  def owners_of(record); end
+
+  # Loads the owners of all the records together, one step up at a time
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:353
+  def preload_owners(records); end
+
+  # Looks up the records linked from a page of records together, so their
+  # links don't take a query each
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:343
+  def prepare_links(records); end
+
+  # Whether the record is one of the `accessible_records`. Records without a
+  # table are never narrowed, like in `scoped_resources`
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:68
+  def reachable?(record, model = T.unsafe(nil)); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:42
+  def render_not_authorized; end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:113
+  def resource_for(klass); end
+
+  # Rules are asked about the model of the resource a record is shown in,
+  # which can be a parent of the record's own class
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:108
+  def resource_model(klass); end
+
+  # Found by id alone, since other params can link one before it's looked up
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:274
+  def saved_records(klass, ids); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:212
+  def writes_linked?(association); end
+end
+
 class Madmin::BaseController < ::ActionController::Base
   include ::ActiveStorage::SetCurrent
+  include ::Madmin::Authorization
   include ::Madmin::Pagination
 
   private
@@ -148,6 +332,8 @@ class Madmin::BaseController < ::ActionController::Base
 
     def __class_attr___callbacks; end
     def __class_attr___callbacks=(new_value); end
+    def __class_attr__helper_methods; end
+    def __class_attr__helper_methods=(new_value); end
     def __class_attr__wrapper_options; end
     def __class_attr__wrapper_options=(new_value); end
     def __class_attr_config; end
@@ -156,6 +342,8 @@ class Madmin::BaseController < ::ActionController::Base
     def __class_attr_helpers_path=(new_value); end
     def __class_attr_middleware_stack; end
     def __class_attr_middleware_stack=(new_value); end
+    def __class_attr_rescue_handlers; end
+    def __class_attr_rescue_handlers=(new_value); end
   end
 end
 
@@ -177,6 +365,7 @@ module Madmin::BaseController::HelperMethods
   include ::ActionDispatch::Routing::PolymorphicRoutes
   include ::ActionDispatch::Routing::UrlFor
   include ::Madmin::ApplicationHelper
+  include ::Madmin::FieldsHelper
   include ::Madmin::FiltersHelper
   include ::Madmin::NavHelper
   include ::Madmin::SortHelper
@@ -224,17 +413,57 @@ class Madmin::CountlessPage < ::Madmin::Page
   def to; end
 end
 
+# Writes the index columns of a resource as CSV, with values as they are
+# stored rather than how the index displays them
+#
+# pkg:gem/madmin#lib/madmin/csv_export.rb:8
+class Madmin::CsvExport
+  # `batches` yields groups of records
+  #
+  # pkg:gem/madmin#lib/madmin/csv_export.rb:20
+  def initialize(resource, batches); end
+
+  # pkg:gem/madmin#lib/madmin/csv_export.rb:25
+  def to_csv; end
+
+  private
+
+  # pkg:gem/madmin#lib/madmin/csv_export.rb:44
+  def cell(value); end
+
+  # Asks with a string like the index page does, for fields that override `visible?`
+  #
+  # pkg:gem/madmin#lib/madmin/csv_export.rb:40
+  def fields; end
+end
+
+# Excel reads a file without it in a legacy encoding, garbling accents
+#
+# pkg:gem/madmin#lib/madmin/csv_export.rb:10
+Madmin::CsvExport::BYTE_ORDER_MARK = T.let(T.unsafe(nil), String)
+
+# Spreadsheets run text that starts with these as a formula
+#
+# pkg:gem/madmin#lib/madmin/csv_export.rb:13
+Madmin::CsvExport::FORMULA = T.let(T.unsafe(nil), Regexp)
+
+# Safe to start with a sign, unlike a phone number such as +1-555-0100,
+# which a spreadsheet would calculate
+#
+# pkg:gem/madmin#lib/madmin/csv_export.rb:17
+Madmin::CsvExport::SIGNED_NUMBER = T.let(T.unsafe(nil), Regexp)
+
 # pkg:gem/madmin#lib/madmin/engine.rb:4
 class Madmin::Engine < ::Rails::Engine; end
 
 # pkg:gem/madmin#lib/madmin/field.rb:4
 class Madmin::Field
-  # pkg:gem/madmin#lib/madmin/field.rb:15
+  # pkg:gem/madmin#lib/madmin/field.rb:16
   def initialize(attribute_name:, model:, resource:, options:); end
 
   # Whether the value returned by `cast` can be saved. The form is shown again with an error when it can't.
   #
-  # pkg:gem/madmin#lib/madmin/field.rb:44
+  # pkg:gem/madmin#lib/madmin/field.rb:63
   def accepts?(value); end
 
   # pkg:gem/madmin#lib/madmin/field.rb:5
@@ -242,16 +471,44 @@ class Madmin::Field
 
   # Converts the submitted form value into the value assigned to the record
   #
-  # pkg:gem/madmin#lib/madmin/field.rb:39
+  # pkg:gem/madmin#lib/madmin/field.rb:58
   def cast(value); end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:65
+  # The value in a CSV export. Override it when `value` isn't what belongs
+  # in a spreadsheet, such as an object that needs a name
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:29
+  def csv_value(record); end
+
+  # pkg:gem/madmin#lib/madmin/field.rb:84
   def default_index_attributes; end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:81
+  # The database column the index filter compares
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:110
+  def filter_column; end
+
+  # The [label, value] choices of a :select filter, including the current value
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:115
+  def filter_options(value); end
+
+  # Where a :select filter loads more choices from as you type, or nil when
+  # `filter_options` has them all
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:121
+  def filter_options_path; end
+
+  # pkg:gem/madmin#lib/madmin/field.rb:105
   def filter_type; end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:48
+  # What the index should preload to show this field without a query per row,
+  # as an association name or a hash of nested ones, or nil for nothing
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:102
+  def index_preload; end
+
+  # pkg:gem/madmin#lib/madmin/field.rb:67
   def label; end
 
   # pkg:gem/madmin#lib/madmin/field.rb:5
@@ -260,61 +517,86 @@ class Madmin::Field
   # pkg:gem/madmin#lib/madmin/field.rb:5
   def options; end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:77
+  # pkg:gem/madmin#lib/madmin/field.rb:96
   def paginateable?; end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:69
+  # The key the field's value is submitted under
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:46
+  def param_name; end
+
+  # The param permitted when saving from the given action's form. Nested fields
+  # override this, since their own fields can differ between forms
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:53
+  def permitted_param(action); end
+
+  # pkg:gem/madmin#lib/madmin/field.rb:88
   def required?; end
 
   # pkg:gem/madmin#lib/madmin/field.rb:5
   def resource; end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:73
+  # pkg:gem/madmin#lib/madmin/field.rb:92
   def searchable?; end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:34
+  # pkg:gem/madmin#lib/madmin/field.rb:41
   def to_param; end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:26
+  # pkg:gem/madmin#lib/madmin/field.rb:33
   def to_partial_path(name); end
 
-  # pkg:gem/madmin#lib/madmin/field.rb:22
+  # pkg:gem/madmin#lib/madmin/field.rb:23
   def value(record); end
 
   # Used for checking visibility of attribute on an view
   #
-  # pkg:gem/madmin#lib/madmin/field.rb:53
+  # pkg:gem/madmin#lib/madmin/field.rb:72
   def visible?(action); end
 
   private
 
+  # Names a record like the links to it do
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:132
+  def csv_name(object); end
+
   # Only database columns can be filtered, and not encrypted ones since their
   # stored values can't be compared. `filter: false` turns it off
   #
-  # pkg:gem/madmin#lib/madmin/field.rb:89
+  # pkg:gem/madmin#lib/madmin/field.rb:140
   def filterable?; end
+
+  # nil when the model has no such association, like ActiveModel classes
+  #
+  # pkg:gem/madmin#lib/madmin/field.rb:127
+  def reflection(name = T.unsafe(nil)); end
 
   class << self
     # pkg:gem/madmin#lib/madmin/field.rb:7
     def field_type; end
 
     # The kind of index filter a field offers (:string, :number, :date,
-    # :datetime or :boolean), or nil for none
+    # :datetime, :boolean or :select), or nil for none. Fields with a :select
+    # filter list their choices with `filter_options`
     #
-    # pkg:gem/madmin#lib/madmin/field.rb:13
+    # pkg:gem/madmin#lib/madmin/field.rb:14
     def filter_type; end
   end
 end
 
-# pkg:gem/madmin#lib/madmin.rb:21
+# pkg:gem/madmin#lib/madmin.rb:23
 module Madmin::Fields; end
 
 # PostgreSQL array columns, shown and edited as comma separated values
 #
 # pkg:gem/madmin#lib/madmin/fields/array.rb:6
 class Madmin::Fields::Array < ::Madmin::Field
-  # pkg:gem/madmin#lib/madmin/fields/array.rb:13
+  # pkg:gem/madmin#lib/madmin/fields/array.rb:17
   def cast(value); end
+
+  # pkg:gem/madmin#lib/madmin/fields/array.rb:13
+  def csv_value(record); end
 
   # pkg:gem/madmin#lib/madmin/fields/array.rb:9
   def text(record); end
@@ -327,34 +609,96 @@ end
 
 # pkg:gem/madmin#lib/madmin/fields/attachment.rb:5
 class Madmin::Fields::Attachment < ::Madmin::Field
+  # pkg:gem/madmin#lib/madmin/fields/attachment.rb:11
+  def csv_value(record); end
+
+  # pkg:gem/madmin#lib/madmin/fields/attachment.rb:6
+  def index_preload; end
+
   # Path for removing the attachment, or nil when it can't be removed
   #
-  # pkg:gem/madmin#lib/madmin/fields/attachment.rb:7
+  # pkg:gem/madmin#lib/madmin/fields/attachment.rb:17
   def remove_path(attached); end
 end
 
 # pkg:gem/madmin#lib/madmin/fields/attachments.rb:5
 class Madmin::Fields::Attachments < ::Madmin::Field
   # pkg:gem/madmin#lib/madmin/fields/attachments.rb:6
+  def csv_value(record); end
+
+  # pkg:gem/madmin#lib/madmin/fields/attachments.rb:10
   def to_param; end
 end
 
 # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:5
 class Madmin::Fields::BelongsTo < ::Madmin::Field
-  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:21
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:59
+  def associated_class; end
+
+  # Records the association can load, following its scope
+  #
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:64
+  def associated_records; end
+
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:72
   def associated_resource; end
 
-  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:26
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:77
   def associated_resource_for(object); end
 
-  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:16
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:17
+  def csv_value(record); end
+
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:34
+  def filter_column; end
+
+  # Only the current record, since the rest load from `filter_options_path`.
+  # The id comes from the URL, so the record is only named when a block
+  # narrows the relation to look it up in, and is labeled by its id otherwise
+  #
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:41
+  def filter_options(value); end
+
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:48
+  def filter_options_path; end
+
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:54
   def index_path(format: T.unsafe(nil)); end
 
-  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:6
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:50
+  def index_preload; end
+
+  # Takes a block that narrows the relation of records to choose from
+  #
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:9
   def options_for_select(record); end
 
-  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:12
+  # Columns of the associated record to search, from `searchable: [:name, :email]`.
+  # `searchable: true` uses the searchable attributes of its resource
+  #
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:27
+  def searchable_columns; end
+
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:21
   def to_param; end
+
+  private
+
+  # The choices come from the associated resource's index, which identifies
+  # records by primary key, so the foreign key has to hold that too
+  #
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:86
+  def filterable?; end
+
+  # The path helper can exist for other actions, and a route named with `as:` lacks it
+  #
+  # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:94
+  def routed_index?; end
+
+  class << self
+    # pkg:gem/madmin#lib/madmin/fields/belongs_to.rb:6
+    def filter_type; end
+  end
 end
 
 # pkg:gem/madmin#lib/madmin/fields/boolean.rb:5
@@ -410,8 +754,21 @@ end
 
 # pkg:gem/madmin#lib/madmin/fields/enum.rb:5
 class Madmin::Fields::Enum < ::Madmin::Field
-  # pkg:gem/madmin#lib/madmin/fields/enum.rb:6
+  # pkg:gem/madmin#lib/madmin/fields/enum.rb:12
+  def filter_options(value); end
+
+  # pkg:gem/madmin#lib/madmin/fields/enum.rb:8
   def options_for_select(record); end
+
+  private
+
+  # pkg:gem/madmin#lib/madmin/fields/enum.rb:18
+  def filterable?; end
+
+  class << self
+    # pkg:gem/madmin#lib/madmin/fields/enum.rb:6
+    def filter_type; end
+  end
 end
 
 # pkg:gem/madmin#lib/madmin/fields/file.rb:5
@@ -432,32 +789,51 @@ end
 class Madmin::Fields::HasMany < ::Madmin::Field
   include ::Madmin::Pagination
 
-  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:27
+  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:31
   def associated_resource; end
 
-  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:32
+  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:36
   def associated_resource_for(object); end
 
-  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:22
+  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:18
+  def csv_value(record); end
+
+  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:26
   def index_path(format: T.unsafe(nil)); end
 
   # pkg:gem/madmin#lib/madmin/fields/has_many.rb:8
   def options_for_select(record); end
 
-  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:37
+  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:41
   def paginateable?; end
 
-  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:41
+  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:45
   def paginated_value(record, params); end
 
-  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:18
+  # pkg:gem/madmin#lib/madmin/fields/has_many.rb:22
   def to_param; end
 end
 
 # pkg:gem/madmin#lib/madmin/fields/has_one.rb:5
 class Madmin::Fields::HasOne < ::Madmin::Field
-  # pkg:gem/madmin#lib/madmin/fields/has_one.rb:6
+  # pkg:gem/madmin#lib/madmin/fields/has_one.rb:16
   def associated_resource_for(object); end
+
+  # pkg:gem/madmin#lib/madmin/fields/has_one.rb:12
+  def csv_value(record); end
+
+  # A has_one can pick one of many, like the latest post. Preloading that
+  # would load all of them, so it stays a query per row
+  #
+  # pkg:gem/madmin#lib/madmin/fields/has_one.rb:8
+  def index_preload; end
+
+  private
+
+  # Whether the association, or any it goes through, has a scope or is a collection
+  #
+  # pkg:gem/madmin#lib/madmin/fields/has_one.rb:24
+  def picks_one_of_many?(reflection); end
 end
 
 # pkg:gem/madmin#lib/madmin/fields/integer.rb:5
@@ -472,11 +848,14 @@ end
 class Madmin::Fields::Json < ::Madmin::Field
   # Still being text after the cast means it could not be parsed
   #
-  # pkg:gem/madmin#lib/madmin/fields/json.rb:24
+  # pkg:gem/madmin#lib/madmin/fields/json.rb:29
   def accepts?(value); end
 
-  # pkg:gem/madmin#lib/madmin/fields/json.rb:17
+  # pkg:gem/madmin#lib/madmin/fields/json.rb:22
   def cast(value); end
+
+  # pkg:gem/madmin#lib/madmin/fields/json.rb:17
+  def csv_value(record); end
 
   # Text that isn't JSON is shown as it is, so it can be corrected in the form
   #
@@ -484,68 +863,95 @@ class Madmin::Fields::Json < ::Madmin::Field
   def json(record); end
 end
 
+# Shared by the fields that edit associated records inside their parent's form
+#
+# pkg:gem/madmin#lib/madmin/fields/nested.rb:6
+module Madmin::Fields::Nested
+  # pkg:gem/madmin#lib/madmin/fields/nested.rb:7
+  def param_name; end
+
+  private
+
+  # Skipped fields are named by attribute, and a param can have another name
+  # or be a hash, like `user_id` or `{comment_ids: []}`. A param that another
+  # field on the form submits too is kept
+  #
+  # pkg:gem/madmin#lib/madmin/fields/nested.rb:16
+  def without_skipped(params, action); end
+end
+
 # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:5
 class Madmin::Fields::NestedHasMany < ::Madmin::Fields::HasMany
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:7
+  include ::Madmin::Fields::Nested
+
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:9
   def nested_attributes; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:31
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:37
   def paginateable?; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:11
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:21
+  def permitted_param(action); end
+
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:13
   def resource; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:27
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:33
   def to_model; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:15
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:17
   def to_param; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:19
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:25
   def to_partial_path(name); end
 
   private
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:37
-  def permitted_fields; end
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:43
+  def permitted_fields(action); end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:41
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:47
   def skipped_fields; end
 end
 
-# pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:6
+# pkg:gem/madmin#lib/madmin/fields/nested_has_many.rb:8
 Madmin::Fields::NestedHasMany::DEFAULT_ATTRIBUTES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:5
 class Madmin::Fields::NestedHasOne < ::Madmin::Fields::HasOne
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:8
+  include ::Madmin::Fields::Nested
+
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:10
   def nested_attributes; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:12
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:22
+  def permitted_param(action); end
+
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:14
   def resource; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:35
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:41
   def to_model; end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:16
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:18
   def to_param; end
 
   # Index and show link to the record like a has_one, and the form shares
   # its fields with nested_has_many
   #
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:22
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:28
   def to_partial_path(name); end
 
   private
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:41
-  def permitted_fields; end
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:47
+  def permitted_fields(action); end
 
-  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:45
+  # pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:51
   def skipped_fields; end
 end
 
-# pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:6
+# pkg:gem/madmin#lib/madmin/fields/nested_has_one.rb:8
 Madmin::Fields::NestedHasOne::DEFAULT_ATTRIBUTES = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/madmin#lib/madmin/fields/password.rb:5
@@ -553,23 +959,45 @@ class Madmin::Fields::Password < ::Madmin::Field; end
 
 # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:5
 class Madmin::Fields::Polymorphic < ::Madmin::Field
-  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:23
+  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:31
   def associated_resource_for(object); end
 
-  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:19
+  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:23
   def cast(value); end
 
-  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:6
-  def options_for_select(record); end
+  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:14
+  def csv_value(record); end
+
+  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:27
+  def index_preload; end
+
+  # Takes a block that narrows a relation to the records to choose from. The
+  # current value is always one of them, so saving the form doesn't change it
+  #
+  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:8
+  def options_for_select(record, &accessible); end
 
   # `type` is no longer used, but customized form partials may still submit it
   #
-  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:15
+  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:19
   def to_param; end
+
+  private
+
+  # A collection can also be an array, of more than one model
+  #
+  # pkg:gem/madmin#lib/madmin/fields/polymorphic.rb:39
+  def narrow(records); end
 end
 
 # pkg:gem/madmin#lib/madmin/fields/rich_text.rb:5
-class Madmin::Fields::RichText < ::Madmin::Field; end
+class Madmin::Fields::RichText < ::Madmin::Field
+  # pkg:gem/madmin#lib/madmin/fields/rich_text.rb:11
+  def csv_value(record); end
+
+  # pkg:gem/madmin#lib/madmin/fields/rich_text.rb:6
+  def index_preload; end
+end
 
 # pkg:gem/madmin#lib/madmin/fields/select.rb:5
 class Madmin::Fields::Select < ::Madmin::Field
@@ -602,6 +1030,14 @@ end
 # pkg:gem/madmin#lib/madmin/fields/time.rb:5
 class Madmin::Fields::Time < ::Madmin::Field; end
 
+module Madmin::FieldsHelper
+  def render_field(field, record, page); end
+
+  private
+
+  def field_format_arguments(format, field, record); end
+end
+
 # One condition from the index filters, like `created_at gte 2026-08-15T09:00`
 #
 # pkg:gem/madmin#lib/madmin/filter.rb:5
@@ -609,92 +1045,114 @@ class Madmin::Filter
   # pkg:gem/madmin#lib/madmin/filter.rb:34
   def initialize(field, operator, value); end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:57
+  # pkg:gem/madmin#lib/madmin/filter.rb:62
   def apply(scope); end
 
   # pkg:gem/madmin#lib/madmin/filter.rb:40
   def column; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:20
+  # The database column, which has another name than the attribute for associations
+  #
+  # pkg:gem/madmin#lib/madmin/filter.rb:45
+  def db_column; end
+
+  # pkg:gem/madmin#lib/madmin/filter.rb:21
   def field; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:20
+  # pkg:gem/madmin#lib/madmin/filter.rb:21
   def operator; end
 
   # The params for this filter, used to keep it in links
   #
-  # pkg:gem/madmin#lib/madmin/filter.rb:77
+  # pkg:gem/madmin#lib/madmin/filter.rb:82
   def to_h; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:44
+  # pkg:gem/madmin#lib/madmin/filter.rb:49
   def type; end
 
   # The value in the column's type, or its element type for arrays. Datetimes are parsed in Time.zone, like form input
   #
-  # pkg:gem/madmin#lib/madmin/filter.rb:82
+  # pkg:gem/madmin#lib/madmin/filter.rb:87
   def typed_value; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:52
+  # pkg:gem/madmin#lib/madmin/filter.rb:57
   def valid?; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:20
+  # pkg:gem/madmin#lib/madmin/filter.rb:21
   def value; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:48
+  # pkg:gem/madmin#lib/madmin/filter.rb:53
   def value?; end
 
   private
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:102
+  # pkg:gem/madmin#lib/madmin/filter.rb:112
   def as_text(attribute); end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:110
+  # pkg:gem/madmin#lib/madmin/filter.rb:120
   def blank_values; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:106
+  # pkg:gem/madmin#lib/madmin/filter.rb:116
   def escaped_value; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:94
+  # Choices loaded from a path aren't all known here
+  #
+  # pkg:gem/madmin#lib/madmin/filter.rb:104
+  def known_choice?; end
+
+  # pkg:gem/madmin#lib/madmin/filter.rb:99
   def matching_operator?; end
 
-  # pkg:gem/madmin#lib/madmin/filter.rb:98
+  # Whether the column can hold "". UUIDs cast it to NULL, which would match nothing
+  #
+  # pkg:gem/madmin#lib/madmin/filter.rb:125
+  def text_column?; end
+
+  # pkg:gem/madmin#lib/madmin/filter.rb:108
   def uuid?; end
 
   # Arrays filter by their elements
   #
-  # pkg:gem/madmin#lib/madmin/filter.rb:89
+  # pkg:gem/madmin#lib/madmin/filter.rb:94
   def value_type; end
 
   class << self
-    # A new row in the filters form, for the first filterable column
+    # A new row in the filters form, for the first filterable column unless given one
     #
-    # pkg:gem/madmin#lib/madmin/filter.rb:29
-    def blank(resource); end
+    # pkg:gem/madmin#lib/madmin/filter.rb:30
+    def blank(resource, field = T.unsafe(nil)); end
 
-    # Skips conditions for unknown columns or operators, and values that don't
-    # cast to the column's type
+    # Skips conditions for unknown columns, operators or choices, and values
+    # that don't cast to the column's type
     #
-    # pkg:gem/madmin#lib/madmin/filter.rb:24
+    # pkg:gem/madmin#lib/madmin/filter.rb:25
     def from_params(resource, params); end
   end
 end
 
 # Operators that match the value as text instead of casting it to the column's type
 #
-# pkg:gem/madmin#lib/madmin/filter.rb:18
+# pkg:gem/madmin#lib/madmin/filter.rb:19
 Madmin::Filter::MATCHING_OPERATORS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/madmin#lib/madmin/filter.rb:6
 Madmin::Filter::OPERATORS = T.let(T.unsafe(nil), Hash)
 
-# pkg:gem/madmin#lib/madmin/filter.rb:15
+# pkg:gem/madmin#lib/madmin/filter.rb:16
 Madmin::Filter::WITHOUT_VALUE = T.let(T.unsafe(nil), Array)
 
 module Madmin::FiltersHelper
+  def filter_attributes(resource); end
   def filter_column_options(resource); end
   def filter_input_type(type); end
   def filter_operator_options(type); end
+  def filter_value_field(filter); end
   def filter_value_label(filter); end
+
+  private
+
+  def filter_options(filter); end
+  def filter_options_url(field); end
 end
 
 Madmin::FiltersHelper::FILTER_INPUT_TYPES = T.let(T.unsafe(nil), Hash)
@@ -784,8 +1242,10 @@ class Madmin::Menu
   # pkg:gem/madmin#lib/madmin/menu.rb:24
   def before_render(&block); end
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:32
-  def render(&block); end
+  # `visible` is called with each resource and leaves it out when it returns false
+  #
+  # pkg:gem/madmin#lib/madmin/menu.rb:33
+  def render(visible: T.unsafe(nil), &block); end
 
   private
 
@@ -794,61 +1254,66 @@ class Madmin::Menu
   # unshareable, or any block on an earlier Ruby, is kept as it is, which
   # Madmin.ractorize! then reports
   #
-  # pkg:gem/madmin#lib/madmin/menu.rb:99
+  # pkg:gem/madmin#lib/madmin/menu.rb:101
   def shareable(block); end
 end
 
-# pkg:gem/madmin#lib/madmin/menu.rb:78
+# pkg:gem/madmin#lib/madmin/menu.rb:80
 class Madmin::Menu::Item
   include ::Madmin::Menu::Node
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:83
+  # pkg:gem/madmin#lib/madmin/menu.rb:85
   def initialize(label:, url: T.unsafe(nil), position: T.unsafe(nil), parent: T.unsafe(nil), **options); end
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:81
+  # pkg:gem/madmin#lib/madmin/menu.rb:83
   def children; end
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:81
+  # pkg:gem/madmin#lib/madmin/menu.rb:83
   def label; end
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:81
+  # pkg:gem/madmin#lib/madmin/menu.rb:83
   def parent; end
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:81
+  # pkg:gem/madmin#lib/madmin/menu.rb:83
   def position; end
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:81
+  # pkg:gem/madmin#lib/madmin/menu.rb:83
   def url; end
 end
 
-# pkg:gem/madmin#lib/madmin/menu.rb:46
+# pkg:gem/madmin#lib/madmin/menu.rb:48
 module Madmin::Menu::Node
-  # pkg:gem/madmin#lib/madmin/menu.rb:47
+  # pkg:gem/madmin#lib/madmin/menu.rb:49
   def add(options); end
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:60
+  # pkg:gem/madmin#lib/madmin/menu.rb:62
   def items; end
 end
 
 # The items of a single render
 #
-# pkg:gem/madmin#lib/madmin/menu.rb:70
+# pkg:gem/madmin#lib/madmin/menu.rb:72
 class Madmin::Menu::Tree
   include ::Madmin::Menu::Node
 
-  # pkg:gem/madmin#lib/madmin/menu.rb:73
+  # pkg:gem/madmin#lib/madmin/menu.rb:75
   def initialize; end
 end
 
-# pkg:gem/madmin#lib/madmin.rb:61
+# pkg:gem/madmin#lib/madmin.rb:64
 class Madmin::MissingResource < ::StandardError; end
 
-# pkg:gem/madmin#lib/madmin.rb:64
+# pkg:gem/madmin#lib/madmin.rb:67
 class Madmin::MissingRoute < ::StandardError; end
 
 module Madmin::NavHelper
   def nav_link_to(name = T.unsafe(nil), options = T.unsafe(nil), html_options = T.unsafe(nil), &block); end
 end
+
+# Raised when `authorized?` refuses an action. Shown as a 403 page
+#
+# pkg:gem/madmin#lib/madmin.rb:71
+class Madmin::NotAuthorized < ::StandardError; end
 
 # Holds the numbers for a single page of results. Knows nothing about the database.
 #
@@ -983,6 +1448,15 @@ class Madmin::Resource
   # pkg:gem/madmin#lib/madmin/resource.rb:7
   def attributes?; end
 
+  # pkg:gem/madmin#lib/madmin/resource.rb:10
+  def bulk_actions; end
+
+  # pkg:gem/madmin#lib/madmin/resource.rb:10
+  def bulk_actions=(_arg0); end
+
+  # pkg:gem/madmin#lib/madmin/resource.rb:10
+  def bulk_actions?; end
+
   # pkg:gem/madmin#lib/madmin/resource.rb:9
   def collection_actions; end
 
@@ -1001,20 +1475,20 @@ class Madmin::Resource
   # pkg:gem/madmin#lib/madmin/resource.rb:8
   def member_actions?; end
 
-  # pkg:gem/madmin#lib/madmin/resource.rb:11
+  # pkg:gem/madmin#lib/madmin/resource.rb:12
   def menu_options=(_arg0); end
 
-  # pkg:gem/madmin#lib/madmin/resource.rb:10
+  # pkg:gem/madmin#lib/madmin/resource.rb:11
   def scopes; end
 
-  # pkg:gem/madmin#lib/madmin/resource.rb:10
+  # pkg:gem/madmin#lib/madmin/resource.rb:11
   def scopes=(_arg0); end
 
-  # pkg:gem/madmin#lib/madmin/resource.rb:10
+  # pkg:gem/madmin#lib/madmin/resource.rb:11
   def scopes?; end
 
   class << self
-    # pkg:gem/madmin#lib/madmin/resource.rb:53
+    # pkg:gem/madmin#lib/madmin/resource.rb:55
     def attribute(name, type = T.unsafe(nil), **options); end
 
     # pkg:gem/madmin#lib/madmin/resource.rb:7
@@ -1026,10 +1500,49 @@ class Madmin::Resource
     # pkg:gem/madmin#lib/madmin/resource.rb:7
     def attributes?; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:140
+    # pkg:gem/madmin#lib/madmin/resource.rb:148
     def becomes(record); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:210
+    # Adds a button for the records checked on the index. It calls `bulk_<name>`
+    # on the resource's controller and shows once that route is drawn:
+    # `resources :posts do patch :bulk_publish, on: :collection end`
+    #
+    # :destroy is built in and only needs its route
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:260
+    def bulk_action(name); end
+
+    # Override for custom wording, where %{count} is replaced with the number
+    # of selected records. Return nil to skip the confirmation.
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:282
+    def bulk_action_confirmation(name); end
+
+    # Looks up madmin.bulk_actions.<param_key>.<name>, then
+    # madmin.bulk_actions.<name> in I18n, falling back to the humanized name.
+    # Override for custom labels.
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:275
+    def bulk_action_label(name); end
+
+    # The HTTP method the bulk action's route is drawn with, like "patch"
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:144
+    def bulk_action_method(name); end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:139
+    def bulk_action_path(name); end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    def bulk_actions; end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    def bulk_actions=(value); end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    def bulk_actions?; end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:251
     def collection_action(&block); end
 
     # pkg:gem/madmin#lib/madmin/resource.rb:9
@@ -1043,33 +1556,40 @@ class Madmin::Resource
 
     # Member actions that should also render in each row on the index page
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:206
+    # pkg:gem/madmin#lib/madmin/resource.rb:247
     def collection_member_actions; end
 
     # Override to return true for tables too large to count. Index and has many
     # pages then page with Previous and Next links and no page numbers or total
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:181
+    # pkg:gem/madmin#lib/madmin/resource.rb:203
     def countless?; end
 
     # Override for wording that needs more than the display name. Return nil to skip the confirmation.
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:157
+    # pkg:gem/madmin#lib/madmin/resource.rb:173
     def delete_confirmation(record); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:152
+    # pkg:gem/madmin#lib/madmin/resource.rb:168
     def display_name(record); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:127
+    # pkg:gem/madmin#lib/madmin/resource.rb:129
     def edit_path(record); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:214
+    # Whether the index can be exported as CSV. Off by default for tables too
+    # large to count, and for models without a table since their collection
+    # may only hold one page. Override to change it
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:210
+    def exportable?; end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:287
     def field_for_type(type); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:197
+    # pkg:gem/madmin#lib/madmin/resource.rb:231
     def filterable_attributes; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:164
+    # pkg:gem/madmin#lib/madmin/resource.rb:180
     def friendly_model?; end
 
     # Returns singular name
@@ -1077,30 +1597,36 @@ class Madmin::Resource
     #
     # Uses the model's translation (`activerecord.models.forum/post`) when there is one
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:90
+    # pkg:gem/madmin#lib/madmin/resource.rb:92
     def friendly_name; end
 
     # Returns plural name
     # For example: "Forum::Post" -> "Forum / Posts"
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:96
+    # pkg:gem/madmin#lib/madmin/resource.rb:98
     def friendly_plural_name; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:49
+    # pkg:gem/madmin#lib/madmin/resource.rb:51
     def get_attribute(name); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:115
+    # pkg:gem/madmin#lib/madmin/resource.rb:117
     def index_path(options = T.unsafe(nil)); end
+
+    # Associations to load along with the records on the index, as pairs of
+    # an association and what to load on its records
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:237
+    def index_preloads; end
 
     # Plain ActiveModel classes have no columns or associations to ask, so their unknown attributes default to a String field
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:282
+    # pkg:gem/madmin#lib/madmin/resource.rb:355
     def infer_type(name); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:14
+    # pkg:gem/madmin#lib/madmin/resource.rb:15
     def inherited(base); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:201
+    # pkg:gem/madmin#lib/madmin/resource.rb:242
     def member_action(collection: T.unsafe(nil), &block); end
 
     # pkg:gem/madmin#lib/madmin/resource.rb:8
@@ -1112,111 +1638,131 @@ class Madmin::Resource
     # pkg:gem/madmin#lib/madmin/resource.rb:8
     def member_actions?; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:358
+    # pkg:gem/madmin#lib/madmin/resource.rb:431
     def menu(options); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:11
+    # pkg:gem/madmin#lib/madmin/resource.rb:12
     def menu_options; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:11
+    # pkg:gem/madmin#lib/madmin/resource.rb:12
     def menu_options=(value); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:11
+    # pkg:gem/madmin#lib/madmin/resource.rb:12
     def menu_options?; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:22
+    # pkg:gem/madmin#lib/madmin/resource.rb:24
     def model(value = T.unsafe(nil)); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:189
+    # pkg:gem/madmin#lib/madmin/resource.rb:218
     def model_column_names; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:30
+    # pkg:gem/madmin#lib/madmin/resource.rb:32
     def model_find(id); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:34
+    # pkg:gem/madmin#lib/madmin/resource.rb:36
     def model_name; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:351
+    # pkg:gem/madmin#lib/madmin/resource.rb:424
     def model_store_accessors; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:119
+    # pkg:gem/madmin#lib/madmin/resource.rb:121
     def new_path; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:144
+    # pkg:gem/madmin#lib/madmin/resource.rb:152
     def param_key; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:148
-    def permitted_params; end
+    # The params that can be saved for an action, which are those of the fields
+    # its form shows
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:158
+    def permitted_params(action = T.unsafe(nil)); end
+
+    # Calls permitted_params for an action. Overrides written before it took
+    # one still work, permitting the same params for every form
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:164
+    def permitted_params_for(action); end
 
     # Settles what the class memoizes and freezes the attributes and actions
     # so the resource can be used from any Ractor. See Madmin.ractorize!
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:371
+    # pkg:gem/madmin#lib/madmin/resource.rb:444
     def ractorize!; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:168
+    # pkg:gem/madmin#lib/madmin/resource.rb:184
     def readonly?; end
 
     # Whether a write to `record` through this resource is refused. Attachments
     # defer to the resource of the record they belong to, and that check lives
     # here because ActiveStorage::AttachmentResource is generated into the host app
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:175
+    # pkg:gem/madmin#lib/madmin/resource.rb:191
     def readonly_for?(record); end
 
     # Whether a route is drawn for the given action on this resource's controller
     # For example: PostResource.route?(:destroy)
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:133
+    # pkg:gem/madmin#lib/madmin/resource.rb:135
     def route?(action); end
 
     # Support for isolated namespaces
     # Finds parent module class to include in polymorphic urls
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:107
+    # pkg:gem/madmin#lib/madmin/resource.rb:109
     def route_namespace; end
 
     # Raises MissingRoute with instructions instead of a NoMethodError for
     # the undefined route helper when the resource's routes aren't drawn
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:333
+    # pkg:gem/madmin#lib/madmin/resource.rb:406
     def route_path(components, options = T.unsafe(nil)); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:38
+    # Bulk actions to offer, with deleting last. None for composite primary
+    # keys, which a checkbox can't submit
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:266
+    def routed_bulk_actions; end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:40
     def scope(name); end
 
     # Label for a scope button on the index. Looks up
     # madmin.scopes.<param_key>.<name>, then madmin.scopes.<name> in I18n,
     # falling back to the humanized scope name. Override for custom labels.
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:45
+    # pkg:gem/madmin#lib/madmin/resource.rb:47
     def scope_label(name); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    # pkg:gem/madmin#lib/madmin/resource.rb:11
     def scopes; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    # pkg:gem/madmin#lib/madmin/resource.rb:11
     def scopes=(value); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    # pkg:gem/madmin#lib/madmin/resource.rb:11
     def scopes?; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:193
+    # Attributes that search the columns of an associated record
+    #
+    # pkg:gem/madmin#lib/madmin/resource.rb:227
+    def searchable_associations; end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:222
     def searchable_attributes; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:123
+    # pkg:gem/madmin#lib/madmin/resource.rb:125
     def show_path(record); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:185
+    # pkg:gem/madmin#lib/madmin/resource.rb:214
     def sortable_columns; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:313
+    # pkg:gem/madmin#lib/madmin/resource.rb:386
     def type_for_association(association); end
 
     # Not memoized: Rails already memoizes it, and a Ractor other than the
     # main one can't write instance variables of a class
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:327
+    # pkg:gem/madmin#lib/madmin/resource.rb:400
     def url_helpers; end
 
     private
@@ -1226,6 +1772,12 @@ class Madmin::Resource
 
     # pkg:gem/madmin#lib/madmin/resource.rb:7
     def __class_attr_attributes=(new_value); end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    def __class_attr_bulk_actions; end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    def __class_attr_bulk_actions=(new_value); end
 
     # pkg:gem/madmin#lib/madmin/resource.rb:9
     def __class_attr_collection_actions; end
@@ -1239,35 +1791,38 @@ class Madmin::Resource
     # pkg:gem/madmin#lib/madmin/resource.rb:8
     def __class_attr_member_actions=(new_value); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:11
+    # pkg:gem/madmin#lib/madmin/resource.rb:12
     def __class_attr_menu_options; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:11
+    # pkg:gem/madmin#lib/madmin/resource.rb:12
     def __class_attr_menu_options=(new_value); end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    # pkg:gem/madmin#lib/madmin/resource.rb:11
     def __class_attr_scopes; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:10
+    # pkg:gem/madmin#lib/madmin/resource.rb:11
     def __class_attr_scopes=(new_value); end
+
+    # pkg:gem/madmin#lib/madmin/resource.rb:454
+    def find_route(action); end
 
     # Locales without inflection rules of their own (most non-English ones) are left unpluralized
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:403
+    # pkg:gem/madmin#lib/madmin/resource.rb:483
     def locale_inflections?; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:381
+    # pkg:gem/madmin#lib/madmin/resource.rb:461
     def model_attribute_types; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:385
+    # pkg:gem/madmin#lib/madmin/resource.rb:465
     def model_column(name); end
 
     # Whether the model's translation spells out its own `one` / `other` forms
     #
-    # pkg:gem/madmin#lib/madmin/resource.rb:394
+    # pkg:gem/madmin#lib/madmin/resource.rb:474
     def plural_translation?; end
 
-    # pkg:gem/madmin#lib/madmin/resource.rb:389
+    # pkg:gem/madmin#lib/madmin/resource.rb:469
     def translated_name(count: T.unsafe(nil)); end
   end
 end
@@ -1325,6 +1880,7 @@ end
 class Madmin::ResourceController < ::Madmin::ApplicationController
   include ::Madmin::SortHelper
 
+  def bulk_destroy; end
   def create; end
   def destroy; end
   def edit; end
@@ -1337,17 +1893,34 @@ class Madmin::ResourceController < ::Madmin::ApplicationController
 
   def _layout(lookup_context, formats, keys); end
   def _layout_from_proc; end
+  def assign_and_save(attributes); end
+  def available_bulk_actions; end
+  def batchable?(collection); end
+  def bulk_action; end
+  def bulk_allowed?(name, record); end
+  def bulk_ids; end
+  def bulk_return_path; end
   def cast_fields(attributes); end
   def destroy_errors; end
   def destroy_failed(message); end
+  def enforce_authorization; end
+  def enforce_export; end
   def enforce_readonly; end
+  def export_batches(collection, size: T.unsafe(nil)); end
+  def export_csv; end
+  def export_requested?; end
   def field_for(name); end
   def filters; end
+  def form_action; end
+  def load_page; end
   def new_resource_params; end
   def paginate_collection(collection); end
+  def preload_associations(records); end
+  def preload_batches(records, association); end
   def resource; end
   def resource_name; end
   def resource_params; end
+  def run_bulk_action; end
   def save_record(attributes); end
   def scoped_resources; end
   def search_term; end
@@ -1374,6 +1947,8 @@ class Madmin::ResourceController < ::Madmin::ApplicationController
   end
 end
 
+Madmin::ResourceController::BULK_PARAMS = T.let(T.unsafe(nil), Array)
+
 module Madmin::ResourceController::HelperMethods
   include ::Turbo::DriveHelper
   include ::Turbo::FramesHelper
@@ -1392,11 +1967,13 @@ module Madmin::ResourceController::HelperMethods
   include ::ActionDispatch::Routing::PolymorphicRoutes
   include ::ActionDispatch::Routing::UrlFor
   include ::Madmin::ApplicationHelper
+  include ::Madmin::FieldsHelper
   include ::Madmin::FiltersHelper
   include ::Madmin::NavHelper
   include ::Madmin::SortHelper
   include ::Madmin::BaseController::HelperMethods
 
+  def available_bulk_actions(*, **, &); end
   def filters(*, **, &); end
   def resource(*, **, &); end
 end
@@ -1419,25 +1996,40 @@ class Madmin::Search
 
   private
 
-  # pkg:gem/madmin#lib/madmin/search.rb:59
+  # Records whose associated record matches, kept out of `query_template` so
+  # that customizations of it only deal with the resource's own columns
+  #
+  # pkg:gem/madmin#lib/madmin/search.rb:35
+  def association_results(resources); end
+
+  # pkg:gem/madmin#lib/madmin/search.rb:96
   def column_to_query(attr); end
 
-  # pkg:gem/madmin#lib/madmin/search.rb:55
+  # pkg:gem/madmin#lib/madmin/search.rb:83
+  def primary_key; end
+
+  # pkg:gem/madmin#lib/madmin/search.rb:60
+  def primary_key_template; end
+
+  # pkg:gem/madmin#lib/madmin/search.rb:92
   def query_table_name(attr); end
 
-  # pkg:gem/madmin#lib/madmin/search.rb:30
+  # pkg:gem/madmin#lib/madmin/search.rb:47
   def query_template; end
 
-  # pkg:gem/madmin#lib/madmin/search.rb:44
+  # pkg:gem/madmin#lib/madmin/search.rb:70
   def query_values; end
 
-  # pkg:gem/madmin#lib/madmin/search.rb:51
+  # pkg:gem/madmin#lib/madmin/search.rb:88
   def search_attributes; end
+
+  # pkg:gem/madmin#lib/madmin/search.rb:79
+  def search_by_primary_key?; end
 
   # pkg:gem/madmin#lib/madmin/search.rb:26
   def search_results(resources); end
 
-  # pkg:gem/madmin#lib/madmin/search.rb:40
+  # pkg:gem/madmin#lib/madmin/search.rb:66
   def searchable_fields(attr); end
 end
 
