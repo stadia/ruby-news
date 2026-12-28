@@ -61,8 +61,8 @@ impl Drop for FeaturesGuard {
     }
 }
 
-fn set_features(feed: bool, blog: bool) -> FeaturesGuard {
-    TEST_FEATURES.with(|cell| cell.set(Some(Features { feed, blog })));
+fn set_features(federation: bool, blog: bool) -> FeaturesGuard {
+    TEST_FEATURES.with(|cell| cell.set(Some(Features { federation, blog })));
     FeaturesGuard
 }
 
@@ -9831,7 +9831,7 @@ fn not_found_shown(container: &web_sys::HtmlElement) -> bool {
 }
 
 #[wasm_bindgen_test]
-async fn feed_off_turns_feed_routes_into_not_found() {
+async fn federation_off_turns_feed_routes_into_not_found() {
     let _features = set_features(false, true);
     let post_thread = include_str!("../contract/post_thread.json").to_string();
     let feed = include_str!("../contract/feed.json").to_string();
@@ -9890,8 +9890,8 @@ async fn blog_manage_new_post_link_is_independent_of_feed() {
         BLOG_POSTS_API,
         r#"{"drafts":[],"published":[],"trash":[]}"#.into(),
     )]);
-    for feed in [true, false] {
-        let _features = set_features(feed, true);
+    for federation in [true, false] {
+        let _features = set_features(federation, true);
         for (locale, label) in [
             (Locale::Ko, "새 블로그 글 작성"),
             (Locale::Ja, "ブログ記事を新規作成"),
@@ -9903,7 +9903,7 @@ async fn blog_manage_new_post_link_is_independent_of_feed() {
             assert_eq!(
                 text(&container, r#"a[href="/blog_posts/new"]"#),
                 label,
-                "feed={feed}, locale={locale:?}"
+                "federation={federation}, locale={locale:?}"
             );
         }
     }
@@ -9911,8 +9911,8 @@ async fn blog_manage_new_post_link_is_independent_of_feed() {
 
 #[wasm_bindgen_test]
 async fn blog_off_has_no_new_post_link_regardless_of_feed() {
-    for feed in [true, false] {
-        let _features = set_features(feed, false);
+    for federation in [true, false] {
+        let _features = set_features(federation, false);
         let fetch = mock_fetch(&[]);
         let (container, _mounted) = mount_routes("/account/blog", NO_AUTOSAVE, || {});
         wait_until(|| not_found_shown(&container)).await;
@@ -9922,7 +9922,7 @@ async fn blog_off_has_no_new_post_link_regardless_of_feed() {
 }
 
 #[wasm_bindgen_test]
-fn feed_off_hides_header_feed_link() {
+fn federation_off_hides_header_feed_link() {
     let _features = set_features(false, true);
     let account: Account = serde_json::from_str(include_str!("../contract/account.json")).unwrap();
     let container = account_container(AccountState::User(account));
@@ -9934,8 +9934,91 @@ fn feed_off_hides_header_feed_link() {
     assert!(text.contains("글 등록") && !text.contains("피드"));
 }
 
+/// 부스트는 연합 기능이라 숨기고, 연합 없이도 쓰는 좋아요·답글은 남긴다.
 #[wasm_bindgen_test]
-async fn feed_off_profile_skips_posts_and_boosts_and_opens_comments() {
+fn federation_off_hides_boost_but_keeps_like_and_reply() {
+    let _features = set_features(false, true);
+    let thread: serde_json::Value =
+        serde_json::from_str(include_str!("../contract/post_thread.json")).unwrap();
+    let post: news_spa::types::Post = serde_json::from_value(thread["root"].clone()).unwrap();
+    let on_reply = Callback::new(|_: u64| {});
+    let container = render(move || view! { <PostCard post on_reply=Some(on_reply) /> });
+    let buttons = container
+        .query_selector_all("button[aria-pressed]")
+        .unwrap();
+    assert_eq!(buttons.length(), 1);
+    let label = buttons.item(0).unwrap().text_content().unwrap();
+    assert!(label.starts_with("좋아요"), "{label}");
+    assert!(exists(&container, "button[data-reply]"));
+}
+
+/// 기사 상세에서도 부스트만 숨기고, 남은 좋아요는 그대로 요청에 성공한다.
+#[wasm_bindgen_test]
+async fn federation_off_article_show_hides_boost_and_like_still_works() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch_status(&[
+        (
+            "/api/v1/articles/ruby-3-4-features",
+            200,
+            include_str!("../contract/article_show.json").into(),
+        ),
+        (
+            "/api/v1/articles/ruby-3-4-features/like",
+            200,
+            r#"{"liked":true,"likes_count":1}"#.into(),
+        ),
+    ]);
+    let container = render_app("/articles/ruby-3-4-features");
+    let reactions = "article button[aria-pressed]";
+    wait_until(|| exists(&container, reactions)).await;
+    let labels = texts(&container, reactions);
+    assert_eq!(labels.len(), 1, "{labels:?}");
+    assert!(labels[0].contains("좋아요"), "{labels:?}");
+
+    click(&container, reactions);
+    wait_until(|| exists(&container, "article button[aria-pressed=true]")).await;
+    assert_eq!(writes(), ["POST /api/v1/articles/ruby-3-4-features/like "]);
+}
+
+/// 원격 작성자는 이름만 남기고 `/actors/:id`로 잇지 않는다.
+#[wasm_bindgen_test]
+fn federation_off_remote_author_is_plain_text() {
+    let _features = set_features(false, true);
+    let thread: serde_json::Value = serde_json::from_str(&short_thread_json()).unwrap();
+    let remote = thread["replies"].as_array().unwrap().last().unwrap();
+    let post: news_spa::types::Post = serde_json::from_value(remote.clone()).unwrap();
+    let container = render(move || view! { <PostCard post /> });
+    assert!(container.text_content().unwrap().contains("원격 작성자"));
+    assert!(!exists(&container, r#"a[href^="/actors/"]"#));
+}
+
+/// 본인 프로필: 팔로우 검색·팔로워/팔로잉 수·연합 주소와 해당 탭을 숨기고, 설정 링크와 좋아요 탭은 남긴다.
+#[wasm_bindgen_test]
+async fn federation_off_own_profile_hides_follow_and_handle() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch(&[
+        ("/api/v1/users/john", profile_json(true)),
+        ("/api/v1/users/john/comments?page=1", EMPTY_ACTIVITY.into()),
+    ]);
+    let container = render_app("/@john");
+    wait_until(|| exists(&container, "h1") && exists(&container, "a[data-state]")).await;
+    let tabs: Vec<String> = profile_tabs(&container)
+        .into_iter()
+        .map(|(label, _, _)| label)
+        .collect();
+    assert_eq!(tabs, ["댓글", "블로그", "좋아요"]);
+    assert!(exists(&container, r#"a[href="/account/edit"]"#));
+    for hidden in [
+        r#"a[href="/actors/lookup"]"#,
+        "[data-profile-counts]",
+        "[data-fediverse]",
+    ] {
+        assert!(!exists(&container, hidden), "{hidden}");
+    }
+}
+
+#[wasm_bindgen_test]
+async fn federation_off_profile_skips_posts_and_boosts_and_opens_comments() {
     let _features = set_features(false, true);
     let _fetch = mock_fetch(&[
         ("/api/v1/users/john", profile_json(false)),
@@ -9988,10 +10071,10 @@ async fn blog_off_account_edit_hides_blog_link() {
     assert!(!exists(&container, r#"a[href="/account/blog"]"#));
 }
 
-/// 피드만 끈 서비스: 블로그 상세·편집기의 뒤로 링크는 꺼진 `/feed` 대신 블로그 쪽으로 간다(ko·ja).
+/// 연합만 끈 서비스: 블로그 상세·편집기의 뒤로 링크는 꺼진 `/feed` 대신 블로그 쪽으로 간다(ko·ja).
 /// `author_username`이 없는 비정상 응답에서는 라벨과 목적지가 어긋나지 않도록 링크를 숨긴다.
 #[wasm_bindgen_test]
-async fn feed_off_blog_pages_link_back_to_blog() {
+async fn federation_off_blog_pages_link_back_to_blog() {
     let _features = set_features(false, true);
     let _fetch = mock_fetch(&[(
         "/api/v1/users/john/blog/lf-published",
@@ -10038,9 +10121,9 @@ async fn feed_off_blog_pages_link_back_to_blog() {
     assert!(!exists(&container, r#"a[href="/feed"]"#));
 }
 
-/// 피드 비활성 시 편집기에서 관리 목록으로 돌아가면, 떠날 때의 저장(PATCH)이 끝난 뒤에 목록을 조회한다.
+/// 연합 비활성 시 편집기에서 관리 목록으로 돌아가면, 떠날 때의 저장(PATCH)이 끝난 뒤에 목록을 조회한다.
 #[wasm_bindgen_test]
-async fn feed_off_blog_editor_back_to_manage_waits_for_leave_save() {
+async fn federation_off_blog_editor_back_to_manage_waits_for_leave_save() {
     let _features = set_features(false, true);
     let _fetch = mock_fetch_status(&[
         ("GET /api/v1/blog_posts/d1", 200, editor_json()),
@@ -10109,9 +10192,9 @@ async fn blog_editor_new_draft_back_to_manage_waits_for_leave_save() {
     assert!(list_gets() >= 1, "{:?}", fetch_requests());
 }
 
-/// 피드가 꺼진 경우 댓글·좋아요 목록의 `/posts/...` 링크는 숨기되 기사 미리보기와 활성 블로그 상세 링크는 유지한다.
+/// 연합이 꺼진 경우 댓글·좋아요 목록의 `/posts/...` 링크는 숨기되 기사 미리보기와 활성 블로그 상세 링크는 유지한다.
 #[wasm_bindgen_test]
-async fn feed_off_profile_hides_post_permalinks_but_keeps_article_and_blog_links() {
+async fn federation_off_profile_hides_post_permalinks_but_keeps_article_and_blog_links() {
     let _features = set_features(false, true);
     let likes_json = include_str!("../contract/profile_likes.json").to_string();
     let blog_post: serde_json::Value =
@@ -10238,12 +10321,14 @@ async fn blog_manage_proceeds_when_leave_save_exceeds_wait_limit() {
 /// 꺼진 프로필 탭으로 클라이언트 이동해도 서버 전체 새로고침(`ServerFallback`) 없이 즉시 NotFound를 그린다.
 #[wasm_bindgen_test]
 async fn disabled_profile_tabs_render_not_found_without_server_fallback() {
-    for (feed, blog, target) in [
+    for (federation, blog, target) in [
         (false, true, "/@john/posts"),
         (false, true, "/@john/boosts"),
+        (false, true, "/@john/followers"),
+        (false, true, "/@john/following"),
         (true, false, "/@john/blog"),
     ] {
-        let _features = set_features(feed, blog);
+        let _features = set_features(federation, blog);
         let fetch = mock_fetch(&[
             ("/api/v1/users/john", profile_json(false)),
             ("/api/v1/users/john/posts?page=1", EMPTY_ACTIVITY.into()),
@@ -10280,7 +10365,7 @@ async fn disabled_profile_tabs_render_not_found_without_server_fallback() {
     }
 }
 
-/// `feed`·`blog` 둘 다 꺼진 조합에서도 프로필 댓글 탭은 동작하고 두 기능 라우트는 모두 NotFound다.
+/// `federation`·`blog` 둘 다 꺼진 조합에서도 프로필 댓글 탭은 동작하고 두 기능 라우트는 모두 NotFound다.
 #[wasm_bindgen_test]
 async fn both_features_off_keeps_comments_tab_and_blocks_feed_and_blog() {
     let _features = set_features(false, false);
@@ -10310,7 +10395,7 @@ async fn both_features_off_keeps_comments_tab_and_blocks_feed_and_blog() {
 #[wasm_bindgen_test]
 async fn inline_config_features_apply_without_test_override() {
     let _meta = InlineConfig::install(
-        r#"{"service_name":"Blogless","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"feed":false,"blog":false}}"#,
+        r#"{"service_name":"Blogless","logo_url":null,"login_url":"/login","api_base":"/api/v1","features":{"federation":false,"blog":false}}"#,
     );
     set_url("/feed");
     let fetch = mock_fetch(&[
@@ -10328,7 +10413,9 @@ async fn inline_config_features_apply_without_test_override() {
     wait_until(|| not_found_shown(&container)).await;
     pause().await;
     assert!(!requested_config_json(&fetch), "{:?}", logged(&fetch));
-    assert!(!exists(&container, r#"header a[href="/feed"]"#));
+    // 피드 링크와 같은 자리(로그인 메뉴)가 그려진 뒤에야 링크가 없다는 단언이 의미를 갖는다.
+    wait_until(|| exists(&container, r#"#site-menu a[href="/articles/new"]"#)).await;
+    assert!(!exists(&container, r#"#site-menu a[href="/feed"]"#));
     assert!(
         !logged(&fetch).iter().any(|path| path == "/api/v1/feed"),
         "{:?}",

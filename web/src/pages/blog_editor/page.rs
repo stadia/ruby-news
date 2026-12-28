@@ -163,8 +163,8 @@ async fn load_draft(
 pub fn BlogEditorPage() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
     let i18n = expect_context::<Arc<I18n>>();
-    // 피드가 꺼진 서비스는 블로그 관리 목록으로 돌아간다.
-    let (back_href, back_label) = if config.features.feed {
+    // 연합이 꺼진 서비스는 블로그 관리 목록으로 돌아간다.
+    let (back_href, back_label) = if config.features.federation {
         ("/feed", "posts.show.back_to_feed")
     } else {
         ("/account/blog", "posts.blog.back_to_manage")
