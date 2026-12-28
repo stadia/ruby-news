@@ -37,23 +37,30 @@ class TwitterService < SocialMediaService
     Success(twitter_id)
   end
 
+  # 기사를 읽은 뒤 복원됐으면 글을 지우지 않도록 행을 잠그고 다시 확인한다.
   #: (Article article) -> Dry::Monads::Result
   def delete_from_platform(article)
-    unless article.twitter_id.present?
+    if article.twitter_id.blank?
       logger.info "Skipping #{platform_name} delete for article id: #{article.id} - no twitter_id"
       return Failure(:no_social_id)
     end
 
-    response = platform_client.delete(article.twitter_id)
+    # 잠금 안에서 만들면 삭제 요청이 예외로 끝날 때 갱신한 OAuth 토큰까지 롤백된다.
+    client = platform_client
+    article.with_lock do
+      return Failure(:not_discarded) unless article.discarded?
+      return Failure(:no_social_id) if article.twitter_id.blank?
 
-    if response.status < 200 || response.status > 299
-      logger.error "Failed to delete from #{platform_name} for article id: #{article.id} - Status: #{response.status}"
-      return Failure(response.status)
+      response = client.delete(article.twitter_id)
+      if response.status < 200 || response.status > 299
+        logger.error "Failed to delete from #{platform_name} for article id: #{article.id} - Status: #{response.status}"
+        return Failure(response.status)
+      end
+
+      article.update(twitter_id: nil)
+      logger.info "Successfully deleted from #{platform_name} for article id: #{article.id}"
+      Success(article.id)
     end
-
-    article.update(twitter_id: nil)
-    logger.info "Successfully deleted from #{platform_name} for article id: #{article.id}"
-    Success(article.id)
   end
 
   #: (Article article) -> String

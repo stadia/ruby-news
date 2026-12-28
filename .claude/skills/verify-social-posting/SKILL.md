@@ -14,7 +14,7 @@ description: 기사를 Mastodon에 올리고 지우는 흐름(SocialPostJob, Soc
 
 ## 덮는 코드
 
-동기화 지문: `f327536bccd62813` (아래 파일 내용의 해시. 동기화 커밋은 이 줄을 마지막으로 바꾼 커밋이며 `check.sh`가 찾아 준다)
+동기화 지문: `4934e7d32fc001da` (아래 파일 내용의 해시. 동기화 커밋은 이 줄을 마지막으로 바꾼 커밋이며 `check.sh`가 찾아 준다)
 
 - `app/jobs/social_post_job.rb` `perform`
 - `app/jobs/social_delete_job.rb` `perform`, `retry_on`, `enqueue_after_transaction_commit`
@@ -112,4 +112,4 @@ bin/rails test .claude/skills/verify-social-posting/replay_test.rb
 - `NoPostAfterDiscard`는 삭제 작업이 끝난 상태에서만 글이 없는지 본다. 삭제 작업이 실제로 실행되고 끝난다는 것은 보장하지 않는다.
 - `Idempotency-Key`를 1시간 기억한다는 Mastodon 서버의 동작을 전제로 한다. 다른 서버 소프트웨어면 성립하지 않을 수 있다.
 - 삭제 재시도는 언젠가 성공한다고 본다. 실제로는 10번(4시간 남짓) 뒤 포기하고 실패한 작업으로 남는다.
-- 보지 않는 것: Slack·Discord 전송, Twitter(게시는 꺼져 있다), 기사 복원(재시도 중 복원은 `test/jobs/social_delete_job_test.rb`가 본다), 큐 등록 자체의 실패, `article.update`의 검증 실패, 호출 횟수 제한(순서를 줄일 뿐 막아 주지는 않는다), 게시가 거절돼도 `is_posted`가 true가 되어 다시 올리지 않는 문제.
+- 보지 않는 것: Slack·Discord 전송, Twitter(게시는 꺼져 있다), 기사 복원(재시도를 기다리는 사이의 복원은 `test/jobs/social_delete_job_test.rb`, 기사를 읽은 직후의 복원은 `test/services/mastodon_service_test.rb`가 본다. 삭제 작업이 행을 잠근 뒤 들어온 복원은 삭제가 끝나기를 기다리므로 글은 지워진 채 복원된다), 큐 등록 자체의 실패, `article.update`의 검증 실패, 호출 횟수 제한(순서를 줄일 뿐 막아 주지는 않는다), 게시가 거절돼도 `is_posted`가 true가 되어 다시 올리지 않는 문제.

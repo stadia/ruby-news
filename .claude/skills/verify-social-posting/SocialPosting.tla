@@ -15,7 +15,7 @@ VARIABLES
   isPosted,   \* articles.is_posted
   savedId,    \* articles.social_post_ids["mastodon_id"]
   discard,    \* none, open(UPDATE 실행, 커밋 전), committed
-  deleteJob,  \* none, queued, loaded, deleted, done
+  deleteJob,  \* none, queued, loaded, locked, deleted, done
   deleteCopy, \* SocialDeleteJob이 읽은 mastodon_id
   live,       \* Mastodon에 떠 있는 이 기사의 글 id들
   keyId,      \* Mastodon이 이 기사의 Idempotency-Key로 기억하는 글 id
@@ -40,7 +40,10 @@ AnyActive == \E r \in R : Active(r)
 Go(r, where) == pc' = [pc EXCEPT ![r] = where]
 
 (* 기사 행 잠금. article.with_lock과, 커밋 전인 discard의 UPDATE가 쥔다 *)
-RowIsFree == discard # "open" /\ \A r \in R : pc[r] \notin {"locked", "accepted"}
+RowIsFree ==
+  /\ discard # "open"
+  /\ deleteJob \notin {"locked", "deleted"}
+  /\ \A r \in R : pc[r] \notin {"locked", "accepted"}
 
 SeenDiscarded == discard = "committed"
 AlreadyPosted == savedId # NoId
@@ -147,21 +150,21 @@ DiscardCommits ==
 (* social_delete_job.rb: Article.discarded.find_by(id:). 폐기 상태가 아니면 끝난다 *)
 DeleteJobLoadsArticle ==
   /\ deleteJob = "queued"
-  /\ deleteCopy' = savedId
   /\ deleteJob' = IF discard = "committed" THEN "loaded" ELSE "done"
-  /\ UNCHANGED <<pc, got, isPosted, savedId, discard, live, keyId, nextId>>
-
-(* delete_from_platform: Failure(:no_social_id) *)
-DeleteJobFindsNoId ==
-  /\ deleteJob = "loaded"
-  /\ deleteCopy = NoId
-  /\ deleteJob' = "done"
   /\ UNCHANGED <<pc, got, isPosted, savedId, discard, deleteCopy, live, keyId, nextId>>
+
+(* mastodon_service.rb delete_from_platform: with_lock이 행을 잠그고 다시 읽는다. id가 없으면 *)
+(* Failure(:no_social_id)로 끝난다. 복원은 모델에 없어 :not_discarded 갈래는 생기지 않는다    *)
+DeleteJobLocksArticle ==
+  /\ deleteJob = "loaded"
+  /\ RowIsFree
+  /\ deleteCopy' = savedId
+  /\ deleteJob' = IF savedId = NoId THEN "done" ELSE "locked"
+  /\ UNCHANGED <<pc, got, isPosted, savedId, discard, live, keyId, nextId>>
 
 (* 2xx, 또는 이미 없어서 404 *)
 DeleteJobRemovesPost ==
-  /\ deleteJob = "loaded"
-  /\ deleteCopy # NoId
+  /\ deleteJob = "locked"
   /\ live' = live \ {deleteCopy}
   /\ deleteJob' = "deleted"
   /\ UNCHANGED <<pc, got, isPosted, savedId, discard, deleteCopy, keyId, nextId>>
@@ -170,16 +173,14 @@ DeleteJobRemovesPost ==
 (* 무응답이면 글은 이미 지워졌을 수 있다                                               *)
 DeleteRequestFails ==
   /\ "delete_fails" \in Faults
-  /\ deleteJob = "loaded"
-  /\ deleteCopy # NoId
+  /\ deleteJob = "locked"
   /\ live' \in {live, live \ {deleteCopy}}
   /\ deleteJob' = AfterFailedDelete
   /\ UNCHANGED <<pc, got, isPosted, savedId, discard, deleteCopy, keyId, nextId>>
 
-(* article.update(mastodon_id: nil) *)
+(* article.update(mastodon_id: nil)와 with_lock의 커밋 *)
 DeleteJobClearsId ==
   /\ deleteJob = "deleted"
-  /\ RowIsFree
   /\ savedId' = NoId
   /\ deleteJob' = "done"
   /\ UNCHANGED <<pc, got, isPosted, discard, deleteCopy, live, keyId, nextId>>
@@ -200,7 +201,7 @@ Next ==
   \/ DiscardUpdatesArticle
   \/ DiscardCommits
   \/ DeleteJobLoadsArticle
-  \/ DeleteJobFindsNoId
+  \/ DeleteJobLocksArticle
   \/ DeleteJobRemovesPost
   \/ DeleteRequestFails
   \/ DeleteJobClearsId

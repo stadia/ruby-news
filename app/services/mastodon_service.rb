@@ -42,22 +42,27 @@ class MastodonService < SocialMediaService
     end
   end
 
+  # 삭제 요청과 id 정리를 행 잠금으로 묶는다. 기사를 읽은 뒤 복원됐으면 글을 지우지 않는다.
   #: (Article article) -> Dry::Monads::Result
   def delete_from_platform(article)
-    unless article.mastodon_id.present?
-      logger.info "Skipping #{platform_name} delete for article id: #{article.id} - no mastodon_id"
-      return Failure(:no_social_id)
-    end
+    article.with_lock do
+      return Failure(:not_discarded) unless article.discarded?
 
-    response = platform_client.delete(article.mastodon_id)
-    if response.status != 404 && (response.status < 200 || response.status > 299)
-      logger.error "Failed to delete from #{platform_name} for article id: #{article.id} - Status: #{response.status}"
-      return Failure(response.status)
-    end
+      if article.mastodon_id.blank?
+        logger.info "Skipping #{platform_name} delete for article id: #{article.id} - no mastodon_id"
+        return Failure(:no_social_id)
+      end
 
-    article.update(mastodon_id: nil)
-    logger.info "Successfully deleted from #{platform_name} for article id: #{article.id}"
-    Success(article.id)
+      response = platform_client.delete(article.mastodon_id)
+      if response.status != 404 && (response.status < 200 || response.status > 299)
+        logger.error "Failed to delete from #{platform_name} for article id: #{article.id} - Status: #{response.status}"
+        return Failure(response.status)
+      end
+
+      article.update(mastodon_id: nil)
+      logger.info "Successfully deleted from #{platform_name} for article id: #{article.id}"
+      Success(article.id)
+    end
   end
 
   #: (Article article) -> String
