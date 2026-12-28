@@ -357,7 +357,8 @@ GEM
     loofah (2.25.3)
       crass (~> 1.0.2)
       nokogiri (>= 1.19.5)
-    madmin (3.4.2)
+    madmin (3.6.0)
+      csv
       importmap-rails
       rails (>= 7.0.0)
       stimulus-rails
@@ -420,14 +421,14 @@ GEM
     newrelic_rpm (10.10.0)
       logger
     nio4r (2.8.1)
-    nokogiri (1.19.8)
+    nokogiri (1.20.0)
       mini_portile2 (~> 2.8.2)
       racc (~> 1.4)
-    nokogiri (1.19.8-aarch64-linux-gnu)
+    nokogiri (1.20.0-aarch64-linux-gnu)
       racc (~> 1.4)
-    nokogiri (1.19.8-arm64-darwin)
+    nokogiri (1.20.0-arm64-darwin)
       racc (~> 1.4)
-    nokogiri (1.19.8-x86_64-linux-gnu)
+    nokogiri (1.20.0-x86_64-linux-gnu)
       racc (~> 1.4)
     oauth2 (2.1.0)
       anonymous_loader (~> 0.1, >= 0.1.5)
@@ -922,6 +923,7 @@ GEM
     tailwindcss-rails (4.7.1)
       railties (>= 7.0.0)
       tailwindcss-ruby (~> 4.0)
+    tailwindcss-ruby (4.3.5)
     tailwindcss-ruby (4.3.5-aarch64-linux-gnu)
     tailwindcss-ruby (4.3.5-arm64-darwin)
     tailwindcss-ruby (4.3.5-x86_64-linux-gnu)
@@ -986,7 +988,7 @@ GEM
       nokogiri (~> 1.15)
     yt (0.34.1)
       activesupport
-    zeitwerk (2.8.3)
+    zeitwerk (2.8.4)
 
 PLATFORMS
   aarch64-linux
@@ -1029,7 +1031,7 @@ DEPENDENCIES
   jbuilder
   letter_opener
   lexxy (~> 1.0)
-  madmin (~> 3.4.2)
+  madmin (~> 3.6.0)
   meta-tags
   minitest (~> 6.0)
   minitest-mock
