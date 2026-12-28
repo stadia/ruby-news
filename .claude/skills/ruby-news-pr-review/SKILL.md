@@ -89,7 +89,7 @@ PR이 아주 작아 1차가 서브에이전트 없이 끝난 경우에도 2차�
 - **캐시·세션**: `cacheable_page!`은 익명·flash 없음 조건에서만, 공개 캐시 응답에 `Set-Cookie`가 실리지 않는지, 사용자별 필드(`liked` 등)가 있는 API에 공개 캐시를 걸지 않았는지.
 - **DB·마이그레이션**: `db/schema.rb`가 같은 커밋에 있고 새 DB에서 전체 마이그레이션을 돌린 덤프인지, varchar `IN (...)` CHECK 금지, 앱 테이블은 `ra_news` 스키마, `db:migrate:redo` 사용 여부.
 - **젬**: `Gemfile.lock`이 바뀌면 `bin/tapioca gem` RBI가 같은 커밋에 있는지.
-- **도메인 제약**: `Article`의 AI 요약·embedding·`discarded_at`·`social_post_ids`, `CommentThread::MAX_DEPTH`·`awesome_nested_set`, fedipub 원인은 `../federails` 확인.
+- **도메인 제약**: `Article`의 AI 요약·embedding·`deleted_at`·`social_post_ids`, `CommentThread::MAX_DEPTH`·`awesome_nested_set`, fedipub 원인은 `../federails` 확인.
 - **품질 게이트**: PR 본문에 적힌 `bin/rake quality` 수치가 한도에 근접하면(예: Flog class 287.75 / 289) 지적한다. CI `test`가 rspec에서 실패하면 minitest와 품질 게이트 단계는 실행되지 않았다는 점을 적는다.
 - **스택 PR**: 앞 PR이 머지됐는지, `rebase --onto`가 필요한지, 삭제 PR이 롤백 경로를 닫는 조건(운영 배포 확인)을 본문에 적었는지.
 - **변경에 맞는 테스트**: 지운 테스트가 맡던 규칙이 다른 곳에 남았는지, 새 분기에 경계값 테스트가 있는지, 캐시·쿠키·접근 제어는 동작을 단언하는지.
