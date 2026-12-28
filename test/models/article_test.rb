@@ -970,6 +970,27 @@ class ArticleTest < ActiveSupport::TestCase
     end
   end
 
+  test "SocialDeleteJob은 폐기가 커밋된 뒤에 등록된다" do
+    Article.transaction do
+      @article.discard!
+
+      assert_no_enqueued_jobs(only: SocialDeleteJob)
+    end
+
+    assert_enqueued_with(job: SocialDeleteJob, args: [ @article.id ])
+  end
+
+  test "폐기가 롤백되면 SocialDeleteJob을 등록하지 않는다" do
+    assert_no_enqueued_jobs(only: SocialDeleteJob) do
+      Article.transaction do
+        @article.discard!
+        raise ActiveRecord::Rollback
+      end
+    end
+
+    assert_not_predicate @article.reload, :discarded?
+  end
+
   test "undiscard하면 Undo 활동이 생성된다" do
     @article.discard!
 

@@ -21,39 +21,48 @@ class MastodonService < SocialMediaService
     "Mastodon"
   end
 
+  # 올리기와 id 저장을 행 잠금으로 묶는다. 그 사이 폐기가 끼면 SocialDeleteJob이 id를 못 보고 글이 남는다.
   #: (Article article) -> Dry::Monads::Result
   def post_to_platform(article)
-    return Failure(:already_posted) if article.mastodon_id.present?
+    article.with_lock do
+      return Failure(:discarded) if article.discarded?
+      return Failure(:already_posted) if article.mastodon_id.present?
 
-    post_text = build_post_text(article)
-    response = platform_client.post(post_text)
-    if response.status < 200 || response.status > 299
-      logger.error "Failed to post to #{platform_name} for article id: #{article.id} - Status: #{response.status}"
-      return Failure(response.status)
+      post_text = build_post_text(article)
+      response = platform_client.post(post_text, idempotency_key: "ruby-news-article-#{article.id}")
+      if response.status < 200 || response.status > 299
+        logger.error "Failed to post to #{platform_name} for article id: #{article.id} - Status: #{response.status}"
+        return Failure(response.status)
+      end
+
+      mastodon_id = response.body["id"]
+      article.update(mastodon_id:)
+      logger.info "Successfully posted to #{platform_name} for article id: #{article.id} - SocialId: #{mastodon_id}"
+      Success(mastodon_id)
     end
-
-    mastodon_id = response.body["id"]
-    article.update(mastodon_id:)
-    logger.info "Successfully posted to #{platform_name} for article id: #{article.id} - SocialId: #{mastodon_id}"
-    Success(mastodon_id)
   end
 
+  # 삭제 요청과 id 정리를 행 잠금으로 묶는다. 기사를 읽은 뒤 복원됐으면 글을 지우지 않는다.
   #: (Article article) -> Dry::Monads::Result
   def delete_from_platform(article)
-    unless article.mastodon_id.present?
-      logger.info "Skipping #{platform_name} delete for article id: #{article.id} - no mastodon_id"
-      return Failure(:no_social_id)
-    end
+    article.with_lock do
+      return Failure(:not_discarded) unless article.discarded?
 
-    response = platform_client.delete(article.mastodon_id)
-    if response.status < 200 || response.status > 299
-      logger.error "Failed to delete from #{platform_name} for article id: #{article.id} - Status: #{response.status}"
-      return Failure(response.status)
-    end
+      if article.mastodon_id.blank?
+        logger.info "Skipping #{platform_name} delete for article id: #{article.id} - no mastodon_id"
+        return Failure(:no_social_id)
+      end
 
-    article.update(mastodon_id: nil)
-    logger.info "Successfully deleted from #{platform_name} for article id: #{article.id}"
-    Success(article.id)
+      response = platform_client.delete(article.mastodon_id)
+      if response.status != 404 && (response.status < 200 || response.status > 299)
+        logger.error "Failed to delete from #{platform_name} for article id: #{article.id} - Status: #{response.status}"
+        return Failure(response.status)
+      end
+
+      article.update(mastodon_id: nil)
+      logger.info "Successfully deleted from #{platform_name} for article id: #{article.id}"
+      Success(article.id)
+    end
   end
 
   #: (Article article) -> String

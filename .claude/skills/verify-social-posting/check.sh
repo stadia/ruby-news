@@ -46,15 +46,20 @@ run() {
 }
 
 for inv in AtMostOnePost NoPostAfterDiscard; do
-  for cfg in calm lost_response crash_before_save overlap discard_during_run delete_fails; do
+  for file in cfg/*.cfg; do
+    cfg=$(basename "$file" .cfg)
     run "$cfg" - "$cfg" "$inv" &
   done
   wait
 done
-# 보호 장치를 하나씩 뺀 모델. 평상시(calm)에도 깨져야 검사가 살아 있는 것이다.
-run mutant_no_already_posted_guard 's/^AlreadyPosted(r) == .*/AlreadyPosted(r) == FALSE/' calm AtMostOnePost &
-run mutant_no_kept_scope 's/^IsKept == .*/IsKept == TRUE/' calm NoPostAfterDiscard &
-run mutant_discard_without_delete_job "s/deleteJob' = \"queued\"/deleteJob' = \"done\"/" calm NoPostAfterDiscard &
+# 보호 장치를 하나씩 뺀 모델. 그 장치가 막는 사고에서 깨져야 검사가 살아 있는 것이다.
+def() { echo "s/^$1 == .*/$1 == $2/"; }
+run mutant_no_already_posted_check "$(def AlreadyPosted FALSE)" key_expires AtMostOnePost &
+run mutant_no_idempotency_key "$(def RememberedKey NoId)" lost_response AtMostOnePost &
+run mutant_no_discarded_check_under_lock "$(def SeenDiscarded FALSE)" discard_during_run NoPostAfterDiscard &
+run mutant_enqueue_before_commit "$(def JobAtDiscard '"queued"')" calm NoPostAfterDiscard &
+run mutant_no_delete_job "$(def JobAtCommit '"done"')" calm NoPostAfterDiscard &
+run mutant_no_delete_retry "$(def AfterFailedDelete '"done"')" delete_fails NoPostAfterDiscard &
 wait
 
 cat "$work"/*/result | sort > "$work/actual"
@@ -67,14 +72,18 @@ elif ! diff <(sort "$here/expected.txt") "$work/actual" > "$work/diff"; then
   status=1
 fi
 
-sync=$(sed -n 's/^동기화 커밋: `\([0-9a-f]*\)`.*/\1/p' SKILL.md)
+# 덮는 코드의 내용 지문. squash merge로 커밋이 바뀌어도 그대로다. 동기화 커밋은 이 지문을 넣은 커밋이다.
+recorded=$(sed -n 's/^동기화 지문: `\([0-9a-f]*\)`.*/\1/p' SKILL.md)
 files=$(sed -n '/^## 덮는 코드/,/^## /s/^- `\([^`]*\)`.*/\1/p' SKILL.md)
-[ -n "$sync" ] && [ -n "$files" ] || { echo "SKILL.md에서 동기화 커밋이나 덮는 코드를 못 읽었다" >&2; exit 2; }
+[ -n "$recorded" ] && [ -n "$files" ] || { echo "SKILL.md에서 동기화 지문이나 덮는 코드를 못 읽었다" >&2; exit 2; }
 # shellcheck disable=SC2086
-changed=$(git -C "$root" diff --name-only "$sync" -- $files) || exit 2
-if [ -n "$changed" ]; then
-  echo; echo "동기화 커밋 $sync 뒤에 바뀐 코드. 모델이 아직 맞는지 확인해야 한다:"; echo "$changed"
+current=$(cd "$root" && cat $files | shasum -a 256 | cut -c1-16)
+if [ "$current" != "$recorded" ]; then
+  sync=$(git log -1 --format=%h -S"$recorded" -- SKILL.md)
+  echo; echo "덮는 코드가 동기화 커밋 ${sync:-(아직 커밋 안 됨)} 뒤에 바뀌었다. 모델이 아직 맞는지 확인해야 한다(지금 지문: $current)."
+  # shellcheck disable=SC2086
+  [ -n "$sync" ] && git -C "$root" diff --stat "$sync" -- $files
   [ $status -eq 0 ] && status=3
 fi
-[ $status -eq 0 ] && { echo; echo "기대와 같다. 덮는 코드도 $sync 그대로다."; }
+[ $status -eq 0 ] && { echo; echo "기대와 같다. 덮는 코드도 동기화한 그대로다."; }
 exit $status

@@ -77,7 +77,7 @@ class TwitterServiceTest < ActiveSupport::TestCase
 
   # 삭제 성공 테스트
   test "delete_from_platform은 성공 시 twitter_id를 nil로 설정한다" do
-    @article.update(twitter_id: "1234567890")
+    @article.update(twitter_id: "1234567890", deleted_at: Time.current)
 
     mock_response = MockResponse.new(status: 200, body: {})
 
@@ -96,6 +96,37 @@ class TwitterServiceTest < ActiveSupport::TestCase
     @article.reload
 
     assert_nil @article.twitter_id
+  end
+
+  test "delete_from_platform은 기사를 읽은 뒤 복원됐으면 글을 지우지 않는다" do
+    @article.update!(twitter_id: "1234567890")
+    @article.discard!
+    Article.find(@article.id).undiscard!
+
+    mock_client = Object.new
+    mock_client.define_singleton_method(:delete) { |_| raise "Should not be called" }
+
+    service = TwitterService.new
+
+    service.stub(:platform_client, mock_client) do
+      assert_equal :not_discarded, service.call(@article, command: :delete).failure
+    end
+    assert_equal "1234567890", @article.reload.twitter_id
+  end
+
+  test "delete_from_platform은 토큰을 갱신하는 클라이언트를 잠금 트랜잭션 밖에서 만든다" do
+    @article.update!(twitter_id: "1234567890", deleted_at: Time.current)
+    outside = Article.connection.open_transactions
+    built_at = nil
+    mock_client = Object.new
+    mock_client.define_singleton_method(:delete) { |_| MockResponse.new(status: 200, body: {}) }
+
+    service = TwitterService.new
+    service.stub(:platform_client, -> { built_at = Article.connection.open_transactions; mock_client }) do
+      service.call(@article, command: :delete)
+    end
+
+    assert_equal outside, built_at
   end
 
   # twitter_id가 없는 기사 삭제 시도
@@ -180,7 +211,7 @@ class TwitterServiceTest < ActiveSupport::TestCase
 
   # 삭제 API 에러 처리 테스트
   test "delete_from_platform은 API 에러 시 failure를 반환한다" do
-    @article.update(twitter_id: "1234567890")
+    @article.update(twitter_id: "1234567890", deleted_at: Time.current)
 
     mock_response = MockResponse.new(status: 404, body: {})
 

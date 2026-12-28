@@ -7,11 +7,13 @@ class DiscardedArticleCleanupJob < ApplicationJob
 
   BATCH_SIZE = 500
   RETENTION_PERIOD = 6.months
+  # 폐기 직후에 지우면 SocialDeleteJob이 재시도(4시간 남짓)에 쓸 글 id가 사라져 바깥 글이 남는다.
+  SOCIAL_DELETE_GRACE = 1.day
 
   #: () -> void
   def perform
     cutoff = RETENTION_PERIOD.ago
-    scope = Article.discarded.where(created_at: ...cutoff)
+    scope = Article.discarded.where(created_at: ...cutoff, deleted_at: ...SOCIAL_DELETE_GRACE.ago)
     nulled_posts_count = 0
     deleted_notifications_count = 0
     deleted_articles_count = 0

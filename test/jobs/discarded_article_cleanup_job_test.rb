@@ -5,6 +5,15 @@ require "test_helper"
 class DiscardedArticleCleanupJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
 
+  test "오래된 기사라도 방금 폐기했으면 SocialDeleteJob이 끝나도록 남겨 둔다" do
+    article = articles(:deleted_article)
+    article.update_columns(created_at: 7.months.ago, deleted_at: 23.hours.ago)
+
+    DiscardedArticleCleanupJob.perform_now
+
+    assert Article.exists?(article.id)
+  end
+
   test "6개월이 지난 discarded article만 정리한다" do
     old_discarded_article = articles(:deleted_article)
     old_discarded_article.update_columns(created_at: 7.months.ago, deleted_at: 7.months.ago)
