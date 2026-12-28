@@ -73,7 +73,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 | `service_subtitle` | 서비스 이름 옆 부제(로케일 코드 → 문구) |
 | `home_heading` | 홈 화면 스크린리더 제목(`h1.sr-only`, 로케일 코드 → 문구). 생략하면 기본 로케일 문구를 쓴다 |
 | `search` | `google_cse_id`(Google CSE ID, `null`이면 Google 검색 탭 숨김)·`gname_prefix`(생략 시 `service_name` 기반 생성) |
-| `docs` | 정적 문서(`/about`·`/privacy-policy`·`/terms`)의 `overrides`(`docs.*` 키별 덮어쓰기, `%{service_name}` 치환)·`contacts`(연락처 링크 목록) |
+| `docs` | 정적 문서(`/about`·`/privacy-policy`·`/terms`)의 `overrides`(`docs.*` 키별 덮어쓰기, `%{service_name}` 치환)·`contacts`(연락처 링크 목록). 아래 "정적 문서" 참고 |
 | `login_url`, `api_base` | 로그인 이동처, API 접두사(기본 `/api/v1`) |
 | `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 없으면 기본 토큰만 쓴다 |
 | `footer` | `social_links`·`legal_links`·`copyright_year`. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss` |
@@ -85,6 +85,13 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 2. 없으면 `/spa-assets/config.json`을 요청한다
 
 키를 바꾸면 `Config`도 함께 바꾼다. 어긋나면 SPA가 조용히 config.json 요청으로 되돌아간다.
+
+#### 정적 문서 (`docs`)
+
+- 문구는 한국어 한 벌이다. 문서 전체가 `lang="ko"`이고 `overrides`의 값은 모든 로케일에 똑같이 쓰인다. 다른 언어로 덮어쓰면 스크린리더가 한국어로 잘못 읽는다.
+- 값 안의 `%{service_name}`은 서비스 이름으로, 개인정보처리방침 절 제목의 `%{n}`은 화면에 보이는 절 순서로 바뀐다.
+- `contacts`를 생략하면 Ruby-News 연락처를 그린다. `href`는 `http(s)://`와 `mailto:`만 링크가 되고, 나머지는 문구만 보인다.
+- `contacts`가 빈 배열이면 연락처 절과 "아래 연락처로 문의" 안내를 숨긴다. 이때는 `docs.privacy.s7.p2`를 덮어써 실제 문의 방법을 적는다. 덮어쓴 문구는 연락처가 없어도 보인다.
 
 #### 기능 토글 (`features`)
 

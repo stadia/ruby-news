@@ -4,6 +4,7 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::components::doc_section::DocSection;
+use crate::components::like_boost_buttons::is_http_url;
 use crate::config::{Config, ContactLink};
 use crate::i18n::I18n;
 
@@ -11,15 +12,15 @@ const DEFAULT_SERVICE_NAME: &str = "Ruby-News";
 
 const PARAGRAPH: &str = "text-content-secondary leading-relaxed";
 /// DESIGN.md §8(44×44px 터치 영역)과 SPA 포커스 링 관례를 따른다.
-const LINK: &str = "whitespace-nowrap inline-flex min-h-11 -my-1 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 text-sm underline-offset-4 text-link hover:text-link-hover hover:underline";
+const LINK: &str = "wrap-anywhere inline-flex min-h-11 -my-1 items-center justify-center rounded-md font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-surface aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 text-sm underline-offset-4 text-link hover:text-link-hover hover:underline";
 const LIST_TIGHT: &str = "text-content-secondary space-y-1 list-disc list-inside";
 const LIST_LOOSE: &str = "text-content-secondary space-y-2 list-disc list-inside";
 const CONTACTS: &str = "text-content-secondary space-y-2";
 
 enum Block {
     P(&'static str),
-    /// 목록 뒤에 붙는 안내 단락(위 여백).
-    Note(&'static str),
+    /// 연락처 절을 가리키는 안내 단락(위 여백). 연락처를 숨기면 함께 숨기되, 설정이 덮어쓴 문구는 그린다.
+    ContactNote(&'static str),
     /// 문단 중간에 굵은 글씨가 낀 단락: 앞·굵게·뒤.
     Emphasis(&'static str, &'static str, &'static str),
     List(&'static str, &'static [Item]),
@@ -129,7 +130,7 @@ const PRIVACY: Doc = Doc {
                         Item::Text("docs.privacy.s7.li4"),
                     ],
                 ),
-                Block::Note("docs.privacy.s7.p2"),
+                Block::ContactNote("docs.privacy.s7.p2"),
             ],
         ),
         (
@@ -201,6 +202,13 @@ fn doc_text(i18n: &I18n, config: Option<&Config>, key: &str) -> String {
     }
 }
 
+/// 설정이 `docs.contacts: []`로 연락처를 비웠는지.
+fn contacts_hidden(config: Option<&Config>) -> bool {
+    config
+        .and_then(|cfg| cfg.docs.contacts.as_ref())
+        .is_some_and(Vec::is_empty)
+}
+
 fn doc_view(doc: &'static Doc) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
     let config = use_context::<Arc<Config>>();
@@ -209,21 +217,21 @@ fn doc_view(doc: &'static Doc) -> impl IntoView {
         .iter()
         .filter(|(_, blocks)| {
             // 연락처만 있는 섹션이고 설정으로 연락처를 비웠으면 섹션 자체를 숨긴다.
-            let empty_contacts = matches!(
-                config.as_deref().and_then(|cfg| cfg.docs.contacts.as_ref()),
-                Some(contacts) if contacts.is_empty()
-            );
-            !(empty_contacts
+            !(contacts_hidden(config.as_deref())
                 && blocks
                     .iter()
                     .all(|block| matches!(block, Block::Contacts { .. })))
         })
-        .map(|(title, blocks)| {
+        .zip(1..)
+        .map(|((title, blocks), number)| {
+            // 숨긴 절이 있어도 번호가 이어지도록 표시되는 순서로 매긴다.
+            let title =
+                doc_text(&i18n, config.as_deref(), title).replace("%{n}", &number.to_string());
             let blocks = blocks
                 .iter()
                 .map(|block| block_view(&i18n, config.as_deref(), block))
                 .collect_view();
-            view! { <DocSection title=doc_text(&i18n, config.as_deref(), title)>{blocks}</DocSection> }
+            view! { <DocSection title=title>{blocks}</DocSection> }
         })
         .collect_view();
     view! {
@@ -243,7 +251,13 @@ fn doc_view(doc: &'static Doc) -> impl IntoView {
 fn block_view(i18n: &I18n, config: Option<&Config>, block: &Block) -> AnyView {
     match block {
         Block::P(key) => view! { <p class=PARAGRAPH>{doc_text(i18n, config, key)}</p> }.into_any(),
-        Block::Note(key) => {
+        Block::ContactNote(key)
+            if contacts_hidden(config)
+                && config.is_none_or(|cfg| !cfg.docs.overrides.contains_key(*key)) =>
+        {
+            ().into_any()
+        }
+        Block::ContactNote(key) => {
             view! { <p class=format!("{PARAGRAPH} mt-3")>{doc_text(i18n, config, key)}</p> }
                 .into_any()
         }
@@ -280,20 +294,24 @@ fn item_view(i18n: &I18n, config: Option<&Config>, item: &Item) -> AnyView {
 }
 
 fn contact_link_view(link: &ContactLink) -> AnyView {
-    let rel = if link.rel_me {
-        "me"
-    } else {
-        "noopener noreferrer"
-    };
-    view! {
-        <li>
-            {link.prefix.clone()}
-            <a href=link.href.clone() rel=rel target="_blank" class=LINK>
-                {link.label.clone()}
+    let label = link.label.clone();
+    let is_web = is_http_url(&link.href);
+    let label = if is_web || link.href.starts_with("mailto:") {
+        let rel = if link.rel_me {
+            "me noopener noreferrer"
+        } else {
+            "noopener noreferrer"
+        };
+        view! {
+            <a href=link.href.clone() rel=rel target=is_web.then_some("_blank") class=LINK>
+                {label}
             </a>
-        </li>
-    }
-    .into_any()
+        }
+        .into_any()
+    } else {
+        label.into_any()
+    };
+    view! { <li>{link.prefix.clone()}{label}</li> }.into_any()
 }
 
 fn contacts_view(i18n: &I18n, config: Option<&Config>, include_x: bool) -> AnyView {
@@ -302,14 +320,14 @@ fn contacts_view(i18n: &I18n, config: Option<&Config>, include_x: bool) -> AnyVi
         return view! { <ul class=CONTACTS>{items}</ul> }.into_any();
     }
     let mut defaults = vec![ContactLink {
-        prefix: i18n.t("docs.contact.mastodon"),
+        prefix: doc_text(i18n, config, "docs.contact.mastodon"),
         label: "@news_kr@ruby.social".to_string(),
         href: "https://ruby.social/@news_kr".to_string(),
         rel_me: true,
     }];
     if include_x {
         defaults.push(ContactLink {
-            prefix: i18n.t("docs.contact.x"),
+            prefix: doc_text(i18n, config, "docs.contact.x"),
             label: "@rubynewskr".to_string(),
             href: "https://x.com/rubynewskr".to_string(),
             rel_me: false,
