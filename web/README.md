@@ -71,10 +71,13 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 |---|---|
 | `service_name`, `logo_url` | 헤더·푸터의 서비스 이름과 로고 |
 | `service_subtitle` | 서비스 이름 옆 부제(로케일 코드 → 문구) |
+| `home_heading` | 홈 화면 스크린리더 제목(`h1.sr-only`, 로케일 코드 → 문구). 생략하면 기본 로케일 문구를 쓴다 |
+| `search` | `google_cse_id`(Google CSE ID, `null`이면 Google 검색 탭 숨김)·`gname_prefix`(생략 시 `service_name` 기반 생성) |
+| `docs` | 정적 문서(`/about`·`/privacy-policy`·`/terms`)의 `overrides`(`docs.*` 키별 덮어쓰기, `%{service_name}` 치환)·`contacts`(연락처 링크 목록). 아래 "정적 문서" 참고 |
 | `login_url`, `api_base` | 로그인 이동처, API 접두사(기본 `/api/v1`) |
 | `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 없으면 기본 토큰만 쓴다 |
 | `footer` | `social_links`·`legal_links`·`copyright_year`. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss` |
-| `features` | `feed`·`blog` 기능 켜기/끄기. 키가 없으면 켜진다(아래 "기능 토글") |
+| `features` | `federation`·`blog` 기능 켜기/끄기. 키가 없으면 켜진다(아래 "기능 토글") |
 
 읽는 순서:
 
@@ -83,20 +86,31 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 
 키를 바꾸면 `Config`도 함께 바꾼다. 어긋나면 SPA가 조용히 config.json 요청으로 되돌아간다.
 
+#### 정적 문서 (`docs`)
+
+- 문구는 한국어 한 벌이다. 문서 전체가 `lang="ko"`이고 `overrides`의 값은 모든 로케일에 똑같이 쓰인다. 다른 언어로 덮어쓰면 스크린리더가 한국어로 잘못 읽는다.
+- 값 안의 `%{service_name}`은 서비스 이름으로, 개인정보처리방침 절 제목의 `%{n}`은 화면에 보이는 절 순서로 바뀐다.
+- `contacts`를 생략하면 Ruby-News 연락처를 그린다. `href`는 `http(s)://`와 `mailto:`만 링크가 되고, 나머지는 문구만 보인다.
+- `contacts`가 빈 배열이면 연락처 절과 "아래 연락처로 문의" 안내를 숨긴다. 이때는 `docs.privacy.s7.p2`를 덮어써 실제 문의 방법을 적는다. 덮어쓴 문구는 연락처가 없어도 보인다.
+
 #### 기능 토글 (`features`)
 
 ```json
-"features": { "feed": false, "blog": true }
+"features": { "federation": false, "blog": true }
 ```
 
-두 토글은 독립이다. 피드를 끄고 블로그만 켜도 된다. 꺼진 기능의 화면은 "찾을 수 없는 페이지"를 그리고, 다른 화면의 진입점은 숨긴다.
+옛 키 `features.feed`는 더 이상 읽지 않는다. `"feed": false`로 피드를 끄던 배포는 이 버전을 배포하기 전에 `"federation": false`로 바꾼다. 바꾸지 않으면 오류 없이 무시되고 연합 기능이 모두 켜진다.
+
+두 토글은 독립이다. 연합을 끄고 블로그만 켜도 된다. 좋아요·댓글(답글)은 어느 토글과도 무관하게 남는다. 꺼진 기능의 화면은 "찾을 수 없는 페이지"를 그리고, 다른 화면의 진입점은 숨긴다.
 
 | 토글 | 꺼지면 NotFound | 꺼지면 숨거나 바뀌는 것 |
 |---|---|---|
-| `feed` | `/feed`, `/posts/:slug`, `/@:username/{posts,boosts}` | 헤더 피드 링크, 프로필 글·부스트 탭(`/@:username`은 댓글 탭으로 열린다), 카드의 `/posts/...` 시간 퍼머링크는 평문 `<time>`으로 바뀐다. 블로그 상세·편집기의 "피드로 돌아가기"는 작성자 블로그·블로그 관리로 바뀐다 |
+| `federation` | `/feed`, `/posts/:slug`, `/@:username/{posts,boosts,followers,following}` | 헤더 피드 링크, 프로필 글·부스트·팔로워·팔로잉 탭(`/@:username`은 댓글 탭으로 열린다), 프로필 카드의 팔로우 검색·팔로워/팔로잉 수·연합 주소, 기사·글의 부스트 버튼, 원격 작성자의 `/actors/:id` 링크(이름만 평문 표시), 카드의 `/posts/...` 시간 퍼머링크는 평문 `<time>`으로 바뀐다. 블로그 상세·편집기의 "피드로 돌아가기"는 작성자 블로그·블로그 관리로 바뀐다 |
 | `blog` | `/account/blog`, `/blog_posts/new`, `/blog_posts/:id/edit`, `/@:username/blog`, `/@:username/blog/:slug` | 프로필 블로그 탭, 최근 블로그 글 사이드바, 작성창의 "블로그" 버튼, 계정 편집의 블로그 글 관리 링크, 카드의 블로그 제목·"원문 읽기"·시간 퍼머링크(평문 표시) 및 소유자 수정 링크 |
 
-토글은 SPA 화면만 다룬다. 백엔드의 API·라우트와 서버가 내려 주는 데이터(기사 부스트 버튼 등)는 그대로이며, 카드에 섞여 내려온 비활성 라우트 퍼머링크만 링크 대신 평문으로 그린다. 기능을 끈 서비스는 백엔드에서도 해당 API를 막거나 두지 않는다.
+주소를 직접 열면 백엔드의 접근 제한이 SPA보다 먼저 적용된다. Ruby-News(`SpaController`)에서는 꺼진 기능이라도 로그인 전용 화면(`/feed`, `/account/blog`, `/blog_posts/new`, `/blog_posts/:id/edit`, `/@:username/{followers,following}`)을 비로그인으로 열면 로그인 화면으로, 남의 팔로워·팔로잉 탭은 그 사람의 프로필로 이동한다. NotFound는 이 제한을 통과한 요청과 SPA 안에서 이동한 경우에 그린다.
+
+토글은 SPA 화면만 다룬다. 백엔드의 API·라우트와 서버가 내려 주는 데이터(좋아요·부스트 수, 댓글의 원격 호스트, `fediverse:creator` meta 등)는 그대로이며, 카드에 섞여 내려온 비활성 라우트 퍼머링크만 링크 대신 평문으로 그린다. 기능을 끈 서비스는 백엔드에서도 해당 API를 막거나 두지 않는다.
 
 참고로 블로그 관리 화면(`/account/blog`)의 "새 블로그 글 작성" 링크와 편집기를 떠날 때 진행 중인 저장 완료를 기다린 뒤 목록을 불러오는 동작(최대 5초 대기 후 진행)은 `features` 설정과 무관하게 모든 배포에 적용된다.
 
@@ -105,7 +119,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 - **API 계약**: `/api/v1`의 `home`, `sidebar`, `articles`, `posts`, `auth`, `account`, `blog_posts`, `blog_drafts`, `meta` 등. 경로와 응답 모양은 `swagger/v1/swagger.yaml`과 `contract/`, `src/types.rs`에 고정돼 있다. `api_base`는 접두사만 바꾼다.
 - **같은 출처 세션 쿠키**: 인증은 쿠키 기반이다. 셸과 API는 같은 출처여야 한다.
 - **라우트**: `src/app.rs`에 고정돼 있고 링크 약 100곳이 경로를 하드코딩한다. 메일 확인(`/confirmation`)과 OAuth 설치(`/:provider/install`) 같은 서버 화면은 백엔드가 받는다.
-- **코드에 박힌 Ruby-News 요소**: 검색 탭(`search_tabs.rs`)과 Google 검색(`google_search.rs`의 `GNAME_PREFIX`), 정적 문서(`pages/static_docs.rs`)의 소개·약관·소셜 링크, `meta.rs`의 canonical 처리.
+- **코드에 박힌 Ruby-News 요소**: `meta.rs`의 canonical 처리. 검색 탭·Google 검색·홈 제목·정적 문서는 `config.json`의 `service_name`, `home_heading`, `search`, `docs`로 바꿀 수 있다.
 - **문구**: `locales/{ko,ja}.json`. 서비스별 문구는 직접 고친다.
 
 ### 3. 셸 meta 계약

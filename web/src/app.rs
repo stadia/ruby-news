@@ -144,8 +144,8 @@ pub fn AppRoutes() -> impl IntoView {
             <Route path=path!("/tag/:keyword") view=ArticlesTag />
             <Route path=path!("/articles/new") view=ArticleNew />
             <Route path=path!("/articles/:slug") view=ArticleShow />
-            <Route path=path!("/feed") view=move || gated(features.feed, FeedPage) />
-            <Route path=path!("/posts/:slug") view=move || gated(features.feed, PostShow) />
+            <Route path=path!("/feed") view=move || gated(features.federation, FeedPage) />
+            <Route path=path!("/posts/:slug") view=move || gated(features.federation, PostShow) />
             <Route path=path!("/about") view=AboutPage />
             <Route path=path!("/privacy-policy") view=PrivacyPolicyPage />
             <Route path=path!("/terms") view=TermsPage />

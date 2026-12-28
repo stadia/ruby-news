@@ -519,18 +519,18 @@ impl ProfileTab {
         }
     }
 
-    /// 피드가 꺼지면 글·부스트 탭을, 블로그가 꺼지면 블로그 탭을 끈다.
+    /// 연합이 꺼지면 글·부스트·팔로워·팔로잉 탭을, 블로그가 꺼지면 블로그 탭을 끈다.
     pub fn is_enabled(self, features: Features) -> bool {
         match self {
-            Self::Posts | Self::Boosts => features.feed,
+            Self::Posts | Self::Boosts | Self::Followers | Self::Following => features.federation,
             Self::Blog => features.blog,
-            Self::Comments | Self::Followers | Self::Following | Self::Likes => true,
+            Self::Comments | Self::Likes => true,
         }
     }
 
-    /// `/@:username`(탭 없음)이 여는 탭. 피드가 꺼지면 글 탭 대신 댓글 탭이다.
+    /// `/@:username`(탭 없음)이 여는 탭. 연합이 꺼지면 글 탭 대신 댓글 탭이다.
     pub fn default_for(features: Features) -> Self {
-        if features.feed {
+        if features.federation {
             Self::Posts
         } else {
             Self::Comments
@@ -653,20 +653,23 @@ mod tests {
     use super::*;
 
     const ALL_ON: Features = Features {
-        feed: true,
+        federation: true,
         blog: true,
     };
 
     #[test]
     fn profile_tabs_follow_features() {
         assert!(ProfileTab::ALL.iter().all(|tab| tab.is_enabled(ALL_ON)));
-        let no_feed = Features {
-            feed: false,
+        let no_federation = Features {
+            federation: false,
             ..ALL_ON
         };
-        assert!(!ProfileTab::Posts.is_enabled(no_feed));
-        assert!(!ProfileTab::Boosts.is_enabled(no_feed));
-        assert!(ProfileTab::Blog.is_enabled(no_feed));
+        assert!(!ProfileTab::Posts.is_enabled(no_federation));
+        assert!(!ProfileTab::Boosts.is_enabled(no_federation));
+        assert!(!ProfileTab::Followers.is_enabled(no_federation));
+        assert!(!ProfileTab::Following.is_enabled(no_federation));
+        assert!(ProfileTab::Likes.is_enabled(no_federation));
+        assert!(ProfileTab::Blog.is_enabled(no_federation));
         let no_blog = Features {
             blog: false,
             ..ALL_ON
@@ -674,22 +677,22 @@ mod tests {
         assert!(!ProfileTab::Blog.is_enabled(no_blog));
         assert!(ProfileTab::Posts.is_enabled(no_blog));
         assert!(ProfileTab::Comments.is_enabled(Features {
-            feed: false,
+            federation: false,
             blog: false
         }));
     }
 
     #[test]
-    fn default_profile_tab_skips_disabled_feed() {
+    fn default_profile_tab_skips_disabled_federation() {
         assert_eq!(ProfileTab::default_for(ALL_ON), ProfileTab::Posts);
-        let no_feed = Features {
-            feed: false,
+        let no_federation = Features {
+            federation: false,
             ..ALL_ON
         };
-        assert_eq!(ProfileTab::default_for(no_feed), ProfileTab::Comments);
-        for feed in [true, false] {
+        assert_eq!(ProfileTab::default_for(no_federation), ProfileTab::Comments);
+        for federation in [true, false] {
             for blog in [true, false] {
-                let features = Features { feed, blog };
+                let features = Features { federation, blog };
                 assert!(
                     ProfileTab::default_for(features).is_enabled(features),
                     "default tab must be enabled for {features:?}"

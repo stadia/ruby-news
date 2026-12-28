@@ -28,16 +28,22 @@ pub fn ArticleSearch(
     #[prop(into)] page: Signal<u32>,
 ) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let google_enabled =
+        use_context::<Arc<Config>>().is_none_or(|config| config.search.google_cse_id().is_some());
     let heading = i18n.t("articles.index.heading");
     view! {
         <section aria-labelledby="list-heading">
             <h1 id="list-heading" tabindex="-1" class="mb-4 scroll-m-20 text-3xl font-bold tracking-tight text-content lg:text-4xl focus:outline-none">{heading}</h1>
             {move || {
-                let source = source.get();
+                let effective_source = if google_enabled {
+                    source.get()
+                } else {
+                    SearchSource::RubyNews
+                };
                 view! {
-                    <SearchTabs search source />
+                    <SearchTabs search source=effective_source />
                     // Google 탭은 검색 API를 부르지 않고 Google 프로그래밍 검색을 띄운다.
-                    {match source {
+                    {match effective_source {
                         SearchSource::RubyNews => view! { <RubyNewsResults search page /> }.into_any(),
                         SearchSource::Google => view! { <GoogleSearch query=search.get() /> }.into_any(),
                     }}
