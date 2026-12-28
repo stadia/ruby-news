@@ -10,7 +10,7 @@ description: 기사를 Mastodon에 올리고 지우는 흐름(SocialPostJob, Soc
 | 이름 | 약속 | 깨지면 |
 |---|---|---|
 | `AtMostOnePost` | 기사 하나는 Mastodon에 동시에 한 번만 떠 있다 | 팔로워가 같은 기사를 여러 번 받는다 |
-| `NoPostAfterDiscard` | 기사를 폐기하고 남은 작업이 끝나면 Mastodon에 그 글이 없다 | 내린 기사가 바깥에 계속 남고, 앱이 다시 지우지 않는다 |
+| `NoPostAfterDiscard` | 기사를 폐기하고 삭제 작업까지 끝나면 Mastodon에 그 글이 없다 | 내린 기사가 바깥에 계속 남고, 앱이 다시 지우지 않는다 |
 
 ## 덮는 코드
 
@@ -24,8 +24,11 @@ description: 기사를 Mastodon에 올리고 지우는 흐름(SocialPostJob, Soc
 - `app/clients/mastodon_client.rb` `post`, `delete`
 - `app/clients/http_timeouts.rb` `REQUEST`
 - `app/models/concerns/articles/activitypub.rb` `handle_after_discard`
+- `app/models/article.rb` `after_discard` 선언
+- `config/environments/production.rb` `queue_adapter`, `solid_queue.connects_to`(큐 DB가 따로라는 전제)
+- `config/recurring.yml` `social_post_job`
 
-목록에 없는 새 코드가 `is_posted`나 `mastodon_id`를 쓰기 시작해도 대상이다:
+`check.sh`는 이 파일들이 바뀌었는지만 본다. 파일 단위라 관계없는 줄이 바뀌어도 알린다. 목록에 없는 새 코드가 `is_posted`나 `mastodon_id`를 쓰기 시작하는 것은 못 잡으므로, 다음 검색은 따로 직접 돌린다:
 `grep -rnE 'is_posted|mastodon_id|social_post_ids' app lib --include='*.rb'`
 
 ## 실행
@@ -65,8 +68,10 @@ bin/rails test .claude/skills/verify-social-posting/replay_test.rb
 
 남은 결함은 둘이다.
 
-- 응답을 잃거나 저장 전에 죽은 뒤 **다음 cron(10분)이 돌기 전에 그 기사를 폐기**하면, 글 id를 몰라 지우지 못한다.
-- 응답을 잃은 뒤 **1시간 넘게 재시도가 없으면** Mastodon이 키를 잊어 중복된다.
+- 응답을 잃거나 저장 전에 죽은 뒤 **다음 실행이 글 id를 회수하기 전에 그 기사를 폐기**하면, 글 id를 몰라 지우지 못한다.
+- 응답을 잃은 뒤 **1시간 넘게 지나 다시 올리면** Mastodon이 키를 잊어 중복된다.
+
+글 id를 회수하는 것은 `SocialPostJob`의 다음 실행뿐이다. cron은 08:00~19:50에 10분마다 돌고 **그날 만든 기사만** 본다. 그래서 그날 마지막 실행에서 응답을 잃으면 다음 날에는 자동으로 다시 시도하지 않는다. 중복은 생기지 않지만 `mastodon_id`가 빈 채로 남고, 나중에 폐기해도 글이 지워지지 않는다. `SocialPostJob.perform_later(기사 id)`로 직접 다시 돌리면 1시간 안에는 id를 회수하고, 그 뒤에는 중복된다.
 
 보호 장치와, 그것을 뺐을 때 반드시 `FAIL`이어야 하는 줄:
 
@@ -87,7 +92,8 @@ bin/rails test .claude/skills/verify-social-posting/replay_test.rb
 
 1. 반례의 동작을 하나씩 `SocialPosting.tla` 주석이 가리키는 코드와 맞춘다.
 2. 그 순서를 `replay_test.rb`에 테스트로 옮겨 진짜 작업에 돌린다. `run_post_job(after_load:)`는 기사를 읽은 뒤 올리기 전, `FakeMastodon#after_post`는 글이 올라갔고 아직 저장 전인 순간이다.
-3. 재현되면 버그다. 약속이나 모델을 약하게 고치지 말고 보고한다. 재현되지 않으면 모델이 틀린 것이니 모델을 고친다.
+3. 재현되면 버그다. 약속이나 모델을 약하게 고치지 말고 보고한다.
+4. 재현되지 않으면 재현 장치부터 의심한다. 테스트는 DB 연결 하나로 순서대로 돌아서, 다른 연결에서 커밋 전 데이터가 안 보이는 상황이나 잠금 대기는 만들지 못한다. 반례의 순서와 트랜잭션 경계를 그대로 만들었는데도 재현되지 않을 때만 모델을 고친다.
 
 ## 코드를 바꿨을 때
 
@@ -103,6 +109,7 @@ bin/rails test .claude/skills/verify-social-posting/replay_test.rb
 ## 범위
 
 - 기사 한 건, `SocialPostJob` 실행 2회, 폐기 1회, `SocialDeleteJob` 1회의 모든 순서를 본다. 통과는 이 범위의 모델에 대한 것이다.
+- `NoPostAfterDiscard`는 삭제 작업이 끝난 상태에서만 글이 없는지 본다. 삭제 작업이 실제로 실행되고 끝난다는 것은 보장하지 않는다.
 - `Idempotency-Key`를 1시간 기억한다는 Mastodon 서버의 동작을 전제로 한다. 다른 서버 소프트웨어면 성립하지 않을 수 있다.
 - 삭제 재시도는 언젠가 성공한다고 본다. 실제로는 10번(4시간 남짓) 뒤 포기하고 실패한 작업으로 남는다.
 - 보지 않는 것: Slack·Discord 전송, Twitter(게시는 꺼져 있다), 기사 복원(재시도 중 복원은 `test/jobs/social_delete_job_test.rb`가 본다), 큐 등록 자체의 실패, `article.update`의 검증 실패, 호출 횟수 제한(순서를 줄일 뿐 막아 주지는 않는다), 게시가 거절돼도 `is_posted`가 true가 되어 다시 올리지 않는 문제.
