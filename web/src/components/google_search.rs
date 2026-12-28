@@ -10,15 +10,15 @@ use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::JsFuture;
 
 use crate::api::encode_component;
+use crate::config::{Config, DEFAULT_GOOGLE_CSE_ID};
 use crate::i18n::I18n;
 
-const ENGINE_ID: &str = "119e8b7b7b2f64488";
 const SCRIPT_ID: &str = "google-programmable-search-script";
-const GNAME_PREFIX: &str = "ruby-news-programming-search";
+const DEFAULT_GNAME_PREFIX: &str = "ruby-news-programming-search";
 
 thread_local! {
     /// 여러 탭이 같은 스크립트 로드를 기다리도록 공유한다(JS의 `googleSearchPromise`).
-    static LOADING: RefCell<Option<Promise>> = const { RefCell::new(None) };
+    static LOADING: RefCell<Option<(String, Promise)>> = const { RefCell::new(None) };
     static GNAME_COUNTER: Cell<u32> = const { Cell::new(0) };
 }
 
@@ -56,11 +56,13 @@ fn remove_script() {
 }
 
 /// `cse.js`를 한 번만 넣고, 로드가 끝나면(`__gcse.callback`) 풀리는 Promise를 돌려준다.
-fn load_google_search() -> Promise {
+fn load_google_search(engine_id: &str) -> Promise {
     if cse_element().is_some() {
         return Promise::resolve(&JsValue::UNDEFINED);
     }
-    if let Some(promise) = LOADING.with_borrow(Clone::clone) {
+    if let Some((loaded_id, promise)) = LOADING.with_borrow(Clone::clone)
+        && loaded_id == engine_id
+    {
         return promise;
     }
     let promise = Promise::new(&mut |resolve, reject| {
@@ -81,7 +83,7 @@ fn load_google_search() -> Promise {
             "src",
             &format!(
                 "https://cse.google.com/cse.js?cx={}",
-                encode_component(ENGINE_ID)
+                encode_component(engine_id)
             ),
         );
         let _ = Reflect::set(&script, &"onerror".into(), &reject);
@@ -89,14 +91,17 @@ fn load_google_search() -> Promise {
             let _ = head.append_child(&script);
         }
     });
-    LOADING.set(Some(promise.clone()));
+    LOADING.set(Some((engine_id.to_string(), promise.clone())));
     promise
 }
 
 /// 로드가 실패하면 공유 Promise와 스크립트를 지워 다음 렌더가 다시 시도하게 한다.
 fn forget_failed_load(failed: &Promise) {
-    let is_same =
-        LOADING.with_borrow(|current| current.as_ref().is_some_and(|p| Object::is(p, failed)));
+    let is_same = LOADING.with_borrow(|current| {
+        current
+            .as_ref()
+            .is_some_and(|(_, promise)| Object::is(promise, failed))
+    });
     if is_same {
         LOADING.set(None);
         remove_script();
@@ -139,9 +144,19 @@ fn cleanup_element(gname: &str) {
 #[component]
 pub fn GoogleSearch(query: String, #[prop(default = 10_000)] timeout_ms: u32) -> impl IntoView {
     let i18n = expect_context::<Arc<I18n>>();
+    let config = use_context::<Arc<Config>>();
+    let engine_id = config
+        .as_ref()
+        .and_then(|cfg| cfg.search.google_cse_id())
+        .unwrap_or(DEFAULT_GOOGLE_CSE_ID)
+        .to_string();
+    let gname_prefix = config
+        .as_ref()
+        .map(|cfg| cfg.search.gname_prefix(&cfg.service_name))
+        .unwrap_or_else(|| DEFAULT_GNAME_PREFIX.to_string());
     let gname = GNAME_COUNTER.with(|counter| {
         counter.set(counter.get() + 1);
-        format!("{GNAME_PREFIX}-{}", counter.get())
+        format!("{gname_prefix}-{}", counter.get())
     });
     let state = RwSignal::new(State::Loading);
     let container = NodeRef::<leptos::html::Div>::new();
@@ -154,7 +169,7 @@ pub fn GoogleSearch(query: String, #[prop(default = 10_000)] timeout_ms: u32) ->
 
     let render_gname = gname.clone();
     leptos::task::spawn_local(async move {
-        let promise = load_google_search();
+        let promise = load_google_search(&engine_id);
         let loaded = JsFuture::from(promise.clone()).await;
         if loaded.is_err() {
             forget_failed_load(&promise);

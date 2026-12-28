@@ -10422,3 +10422,141 @@ async fn inline_config_features_apply_without_test_override() {
         logged(&fetch)
     );
 }
+
+/// `config.json`의 `service_name`, `home_heading`, `search.google_cse_id`, `docs`가
+/// 홈 제목·검색 탭·정적 문서에 반영된다.
+#[wasm_bindgen_test]
+async fn custom_brand_config_overrides_search_home_and_static_docs() {
+    let custom_config = Arc::new(
+        Config::parse(
+            r#"{
+                "service_name": "Swift-News",
+                "logo_url": null,
+                "login_url": "/login",
+                "api_base": "/api/v1",
+                "home_heading": { "ko": "Swift 개발자를 위한 한국어 AI 뉴스" },
+                "search": { "google_cse_id": null },
+                "docs": {
+                    "overrides": {
+                        "docs.about.lead": "Swift 생태계 소식을 매일 전합니다."
+                    },
+                    "contacts": [
+                        {
+                            "prefix": "GitHub: ",
+                            "label": "stadia/swift-news",
+                            "href": "https://github.com/stadia/swift-news"
+                        }
+                    ]
+                }
+            }"#,
+        )
+        .unwrap(),
+    );
+
+    // 1. 정적 문서: %{service_name} 치환, overrides, contacts 적용 (Ruby-News 흔적 없음)
+    set_url("/about");
+    let about: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&about).unwrap();
+    let about_cfg = custom_config.clone();
+    let about_handle = leptos::mount::mount_to(about.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(about_cfg);
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    leptos::task::tick().await;
+    assert_eq!(texts(&about, "h1"), vec!["Swift-News 소개"]);
+    assert_eq!(
+        texts(&about, "header p"),
+        vec!["Swift 생태계 소식을 매일 전합니다."]
+    );
+    let github = about
+        .query_selector(r#"a[href="https://github.com/stadia/swift-news"]"#)
+        .unwrap()
+        .unwrap();
+    assert_eq!(github.text_content().as_deref(), Some("stadia/swift-news"));
+    assert!(
+        about
+            .query_selector(r#"a[href="https://ruby.social/@news_kr"]"#)
+            .unwrap()
+            .is_none()
+    );
+    drop(about_handle);
+    about.remove();
+
+    // 2. 홈 화면: home_heading이 h1.sr-only에 반영된다
+    let feed: HomeFeed = serde_json::from_str(include_str!("../contract/home.json")).unwrap();
+    let home: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&home).unwrap();
+    let home_cfg = custom_config.clone();
+    let home_handle = leptos::mount::mount_to(home.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(home_cfg);
+        view! {
+            <leptos_router::components::Router>
+                <HomeBody feed sidebar=Signal::stored(None) />
+            </leptos_router::components::Router>
+        }
+    });
+    assert_eq!(
+        text(&home, "h1.sr-only"),
+        "Swift 개발자를 위한 한국어 AI 뉴스"
+    );
+    drop(home_handle);
+    home.remove();
+
+    // 3. 검색 화면: google_cse_id=null이면 Google 탭이 숨고 ?source=google도 사이트 검색을 부른다
+    let search_log = mock_fetch(&[
+        (
+            "/api/v1/articles/search?q=swift&page=1",
+            include_str!("../contract/articles_search.json").into(),
+        ),
+        (
+            "/api/v1/sidebar",
+            include_str!("../contract/sidebar.json").into(),
+        ),
+    ]);
+    set_url("/articles?search=swift&source=google");
+    let search: web_sys::HtmlElement = document()
+        .create_element("section")
+        .unwrap()
+        .unchecked_into();
+    document().body().unwrap().append_child(&search).unwrap();
+    let search_cfg = custom_config;
+    let search_handle = leptos::mount::mount_to(search.clone(), move || {
+        provide_context(Arc::new(I18n::new(Locale::Ko)));
+        provide_context(search_cfg);
+        view! {
+            <leptos_router::components::Router>
+                <FlashMessages />
+                <AppRoutes />
+            </leptos_router::components::Router>
+        }
+    });
+    wait_until(|| exists(&search, "#articlesList")).await;
+    assert!(
+        search
+            .query_selector(r#"[role="tablist"]"#)
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        logged(&search_log)
+            .iter()
+            .any(|path| path == "/api/v1/articles/search?q=swift&page=1"),
+        "{:?}",
+        logged(&search_log)
+    );
+    drop(search_handle);
+    search.remove();
+}

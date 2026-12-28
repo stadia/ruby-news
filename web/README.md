@@ -71,6 +71,9 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 |---|---|
 | `service_name`, `logo_url` | 헤더·푸터의 서비스 이름과 로고 |
 | `service_subtitle` | 서비스 이름 옆 부제(로케일 코드 → 문구) |
+| `home_heading` | 홈 화면 스크린리더 제목(`h1.sr-only`, 로케일 코드 → 문구). 생략하면 기본 로케일 문구를 쓴다 |
+| `search` | `google_cse_id`(Google CSE ID, `null`이면 Google 검색 탭 숨김)·`gname_prefix`(생략 시 `service_name` 기반 생성) |
+| `docs` | 정적 문서(`/about`·`/privacy-policy`·`/terms`)의 `overrides`(`docs.*` 키별 덮어쓰기, `%{service_name}` 치환)·`contacts`(연락처 링크 목록) |
 | `login_url`, `api_base` | 로그인 이동처, API 접두사(기본 `/api/v1`) |
 | `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 없으면 기본 토큰만 쓴다 |
 | `footer` | `social_links`·`legal_links`·`copyright_year`. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss` |
@@ -109,7 +112,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 - **API 계약**: `/api/v1`의 `home`, `sidebar`, `articles`, `posts`, `auth`, `account`, `blog_posts`, `blog_drafts`, `meta` 등. 경로와 응답 모양은 `swagger/v1/swagger.yaml`과 `contract/`, `src/types.rs`에 고정돼 있다. `api_base`는 접두사만 바꾼다.
 - **같은 출처 세션 쿠키**: 인증은 쿠키 기반이다. 셸과 API는 같은 출처여야 한다.
 - **라우트**: `src/app.rs`에 고정돼 있고 링크 약 100곳이 경로를 하드코딩한다. 메일 확인(`/confirmation`)과 OAuth 설치(`/:provider/install`) 같은 서버 화면은 백엔드가 받는다.
-- **코드에 박힌 Ruby-News 요소**: 검색 탭(`search_tabs.rs`)과 Google 검색(`google_search.rs`의 `GNAME_PREFIX`), 정적 문서(`pages/static_docs.rs`)의 소개·약관·소셜 링크, `meta.rs`의 canonical 처리.
+- **코드에 박힌 Ruby-News 요소**: `meta.rs`의 canonical 처리. 검색 탭·Google 검색·홈 제목·정적 문서는 `config.json`의 `service_name`, `home_heading`, `search`, `docs`로 바꿀 수 있다.
 - **문구**: `locales/{ko,ja}.json`. 서비스별 문구는 직접 고친다.
 
 ### 3. 셸 meta 계약
