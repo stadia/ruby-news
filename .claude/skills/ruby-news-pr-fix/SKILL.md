@@ -18,7 +18,7 @@ description: ruby-news 저장소에서 전역 pr-fix 스킬을 확장하는 프�
 리뷰 피드백을 검증할 때 이 저장소의 핵심 제약을 함께 대조한다:
 - **UI/접근성**: `DESIGN.md` §8(최소 44×44px 터치 영역) 및 §9(대비 기준 — 특히 `bg-surface-muted` 위 `text-content-muted` 금지)를 Rails Phlex와 SPA(`web/`) 모두에 적용한다.
 - **Phlex / RubyUI**: ERB 신규 작성 금지, 시맨틱 토큰 사용, Tailwind v4 명칭 사용(`wrap-break-word` 등).
-- **데이터·도메인 제약**: `Article`의 AI 요약·embedding·`discarded_at`·`social_post_ids`, `CommentThread::MAX_DEPTH` 및 `awesome_nested_set` 구조를 깨뜨리지 않는다.
+- **데이터·도메인 제약**: `Article`의 AI 요약·embedding·`deleted_at`·`social_post_ids`, `CommentThread::MAX_DEPTH` 및 `awesome_nested_set` 구조를 깨뜨리지 않는다.
 - **fedipub**: 원인이 `fedipub`에 있으면 번들러 캐시가 아니라 로컬 `../federails`를 확인한다.
 
 ## 5단계 확장: 변경 영역별 검증 → 커밋 → push
