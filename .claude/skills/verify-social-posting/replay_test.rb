@@ -17,12 +17,13 @@ class SocialPostingReplayTest < ActiveSupport::TestCase
   end
 
   class FakeMastodon
-    attr_reader :live
+    attr_reader :live, :delete_requests
     attr_accessor :after_post, :delete_status
 
     def initialize
       @live = []
       @posted = 0
+      @delete_requests = 0
       @delete_status = 200
     end
 
@@ -35,6 +36,7 @@ class SocialPostingReplayTest < ActiveSupport::TestCase
     end
 
     def delete(id)
+      @delete_requests += 1
       @live.delete(id) if @delete_status == 200
       Response.new(@delete_status, {})
     end
@@ -116,8 +118,9 @@ class SocialPostingReplayTest < ActiveSupport::TestCase
     run_post_job
     discard_article
     @mastodon.delete_status = 503
-    run_delete_job
+    assert_no_enqueued_jobs(only: SocialDeleteJob) { run_delete_job }
 
+    assert_equal 1, @mastodon.delete_requests
     assert_equal 1, @mastodon.live.size
   end
 
@@ -135,7 +138,7 @@ class SocialPostingReplayTest < ActiveSupport::TestCase
   end
 
   def run_delete_job
-    in_production { SocialDeleteJob.new.perform(@article.id) }
+    in_production { SocialDeleteJob.perform_now(@article.id) }
     nil
   end
 
