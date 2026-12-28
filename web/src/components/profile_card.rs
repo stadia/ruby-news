@@ -58,7 +58,11 @@ pub fn ProfileCard(profile: Profile) -> impl IntoView {
             {count_link("/following", profile.following_count, i18n.t("profiles.show.following_suffix"))}
         </div>
     });
-    let handle = profile.fediverse_handle.clone().filter(|_| federation);
+    let handle = profile
+        .fediverse_handle
+        .as_ref()
+        .filter(|_| federation)
+        .cloned();
     let fediverse = handle.map(|handle| {
         view! {
             <div class="items-center px-0 pt-6 pb-0 border-t border-border-subtle/60">

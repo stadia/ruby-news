@@ -25,8 +25,9 @@ pub fn author_path(post: &Post, features: Features) -> Option<String> {
         .map(|username| format!("/@{username}"))
         .or_else(|| {
             post.author_actor_path
-                .clone()
+                .as_ref()
                 .filter(|_| features.federation)
+                .cloned()
         })
 }
 

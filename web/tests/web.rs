@@ -9952,6 +9952,46 @@ fn federation_off_hides_boost_but_keeps_like_and_reply() {
     assert!(exists(&container, "button[data-reply]"));
 }
 
+/// 기사 상세에서도 부스트만 숨기고, 남은 좋아요는 그대로 요청에 성공한다.
+#[wasm_bindgen_test]
+async fn federation_off_article_show_hides_boost_and_like_still_works() {
+    let _features = set_features(false, true);
+    let _fetch = mock_fetch_status(&[
+        (
+            "/api/v1/articles/ruby-3-4-features",
+            200,
+            include_str!("../contract/article_show.json").into(),
+        ),
+        (
+            "/api/v1/articles/ruby-3-4-features/like",
+            200,
+            r#"{"liked":true,"likes_count":1}"#.into(),
+        ),
+    ]);
+    let container = render_app("/articles/ruby-3-4-features");
+    let reactions = "article button[aria-pressed]";
+    wait_until(|| exists(&container, reactions)).await;
+    let labels = texts(&container, reactions);
+    assert_eq!(labels.len(), 1, "{labels:?}");
+    assert!(labels[0].contains("좋아요"), "{labels:?}");
+
+    click(&container, reactions);
+    wait_until(|| exists(&container, "article button[aria-pressed=true]")).await;
+    assert_eq!(writes(), ["POST /api/v1/articles/ruby-3-4-features/like "]);
+}
+
+/// 원격 작성자는 이름만 남기고 `/actors/:id`로 잇지 않는다.
+#[wasm_bindgen_test]
+fn federation_off_remote_author_is_plain_text() {
+    let _features = set_features(false, true);
+    let thread: serde_json::Value = serde_json::from_str(&short_thread_json()).unwrap();
+    let remote = thread["replies"].as_array().unwrap().last().unwrap();
+    let post: news_spa::types::Post = serde_json::from_value(remote.clone()).unwrap();
+    let container = render(move || view! { <PostCard post /> });
+    assert!(container.text_content().unwrap().contains("원격 작성자"));
+    assert!(!exists(&container, r#"a[href^="/actors/"]"#));
+}
+
 /// 본인 프로필: 팔로우 검색·팔로워/팔로잉 수·연합 주소와 해당 탭을 숨기고, 설정 링크와 좋아요 탭은 남긴다.
 #[wasm_bindgen_test]
 async fn federation_off_own_profile_hides_follow_and_handle() {
@@ -10373,7 +10413,9 @@ async fn inline_config_features_apply_without_test_override() {
     wait_until(|| not_found_shown(&container)).await;
     pause().await;
     assert!(!requested_config_json(&fetch), "{:?}", logged(&fetch));
-    assert!(!exists(&container, r#"header a[href="/feed"]"#));
+    // 피드 링크와 같은 자리(로그인 메뉴)가 그려진 뒤에야 링크가 없다는 단언이 의미를 갖는다.
+    wait_until(|| exists(&container, r#"#site-menu a[href="/articles/new"]"#)).await;
+    assert!(!exists(&container, r#"#site-menu a[href="/feed"]"#));
     assert!(
         !logged(&fetch).iter().any(|path| path == "/api/v1/feed"),
         "{:?}",
