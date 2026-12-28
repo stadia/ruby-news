@@ -18,9 +18,10 @@ class MastodonClient
     end
   end
 
-  def post(text)
-    response = client.post("api/v1/statuses", { status: text }.to_json)
-    response
+  # 같은 키로 다시 보내면 Mastodon은 새 글을 만들지 않고 처음 글을 돌려준다(키는 1시간 보관).
+  #: (String text, idempotency_key: String) -> untyped
+  def post(text, idempotency_key:)
+    client.post("api/v1/statuses", { status: text }.to_json, { "Idempotency-Key" => idempotency_key })
   end
 
   def delete(status_id)

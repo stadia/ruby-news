@@ -19,9 +19,24 @@ class MastodonClientTest < ActiveSupport::TestCase
       client = MastodonClient.new(site: "https://social.example", access_token: "test-access-token")
       client.client.adapter(:test, stubs)
 
-      assert_equal 200, client.post("테스트").status
+      assert_equal 200, client.post("테스트", idempotency_key: "test-key").status
       assert_equal 200, client.delete("test-id").status
     end
+
+    stubs.verify_stubbed_calls
+  end
+
+  test "게시 요청에 Idempotency-Key를 실어 같은 글이 두 번 올라가지 않게 한다" do
+    stubs = Faraday::Adapter::Test::Stubs.new do |stub|
+      stub.post("/api/v1/statuses") do |env|
+        assert_equal "article-1", env.request_headers["Idempotency-Key"]
+        [ 200, { "Content-Type" => "application/json" }, "{}" ]
+      end
+    end
+    client = MastodonClient.new(site: "https://social.example", access_token: "test-access-token")
+    client.client.adapter(:test, stubs)
+
+    client.post("테스트", idempotency_key: "article-1")
 
     stubs.verify_stubbed_calls
   end
@@ -49,7 +64,7 @@ class MastodonClientTest < ActiveSupport::TestCase
     output, = capture_io do
       client = MastodonClient.new(site: "https://social.example", access_token: secret)
       client.client.adapter(:test, stubs)
-      client.post("sensitive-post-body")
+      client.post("sensitive-post-body", idempotency_key: "test-key")
       client.delete("test-id")
     end
 

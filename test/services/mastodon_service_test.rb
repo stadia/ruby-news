@@ -18,7 +18,7 @@ class MastodonServiceTest < ActiveSupport::TestCase
   test "post_to_platform은 성공 시 mastodon_id를 저장한다" do
     mock_client = Minitest::Mock.new
     mock_response = MockResponse.new(200, { "id" => "123456789" })
-    mock_client.expect(:post, mock_response, [ String ])
+    mock_client.expect(:post, mock_response, [ String ], idempotency_key: "ruby-news-article-#{@article.id}")
 
     service = MastodonService.new
     service.stub(:platform_client, mock_client) do
@@ -49,7 +49,7 @@ class MastodonServiceTest < ActiveSupport::TestCase
   test "post_to_platform은 API 오류 시 Failure를 반환한다" do
     mock_client = Minitest::Mock.new
     mock_response = MockResponse.new(500, {})
-    mock_client.expect(:post, mock_response, [ String ])
+    mock_client.expect(:post, mock_response, [ String ], idempotency_key: "ruby-news-article-#{@article.id}")
 
     service = MastodonService.new
     service.stub(:platform_client, mock_client) do
@@ -60,6 +60,26 @@ class MastodonServiceTest < ActiveSupport::TestCase
     end
 
     mock_client.verify
+  end
+
+  test "post_to_platform은 읽어 둔 사이 폐기된 기사를 올리지 않는다" do
+    Article.find(@article.id).discard!
+
+    service = MastodonService.new
+
+    service.stub(:platform_client, Minitest::Mock.new) do
+      assert_equal :discarded, service.call(@article, command: :post).failure
+    end
+  end
+
+  test "post_to_platform은 읽어 둔 사이 다른 실행이 올린 기사를 다시 올리지 않는다" do
+    Article.find(@article.id).update!(mastodon_id: "other-run")
+
+    service = MastodonService.new
+
+    service.stub(:platform_client, Minitest::Mock.new) do
+      assert_equal :already_posted, service.call(@article, command: :post).failure
+    end
   end
 
   # === 삭제 테스트 ===
@@ -96,7 +116,7 @@ class MastodonServiceTest < ActiveSupport::TestCase
     @article.update(mastodon_id: "123456789")
 
     mock_client = Minitest::Mock.new
-    mock_response = MockResponse.new(404, {})
+    mock_response = MockResponse.new(503, {})
     mock_client.expect(:delete, mock_response, [ "123456789" ])
 
     service = MastodonService.new
@@ -104,10 +124,22 @@ class MastodonServiceTest < ActiveSupport::TestCase
       result = service.call(@article, command: :delete)
 
       assert_predicate result, :failure?
-      assert_equal 404, result.failure
+      assert_equal 503, result.failure
     end
 
     mock_client.verify
+  end
+
+  test "delete_from_platform은 이미 지워진 글(404)을 삭제 성공으로 본다" do
+    @article.update(mastodon_id: "123456789")
+    mock_client = Minitest::Mock.new
+    mock_client.expect(:delete, MockResponse.new(404, {}), [ "123456789" ])
+
+    service = MastodonService.new
+    service.stub(:platform_client, mock_client) do
+      assert_predicate service.call(@article, command: :delete), :success?
+      assert_nil @article.reload.mastodon_id
+    end
   end
 
   # === 텍스트 생성 테스트 ===

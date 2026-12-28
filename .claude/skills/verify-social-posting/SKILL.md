@@ -14,10 +14,10 @@ description: 기사를 Mastodon에 올리고 지우는 흐름(SocialPostJob, Soc
 
 ## 덮는 코드
 
-동기화 커밋: `77519b65`
+동기화 지문: `f327536bccd62813` (아래 파일 내용의 해시. 동기화 커밋은 이 줄을 마지막으로 바꾼 커밋이며 `check.sh`가 찾아 준다)
 
 - `app/jobs/social_post_job.rb` `perform`
-- `app/jobs/social_delete_job.rb` `perform`
+- `app/jobs/social_delete_job.rb` `perform`, `retry_on`, `enqueue_after_transaction_commit`
 - `app/jobs/application_job.rb` `rescue_from`, `retry_on`
 - `app/services/social_media_service.rb` `call`
 - `app/services/mastodon_service.rb` `post_to_platform`, `delete_from_platform`
@@ -49,18 +49,35 @@ bin/rails test .claude/skills/verify-social-posting/replay_test.rb
 
 ## 지금 아는 결과
 
-`cfg/calm.cfg`(사고 없는 평상시)는 두 약속을 모두 지킨다. 나머지 설정은 사고를 하나씩만 허용하며, `FAIL`은 고쳐지지 않은 결함이다. `replay_test.rb`의 "발견" 테스트가 같은 사고를 진짜 작업에서 재현한다.
+각 설정은 적힌 사고만 허용한다. `FAIL`은 고쳐지지 않은 결함이며, `replay_test.rb`의 "남은 결함" 테스트가 진짜 작업에서 재현한다.
 
 | 설정 | 허용하는 사고 | `AtMostOnePost` | `NoPostAfterDiscard` |
 |---|---|---|---|
 | `calm` | 없음(글 id 저장 뒤의 작업 중단, 게시 거절은 포함) | pass | pass |
-| `lost_response` | Mastodon이 글을 받았지만 응답이 시간 안에 안 옴 | FAIL | FAIL |
-| `crash_before_save` | 글을 올린 뒤 `mastodon_id` 저장 전에 워커가 죽음 | FAIL | FAIL |
-| `overlap` | `SocialPostJob` 두 개가 겹쳐 돎 | FAIL | FAIL |
-| `discard_during_run` | 게시 작업이 도는 동안 기사를 폐기함 | pass | FAIL |
-| `delete_fails` | Mastodon 삭제 요청이 2xx가 아님 | pass | FAIL |
+| `overlap` | `SocialPostJob` 두 개가 겹쳐 돎 | pass | pass |
+| `discard_during_run` | 게시 작업이 도는 동안 기사를 폐기함 | pass | pass |
+| `delete_fails` | Mastodon 삭제 요청이 실패하거나 응답이 없음 | pass | pass |
+| `key_expires` | `Idempotency-Key`가 만료됨(1시간) | pass | pass |
+| `races` | 위 네 가지가 함께 일어남 | pass | pass |
+| `lost_response` | Mastodon이 글을 받았지만 응답이 시간 안에 안 옴 | pass | FAIL |
+| `crash_before_save` | 글을 올린 뒤 `mastodon_id` 저장 전에 워커가 죽음 | pass | FAIL |
+| `lost_response_key_expired` | 응답을 잃고 1시간 넘게 다시 올리지 못함 | FAIL | FAIL |
 
-`mutant_*` 세 줄은 보호 장치(`already_posted` 검사, `Article.kept`, `SocialDeleteJob` 등록)를 하나씩 뺀 모델이다. 반드시 `FAIL`이어야 하며, `pass`가 되면 검사가 결함을 못 잡는 상태다.
+남은 결함은 둘이다.
+
+- 응답을 잃거나 저장 전에 죽은 뒤 **다음 cron(10분)이 돌기 전에 그 기사를 폐기**하면, 글 id를 몰라 지우지 못한다.
+- 응답을 잃은 뒤 **1시간 넘게 재시도가 없으면** Mastodon이 키를 잊어 중복된다.
+
+보호 장치와, 그것을 뺐을 때 반드시 `FAIL`이어야 하는 줄:
+
+| 장치 | 코드 | mutant |
+|---|---|---|
+| 이미 올린 기사 건너뛰기 | `MastodonService#post_to_platform` `:already_posted` | `mutant_no_already_posted_check` |
+| 기사별 멱등 키 | `MastodonClient#post` `Idempotency-Key` | `mutant_no_idempotency_key` |
+| 잠근 뒤 폐기 여부 다시 읽기 | `post_to_platform` `with_lock`, `:discarded` | `mutant_no_discarded_check_under_lock` |
+| 커밋 뒤 삭제 작업 등록 | `SocialDeleteJob.enqueue_after_transaction_commit` | `mutant_enqueue_before_commit` |
+| 폐기하면 삭제 작업 등록 | `handle_after_discard` | `mutant_no_delete_job` |
+| 삭제 재시도 | `SocialDeleteJob` `retry_on` | `mutant_no_delete_retry` |
 
 ## 결과 읽기
 
@@ -69,22 +86,23 @@ bin/rails test .claude/skills/verify-social-posting/replay_test.rb
 새 `FAIL`이 진짜 버그인지는 이렇게 가른다.
 
 1. 반례의 동작을 하나씩 `SocialPosting.tla` 주석이 가리키는 코드와 맞춘다.
-2. 그 순서를 `replay_test.rb`에 테스트로 옮겨 진짜 작업에 돌린다. `FakeMastodon#after_post`가 "글은 올라갔고 아직 저장 전"인 순간이다.
+2. 그 순서를 `replay_test.rb`에 테스트로 옮겨 진짜 작업에 돌린다. `run_post_job(after_load:)`는 기사를 읽은 뒤 올리기 전, `FakeMastodon#after_post`는 글이 올라갔고 아직 저장 전인 순간이다.
 3. 재현되면 버그다. 약속이나 모델을 약하게 고치지 말고 보고한다. 재현되지 않으면 모델이 틀린 것이니 모델을 고친다.
 
 ## 코드를 바꿨을 때
 
-1. 동기화 커밋부터의 diff를 읽고, 바뀐 줄마다 모델의 어느 동작이 달라지는지 정한다. DB 저장 한 번, 외부 요청 한 번이 각각 한 동작이다. 결과를 보고 맞추지 말고 코드에서 먼저 옮긴다.
+1. 동기화 커밋부터의 diff를 읽고(`check.sh`가 커밋과 바뀐 파일을 알려 준다), 바뀐 줄마다 모델의 어느 동작이 달라지는지 정한다. DB 저장 한 번, 외부 요청 한 번이 각각 한 동작이다. 결과를 보고 맞추지 말고 코드에서 먼저 옮긴다.
 2. 두 명령을 다시 돌린다.
    - "평상시" 테스트나 `calm`이 깨지면 새 버그다.
-   - "발견" 테스트가 깨지면 결함이 고쳐졌을 수 있다. 모델에도 같은 수정을 옮겨 해당 줄이 `pass`가 되는지 본 뒤 `expected.txt`, 테스트 기대값, 위 표를 함께 바꾼다.
+   - "남은 결함" 테스트가 깨지면 결함이 고쳐졌을 수 있다. 모델에도 같은 수정을 옮겨 해당 줄이 `pass`가 되는지 본 뒤 `expected.txt`, 테스트 기대값, 위 표를 함께 바꾼다.
 3. 보호 장치를 새로 만들었으면 `check.sh`에 그것을 뺀 mutant를 더하고 `FAIL`을 확인한다.
-4. 모델이 새 커밋의 코드를 그대로 설명한다고 확인한 뒤에만 동기화 커밋을 옮긴다. 옮긴 커밋은 main에 남는 것이어야 한다(squash merge로 사라질 브랜치 커밋은 쓰지 않는다).
+4. 모델이 지금 코드를 그대로 설명한다고 확인한 뒤에만 `check.sh`가 알려 준 새 지문을 "동기화 지문"에 적고, 코드 변경과 같은 PR에 담는다.
 
 손대지 않고 지나간 변경이 쌓였으면 `/maintain-formal-verification-skill`로 맞춘다.
 
 ## 범위
 
 - 기사 한 건, `SocialPostJob` 실행 2회, 폐기 1회, `SocialDeleteJob` 1회의 모든 순서를 본다. 통과는 이 범위의 모델에 대한 것이다.
-- 폐기 콜백이 큐에 넣는 시점과 커밋은 따로 본다. `enqueue_after_transaction_commit`이 false이고 큐 DB가 따로이기 때문이다.
-- 보지 않는 것: Slack·Discord 전송, Twitter(게시는 꺼져 있다), 기사 복원, 큐 등록 자체의 실패, `article.update`의 검증 실패, 호출 횟수 제한(순서를 줄일 뿐 막아 주지는 않는다), 게시가 거절돼도 `is_posted`가 true가 되어 다시 올리지 않는 문제.
+- `Idempotency-Key`를 1시간 기억한다는 Mastodon 서버의 동작을 전제로 한다. 다른 서버 소프트웨어면 성립하지 않을 수 있다.
+- 삭제 재시도는 언젠가 성공한다고 본다. 실제로는 10번(4시간 남짓) 뒤 포기하고 실패한 작업으로 남는다.
+- 보지 않는 것: Slack·Discord 전송, Twitter(게시는 꺼져 있다), 기사 복원(재시도 중 복원은 `test/jobs/social_delete_job_test.rb`가 본다), 큐 등록 자체의 실패, `article.update`의 검증 실패, 호출 횟수 제한(순서를 줄일 뿐 막아 주지는 않는다), 게시가 거절돼도 `is_posted`가 true가 되어 다시 올리지 않는 문제.

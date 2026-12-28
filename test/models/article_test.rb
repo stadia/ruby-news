@@ -970,6 +970,16 @@ class ArticleTest < ActiveSupport::TestCase
     end
   end
 
+  test "SocialDeleteJob은 폐기가 커밋된 뒤에 등록된다" do
+    Article.transaction do
+      @article.discard!
+
+      assert_no_enqueued_jobs(only: SocialDeleteJob)
+    end
+
+    assert_enqueued_with(job: SocialDeleteJob, args: [ @article.id ])
+  end
+
   test "undiscard하면 Undo 활동이 생성된다" do
     @article.discard!
 
