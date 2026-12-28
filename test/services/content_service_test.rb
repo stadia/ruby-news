@@ -356,6 +356,37 @@ class ContentServiceTest < ActiveSupport::TestCase
     end
   end
 
+  # WordPress.com처럼 브라우저만 봇으로 막는 곳이 있다. 이미 받은 직접 응답이 읽을 만하면 그것을 쓴다.
+  test "execute_html은 Scrapling이 막혀도 직접 응답에 본문이 있으면 그 본문을 쓴다" do
+    result = fetch_with_scrapling(direct: MockResponse.new(status: 200, body: article_html("직접 본문 " * 100)), scrapling_status: 403)
+
+    assert_includes result.value!, "직접 본문"
+  end
+
+  {
+    "짧은 봇 확인 페이지" => [ 200, "Checking your browser. This will only take a few seconds..." ],
+    "본문이 긴 403 오류 페이지" => [ 403, "접근 금지 " * 200 ]
+  }.each do |name, (status, text)|
+    test "execute_html은 Scrapling이 막히고 직접 응답이 #{name}이면 :fetch_failed를 반환한다" do
+      result = fetch_with_scrapling(direct: MockResponse.new(status:, body: article_html(text)), scrapling_status: 403)
+
+      assert_equal :fetch_failed, result.failure
+    end
+  end
+
+  test "execute_html은 Scrapling이 성공하면 직접 응답 대신 그 본문을 쓴다" do
+    result = fetch_with_scrapling(direct: MockResponse.new(status: 200, body: article_html("직접 본문 " * 100)),
+      scrapling_status: 200, scrapling_html: article_html("렌더된 본문 " * 100))
+
+    assert_includes result.value!, "렌더된 본문"
+  end
+
+  test "execute_html은 Scrapling이 404를 받으면 직접 응답이 있어도 :no_content를 반환한다" do
+    result = fetch_with_scrapling(direct: MockResponse.new(status: 200, body: article_html("직접 본문 " * 100)), scrapling_status: 404)
+
+    assert_equal :no_content, result.failure
+  end
+
   test "execute_html은 직접 요청이 리다이렉트 한도에 걸리면 :no_content를 반환한다" do
     redirect = MockResponse.new(status: 302, headers: { "location" => "https://example.com/again" })
 
@@ -557,5 +588,20 @@ class ContentServiceTest < ActiveSupport::TestCase
 
     assert_nil service.send(:format_transcript, nil)
     assert_nil service.send(:format_transcript, [])
+  end
+
+  def article_html(text) = "<html><body><article><p>#{text}</p></article></body></html>"
+
+  def fetch_with_scrapling(direct:, scrapling_status:, scrapling_html: "<html>Forbidden</html>")
+    client = Object.new
+    client.define_singleton_method(:call_tool) do |*, **|
+      { "structuredContent" => { "status" => scrapling_status, "content" => [ scrapling_html ] } }
+    end
+    ENV["SCRAPLING_URL"] = "http://scrapling.test/mcp"
+    SafeHttp.stub(:fetch, ->(*) { direct }) do
+      MCPClient.stub(:connect, client) { ContentService.new.call(Article.new(url: "https://example.com/post")) }
+    end
+  ensure
+    ENV.delete("SCRAPLING_URL")
   end
 end
