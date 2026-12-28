@@ -14,7 +14,8 @@ class ContentService < OperationService
   # 403은 진짜 접근 금지와 구분할 수 없지만, 폐기는 연합 Delete까지 전파되므로 보존 쪽으로 둔다.
   # 5xx는 범위라 usable_status?가 따로 비교한다.
   TRANSIENT_STATUSES = [ 403, 408, 429 ].freeze
-  # 직접 응답을 Scrapling 대신 쓸 최소 본문 길이(태그 제외). 200으로 오는 봇 확인·JS 안내 페이지를 거른다.
+  # 직접 응답을 Scrapling 대신 쓸 최소 본문 길이(태그 제외). 200으로 오는 짧은 봇 확인·JS 안내
+  # 페이지를 거르는 어림값이다. 이보다 긴 안내 페이지는 못 거르고, 짧은 글은 재시도로 남는다.
   MIN_DIRECT_TEXT_SIZE = 500
 
   # 원 서버·Scrapling·YouTube가 잠시 응답하지 못했거나 일시적 상태 코드를 돌려줬다.
@@ -188,7 +189,8 @@ class ContentService < OperationService
     begin
       scrapling_html(url)
     rescue TransientFetchError => e
-      # 브라우저만 막는 곳(WordPress.com 등)은 직접 요청으로 이미 본문을 받았다.
+      # 브라우저만 막는 곳(WordPress.com 등)은 직접 요청으로 이미 본문을 받았다. Scrapling에 연결하지
+      # 못한 MCPClient 예외는 여기서 다루지 않는다. ArticleAgentsService가 기사를 남기고 다시 시도한다.
       raise unless readable_response?(response)
 
       logger.info "Using direct response for #{url}: #{e.message}"
@@ -196,9 +198,11 @@ class ContentService < OperationService
     end
   end
 
+  # PDF·JSON·평문(GitHub README 포함)과 형식을 밝히지 않은 응답은 쓰지 않고 재시도에 맡긴다.
   #: (Faraday::Response response) -> bool
   def readable_response?(response)
     return false unless response.status.to_i.between?(200, 299) && response.body.present?
+    return false unless response.headers["content-type"].to_s.match?(%r{\A\s*(text/html|application/xhtml\+xml)\b}i)
 
     content = Readability::Document.new(response.body).content
     Nokogiri::HTML.fragment(content).text.squish.size >= MIN_DIRECT_TEXT_SIZE
