@@ -1319,6 +1319,14 @@ class SpaControllerTest < ActionDispatch::IntegrationTest
     assert_equal "/articles?page=2#c1", response.parsed_body["redirect_to"]
   end
 
+  test "return_to 없이 로그인 셸을 다시 열어도 저장된 목적지로 돌아온다" do
+    get new_user_session_path, params: { return_to: "/feed" }
+    get new_user_session_path
+    post api_v1_auth_login_path, params: { user: { email: users(:john).email, password: "password" }, session_only: true }, as: :json
+
+    assert_equal "/feed", response.parsed_body["redirect_to"]
+  end
+
   test "return_to가 외부 주소나 위험한 값이면 redirect_to는 홈이다" do
     [ "//evil.example", "/\\evil", "https://evil.example", "/a\nb" ].each do |target|
       reset!

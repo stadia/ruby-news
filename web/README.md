@@ -74,7 +74,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 | `home_heading` | 홈 화면 스크린리더 제목(`h1.sr-only`, 로케일 코드 → 문구). 생략하면 기본 로케일 문구를 쓴다 |
 | `search` | `google_cse_id`(Google CSE ID, `null`이면 Google 검색 탭 숨김)·`gname_prefix`(생략 시 `service_name` 기반 생성) |
 | `docs` | 정적 문서(`/about`·`/privacy-policy`·`/terms`)의 `overrides`(`docs.*` 키별 덮어쓰기, `%{service_name}` 치환)·`contacts`(연락처 링크 목록). 아래 "정적 문서" 참고 |
-| `login_url`, `api_base` | 로그인 이동처, API 접두사(기본 `/api/v1`) |
+| `login_url`, `api_base` | 로그인 이동처(쿼리는 넣어도 되지만 `return_to`는 SPA가 붙이므로 넣지 않는다), API 접두사(기본 `/api/v1`) |
 | `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 없으면 기본 토큰만 쓴다 |
 | `footer` | `social_links`·`legal_links`·`copyright_year`. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss` |
 | `features` | `federation`·`blog` 기능 켜기/끄기. 키가 없으면 켜진다(아래 "기능 토글") |
