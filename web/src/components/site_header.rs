@@ -234,7 +234,7 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
     }
 }
 
-/// 인증 화면 경로 여부. 이 화면들의 헤더 로그인 링크에는 `return_to`를 붙이지 않는다.
+/// 로그인·가입·비밀번호 재설정·확인 메일 재전송 화면과 설정 `login_url`의 경로인지 여부. 이 화면들의 헤더 로그인 링크에는 `return_to`를 붙이지 않는다.
 /// 기존 `return_to` 목적지 덮어쓰기와 비밀번호 재설정 토큰이 `return_to` 값에 실리는 문제를 막는다.
 fn is_auth_path(pathname: &str, login_url: &str) -> bool {
     let normalized = pathname.trim_end_matches('/');
@@ -256,7 +256,7 @@ fn is_auth_path(pathname: &str, login_url: &str) -> bool {
 }
 
 /// 헤더 "로그인" 링크의 `href`. 일반 화면에서는 현재 경로·쿼리를 `return_to`로 싣고,
-/// 인증 화면에서는 `return_to` 없이 `login_url`만 돌려준다.
+/// 인증 화면에서는 `return_to`를 새로 붙이지 않고 `login_url`을 그대로 돌려준다(설정값에는 `return_to`를 넣지 않는다).
 #[must_use]
 fn header_login_href(login_url: &str, pathname: &str, search: &str) -> String {
     if is_auth_path(pathname, login_url) {

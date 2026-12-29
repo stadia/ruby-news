@@ -1423,6 +1423,29 @@ async fn site_header_login_link_does_not_overwrite_return_to_on_login() {
     set_url("/");
 }
 
+/// 설정의 `login_url`이 다른 경로와 쿼리를 써도 그 로그인 화면의 헤더 링크는 설정값 그대로다.
+#[wasm_bindgen_test]
+async fn site_header_login_link_uses_configured_login_url_on_its_own_page() {
+    set_url("/sign_in?return_to=%2Ffeed");
+    let _fetch =
+        mock_fetch_status(&[("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into())]);
+
+    let container = render_with_config(
+        r#"{"service_name":"Ruby-News","logo_url":null,"login_url":"/sign_in?locale=ja","api_base":"/api/v1"}"#,
+        || {
+            view! {
+                <leptos_router::components::Router>
+                    <SiteHeader />
+                </leptos_router::components::Router>
+            }
+        },
+    );
+
+    wait_until(|| has(&container, r#"a[href*="/sign_in"]"#)).await;
+    assert!(has(&container, r#"a[href="/sign_in?locale=ja"]"#));
+    set_url("/");
+}
+
 #[wasm_bindgen_test]
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);
