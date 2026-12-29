@@ -4,8 +4,6 @@
 
 # GA4에서 받은 기사 상세 경로의 일별 조회수(screenPageViews). 호스트(.dev·.jp)마다 한 행이다.
 class ArticleDailyView < ApplicationRecord
-  WEEKLY_DAYS = 7
-
   belongs_to :article
 
   class << self
