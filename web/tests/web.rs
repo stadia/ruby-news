@@ -1370,6 +1370,59 @@ async fn site_header_login_link_keeps_query_in_return_to() {
     set_url("/");
 }
 
+/// 비밀번호 재설정 화면의 헤더 로그인 링크에는 `return_to`로 재설정 토큰이 실리지 않는다.
+#[wasm_bindgen_test]
+async fn site_header_login_link_omits_token_on_password_edit() {
+    set_url("/passwords/edit?reset_password_token=x");
+    let _fetch =
+        mock_fetch_status(&[("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into())]);
+
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+
+    wait_until(|| has(&container, r#"a[href*="/login"]"#)).await;
+    let href = container
+        .query_selector(r#"a[href*="/login"]"#)
+        .unwrap()
+        .unwrap()
+        .get_attribute("href")
+        .unwrap();
+    assert_eq!(href, "/login");
+    assert!(!href.contains("reset_password_token"));
+    set_url("/");
+}
+
+/// 로그인 화면의 헤더 로그인 링크는 기존 `return_to` 목적지를 덮지 않도록 `return_to` 없이 링크한다.
+#[wasm_bindgen_test]
+async fn site_header_login_link_does_not_overwrite_return_to_on_login() {
+    set_url("/login?return_to=%2Ffeed");
+    let _fetch =
+        mock_fetch_status(&[("/api/v1/account", 401, r#"{"error":"unauthorized"}"#.into())]);
+
+    let container = render(|| {
+        view! {
+            <leptos_router::components::Router>
+                <SiteHeader />
+            </leptos_router::components::Router>
+        }
+    });
+
+    wait_until(|| has(&container, r#"a[href*="/login"]"#)).await;
+    let href = container
+        .query_selector(r#"a[href*="/login"]"#)
+        .unwrap()
+        .unwrap()
+        .get_attribute("href")
+        .unwrap();
+    assert_eq!(href, "/login");
+    set_url("/");
+}
+
 #[wasm_bindgen_test]
 fn account_menu_renders_nothing_while_unknown() {
     let container = account_container(AccountState::Hidden);

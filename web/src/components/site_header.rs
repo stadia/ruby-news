@@ -234,6 +234,39 @@ pub fn AccountMenu(state: AccountState, login_href: String) -> impl IntoView {
     }
 }
 
+/// 인증 화면 경로 여부. 이 화면들의 헤더 로그인 링크에는 `return_to`를 붙이지 않는다.
+/// 기존 `return_to` 목적지 덮어쓰기와 비밀번호 재설정 토큰이 `return_to` 값에 실리는 문제를 막는다.
+fn is_auth_path(pathname: &str, login_url: &str) -> bool {
+    let normalized = pathname.trim_end_matches('/');
+    let login_path = login_url
+        .split(['?', '#'])
+        .next()
+        .unwrap_or(login_url)
+        .trim_end_matches('/');
+    (!login_path.is_empty() && normalized == login_path)
+        || matches!(
+            normalized,
+            "/login"
+                | "/account/signup"
+                | "/account/oauth-signup"
+                | "/passwords/new"
+                | "/passwords/edit"
+                | "/confirmation/new"
+        )
+}
+
+/// 헤더 "로그인" 링크의 `href`. 일반 화면에서는 현재 경로·쿼리를 `return_to`로 싣고,
+/// 인증 화면에서는 `return_to` 없이 `login_url`만 돌려준다.
+#[must_use]
+fn header_login_href(login_url: &str, pathname: &str, search: &str) -> String {
+    if is_auth_path(pathname, login_url) {
+        login_url.to_string()
+    } else {
+        let return_to = api::router_return_to(pathname, search);
+        api::login_redirect_url(login_url, &return_to)
+    }
+}
+
 #[component]
 pub fn SiteHeader() -> impl IntoView {
     let config = expect_context::<Arc<Config>>();
@@ -279,10 +312,8 @@ pub fn SiteHeader() -> impl IntoView {
         AccountState::Loading if signed_in_hint => AccountState::LoadingUser,
         state => state,
     };
-    let login_href = move || {
-        let return_to = api::router_return_to(&location.pathname.get(), &location.search.get());
-        api::login_redirect_url(&login_url, &return_to)
-    };
+    let login_href =
+        move || header_login_href(&login_url, &location.pathname.get(), &location.search.get());
 
     let brand = match config.logo_url.clone() {
         Some(src) => {
@@ -363,5 +394,52 @@ mod tests {
         // 고정 헤더 아래에서 열린 패널은 남은 화면 높이 안에서 스크롤되고, lg 이상은 계정 드롭다운을 자르지 않는다.
         assert!(open.contains("overflow-y-auto") && open.contains("max-h-[calc(100dvh-6.5rem)]"));
         assert!(open.contains("lg:max-h-none") && open.contains("lg:overflow-visible"));
+    }
+
+    #[test]
+    fn header_login_href_omits_return_to_on_auth_pages() {
+        for (pathname, search) in [
+            ("/login", ""),
+            ("/login", "return_to=%2Ffeed"),
+            ("/login/", "return_to=%2Ffeed"),
+            ("/account/signup", ""),
+            ("/account/oauth-signup", ""),
+            ("/passwords/new", ""),
+            ("/passwords/edit", "reset_password_token=secret"),
+            ("/passwords/edit/", "reset_password_token=secret"),
+            ("/confirmation/new", ""),
+        ] {
+            let href = header_login_href("/login", pathname, search);
+            assert_eq!(href, "/login", "pathname={pathname:?}, search={search:?}");
+            assert!(!href.contains("reset_password_token"));
+            assert!(!href.contains("return_to"));
+        }
+
+        // 설정의 login_url에 쿼리가 있거나 경로가 달라도 인증 화면에서는 그대로 돌려준다.
+        assert_eq!(
+            header_login_href("/login?locale=ja", "/login", "return_to=%2Ffeed"),
+            "/login?locale=ja"
+        );
+        assert_eq!(
+            header_login_href("/sign_in", "/sign_in", "return_to=%2Ffeed"),
+            "/sign_in"
+        );
+    }
+
+    #[test]
+    fn header_login_href_keeps_return_to_on_non_auth_pages() {
+        assert_eq!(header_login_href("/login", "/", ""), "/login?return_to=%2F");
+        assert_eq!(
+            header_login_href("/login", "/articles", "q=ruby"),
+            "/login?return_to=%2Farticles%3Fq%3Druby"
+        );
+        assert_eq!(
+            header_login_href("/login", "/account/edit", ""),
+            "/login?return_to=%2Faccount%2Fedit"
+        );
+        assert_eq!(
+            header_login_href("/login?locale=ja", "/articles", ""),
+            "/login?locale=ja&return_to=%2Farticles"
+        );
     }
 }
