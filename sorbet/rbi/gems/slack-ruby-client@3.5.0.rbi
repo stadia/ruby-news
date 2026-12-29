@@ -205,14 +205,14 @@ end
 
 # pkg:gem/slack-ruby-client#lib/slack/messages/message.rb:4
 class Slack::Messages::Message < ::Hashie::Mash
-  # pkg:gem/slack-ruby-client#lib/slack/messages/message.rb:5
+  # pkg:gem/slack-ruby-client#lib/slack/messages/message.rb:7
   def to_s; end
 
   private
 
-  # see https://github.com/intridea/hashie/issues/394
+  # Hashie before 6.0.0 warns through this method, see https://github.com/intridea/hashie/issues/394
   #
-  # pkg:gem/slack-ruby-client#lib/slack/messages/message.rb:14
+  # pkg:gem/slack-ruby-client#lib/slack/messages/message.rb:16
   def log_built_in_message(*); end
 end
 
@@ -268,6 +268,7 @@ module Slack::Web::Api::Endpoints
   include ::Slack::Web::Api::Mixins::Conversations
   include ::Slack::Web::Api::Mixins::Users
   include ::Slack::Web::Api::Endpoints::AdminAnalytics
+  include ::Slack::Web::Api::Endpoints::AdminAnalyticsChannels
   include ::Slack::Web::Api::Endpoints::AdminAnalyticsMembers
   include ::Slack::Web::Api::Endpoints::AdminAnalyticsMessages
   include ::Slack::Web::Api::Endpoints::AdminAnalyticsSlackbot
@@ -313,11 +314,13 @@ module Slack::Web::Api::Endpoints
   include ::Slack::Web::Api::Endpoints::Apps
   include ::Slack::Web::Api::Endpoints::AppsActivities
   include ::Slack::Web::Api::Endpoints::AppsAuthExternal
+  include ::Slack::Web::Api::Endpoints::AppsCollaborators
   include ::Slack::Web::Api::Endpoints::AppsConnections
   include ::Slack::Web::Api::Endpoints::AppsDatastore
   include ::Slack::Web::Api::Endpoints::AppsEventAuthorizations
   include ::Slack::Web::Api::Endpoints::AppsIcon
   include ::Slack::Web::Api::Endpoints::AppsManagedPermissions
+  include ::Slack::Web::Api::Endpoints::AppsManagedTeamaccess
   include ::Slack::Web::Api::Endpoints::AppsManifest
   include ::Slack::Web::Api::Endpoints::AppsUserConnection
   include ::Slack::Web::Api::Endpoints::AssistantSearch
@@ -363,14 +366,20 @@ module Slack::Web::Api::Endpoints
   include ::Slack::Web::Api::Endpoints::SlackListsAccess
   include ::Slack::Web::Api::Endpoints::SlackListsDownload
   include ::Slack::Web::Api::Endpoints::SlackListsItems
+  include ::Slack::Web::Api::Endpoints::SlackbotFeedback
+  include ::Slack::Web::Api::Endpoints::SlackbotSkillsets
+  include ::Slack::Web::Api::Endpoints::SlackbotSkillsetsItems
+  include ::Slack::Web::Api::Endpoints::SlackbotSkillsetsLibrary
   include ::Slack::Web::Api::Endpoints::SlackbotSkills
   include ::Slack::Web::Api::Endpoints::SlackbotSkillsLibrary
+  include ::Slack::Web::Api::Endpoints::SlackbotTraces
   include ::Slack::Web::Api::Endpoints::Stars
   include ::Slack::Web::Api::Endpoints::Team
   include ::Slack::Web::Api::Endpoints::TeamBilling
   include ::Slack::Web::Api::Endpoints::TeamExternalteams
   include ::Slack::Web::Api::Endpoints::TeamPreferences
   include ::Slack::Web::Api::Endpoints::TeamProfile
+  include ::Slack::Web::Api::Endpoints::Todos
   include ::Slack::Web::Api::Endpoints::ToolingTokens
   include ::Slack::Web::Api::Endpoints::Usergroups
   include ::Slack::Web::Api::Endpoints::UsergroupsUsers
@@ -399,6 +408,47 @@ module Slack::Web::Api::Endpoints::AdminAnalytics
   #
   # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_analytics.rb:20
   def admin_analytics_getFile(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_analytics_channels.rb:8
+module Slack::Web::Api::Endpoints::AdminAnalyticsChannels
+  # Retrieves activity metrics for each channel of an organization or workspace for one day. Returns the same metrics as the channel analytics dashboard, sorted by channel ID.
+  #
+  # @option options [date] :date
+  #   The day to report on, as YYYY-MM-DD in UTC. Each metric counts that day's activity. Defaults to the most recent day with data. The response's available_date_range gives the earliest and latest days you can request.
+  # @option options [string] :team_id
+  #   Workspace ID to scope the results to. With an organization-level token, omit it for organization-wide results. A workspace-level token may only pass its own workspace.
+  # @option options [enum] :privacy
+  #   Which channels to include: public (the default), private, or all. private and all need permission to view private channel analytics.
+  # @option options [array] :channel_ids
+  #   Comma-separated list of channel IDs to return, up to 500. Use admin.analytics.channels.metadata, which supports searching by name, to find them. Every ID must be a channel in the token's organization or workspace: a channel of another organization returns invalid_auth, and an ID that is not a channel returns invalid_arguments. Channels outside team_id or privacy are left out of the results. Omit to return every channel.
+  # @option options [string] :cursor
+  #   Paginate through collections of data by setting the cursor parameter to a next_cursor attribute returned by a previous request's response_metadata. Default value fetches the first "page" of the collection.
+  # @option options [integer] :limit
+  #   Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before the last one; keep paging while response_metadata.next_cursor is present.
+  # @see https://api.slack.com/methods/admin.analytics.channels.activity
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/admin.analytics.channels/admin.analytics.channels.activity.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_analytics_channels.rb:26
+  def admin_analytics_channels_activity(options = T.unsafe(nil)); end
+
+  # Retrieves metadata for each channel of an organization or workspace: name, topic, purpose, sharing, and member counts as of the latest day with analytics data. Sorted by channel ID, with optional search by name.
+  #
+  # @option options [string] :team_id
+  #   Workspace ID to scope the results to. With an organization-level token, omit it for organization-wide results. A workspace-level token may only pass its own workspace.
+  # @option options [enum] :privacy
+  #   Which channels to include: public (the default), private, or all. private and all need permission to view private channel analytics.
+  # @option options [string] :query
+  #   Space-delimited search terms matched against channel names. Only matching channels are returned.
+  # @option options [string] :cursor
+  #   Paginate through collections of data by setting the cursor parameter to a next_cursor attribute returned by a previous request's response_metadata. Default value fetches the first "page" of the collection.
+  # @option options [integer] :limit
+  #   Maximum number of channels to return. Max allowed is 500. A page can hold fewer, even none, before the last one; keep paging while response_metadata.next_cursor is present.
+  # @see https://api.slack.com/methods/admin.analytics.channels.metadata
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/admin.analytics.channels/admin.analytics.channels.metadata.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_analytics_channels.rb:51
+  def admin_analytics_channels_metadata(options = T.unsafe(nil)); end
 end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_analytics_members.rb:8
@@ -1601,7 +1651,7 @@ module Slack::Web::Api::Endpoints::AdminSlackbotSkills
   # Lists metadata for skills owned by the organization, including invite-only skills.
   #
   # @option options [enum] :category
-  #   Only return skills in this category.
+  #   Only return skills in this built-in category. Cannot be combined with custom_category_id.
   # @option options [string] :cursor
   #   Continuation from the previous page. Keep all filters and sorting unchanged. Pages can be empty while a continuation remains; continue until next_cursor is empty. Changes during traversal may move results; pagination is not a snapshot.
   # @option options [integer] :limit
@@ -1616,10 +1666,12 @@ module Slack::Web::Api::Endpoints::AdminSlackbotSkills
   #   Sort across the inventory. Name uses case-insensitive ordering. Unedited skills use their creation date for date_updated sorting.
   # @option options [enum] :sort_dir
   #   Sort direction; file ID breaks ties.
+  # @option options [string] :custom_category_id
+  #   Only return skills in this custom category from the caller's organization. Requires custom categories to be enabled for the caller. Cannot be combined with category.
   # @see https://api.slack.com/methods/admin.slackbot.skills.list
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/admin.slackbot.skills/admin.slackbot.skills.list.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:30
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:32
   def admin_slackbot_skills_list(options = T.unsafe(nil)); end
 
   # Publishes Slackbot skills to an organization's catalog.
@@ -1629,7 +1681,7 @@ module Slack::Web::Api::Endpoints::AdminSlackbotSkills
   # @see https://api.slack.com/methods/admin.slackbot.skills.publish
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/admin.slackbot.skills/admin.slackbot.skills.publish.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:47
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:49
   def admin_slackbot_skills_publish(options = T.unsafe(nil)); end
 
   # Sets who a Slackbot skill is automatically turned on for.
@@ -1643,7 +1695,7 @@ module Slack::Web::Api::Endpoints::AdminSlackbotSkills
   # @see https://api.slack.com/methods/admin.slackbot.skills.setAutoEnabled
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/admin.slackbot.skills/admin.slackbot.skills.setAutoEnabled.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:63
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:65
   def admin_slackbot_skills_setAutoEnabled(options = T.unsafe(nil)); end
 
   # Removes Slackbot skills from the org catalog, preserving access, libraries, and deployments.
@@ -1653,7 +1705,7 @@ module Slack::Web::Api::Endpoints::AdminSlackbotSkills
   # @see https://api.slack.com/methods/admin.slackbot.skills.unpublish
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/admin.slackbot.skills/admin.slackbot.skills.unpublish.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:76
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/admin_slackbot_skills.rb:78
   def admin_slackbot_skills_unpublish(options = T.unsafe(nil)); end
 end
 
@@ -2417,9 +2469,9 @@ module Slack::Web::Api::Endpoints::AgentsConversations
   # @option options [string] :channel_id
   #   ID of the code channel to remove the view from.
   # @option options [string] :view_key
-  #   Agent-assigned key of the view to remove. Provide exactly one of view_key or view_id.
+  #   Agent-assigned key of the view to remove. For a canvas or list view, pass the canvas or list ID. The Code tab diff has no view_key, so this never removes it. Provide exactly one of view_key or view_id.
   # @option options [string] :view_id
-  #   Encoded channel tab ID of the view to remove. Provide exactly one of view_key or view_id.
+  #   Encoded channel tab ID of the view to remove, as returned by agents.conversations.setView or agents.conversations.listViews. The Code tab diff's ID is always code; a keyed diff's ID is its tab's ID. Provide exactly one of view_key or view_id.
   # @see https://api.slack.com/methods/agents.conversations.removeView
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/agents.conversations/agents.conversations.removeView.json
   #
@@ -2475,33 +2527,39 @@ module Slack::Web::Api::Endpoints::AgentsConversations
   # @option options [string] :channel_id
   #   ID of the code channel to render the view in.
   # @option options [Object] :type
-  #   The kind of view to create or update. Defaults to html. Determines which other arguments are required: html and diff require content, block_kit requires blocks, and canvas requires canvas_id.
+  #   The kind of view to create or update: html, diff, block_kit, canvas, list, or pull_request. Defaults to html. Determines which other arguments are required: html requires exactly one of content or file_id, diff requires content, block_kit requires blocks, canvas requires canvas_id, list requires list_id, and pull_request requires pr_url and view_key.
   # @option options [string] :view_key
-  #   Agent-assigned stable identity for the view (e.g. the source file path on the agent's machine). Used as the upsert key: calls with the same view_key update the same view. Required for html, block_kit, and canvas views; ignored for diff (a diff view is a per-channel singleton).
+  #   Agent-assigned stable identity for the view (for example, the source file path on the agent's machine, or owner/repo#number for a pull request). Used as the upsert key: calls with the same view_key and type update the same view. Required for html, block_kit, and pull_request views. Optional for diff: omit it to write the channel's Code tab diff, or pass one to create or update a keyed diff with its own tab. Ignored for canvas and list (the canvas or list identifies the view).
   # @option options [string] :content
-  #   View content. For html, a full self-contained HTML document; for diff, raw unified diff text. Capped at 1,000,000 bytes; larger content returns content_too_large. The cap is enforced by the handler (not schema maxLength) so the documented error code actually surfaces instead of a generic argument-validation failure. Required when type is html or diff.
+  #   View content. For html, a full self-contained HTML document; for diff, raw unified diff text. Capped at 1,000,000 bytes; larger content returns content_too_large. The cap is enforced by the handler (not schema maxLength) so the documented error code actually surfaces instead of a generic argument-validation failure. Required when type is diff. For html, pass exactly one of content or file_id.
+  # @option options [Object] :file_id
+  #   For html views: ID of an HTML file your bot uploaded, attached as the view instead of content. Subject to the same 1,000,000 byte cap as content, and can't be combined with csp. Your app owns the file: to change the view, upload a new file and call again with the same view_key. Ignored for other view types.
   # @option options [Object] :blocks
   #   Block Kit blocks to render in the view tab. Required when type is block_kit; ignored otherwise.
   # @option options [Object] :canvas_id
   #   Encoded ID of the canvas to attach as the view. Required when type is canvas; ignored otherwise.
+  # @option options [Object] :list_id
+  #   Encoded ID of the Slack List to attach as the view. Required when type is list; ignored otherwise. The list must be one the calling agent created or one already shared in the channel. If the list already has a tab in the channel, that tab is reused and keeps its access level.
+  # @option options [string] :pr_url
+  #   For pull_request views: URL of the pull request to show, such as https://github.com/borant/billing/pull/42. Must be a pull request on github.com. Slack stores it in canonical form. Required when type is pull_request; ignored otherwise.
   # @option options [enum] :access_level
   #   For canvas views: access level granted to the channel for the canvas tab. Defaults to write. Use comment to grant channel members comment access (read and comment, no editing) so the agent remains the sole author of the canvas text.
   # @option options [string] :agent_content_hash
   #   For canvas views: hash of the canvas-derived markdown the agent last wrote, recorded so the agent can later detect human edits to the canvas. Opaque to the server.
   # @option options [string] :base_branch
-  #   For diff views: base branch name for display purposes.
+  #   For diff views: base branch name for display purposes. With no view_key, it is the channel's base branch; with a view_key, it is stored on that diff only. If omitted, a keyed diff keeps its stored branch, or shows the channel's. An empty string clears a keyed diff's stored branch, so it shows the channel's.
   # @option options [string] :head_branch
-  #   For diff views: head branch name for display purposes.
+  #   For diff views: head branch name for display purposes. With no view_key, it is the channel's head branch; with a view_key, it is stored on that diff only. If omitted, a keyed diff keeps its stored branch, or shows the channel's. An empty string clears a keyed diff's stored branch, so it shows the channel's.
   # @option options [string] :name
-  #   Display label for the view tab. Preferred over the legacy label argument (name wins if both are supplied). Defaults to the last path segment of view_key, stripped of any .html or .htm extension.
+  #   Display label for the view tab. Preferred over the legacy label argument (name wins if both are supplied). For html, block_kit, and pull_request views, defaults to the last path segment of view_key, stripped of any .html or .htm extension; a keyed diff defaults to Diff. For canvas and list views there is no default: without a name, the tab shows the canvas or list's own title. Ignored for the Code tab diff (a diff with no view_key).
   # @option options [string] :label
-  #   Deprecated alias for name. Display label for the view tab. Defaults to the last path segment of view_key, stripped of any .html or .htm extension.
+  #   Deprecated alias for name. Display label for the view tab. Defaults to the last path segment of view_key, stripped of any .html or .htm extension; a keyed diff defaults to Diff.
   # @option options [object] :csp
   #   Content-Security-Policy domain declarations for the view. Domains are validated server-side (https:// only, no private or internal hosts) and persisted.
   # @see https://api.slack.com/methods/agents.conversations.setView
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/agents.conversations/agents.conversations.setView.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/agents_conversations.rb:178
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/agents_conversations.rb:184
   def agents_conversations_setView(options = T.unsafe(nil)); end
 end
 
@@ -2561,6 +2619,49 @@ end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps.rb:8
 module Slack::Web::Api::Endpoints::Apps
+  # Connect an existing app to the calling manager app so the manager app can configure it. The calling user must be an owner of the app being connected.
+  #
+  # @option options [string] :app_id
+  #   The ID of the app to connect to the calling manager app.
+  # @see https://api.slack.com/methods/apps.connectManager
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps/apps.connectManager.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps.rb:16
+  def apps_connectManager(options = T.unsafe(nil)); end
+
+  # Disconnect the manager app from a managed app so it is no longer managed. The managed app's developer regains full control.
+  #
+  # @option options [string] :app_id
+  #   The ID of the managed app to disconnect from its manager.
+  # @see https://api.slack.com/methods/apps.disconnectManager
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps/apps.disconnectManager.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps.rb:28
+  def apps_disconnectManager(options = T.unsafe(nil)); end
+
+  # Install a managed app on behalf of a manager app
+  #
+  # @option options [string] :app_id
+  # @option options [string] :team_id
+  #   When called with an org token, one can specify a single workspace within that org to create a grant on, or provide the enterprise ID to grant to all workspaces. Mutually exclusive with team_ids. This field will be ignored if the API call is sent using a workspace-level token.
+  # @option options [array] :team_ids
+  #   When called with an org token, the workspaces within that org to create grants on. Workspace IDs only: unlike team_id, an enterprise ID is rejected, so this argument can never fan the install out to the whole org and never marks the app for future workspaces. Mutually exclusive with team_id. Ignored if the API call is sent using a workspace-level token.
+  # @option options [boolean] :exclude_future_workspaces
+  #   Only applies when the install grants the app to every workspace in the org (an org token with no team_id, or the enterprise ID passed as team_id). By default such an install also marks the app to be granted automatically on workspaces created later. Set to true to grant only the workspaces that exist now, leaving later ones to a subsequent apps.managedInstall call. Ignored when team_id names a single workspace or when team_ids is used, neither of which grants future workspaces.
+  # @option options [array] :bot_scopes
+  #   List of bot scopes to request for the managed app. Must be a subset of the app's configured bot scopes. Defaults to all configured bot scopes if omitted.
+  # @option options [array] :user_scopes
+  #   List of user scopes to request for the managed app, for a user token issued to the calling user. Must be a subset of the app's configured user scopes. Defaults to all configured user scopes if omitted. Only for manager apps enabled for user scopes, and only with a user token: rejected with user_scopes_not_allowed_for_bot_token on a bot token.
+  # @option options [boolean] :request_approval
+  #   Set to true to file an admin approval request for the calling user when the install would return app_approval_request_eligible; returns app_approval_request_pending with request_id instead. Scope and app errors are checked first. User tokens only.
+  # @option options [string] :approval_request_reason
+  #   Reason shown to admins on the request filed by request_approval. Plain text: < and > are rejected. Defaults to one naming the manager app and the user.
+  # @see https://api.slack.com/methods/apps.managedInstall
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps/apps.managedInstall.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps.rb:53
+  def apps_managedInstall(options = T.unsafe(nil)); end
+
   # Uninstalls your app from a workspace.
   #
   # @option options [string] :client_id
@@ -2570,7 +2671,7 @@ module Slack::Web::Api::Endpoints::Apps
   # @see https://api.slack.com/methods/apps.uninstall
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps/apps.uninstall.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps.rb:18
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps.rb:67
   def apps_uninstall(options = T.unsafe(nil)); end
 end
 
@@ -2638,6 +2739,47 @@ module Slack::Web::Api::Endpoints::AppsAuthExternal
   #
   # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_auth_external.rb:33
   def apps_auth_external_get(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_collaborators.rb:8
+module Slack::Web::Api::Endpoints::AppsCollaborators
+  # Add a collaborator to a managed app
+  #
+  # @option options [string] :app_id
+  #   The ID of the app to add the collaborator to.
+  # @option options [string] :user_id
+  #   The ID of the user to add as a collaborator.
+  # @see https://api.slack.com/methods/apps.collaborators.add
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.collaborators/apps.collaborators.add.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_collaborators.rb:18
+  def apps_collaborators_add(options = T.unsafe(nil)); end
+
+  # List collaborators for a managed app
+  #
+  # @option options [string] :app_id
+  #   The ID of the app to list collaborators for.
+  # @option options [integer] :limit
+  #   The maximum number of items to return. Must be between 1 - 1000 both inclusive.
+  # @option options [string] :cursor
+  #   Set cursor to next_cursor returned by the previous call to list items in the next page.
+  # @see https://api.slack.com/methods/apps.collaborators.list
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.collaborators/apps.collaborators.list.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_collaborators.rb:35
+  def apps_collaborators_list(options = T.unsafe(nil)); end
+
+  # Remove a collaborator from a managed app
+  #
+  # @option options [string] :app_id
+  #   The ID of the app the user is a collaborator on.
+  # @option options [string] :user_id
+  #   The ID of the user to remove as a collaborator.
+  # @see https://api.slack.com/methods/apps.collaborators.remove
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.collaborators/apps.collaborators.remove.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_collaborators.rb:55
+  def apps_collaborators_remove(options = T.unsafe(nil)); end
 end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_connections.rb:8
@@ -2818,17 +2960,38 @@ end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_managed_permissions.rb:8
 module Slack::Web::Api::Endpoints::AppsManagedPermissions
-  # Set who can interact with a managed app. Lets the builder who created a managed app on a partner platform configure the app's permissions, using a user token or bot token from the manager app. Permissions can only be set before the app is installed: if the app is already installed, this method makes no change and returns the app's current permissions.
+  # Set who can interact with a managed app. Lets a manager app configure the permissions of an app it manages, using its user token or bot token. Permissions can only be set before the app is installed: if the app is already installed, this method makes no change and returns the app's current permissions.
   #
   # @option options [Object] :app_id
   #   Encoded ID of the managed app to configure.
   # @option options [enum] :permissions
-  #   Who can interact with the app. Use everyone to allow all members, or app_owner to restrict access to the app's owner.
+  #   Who can interact with the app. Use everyone to allow all members, app_owner to restrict access to the app's owner, or specific_users to allow only the members and user groups you list in user_ids and usergroup_ids.
+  # @option options [array] :user_ids
+  #   The members who may interact with the app. With specific_users, pass user_ids, usergroup_ids, or both; neither is allowed with any other value. The lists don't include the app's owner unless you list them. user_ids and usergroup_ids together may hold at most 200 entries.
+  # @option options [array] :usergroup_ids
+  #   The user groups whose members may interact with the app. Each must be an org-level or IdP-synced user group in the app's organization. Allowed only with specific_users, alongside or instead of user_ids, and only in Enterprise orgs.
   # @see https://api.slack.com/methods/apps.managed.permissions.set
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.managed.permissions/apps.managed.permissions.set.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_managed_permissions.rb:18
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_managed_permissions.rb:22
   def apps_managed_permissions_set(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_managed_teamAccess.rb:8
+module Slack::Web::Api::Endpoints::AppsManagedTeamaccess
+  # Revoke a managed app's access to workspaces in an org. The app stays installed on the org, and only the workspace grants named in team_ids are removed.
+  #
+  # @option options [string] :app_id
+  #   Encoded ID of the managed app to revoke workspace access from. Must be an app the calling manager app manages.
+  # @option options [array] :team_ids
+  #   The workspaces to revoke the app's access on. Workspace IDs only: an enterprise ID is rejected, so this method can never revoke the app across the whole org, and it never clears the org-wide install or the setting that grants workspaces created later. A workspace the app has no grant on is accepted and ignored, so the same request can safely be sent again.
+  # @option options [boolean] :exclude_future_workspaces
+  #   Set to true to also stop the app being granted automatically on workspaces created later. An org-wide apps.managedInstall marks the app for that, and revoking workspaces does not undo it, so an app revoked everywhere otherwise comes back on the next workspace the org creates. Applied before any grant is removed, so a failed request leaves the app's current grants untouched and is safe to retry.
+  # @see https://api.slack.com/methods/apps.managed.teamAccess.revoke
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.managed.teamAccess/apps.managed.teamAccess.revoke.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_managed_teamAccess.rb:20
+  def apps_managed_teamAccess_revoke(options = T.unsafe(nil)); end
 end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:8
@@ -2839,33 +3002,35 @@ module Slack::Web::Api::Endpoints::AppsManifest
   #   A JSON app manifest encoded as a string. This manifest must use a valid app manifest schema - read our guide to creating one.
   # @option options [string] :team_id
   #   When called with an org token, which specific team to create app on.
+  # @option options [boolean] :generate_app_token
+  #   Set to true to also return an app-level token for the new app in app_token, so you can receive its events and interactions over Socket Mode. The manifest must set settings.socket_mode_enabled to true, or the call returns socket_mode_not_enabled.
   # @see https://api.slack.com/methods/apps.manifest.create
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.manifest/apps.manifest.create.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:18
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:20
   def apps_manifest_create(options = T.unsafe(nil)); end
 
-  # Permanently deletes an app created through app manifests. When called with a manager app token, this method can only delete apps that were created by that manager app.
+  # Permanently deletes an app created through app manifests. When called with a manager app token, this method can only delete apps the manager app manages.
   #
   # @option options [Object] :app_id
   #   The ID of the app you want to delete.
   # @see https://api.slack.com/methods/apps.manifest.delete
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.manifest/apps.manifest.delete.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:31
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:33
   def apps_manifest_delete(options = T.unsafe(nil)); end
 
-  # Export an app manifest from an existing app. When called with a manager app token, this method can only export apps that were created by that manager app.
+  # Export an app manifest from an existing app. When called with a manager app token, this method can only export apps the manager app manages.
   #
   # @option options [Object] :app_id
   #   The ID of the app whose configuration you want to export as a manifest.
   # @see https://api.slack.com/methods/apps.manifest.export
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.manifest/apps.manifest.export.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:43
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:45
   def apps_manifest_export(options = T.unsafe(nil)); end
 
-  # Update an app from an app manifest. When called with a manager app token, this method can only update apps that were created by that manager app.
+  # Update an app from an app manifest. When called with a manager app token, this method can only update apps the manager app manages.
   #
   # @option options [string] :manifest
   #   A JSON app manifest encoded as a string. This manifest must use a valid app manifest schema - read our guide to creating one. As this method entirely _replaces_ any previous configuration, manifest must contain both unmodified and modified fields.
@@ -2874,7 +3039,7 @@ module Slack::Web::Api::Endpoints::AppsManifest
   # @see https://api.slack.com/methods/apps.manifest.update
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.manifest/apps.manifest.update.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:57
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:59
   def apps_manifest_update(options = T.unsafe(nil)); end
 
   # Validate an app manifest
@@ -2886,22 +3051,48 @@ module Slack::Web::Api::Endpoints::AppsManifest
   # @see https://api.slack.com/methods/apps.manifest.validate
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.manifest/apps.manifest.validate.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:73
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_manifest.rb:75
   def apps_manifest_validate(options = T.unsafe(nil)); end
 end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_user_connection.rb:8
 module Slack::Web::Api::Endpoints::AppsUserConnection
+  # Updates the connection status between an app and many users in one call, for backfilling an existing user base.
+  #
+  # @option options [array] :connected_user_ids
+  #   IDs of users connected to the app. One of connected_user_ids or disconnected_user_ids is required; combined they may not exceed 1000.
+  # @option options [array] :disconnected_user_ids
+  #   IDs of users not connected to the app. One of connected_user_ids or disconnected_user_ids is required; combined they may not exceed 1000.
+  # @see https://api.slack.com/methods/apps.user.connection.bulkUpdate
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.user.connection/apps.user.connection.bulkUpdate.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_user_connection.rb:18
+  def apps_user_connection_bulkUpdate(options = T.unsafe(nil)); end
+
+  # Opens or updates a standardized authentication modal for the calling app. Pass trigger_id to open a modal, or user_id to update the one already open for that user.
+  #
+  # @option options [string] :trigger_id
+  #   The trigger_id from the user_connection event. Opens a new modal. When primary_provider has an auth_url, Slack may open it for the user immediately instead.
+  # @option options [string] :user_id
+  #   The user whose auth modal to update. Required when trigger_id is omitted, and ignored when it is present.
+  # @option options [object] :primary_provider
+  #   The connection to render. Its icon_url defaults to the app's own avatar when omitted.
+  # @see https://api.slack.com/methods/apps.user.connection.requestAuth
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.user.connection/apps.user.connection.requestAuth.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_user_connection.rb:33
+  def apps_user_connection_requestAuth(options = T.unsafe(nil)); end
+
   # Updates the connection status between a user and an app.
   #
   # @option options [string] :user_id
-  #   The ID of the user for the status update.
+  #   The ID of the user whose connection status is being updated.
   # @option options [enum] :status
   #   The status that should be set for the user.
   # @see https://api.slack.com/methods/apps.user.connection.update
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/apps.user.connection/apps.user.connection.update.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_user_connection.rb:18
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/apps_user_connection.rb:47
   def apps_user_connection_update(options = T.unsafe(nil)); end
 end
 
@@ -3085,7 +3276,7 @@ module Slack::Web::Api::Endpoints::Bookmarks
   # @option options [string] :link
   #   Link to bookmark.
   # @option options [string] :type
-  #   Type of the bookmark i.e link.
+  #   Type of the bookmark: link, or local_folder to create a folder.
   # @option options [string] :emoji
   #   Emoji tag to apply to the link.
   # @option options [string] :entity_id
@@ -3093,7 +3284,7 @@ module Slack::Web::Api::Endpoints::Bookmarks
   # @option options [enum] :access_level
   #   The level that we are setting the file's permission to (read or write).
   # @option options [string] :parent_id
-  #   Id of this bookmark's parent.
+  #   ID of the folder to add this link to. Must be a local_folder bookmark.
   # @see https://api.slack.com/methods/bookmarks.add
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/bookmarks/bookmarks.add.json
   #
@@ -3122,10 +3313,12 @@ module Slack::Web::Api::Endpoints::Bookmarks
   #
   # @option options [string] :channel_id
   #   Channel to list bookmarks in. Required for public channels.
+  # @option options [boolean] :include_folders
+  #   Set to true to include folders in the results.
   # @see https://api.slack.com/methods/bookmarks.list
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/bookmarks/bookmarks.list.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/bookmarks.rb:62
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/bookmarks.rb:64
   def bookmarks_list(options = T.unsafe(nil)); end
 
   # Remove bookmark from the channel.
@@ -3139,7 +3332,7 @@ module Slack::Web::Api::Endpoints::Bookmarks
   # @see https://api.slack.com/methods/bookmarks.remove
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/bookmarks/bookmarks.remove.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/bookmarks.rb:77
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/bookmarks.rb:79
   def bookmarks_remove(options = T.unsafe(nil)); end
 end
 
@@ -5255,10 +5448,12 @@ module Slack::Web::Api::Endpoints::SlackListsItems
   #   Boolean indicating whether archived items or normal items should be returned.
   # @option options [boolean] :include_list
   #   Set to true to also return the parent list object, including its title, column schema, and total row count. Defaults to false to keep the response small.
+  # @option options [string] :view_id
+  #   ID of a view on the list, from list_metadata.views. Returns only the items that view shows, in its order: its filters, sorts and completed-items setting apply, and subtasks are left out, as they are from a view's count. Page with cursor as usual; a cursor from one view does not work for another or without view_id. Can't be combined with archived. Pages are positions in the view when each is read, so items that change between pages can be skipped or repeated.
   # @see https://api.slack.com/methods/slackLists.items.list
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackLists.items/slackLists.items.list.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackLists_items.rb:89
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackLists_items.rb:91
   def slackLists_items_list(options = T.unsafe(nil)); end
 
   # Updates cells in a List.
@@ -5270,8 +5465,27 @@ module Slack::Web::Api::Endpoints::SlackListsItems
   # @see https://api.slack.com/methods/slackLists.items.update
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackLists.items/slackLists.items.update.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackLists_items.rb:109
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackLists_items.rb:111
   def slackLists_items_update(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_feedback.rb:8
+module Slack::Web::Api::Endpoints::SlackbotFeedback
+  # List the feedback people gave Slackbot in this org, newest first. Only the last 30 days are kept.
+  #
+  # @option options [integer] :since
+  #   Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later pages with a cursor keep the same since.
+  # @option options [integer] :until
+  #   End of the window in unix seconds, included.
+  # @option options [integer] :limit
+  #   Maximum number of feedback items to return. Must be between 1 and 200 both inclusive.
+  # @option options [string] :cursor
+  #   Set cursor to next_cursor returned by the previous call to get the next page.
+  # @see https://api.slack.com/methods/slackbot.feedback.list
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.feedback/slackbot.feedback.list.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_feedback.rb:22
+  def slackbot_feedback_list(options = T.unsafe(nil)); end
 end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:8
@@ -5292,10 +5506,12 @@ module Slack::Web::Api::Endpoints::SlackbotSkills
   #   Max 200 characters. May contain {skill}, which becomes the skill mention.
   # @option options [array] :mcp_servers
   #   Apps the skill needs, capped at the caller's MCP server limit. Declaring an app doesn't grant access to it.
+  # @option options [string] :custom_category_id
+  #   An existing custom category ID from the caller's organization. Requires custom categories to be enabled for the caller. Cannot be combined with category.
   # @see https://api.slack.com/methods/slackbot.skills.create
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skills/slackbot.skills.create.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:28
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:30
   def slackbot_skills_create(options = T.unsafe(nil)); end
 
   # Deletes a Slackbot skill and its canvas, and removes it from every library, skill set, and the org catalog.
@@ -5305,7 +5521,7 @@ module Slack::Web::Api::Endpoints::SlackbotSkills
   # @see https://api.slack.com/methods/slackbot.skills.delete
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skills/slackbot.skills.delete.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:40
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:42
   def slackbot_skills_delete(options = T.unsafe(nil)); end
 
   # Returns one Slackbot skill, including its instructions.
@@ -5315,7 +5531,7 @@ module Slack::Web::Api::Endpoints::SlackbotSkills
   # @see https://api.slack.com/methods/slackbot.skills.info
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skills/slackbot.skills.info.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:52
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:54
   def slackbot_skills_info(options = T.unsafe(nil)); end
 
   # Lists Slackbot skills from the caller's point of view. Instructions are not included.
@@ -5323,15 +5539,19 @@ module Slack::Web::Api::Endpoints::SlackbotSkills
   # @option options [enum] :filter
   #   library: skills enabled for the caller, including auto-enabled skills and skills from skill sets. owned: skills the caller created. catalog: the organization's official skills.
   # @option options [string] :category
-  #   Only return skills in this category.
+  #   Only return skills in this built-in category. Cannot be combined with custom_category_id.
   # @option options [string] :cursor
   #   Paginate through collections of data by setting the cursor parameter to a next_cursor attribute returned by a previous request's response_metadata. Must be used with the same filter and category.
   # @option options [integer] :limit
   #   The maximum number of skills to return. Fewer may be returned even when more remain.
+  # @option options [string] :custom_category_id
+  #   Only return skills in this custom category from the caller's organization. Requires custom categories to be enabled for the caller. Cannot be combined with category.
+  # @option options [string] :app_id
+  #   Encoded ID of an agent app. Returns only the skills the caller turned on for that agent, instead of the caller's own library. filter must be library (the default). A token issued to an app can only pass that app's own ID. Seamless user tokens can't pass app_id.
   # @see https://api.slack.com/methods/slackbot.skills.list
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skills/slackbot.skills.list.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:70
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:76
   def slackbot_skills_list(options = T.unsafe(nil)); end
 
   # Changes a Slackbot skill's instructions or metadata. Only the inputs you send are changed; a call that changes nothing succeeds without writing.
@@ -5350,10 +5570,12 @@ module Slack::Web::Api::Endpoints::SlackbotSkills
   #   Max 200 characters. May contain {skill}. Send an empty string to clear.
   # @option options [array] :mcp_servers
   #   Apps the skill needs. Replaces the whole list; send [] to clear.
+  # @option options [string] :custom_category_id
+  #   An existing custom category ID from the caller's organization. Replaces the current category. Requires custom categories to be enabled for the caller. Cannot be combined with category; omit both fields to leave the category unchanged.
   # @see https://api.slack.com/methods/slackbot.skills.update
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skills/slackbot.skills.update.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:99
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills.rb:107
   def slackbot_skills_update(options = T.unsafe(nil)); end
 end
 
@@ -5363,21 +5585,157 @@ module Slack::Web::Api::Endpoints::SlackbotSkillsLibrary
   #
   # @option options [string] :skill_id
   #   Skill to turn on for the caller.
+  # @option options [string] :app_id
+  #   Encoded ID of an agent app. Turns the skill on for that agent only, leaving the caller's own library unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't pass app_id.
   # @see https://api.slack.com/methods/slackbot.skills.library.add
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skills.library/slackbot.skills.library.add.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills_library.rb:16
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills_library.rb:18
   def slackbot_skills_library_add(options = T.unsafe(nil)); end
 
   # Turns a skill off in the caller's personal library.
   #
   # @option options [string] :skill_id
   #   Skill to turn off for the caller.
+  # @option options [string] :app_id
+  #   Encoded ID of an agent app. Turns the skill off for that agent only, leaving the caller's own library unchanged. A token issued to an app can only pass that app's own ID. Seamless user tokens can't pass app_id.
   # @see https://api.slack.com/methods/slackbot.skills.library.remove
   # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skills.library/slackbot.skills.library.remove.json
   #
-  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills_library.rb:28
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skills_library.rb:32
   def slackbot_skills_library_remove(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets.rb:8
+module Slack::Web::Api::Endpoints::SlackbotSkillsets
+  # Creates an empty, private Slackbot skill set and attempts to add it to the caller's library.
+  #
+  # @option options [string] :display_name
+  #   Human-readable label, 1 to 255 characters. Not unique.
+  # @option options [string] :description
+  #   What the skill set is for. Max 2,000 characters.
+  # @see https://api.slack.com/methods/slackbot.skillSets.create
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets/slackbot.skillSets.create.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets.rb:18
+  def slackbot_skillSets_create(options = T.unsafe(nil)); end
+
+  # Deletes a Slackbot skill set. The skills in it, and their library entries, are kept.
+  #
+  # @option options [string] :skill_set_id
+  #   Skill set to delete.
+  # @see https://api.slack.com/methods/slackbot.skillSets.delete
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets/slackbot.skillSets.delete.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets.rb:30
+  def slackbot_skillSets_delete(options = T.unsafe(nil)); end
+
+  # Returns one Slackbot skill set and the skills in it, in display order.
+  #
+  # @option options [string] :skill_set_id
+  #   Skill set to fetch.
+  # @see https://api.slack.com/methods/slackbot.skillSets.info
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets/slackbot.skillSets.info.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets.rb:42
+  def slackbot_skillSets_info(options = T.unsafe(nil)); end
+
+  # Lists Slackbot skill sets from the caller's point of view. The skills in each set are not included.
+  #
+  # @option options [enum] :filter
+  #   library: skill sets in the caller's library. owned: skill sets the caller created. editable: skill sets the caller can edit. accessible: skill sets the caller can view.
+  # @option options [string] :cursor
+  #   Paginate through collections of data by setting the cursor parameter to a next_cursor attribute returned by a previous request's response_metadata. Must be used with the same filter.
+  # @option options [integer] :limit
+  #   The maximum number of skill sets to return. Fewer may be returned even when more remain.
+  # @see https://api.slack.com/methods/slackbot.skillSets.list
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets/slackbot.skillSets.list.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets.rb:58
+  def slackbot_skillSets_list(options = T.unsafe(nil)); end
+
+  # Changes a Slackbot skill set's display name or description.
+  #
+  # @option options [string] :skill_set_id
+  #   Skill set to change.
+  # @option options [string] :display_name
+  #   Human-readable label, 1 to 255 characters. Not unique.
+  # @option options [string] :description
+  #   What the skill set is for. Max 2,000 characters. Send an empty string to clear.
+  # @see https://api.slack.com/methods/slackbot.skillSets.update
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets/slackbot.skillSets.update.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets.rb:79
+  def slackbot_skillSets_update(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets_items.rb:8
+module Slack::Web::Api::Endpoints::SlackbotSkillsetsItems
+  # Adds skills to a Slackbot skill set.
+  #
+  # @option options [string] :skill_set_id
+  #   Skill set to add the skills to.
+  # @option options [array] :skill_ids
+  #   1 to 20 canvas skill IDs. Each distinct ID is processed once, in the order it first appears. Successful items are not rolled back if other items fail.
+  # @see https://api.slack.com/methods/slackbot.skillSets.items.add
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets.items/slackbot.skillSets.items.add.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets_items.rb:18
+  def slackbot_skillSets_items_add(options = T.unsafe(nil)); end
+
+  # Removes skills from a Slackbot skill set.
+  #
+  # @option options [string] :skill_set_id
+  #   Skill set to remove the skills from.
+  # @option options [array] :skill_ids
+  #   1 to 20 skill IDs. Each distinct ID is processed once. Successful items are not rolled back if other items fail.
+  # @see https://api.slack.com/methods/slackbot.skillSets.items.remove
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets.items/slackbot.skillSets.items.remove.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets_items.rb:33
+  def slackbot_skillSets_items_remove(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets_library.rb:8
+module Slack::Web::Api::Endpoints::SlackbotSkillsetsLibrary
+  # Adds a Slackbot skill set to the caller's library.
+  #
+  # @option options [string] :skill_set_id
+  #   Skill set to add to the caller's library.
+  # @see https://api.slack.com/methods/slackbot.skillSets.library.add
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets.library/slackbot.skillSets.library.add.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets_library.rb:16
+  def slackbot_skillSets_library_add(options = T.unsafe(nil)); end
+
+  # Removes a Slackbot skill set from the caller's library.
+  #
+  # @option options [string] :skill_set_id
+  #   Skill set to remove from the caller's library.
+  # @see https://api.slack.com/methods/slackbot.skillSets.library.remove
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.skillSets.library/slackbot.skillSets.library.remove.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_skillSets_library.rb:28
+  def slackbot_skillSets_library_remove(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_traces.rb:8
+module Slack::Web::Api::Endpoints::SlackbotTraces
+  # List Slackbot traces in this org as OTLP JSON, oldest first. Only the last 30 days are kept. Traces are loaded once a day, so a trace can take up to a day to show up. When pulling on a schedule, leave a gap of a day or more between until and now.
+  #
+  # @option options [integer] :since
+  #   Start of the window in unix seconds, included. Must be within the last 30 days on the first page. Later pages with a cursor keep the same since.
+  # @option options [integer] :until
+  #   End of the window in unix seconds, included.
+  # @option options [integer] :limit
+  #   Maximum number of spans to return. Must be between 1 and 1,000 both inclusive. A trace's spans can be split across pages; OTel tools join them by traceId.
+  # @option options [string] :cursor
+  #   Set cursor to next_cursor returned by the previous call to get the next page.
+  # @see https://api.slack.com/methods/slackbot.traces.list
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/slackbot.traces/slackbot.traces.list.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/slackbot_traces.rb:22
+  def slackbot_traces_list(options = T.unsafe(nil)); end
 end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/stars.rb:8
@@ -5564,6 +5922,61 @@ module Slack::Web::Api::Endpoints::TeamProfile
   #
   # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/team_profile.rb:16
   def team_profile_get(options = T.unsafe(nil)); end
+end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/todos.rb:8
+module Slack::Web::Api::Endpoints::Todos
+  # Creates a to-do for the calling user, either a free-text to-do or one sourced from a Slack message.
+  #
+  # @option options [string] :title
+  #   Plain-text title for the to-do, between 1 and 500 characters. Required for a free-text to-do. Optional for a message-sourced to-do (channel_id + message_ts), whose title is the source message's preview text; a title passed with one is ignored.
+  # @option options [integer] :date_due
+  #   When the to-do is due, as a Unix timestamp in seconds. Omit to create a to-do with no due date. Timestamps below 2 are reserved internally and are rejected, and so are timestamps above 4294967295 (a timestamp in milliseconds, usually).
+  # @option options [Object] :channel_id
+  #   Channel of the source message. Provide together with message_ts to create a message-sourced to-do; omit both for a free-text to-do.
+  # @option options [string] :message_ts
+  #   Timestamp of the source message. Provide together with channel_id; passing only one of the two returns invalid_arguments.
+  # @see https://api.slack.com/methods/todos.create
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/todos/todos.create.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/todos.rb:22
+  def todos_create(options = T.unsafe(nil)); end
+
+  # Returns the user's to-dos, including messages and files they've saved to act on, manually created to-dos, and Salesforce task to-dos.
+  #
+  # @option options [enum] :status
+  #   Filter to-dos by status. Defaults to pending.
+  # @option options [enum] :sort_by
+  #   Sort order for to-dos. One of date_due, date_created. Defaults to date_due.
+  # @option options [enum] :sort_direction
+  #   Sort direction. asc or desc. Defaults to asc.
+  # @option options [integer] :limit
+  #   Number of to-dos per page, between 1 and 50. Defaults to 20.
+  # @option options [string] :cursor
+  #   Paginate through collections of data by setting the cursor parameter to a next_cursor attribute returned by a previous request.
+  # @see https://api.slack.com/methods/todos.list
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/todos/todos.list.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/todos.rb:41
+  def todos_list(options = T.unsafe(nil)); end
+
+  # Updates one of the user's to-dos: mark it complete, reschedule it, snooze it, or retitle a manual to-do. A Salesforce task to-do can only be snoozed or woken with this method.
+  #
+  # @option options [string] :todo_id
+  #   The to-do to update, as returned in the id field of an todos.list entry.
+  # @option options [enum] :status
+  #   New status for the to-do. snoozed also requires date_snoozed_until. pending un-completes a completed to-do and wakes a snoozed one. Omit to leave the status unchanged.
+  # @option options [string] :title
+  #   New plain-text title, up to 500 characters. Only a manual to-do (source_type of manual) carries a title of its own; a message- or file-sourced to-do takes its title from the source message or file, so passing title for one returns title_not_editable. Omit to leave the title unchanged.
+  # @option options [integer] :date_due
+  #   New due date as a Unix timestamp in seconds. Pass 0 to clear the due date: the to-do stays a to-do and keeps appearing in todos.list, just without a date_due (stored as date_due equal to date_created). Omit to leave the due date unchanged.
+  # @option options [integer] :date_snoozed_until
+  #   Unix timestamp in seconds for when a snoozed to-do resurfaces. Required when status is snoozed. On its own, without a status, it re-snoozes an already snoozed to-do to a new time. Ignored when status is pending (which wakes the to-do) or completed.
+  # @see https://api.slack.com/methods/todos.update
+  # @see https://github.com/slack-ruby/slack-api-ref/blob/master/methods/todos/todos.update.json
+  #
+  # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/todos.rb:66
+  def todos_update(options = T.unsafe(nil)); end
 end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/endpoints/tooling_tokens.rb:8
@@ -6124,2268 +6537,2436 @@ class Slack::Web::Api::Errors::Accesslimited < ::Slack::Web::Api::Errors::SlackE
 class Slack::Web::Api::Errors::AccountInactive < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:13
-class Slack::Web::Api::Errors::ActionAlreadyInProgress < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AclAlreadySet < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:14
-class Slack::Web::Api::Errors::AdminAnalyticsDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ActionAlreadyInProgress < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:15
-class Slack::Web::Api::Errors::AdminUnauthorized < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AdminAnalyticsDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:16
-class Slack::Web::Api::Errors::AgentPromptDisplayNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AdminApprovalRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:17
-class Slack::Web::Api::Errors::AgentRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AdminUnauthorized < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:18
-class Slack::Web::Api::Errors::AlreadyASkill < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AgentPromptDisplayNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:19
-class Slack::Web::Api::Errors::AlreadyApproved < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AgentRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:20
-class Slack::Web::Api::Errors::AlreadyArchived < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AgentSkillLimitReached < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:21
-class Slack::Web::Api::Errors::AlreadyInChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AiExcludedFile < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:22
-class Slack::Web::Api::Errors::AlreadyInTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyASkill < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:23
-class Slack::Web::Api::Errors::AlreadyInTeamInvitedUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyApproved < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:24
-class Slack::Web::Api::Errors::AlreadyInvited < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyArchived < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:25
-class Slack::Web::Api::Errors::AlreadyPinned < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyInChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:26
-class Slack::Web::Api::Errors::AlreadyProcessed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyInTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:27
-class Slack::Web::Api::Errors::AlreadyReacted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyInTeamInvitedUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:28
-class Slack::Web::Api::Errors::AlreadyStarred < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyInvited < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:29
-class Slack::Web::Api::Errors::AltTxtTooLarge < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyPinned < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:30
-class Slack::Web::Api::Errors::AnalyticsUnavailable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyProcessed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:31
-class Slack::Web::Api::Errors::AppAccessRestricted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyReacted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:32
-class Slack::Web::Api::Errors::AppAclNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadySaved < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:33
-class Slack::Web::Api::Errors::AppAclWriteFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AlreadyStarred < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:34
-class Slack::Web::Api::Errors::AppCannotJoinChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AltTxtTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:35
-class Slack::Web::Api::Errors::AppEditDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AmbiguousViewKey < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:36
-class Slack::Web::Api::Errors::AppManagementAppNotInstalledOnOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AnalyticsUnavailable < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:37
-class Slack::Web::Api::Errors::AppMissingActionUrl < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppAccessRestricted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:38
-class Slack::Web::Api::Errors::AppNotAdminApproved < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppAclNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:39
-class Slack::Web::Api::Errors::AppNotEligible < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppAclWriteFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:40
-class Slack::Web::Api::Errors::AppNotEligibleForAutoInstall < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppAlreadyManaged < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:41
-class Slack::Web::Api::Errors::AppNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppApprovalRequestDenied < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:42
-class Slack::Web::Api::Errors::AppNotHosted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppApprovalRequestEligible < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:43
-class Slack::Web::Api::Errors::AppNotManaged < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppApprovalRequestPending < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:44
-class Slack::Web::Api::Errors::AppNotOrgInstalled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppCannotJoinChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:45
-class Slack::Web::Api::Errors::AppNotOwnedByManagerApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppEditDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:46
-class Slack::Web::Api::Errors::AppNotSubscribed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppIdMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:47
-class Slack::Web::Api::Errors::AppOwnerNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppManagedByOtherManagerApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:48
-class Slack::Web::Api::Errors::AppRestrictedOrgWide < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppManagementAppNotInstalledOnOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:49
-class Slack::Web::Api::Errors::ApprovalInactive < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppMissingActionUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:50
-class Slack::Web::Api::Errors::ApprovalNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotAdminApproved < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:51
-class Slack::Web::Api::Errors::ArchiveNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotAgent < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:52
-class Slack::Web::Api::Errors::AsUserNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotEligible < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:53
-class Slack::Web::Api::Errors::AssistantSearchContextDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:54
-class Slack::Web::Api::Errors::AtLeastOneSessionSettingRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotHosted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:55
-class Slack::Web::Api::Errors::AttachmentPayloadLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotManaged < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:56
-class Slack::Web::Api::Errors::AudienceTooLarge < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotOrgAware < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:57
-class Slack::Web::Api::Errors::AuthMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotOrgInstalled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:58
-class Slack::Web::Api::Errors::AuthorizationNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotOwnedByManagerApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:59
-class Slack::Web::Api::Errors::AutoInstallRuleCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotSubscribed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:60
-class Slack::Web::Api::Errors::AutoProvisionFailure < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:61
-class Slack::Web::Api::Errors::AutoProvisionRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppOwnerNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:62
-class Slack::Web::Api::Errors::BadClientSecret < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AppRestrictedOrgWide < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:63
-class Slack::Web::Api::Errors::BadHandle < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ApprovalInactive < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:64
-class Slack::Web::Api::Errors::BadImage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ApprovalNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:65
-class Slack::Web::Api::Errors::BadRedirectUri < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ArchiveNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:66
-class Slack::Web::Api::Errors::BadTimestamp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AsUserNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:67
-class Slack::Web::Api::Errors::BadTitle < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AssistantSearchContextDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:68
-class Slack::Web::Api::Errors::BadToken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AtLeastOneSessionSettingRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:69
-class Slack::Web::Api::Errors::BadUrl < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AttachmentPayloadLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:70
-class Slack::Web::Api::Errors::BadUsers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AudienceTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:71
-class Slack::Web::Api::Errors::BarrierAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AuthMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:72
-class Slack::Web::Api::Errors::BarrierNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AuthUrlHostNotRegistered < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:73
-class Slack::Web::Api::Errors::BarrieredFromUsergroupsNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AuthorizationNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:74
-class Slack::Web::Api::Errors::BlockMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AutoProvisionFailure < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:75
-class Slack::Web::Api::Errors::BlockedFileType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::AutoProvisionRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:76
-class Slack::Web::Api::Errors::BotNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadClientSecret < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:77
-class Slack::Web::Api::Errors::BotUserRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadHandle < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:78
-class Slack::Web::Api::Errors::BotsNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadImage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:79
-class Slack::Web::Api::Errors::BotsNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadRedirectUri < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:80
-class Slack::Web::Api::Errors::CanNotUninstall < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadTimestamp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:81
-class Slack::Web::Api::Errors::CannotAddBot < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadTitle < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:82
-class Slack::Web::Api::Errors::CannotAddLegacyDisconnectedChannelToWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadToken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:83
-class Slack::Web::Api::Errors::CannotAddMoreChannelsToGroup < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:84
-class Slack::Web::Api::Errors::CannotAddMoreGroupsToChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BadUsers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:85
-class Slack::Web::Api::Errors::CannotAddOthers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BarrierAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:86
-class Slack::Web::Api::Errors::CannotAddOthersRecurring < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BarrierNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:87
-class Slack::Web::Api::Errors::CannotAddProfileOnlyUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BarrieredFromUsergroupsNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:88
-class Slack::Web::Api::Errors::CannotAddSlackbot < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BlockMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:89
-class Slack::Web::Api::Errors::CannotAuthUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BlockedFileType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:90
-class Slack::Web::Api::Errors::CannotBookmarkFromExternalOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BotCanOnlyReinstall < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:91
-class Slack::Web::Api::Errors::CannotBookmarkRestrictedSharingEnabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BotNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:92
-class Slack::Web::Api::Errors::CannotCompleteOthers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BotUserRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:93
-class Slack::Web::Api::Errors::CannotCompleteRecurring < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BotsNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:94
-class Slack::Web::Api::Errors::CannotCreateChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::BotsNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:95
-class Slack::Web::Api::Errors::CannotCreateDialog < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanNotUninstall < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:96
-class Slack::Web::Api::Errors::CannotFetchVersions < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAbandonApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:97
-class Slack::Web::Api::Errors::CannotFindChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddBot < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:98
-class Slack::Web::Api::Errors::CannotFindMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddCollaborator < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:99
-class Slack::Web::Api::Errors::CannotFindService < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddLegacyDisconnectedChannelToWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:100
-class Slack::Web::Api::Errors::CannotInstallAnOrgInstalledApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddMoreChannelsToGroup < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:101
-class Slack::Web::Api::Errors::CannotInvalidatePrimaryOwner < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddMoreGroupsToChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:102
-class Slack::Web::Api::Errors::CannotKickHomeTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddOthers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:103
-class Slack::Web::Api::Errors::CannotKickTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddOthersRecurring < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:104
-class Slack::Web::Api::Errors::CannotModifyExternalGuest < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddProfileOnlyUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:105
-class Slack::Web::Api::Errors::CannotModifyPrefAfterCreation < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAddSlackbot < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:106
-class Slack::Web::Api::Errors::CannotModifyPrimaryOwner < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotAuthUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:107
-class Slack::Web::Api::Errors::CannotModifyRoleAdmin < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotBookmarkFromExternalOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:108
-class Slack::Web::Api::Errors::CannotMoveLocalChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotBookmarkRestrictedSharingEnabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:109
-class Slack::Web::Api::Errors::CannotParse < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotCompleteOthers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:110
-class Slack::Web::Api::Errors::CannotParseAttachment < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotCompleteRecurring < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:111
-class Slack::Web::Api::Errors::CannotPrompt < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotCreateChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:112
-class Slack::Web::Api::Errors::CannotProvideBothMarkdownTextAndChunks < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotCreateDialog < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:113
-class Slack::Web::Api::Errors::CannotReplyToMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotFetchVersions < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:114
-class Slack::Web::Api::Errors::CannotResetBot < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotFindChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:115
-class Slack::Web::Api::Errors::CannotResetPrimaryOwner < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotFindMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:116
-class Slack::Web::Api::Errors::CannotResolveAlias < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotFindService < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:117
-class Slack::Web::Api::Errors::CannotSetOrgAdminToRegularAtWorkspaceLevel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotInstallAnOrgInstalledApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:118
-class Slack::Web::Api::Errors::CannotSetThisGuestToRegularAtTeamLevel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotInvalidatePrimaryOwner < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:119
-class Slack::Web::Api::Errors::CannotShareCrossWorkspaceChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotKickHomeTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:120
-class Slack::Web::Api::Errors::CannotShareMandatoryChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotKickTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:121
-class Slack::Web::Api::Errors::CannotUnfurlMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotListCollaborators < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:122
-class Slack::Web::Api::Errors::CannotUnfurlUrl < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotModifyExternalGuest < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:123
-class Slack::Web::Api::Errors::CannotUpdateAdminUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotModifyPrefAfterCreation < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:124
-class Slack::Web::Api::Errors::CantArchiveGeneral < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotModifyPrimaryOwner < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:125
-class Slack::Web::Api::Errors::CantArchiveRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotModifyRoleAdmin < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:126
-class Slack::Web::Api::Errors::CantBroadcastMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotMoveLocalChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:127
-class Slack::Web::Api::Errors::CantDelete < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotParse < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:128
-class Slack::Web::Api::Errors::CantDeleteFile < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotParseAttachment < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:129
-class Slack::Web::Api::Errors::CantDeleteMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotPrompt < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:130
-class Slack::Web::Api::Errors::CantInvite < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotProvideBothMarkdownTextAndChunks < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:131
-class Slack::Web::Api::Errors::CantInviteSelf < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotRemoveCollaborator < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:132
-class Slack::Web::Api::Errors::CantKickFromGeneral < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotRemoveManagerAppBot < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:133
-class Slack::Web::Api::Errors::CantKickSelf < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotRemoveOwner < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:134
-class Slack::Web::Api::Errors::CantLeaveGeneral < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotReplyToMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:135
-class Slack::Web::Api::Errors::CantUpdateMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotResetBot < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:136
-class Slack::Web::Api::Errors::CanvasContentFetchFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotResetPrimaryOwner < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:137
-class Slack::Web::Api::Errors::CanvasContentUpdateFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotResolveAlias < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:138
-class Slack::Web::Api::Errors::CanvasCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotSetOrgAdminToRegularAtWorkspaceLevel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:139
-class Slack::Web::Api::Errors::CanvasDeleted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotSetThisGuestToRegularAtTeamLevel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:140
-class Slack::Web::Api::Errors::CanvasDeletingDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotShareCrossWorkspaceChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:141
-class Slack::Web::Api::Errors::CanvasDisabledFileTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotShareMandatoryChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:142
-class Slack::Web::Api::Errors::CanvasDisabledUserTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotUnfurlMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:143
-class Slack::Web::Api::Errors::CanvasEditingFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotUnfurlUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:144
-class Slack::Web::Api::Errors::CanvasEditingLocked < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CannotUpdateAdminUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:145
-class Slack::Web::Api::Errors::CanvasGloballyDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantArchiveGeneral < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:146
-class Slack::Web::Api::Errors::CanvasNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantArchiveRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:147
-class Slack::Web::Api::Errors::CanvasTabCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantBroadcastMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:148
-class Slack::Web::Api::Errors::CanvasTooLarge < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantDelete < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:149
-class Slack::Web::Api::Errors::CategoryInactive < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantDeleteFile < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:150
-class Slack::Web::Api::Errors::ChannelAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantDeleteMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:151
-class Slack::Web::Api::Errors::ChannelArchived < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantInvite < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:152
-class Slack::Web::Api::Errors::ChannelCannotBeUnshared < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantInviteSelf < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:153
-class Slack::Web::Api::Errors::ChannelCanvasAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantKickFromGeneral < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:154
-class Slack::Web::Api::Errors::ChannelCanvasCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantKickSelf < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:155
-class Slack::Web::Api::Errors::ChannelConversionInProgress < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantLeaveGeneral < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:156
-class Slack::Web::Api::Errors::ChannelConversionIncomplete < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CantUpdateMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:157
-class Slack::Web::Api::Errors::ChannelCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasContentFetchFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:158
-class Slack::Web::Api::Errors::ChannelFrozen < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasContentUpdateFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:159
-class Slack::Web::Api::Errors::ChannelIdsRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:160
-class Slack::Web::Api::Errors::ChannelIsArchived < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasDeleted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:161
-class Slack::Web::Api::Errors::ChannelIsLimitedAccess < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasDeletingDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:162
-class Slack::Web::Api::Errors::ChannelIsNotPrivate < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasDisabledFileTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:163
-class Slack::Web::Api::Errors::ChannelMentionSyncRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasDisabledUserTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:164
-class Slack::Web::Api::Errors::ChannelNotArchived < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasEditingFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:165
-class Slack::Web::Api::Errors::ChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasEditingLocked < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:166
-class Slack::Web::Api::Errors::ChannelNotOrgWideShared < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasGloballyDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:167
-class Slack::Web::Api::Errors::ChannelNotViewable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:168
-class Slack::Web::Api::Errors::ChannelOwnerRestriction < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasTabCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:169
-class Slack::Web::Api::Errors::ChannelRestrictionRequiresAppAccess < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CanvasTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:170
-class Slack::Web::Api::Errors::ChannelRestrictionsNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CategoryInactive < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:171
-class Slack::Web::Api::Errors::ChannelSharedWithNonapprovedTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:172
-class Slack::Web::Api::Errors::ChannelTypeNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelArchived < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:173
-class Slack::Web::Api::Errors::ChannelsLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelCannotBeUnshared < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:174
-class Slack::Web::Api::Errors::ClientIdMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelCanvasAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:175
-class Slack::Web::Api::Errors::ClientIdTokenMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelCanvasCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:176
-class Slack::Web::Api::Errors::CodeAlreadyUsed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelConversionInProgress < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:177
-class Slack::Web::Api::Errors::CollidingWithBuiltin < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelConversionIncomplete < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:178
-class Slack::Web::Api::Errors::ColumnIdNotProvided < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:179
-class Slack::Web::Api::Errors::ColumnNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelFrozen < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:180
-class Slack::Web::Api::Errors::CommentsFetchFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelIdsRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:181
-class Slack::Web::Api::Errors::ConfigNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelIsArchived < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:182
-class Slack::Web::Api::Errors::ConnectedOrgDenied < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelIsLimitedAccess < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:183
-class Slack::Web::Api::Errors::ConnectedTeamDenied < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelIsNotPrivate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:184
-class Slack::Web::Api::Errors::ConnectedTeamPassedInIsNotTopLevelTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelMentionSyncRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:185
-class Slack::Web::Api::Errors::ConnectedUserDenied < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelNotArchived < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:186
-class Slack::Web::Api::Errors::ConnectionLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:187
-class Slack::Web::Api::Errors::ConnectionLimitExceededPending < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelNotOrgWideShared < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:188
-class Slack::Web::Api::Errors::ContentTooLarge < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelNotViewable < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:189
-class Slack::Web::Api::Errors::ContextChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelOwnerRestriction < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:190
-class Slack::Web::Api::Errors::CouldNotArchiveChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelRestrictionRequiresAppAccess < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:191
-class Slack::Web::Api::Errors::CouldNotConvertChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelRestrictionsNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:192
-class Slack::Web::Api::Errors::CouldNotCreateChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelSharedWithNonapprovedTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:193
-class Slack::Web::Api::Errors::CouldNotCreateWorkspace < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelTypeNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:194
-class Slack::Web::Api::Errors::CouldNotDeleteChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ChannelsLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:195
-class Slack::Web::Api::Errors::CouldNotExport < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ClientIdMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:196
-class Slack::Web::Api::Errors::CouldNotGetConversationPrefs < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ClientIdTokenMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:197
-class Slack::Web::Api::Errors::CouldNotGetRetention < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CodeAlreadyUsed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:198
-class Slack::Web::Api::Errors::CouldNotGetTeams < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CollidingWithBuiltin < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:199
-class Slack::Web::Api::Errors::CouldNotRemoveRetention < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ColumnIdNotProvided < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:200
-class Slack::Web::Api::Errors::CouldNotRenameChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ColumnNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:201
-class Slack::Web::Api::Errors::CouldNotSetChannelPref < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CommentsFetchFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:202
-class Slack::Web::Api::Errors::CouldNotSetRetention < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConfigNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:203
-class Slack::Web::Api::Errors::CouldNotSetTeamsForChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConnectedOrgDenied < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:204
-class Slack::Web::Api::Errors::CouldNotUnarchiveChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConnectedTeamDenied < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:205
-class Slack::Web::Api::Errors::CustomIntegrationNotAllowedAtEnterprise < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConnectedTeamPassedInIsNotTopLevelTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:206
-class Slack::Web::Api::Errors::DataNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConnectedUserDenied < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:207
-class Slack::Web::Api::Errors::DataNotAvailableForDate < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConnectionLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:208
-class Slack::Web::Api::Errors::DatastoreError < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConnectionLimitExceededPending < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:209
-class Slack::Web::Api::Errors::DatastoreMigrationInProgress < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ContentFileIdConflict < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:210
-class Slack::Web::Api::Errors::DateBeforeCreatedDate < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ContentTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:211
-class Slack::Web::Api::Errors::DeactivationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ContextChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:212
-class Slack::Web::Api::Errors::DefaultChannelRestricted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ConversionAlreadyStarted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:213
-class Slack::Web::Api::Errors::DefaultOrgWideChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotArchiveChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:214
-class Slack::Web::Api::Errors::DeleteNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotConvertChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:215
-class Slack::Web::Api::Errors::DeprecatedEndpoint < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotCreateChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:216
-class Slack::Web::Api::Errors::DescriptionTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotCreateWorkspace < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:217
-class Slack::Web::Api::Errors::DifferentTeamOwnsMessageMetadataForChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotDeleteChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:218
-class Slack::Web::Api::Errors::DisallowedAction < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotExport < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:219
-class Slack::Web::Api::Errors::DiscoverabilitySettingInvalid < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotGetConversationPrefs < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:220
-class Slack::Web::Api::Errors::DisplayNameTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotGetRetention < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:221
-class Slack::Web::Api::Errors::DomainTaken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotGetTeams < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:222
-class Slack::Web::Api::Errors::DraftAlreadyDeleted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotRemoveRetention < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:223
-class Slack::Web::Api::Errors::DraftAlreadySent < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotRenameChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:224
-class Slack::Web::Api::Errors::DraftHasConflict < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotSetChannelPref < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:225
-class Slack::Web::Api::Errors::DraftNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotSetRetention < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:226
-class Slack::Web::Api::Errors::DuplicateChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotSetTeamsForChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:227
-class Slack::Web::Api::Errors::DuplicateCommand < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CouldNotUnarchiveChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:228
-class Slack::Web::Api::Errors::DuplicateExternalId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CspFileIdConflict < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:229
-class Slack::Web::Api::Errors::DuplicateMessageNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CustomCategoryNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:230
-class Slack::Web::Api::Errors::DuplicatedItemNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::CustomIntegrationNotAllowedAtEnterprise < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:231
-class Slack::Web::Api::Errors::DynamicClientRegistrationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DataNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:232
-class Slack::Web::Api::Errors::DynamicClientRegistrationInvalidRedirectUri < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DataNotAvailableForDate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:233
-class Slack::Web::Api::Errors::DynamicClientRegistrationInvalidResponse < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DatastoreError < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:234
-class Slack::Web::Api::Errors::DynamicClientRegistrationMissingOauthEndpoints < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DatastoreMigrationInProgress < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:235
-class Slack::Web::Api::Errors::DynamicClientRegistrationNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DateBeforeCreatedDate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:236
-class Slack::Web::Api::Errors::DynamicClientRegistrationRejected < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:995
-Slack::Web::Api::Errors::ERROR_CLASSES = T.let(T.unsafe(nil), Hash)
+class Slack::Web::Api::Errors::DateSnoozedUntilRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:237
-class Slack::Web::Api::Errors::EditWindowClosed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DeactivationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:238
-class Slack::Web::Api::Errors::EkmAccessDenied < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DefaultChannelRestricted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:239
-class Slack::Web::Api::Errors::EmaDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DefaultOrgWideChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:240
-class Slack::Web::Api::Errors::EmaIssuerMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DeleteNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:241
-class Slack::Web::Api::Errors::EmaTenantMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DeprecatedEndpoint < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:242
-class Slack::Web::Api::Errors::EmailDoesNotMatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DescriptionTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:243
-class Slack::Web::Api::Errors::EmailNotVerified < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DifferentTeamOwnsMessageMetadataForChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:244
-class Slack::Web::Api::Errors::EmailTaken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DisallowedAction < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:245
-class Slack::Web::Api::Errors::EmojiLimitReached < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DisconnectUrlHostNotRegistered < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:246
-class Slack::Web::Api::Errors::EmojiNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DiscoverabilitySettingInvalid < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:247
-class Slack::Web::Api::Errors::EmptyName < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DisplayNameRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:248
-class Slack::Web::Api::Errors::EndpointUnavailable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DisplayNameTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:249
-class Slack::Web::Api::Errors::EnterpriseIsRestricted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DomainTaken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:250
-class Slack::Web::Api::Errors::EnterpriseNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DraftAlreadyDeleted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:251
-class Slack::Web::Api::Errors::EnterpriseOnlyFeature < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DraftAlreadySent < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:252
-class Slack::Web::Api::Errors::EntitiesNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DraftHasConflict < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:253
-class Slack::Web::Api::Errors::EntityMetadataDoesNotMatchTrigger < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DraftNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:254
-class Slack::Web::Api::Errors::EntityNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DuplicateChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:255
-class Slack::Web::Api::Errors::ErrorAddingCollaborators < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DuplicateCommand < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:256
-class Slack::Web::Api::Errors::ErrorBadFormat < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DuplicateExternalId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:257
-class Slack::Web::Api::Errors::ErrorBadNameI18n < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DuplicateMessageNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:258
-class Slack::Web::Api::Errors::ErrorBadUpload < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DuplicatedItemNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:259
-class Slack::Web::Api::Errors::ErrorBadWide < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DynamicClientRegistrationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:260
-class Slack::Web::Api::Errors::ErrorInvalidAlias < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DynamicClientRegistrationInvalidRedirectUri < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:261
-class Slack::Web::Api::Errors::ErrorInvalidChannels < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DynamicClientRegistrationInvalidResponse < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:262
-class Slack::Web::Api::Errors::ErrorInvalidEmojiToRename < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DynamicClientRegistrationMissingOauthEndpoints < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:263
-class Slack::Web::Api::Errors::ErrorLowerCaseNamesOnly < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DynamicClientRegistrationNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:264
-class Slack::Web::Api::Errors::ErrorMissingName < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::DynamicClientRegistrationRejected < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1083
+Slack::Web::Api::Errors::ERROR_CLASSES = T.let(T.unsafe(nil), Hash)
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:265
-class Slack::Web::Api::Errors::ErrorModifyingWorkflows < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EditWindowClosed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:266
-class Slack::Web::Api::Errors::ErrorNameTaken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EkmAccessDenied < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:267
-class Slack::Web::Api::Errors::ErrorNameTakenI18n < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmaDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:268
-class Slack::Web::Api::Errors::ErrorNoImage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmaIssuerMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:269
-class Slack::Web::Api::Errors::ErrorRemovingCollaborators < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmaTenantMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:270
-class Slack::Web::Api::Errors::ErrorTooBig < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmailDoesNotMatch < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:271
-class Slack::Web::Api::Errors::ErrorUnpublishingWorkflows < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmailNotVerified < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:272
-class Slack::Web::Api::Errors::ExamplePromptTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmailTaken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:273
-class Slack::Web::Api::Errors::ExchangedTriggerId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmojiLimitReached < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:274
-class Slack::Web::Api::Errors::ExecutionNotInRunningState < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmojiNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:275
-class Slack::Web::Api::Errors::ExpiredToken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EmptyName < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:276
-class Slack::Web::Api::Errors::ExpiredTriggerId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EndpointUnavailable < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:277
-class Slack::Web::Api::Errors::ExternalChannelMigrating < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EnterpriseIsRestricted < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:278
-class Slack::Web::Api::Errors::ExternalLimitedRestriction < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EnterpriseNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:279
-class Slack::Web::Api::Errors::ExternalTeamNotConnectedToThisOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EnterpriseOnlyFeature < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:280
-class Slack::Web::Api::Errors::ExternallySharedOrDisconnectedChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EntitiesNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:281
-class Slack::Web::Api::Errors::FailToGetTeamsForRestrictedUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EntityMetadataDoesNotMatchTrigger < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:282
-class Slack::Web::Api::Errors::FailedAddingCollaborator < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::EntityNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:283
-class Slack::Web::Api::Errors::FailedCreatingApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorAddingCollaborators < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:284
-class Slack::Web::Api::Errors::FailedDatastoreOperation < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorBadFormat < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:285
-class Slack::Web::Api::Errors::FailedExport < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorBadNameI18n < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:286
-class Slack::Web::Api::Errors::FailedForAllUsers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorBadUpload < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:287
-class Slack::Web::Api::Errors::FailedForSomeEntities < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorBadWide < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:288
-class Slack::Web::Api::Errors::FailedForSomeSkills < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorInvalidAlias < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:289
-class Slack::Web::Api::Errors::FailedForSomeUsers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorInvalidChannels < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:290
-class Slack::Web::Api::Errors::FailedForSomeUsersAndEntities < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorInvalidEmojiToRename < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:291
-class Slack::Web::Api::Errors::FailedGeneratingAppToken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorLowerCaseNamesOnly < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:292
-class Slack::Web::Api::Errors::FailedJobEnqueue < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorMissingName < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:293
-class Slack::Web::Api::Errors::FailedLookingUpUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorModifyingWorkflows < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:294
-class Slack::Web::Api::Errors::FailedSendingDialog < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorNameTaken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:295
-class Slack::Web::Api::Errors::FailedToAddEmoji < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorNameTakenI18n < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:296
-class Slack::Web::Api::Errors::FailedToAliasEmoji < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorNoImage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:297
-class Slack::Web::Api::Errors::FailedToFetchActiveTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorRemovingCollaborators < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:298
-class Slack::Web::Api::Errors::FailedToFetchInfo < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorTooBig < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:299
-class Slack::Web::Api::Errors::FailedToRemoveEmoji < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ErrorUnpublishingWorkflows < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:300
-class Slack::Web::Api::Errors::FailedToRemoveGroupUsers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExamplePromptTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:301
-class Slack::Web::Api::Errors::FailedToRemoveUserFromWorkspace < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExchangedTriggerId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:302
-class Slack::Web::Api::Errors::FailedToRenameEmoji < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExecutionNotInRunningState < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:303
-class Slack::Web::Api::Errors::FailedToSendInvite < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExpiredToken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:304
-class Slack::Web::Api::Errors::FailedToSetAdminOnWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExpiredTriggerId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:305
-class Slack::Web::Api::Errors::FailedToSetDefaultChannels < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExternalChannelMigrating < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:306
-class Slack::Web::Api::Errors::FailedToSetDescription < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExternalLimitedRestriction < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:307
-class Slack::Web::Api::Errors::FailedToSetDiscoverability < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExternalTeamNotConnectedToThisOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:308
-class Slack::Web::Api::Errors::FailedToSetExpiration < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ExternallySharedOrDisconnectedChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:309
-class Slack::Web::Api::Errors::FailedToSetIcon < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailToGetTeamsForRestrictedUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:310
-class Slack::Web::Api::Errors::FailedToSetName < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedAddingCollaborator < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:311
-class Slack::Web::Api::Errors::FailedToSetOwnerOnWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedCreatingApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:312
-class Slack::Web::Api::Errors::FailedToSetRegularOnWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedDatastoreOperation < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:313
-class Slack::Web::Api::Errors::FailedToSetUserToAdmin < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedExport < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:314
-class Slack::Web::Api::Errors::FailedToSetUserToOwner < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedForAllUsers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:315
-class Slack::Web::Api::Errors::FailedToSetUserToRegular < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedForSomeEntities < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:316
-class Slack::Web::Api::Errors::FailedToStartTrial < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedForSomeSkills < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:317
-class Slack::Web::Api::Errors::FailedToUnlinkChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedForSomeUsers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:318
-class Slack::Web::Api::Errors::FailedToUnshare < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedForSomeUsersAndEntities < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:319
-class Slack::Web::Api::Errors::FailedToUpdateChannels < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedGeneratingAppToken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:320
-class Slack::Web::Api::Errors::FailedToUpdateUserIds < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedJobEnqueue < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:321
-class Slack::Web::Api::Errors::FailedToValidateCaller < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedLookingUpUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:322
-class Slack::Web::Api::Errors::FailedToValidateChannels < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedSendingDialog < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:323
-class Slack::Web::Api::Errors::FailedToValidateCustomMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToAddEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:324
-class Slack::Web::Api::Errors::FailedToValidateExpiration < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToAliasEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:325
-class Slack::Web::Api::Errors::FailedToValidateTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToFetchActiveTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:326
-class Slack::Web::Api::Errors::FailureRemovingEmoji < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToFetchInfo < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:327
-class Slack::Web::Api::Errors::FatalError < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToRemoveEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:328
-class Slack::Web::Api::Errors::FeatureDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToRemoveGroupUsers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:329
-class Slack::Web::Api::Errors::FeatureDisabledForLiteSandbox < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToRemoveUserFromWorkspace < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:330
-class Slack::Web::Api::Errors::FeatureNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToRenameEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:331
-class Slack::Web::Api::Errors::FeatureNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSendInvite < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:332
-class Slack::Web::Api::Errors::FetchMembersFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetAdminOnWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:333
-class Slack::Web::Api::Errors::FileAlreadyAdded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetDefaultChannels < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:334
-class Slack::Web::Api::Errors::FileChannelRenameError < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetDescription < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:335
-class Slack::Web::Api::Errors::FileCommentNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetDiscoverability < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:336
-class Slack::Web::Api::Errors::FileDeleted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetExpiration < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:337
-class Slack::Web::Api::Errors::FileDeletingDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetIcon < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:338
-class Slack::Web::Api::Errors::FileIsDeleted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetName < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:339
-class Slack::Web::Api::Errors::FileNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetOwnerOnWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:340
-class Slack::Web::Api::Errors::FileNotShared < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetRegularOnWorkspaces < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:341
-class Slack::Web::Api::Errors::FileNotYetAvailable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetUserToAdmin < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:342
-class Slack::Web::Api::Errors::FileShareLimitReached < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetUserToOwner < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:343
-class Slack::Web::Api::Errors::FileTypeNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToSetUserToRegular < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:344
-class Slack::Web::Api::Errors::FileUnderReview < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToStartTrial < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:345
-class Slack::Web::Api::Errors::FileUpdateFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToUnlinkChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:346
-class Slack::Web::Api::Errors::FileUploadSizeRestricted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToUnshare < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:347
-class Slack::Web::Api::Errors::FileUploadsDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToUpdateChannels < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:348
-class Slack::Web::Api::Errors::FileUploadsExceptImagesDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToUpdateUserIds < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:349
-class Slack::Web::Api::Errors::ForbiddenHandle < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToValidateCaller < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:350
-class Slack::Web::Api::Errors::ForbiddenName < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToValidateChannels < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:351
-class Slack::Web::Api::Errors::ForbiddenTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToValidateCustomMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:352
-class Slack::Web::Api::Errors::FreeTeamCanvasTabAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToValidateExpiration < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:353
-class Slack::Web::Api::Errors::FreeTeamNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailedToValidateTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:354
-class Slack::Web::Api::Errors::FreeTeamsCannotCreateStandaloneCanvases < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FailureRemovingEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:355
-class Slack::Web::Api::Errors::FreeTeamsCannotEditStandaloneCanvases < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FatalError < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:356
-class Slack::Web::Api::Errors::FrontlineMemberUsernameChangeNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FeatureDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:357
-class Slack::Web::Api::Errors::FunctionExecutionNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FeatureDisabledForLiteSandbox < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:358
-class Slack::Web::Api::Errors::FunctionNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FeatureNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:359
-class Slack::Web::Api::Errors::GroupAlreadyLinkedToChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FeatureNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:360
-class Slack::Web::Api::Errors::GroupMustNotBeEmpty < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FetchMembersFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:361
-class Slack::Web::Api::Errors::GroupNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FileAlreadyAdded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:362
-class Slack::Web::Api::Errors::HandleAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FileAlreadyAttached < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:363
-class Slack::Web::Api::Errors::HandleTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FileChannelRenameError < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:364
-class Slack::Web::Api::Errors::HasAlreadyConnectedToOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::FileCommentNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:365
+class Slack::Web::Api::Errors::FileContentFetchFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:366
+class Slack::Web::Api::Errors::FileDeleted < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:367
+class Slack::Web::Api::Errors::FileDeletingDisabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:368
+class Slack::Web::Api::Errors::FileEditingDisabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:369
+class Slack::Web::Api::Errors::FileEmpty < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:370
+class Slack::Web::Api::Errors::FileIsDeleted < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:371
+class Slack::Web::Api::Errors::FileNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:372
+class Slack::Web::Api::Errors::FileNotReady < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:373
+class Slack::Web::Api::Errors::FileNotShared < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:374
+class Slack::Web::Api::Errors::FileNotYetAvailable < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:375
+class Slack::Web::Api::Errors::FileShareLimitReached < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:376
+class Slack::Web::Api::Errors::FileSharingBlocked < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:377
+class Slack::Web::Api::Errors::FileTypeNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:378
+class Slack::Web::Api::Errors::FileUnderReview < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:379
+class Slack::Web::Api::Errors::FileUpdateFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:380
+class Slack::Web::Api::Errors::FileUploadSizeRestricted < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:381
+class Slack::Web::Api::Errors::FileUploadsDisabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:382
+class Slack::Web::Api::Errors::FileUploadsExceptImagesDisabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:383
+class Slack::Web::Api::Errors::FolderNotEmpty < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:384
+class Slack::Web::Api::Errors::ForbiddenHandle < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:385
+class Slack::Web::Api::Errors::ForbiddenName < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:386
+class Slack::Web::Api::Errors::ForbiddenTeam < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:387
+class Slack::Web::Api::Errors::FreeTeamCanvasTabAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:388
+class Slack::Web::Api::Errors::FreeTeamNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:389
+class Slack::Web::Api::Errors::FreeTeamsCannotCreateStandaloneCanvases < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:390
+class Slack::Web::Api::Errors::FreeTeamsCannotEditStandaloneCanvases < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:391
+class Slack::Web::Api::Errors::FrontlineMemberUsernameChangeNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:392
+class Slack::Web::Api::Errors::FunctionExecutionNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:393
+class Slack::Web::Api::Errors::FunctionNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:394
+class Slack::Web::Api::Errors::GroupAlreadyLinkedToChannel < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:395
+class Slack::Web::Api::Errors::GroupMustNotBeEmpty < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:396
+class Slack::Web::Api::Errors::GroupNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:397
+class Slack::Web::Api::Errors::HandleAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:398
+class Slack::Web::Api::Errors::HandleTooLong < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:399
+class Slack::Web::Api::Errors::HasAlreadyConnectedToOrg < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:400
 class Slack::Web::Api::Errors::HashConflict < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors/server_error.rb:21
 class Slack::Web::Api::Errors::HttpRequestError < ::Slack::Web::Api::Errors::ServerError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:366
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:401
 class Slack::Web::Api::Errors::IconNotAccessible < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:367
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:402
 class Slack::Web::Api::Errors::IdpKeysUnavailable < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:368
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:403
 class Slack::Web::Api::Errors::InactiveCall < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:369
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:404
 class Slack::Web::Api::Errors::InactiveInvite < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:370
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:405
 class Slack::Web::Api::Errors::IncludeDeactivatedUserWorkspacesInvalid < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:371
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:406
 class Slack::Web::Api::Errors::IncompleteAnalytics < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:372
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:407
 class Slack::Web::Api::Errors::InsecureRequest < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:373
-class Slack::Web::Api::Errors::InstructionsTooLarge < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:374
-class Slack::Web::Api::Errors::InsufficientPermissions < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:375
-class Slack::Web::Api::Errors::InsufficientPermissionsToShareChannel < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:376
-class Slack::Web::Api::Errors::InternalError < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:377
-class Slack::Web::Api::Errors::InvalidAction < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:378
-class Slack::Web::Api::Errors::InvalidActionToken < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:379
-class Slack::Web::Api::Errors::InvalidActor < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:380
-class Slack::Web::Api::Errors::InvalidAgent < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:381
-class Slack::Web::Api::Errors::InvalidApp < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:382
-class Slack::Web::Api::Errors::InvalidAppActionType < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:383
-class Slack::Web::Api::Errors::InvalidAppId < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:384
-class Slack::Web::Api::Errors::InvalidApprovedAcl < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:385
-class Slack::Web::Api::Errors::InvalidArgName < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:386
-class Slack::Web::Api::Errors::InvalidArgs < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:387
-class Slack::Web::Api::Errors::InvalidArguments < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:388
-class Slack::Web::Api::Errors::InvalidArrayArg < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:389
-class Slack::Web::Api::Errors::InvalidAttachment < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:390
-class Slack::Web::Api::Errors::InvalidAttachments < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:391
-class Slack::Web::Api::Errors::InvalidAudTenant < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:392
-class Slack::Web::Api::Errors::InvalidAudience < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:393
-class Slack::Web::Api::Errors::InvalidAuth < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:394
-class Slack::Web::Api::Errors::InvalidBlocks < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:395
-class Slack::Web::Api::Errors::InvalidBlocksFormat < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:396
-class Slack::Web::Api::Errors::InvalidBookmarkType < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:397
-class Slack::Web::Api::Errors::InvalidCallId < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:398
-class Slack::Web::Api::Errors::InvalidCategory < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:399
-class Slack::Web::Api::Errors::InvalidChannel < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:400
-class Slack::Web::Api::Errors::InvalidChannelForUra < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:401
-class Slack::Web::Api::Errors::InvalidChannelId < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:402
-class Slack::Web::Api::Errors::InvalidChannelProvided < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:403
-class Slack::Web::Api::Errors::InvalidChannelRestrictionMode < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:404
-class Slack::Web::Api::Errors::InvalidChannelType < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:405
-class Slack::Web::Api::Errors::InvalidChannelsLimit < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:406
-class Slack::Web::Api::Errors::InvalidCharset < ::Slack::Web::Api::Errors::SlackError; end
-
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:407
-class Slack::Web::Api::Errors::InvalidChildType < ::Slack::Web::Api::Errors::SlackError; end
-
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:408
-class Slack::Web::Api::Errors::InvalidChunks < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InstallationDenied < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:409
-class Slack::Web::Api::Errors::InvalidClient < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InstallationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:410
-class Slack::Web::Api::Errors::InvalidClientId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InstructionsTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:411
-class Slack::Web::Api::Errors::InvalidCode < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InsufficientPermissions < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:412
-class Slack::Web::Api::Errors::InvalidCodeVerifier < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InsufficientPermissionsToShareChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:413
-class Slack::Web::Api::Errors::InvalidColumnId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InternalError < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:414
-class Slack::Web::Api::Errors::InvalidColumnType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAccessoryUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:415
-class Slack::Web::Api::Errors::InvalidCommands < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAction < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:416
-class Slack::Web::Api::Errors::InvalidCopyAndSchemaArgs < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidActionToken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:417
-class Slack::Web::Api::Errors::InvalidCreatedBy < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidActor < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:418
-class Slack::Web::Api::Errors::InvalidCspDomain < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAgent < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:419
-class Slack::Web::Api::Errors::InvalidCursor < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:420
-class Slack::Web::Api::Errors::InvalidDatastore < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAppActionType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:421
-class Slack::Web::Api::Errors::InvalidDate < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAppId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:422
-class Slack::Web::Api::Errors::InvalidDomains < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidApprovalRequestReason < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:423
-class Slack::Web::Api::Errors::InvalidDuration < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidApprovedAcl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:424
-class Slack::Web::Api::Errors::InvalidEmail < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidArgName < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:425
-class Slack::Web::Api::Errors::InvalidEmoji < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidArgs < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:426
-class Slack::Web::Api::Errors::InvalidEmojiNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidArguments < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:427
-class Slack::Web::Api::Errors::InvalidEnterprise < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidArrayArg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:428
-class Slack::Web::Api::Errors::InvalidEntities < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAttachment < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:429
-class Slack::Web::Api::Errors::InvalidEntityId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAttachments < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:430
-class Slack::Web::Api::Errors::InvalidEventContext < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAudTenant < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:431
-class Slack::Web::Api::Errors::InvalidExp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAudience < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:432
-class Slack::Web::Api::Errors::InvalidExternalId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAuth < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:433
-class Slack::Web::Api::Errors::InvalidFieldOrData < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidAuthUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:434
-class Slack::Web::Api::Errors::InvalidFormData < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidBlocks < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:435
-class Slack::Web::Api::Errors::InvalidGrant < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidBlocksFormat < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:436
-class Slack::Web::Api::Errors::InvalidGrantType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidBookmarkType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:437
-class Slack::Web::Api::Errors::InvalidGroupProvided < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCallId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:438
-class Slack::Web::Api::Errors::InvalidHeaderEncoding < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCategory < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:439
-class Slack::Web::Api::Errors::InvalidHostTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:440
-class Slack::Web::Api::Errors::InvalidIconSize < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChannelForUra < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:441
-class Slack::Web::Api::Errors::InvalidInputType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChannelId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:442
-class Slack::Web::Api::Errors::InvalidIssuer < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChannelProvided < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:443
-class Slack::Web::Api::Errors::InvalidJti < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChannelRestrictionMode < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:444
-class Slack::Web::Api::Errors::InvalidJwks < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChannelType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:445
-class Slack::Web::Api::Errors::InvalidJwtFormat < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChannelsLimit < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:446
-class Slack::Web::Api::Errors::InvalidLimit < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCharset < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:447
-class Slack::Web::Api::Errors::InvalidLink < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChildType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:448
-class Slack::Web::Api::Errors::InvalidManagerApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidChunks < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:449
-class Slack::Web::Api::Errors::InvalidManifest < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidClient < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:450
-class Slack::Web::Api::Errors::InvalidMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidClientId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:451
-class Slack::Web::Api::Errors::InvalidMetadata < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCode < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:452
-class Slack::Web::Api::Errors::InvalidMetadataFilterKeys < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCodeVerifier < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:453
-class Slack::Web::Api::Errors::InvalidMetadataFormat < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidColumnId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:454
-class Slack::Web::Api::Errors::InvalidMetadataSchema < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidColumnType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:455
-class Slack::Web::Api::Errors::InvalidName < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCommands < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:456
-class Slack::Web::Api::Errors::InvalidNameMaxlength < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCopyAndSchemaArgs < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:457
-class Slack::Web::Api::Errors::InvalidNamePunctuation < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCreatedBy < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:458
-class Slack::Web::Api::Errors::InvalidNameRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCspDomain < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:459
-class Slack::Web::Api::Errors::InvalidNameSpecials < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidCursor < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:460
-class Slack::Web::Api::Errors::InvalidNamedEntities < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidDatastore < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:461
-class Slack::Web::Api::Errors::InvalidOooMessage < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidDate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:462
-class Slack::Web::Api::Errors::InvalidOpenidProviderMetadata < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidDisconnectUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:463
-class Slack::Web::Api::Errors::InvalidOptionId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidDomains < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:464
-class Slack::Web::Api::Errors::InvalidOriginLink < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidDuration < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:465
-class Slack::Web::Api::Errors::InvalidParameters < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidEmail < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:466
-class Slack::Web::Api::Errors::InvalidParentType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:467
-class Slack::Web::Api::Errors::InvalidPayloadEncoding < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidEmojiNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:468
-class Slack::Web::Api::Errors::InvalidPermission < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidEnterprise < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:469
-class Slack::Web::Api::Errors::InvalidPermissionSet < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidEntities < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:470
-class Slack::Web::Api::Errors::InvalidPermissionType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidEntityId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:471
-class Slack::Web::Api::Errors::InvalidPermissions < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidEventContext < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:472
-class Slack::Web::Api::Errors::InvalidPhoneNumber < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidExp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:473
-class Slack::Web::Api::Errors::InvalidPostType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidExternalId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:474
-class Slack::Web::Api::Errors::InvalidPresence < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidFieldOrData < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:475
-class Slack::Web::Api::Errors::InvalidPrimaryColumn < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidFileEncoding < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:476
-class Slack::Web::Api::Errors::InvalidPrivacy < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidFileType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:477
-class Slack::Web::Api::Errors::InvalidProfile < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidFilter < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:478
-class Slack::Web::Api::Errors::InvalidRecipientTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidFormData < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:479
-class Slack::Web::Api::Errors::InvalidReference < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidGrant < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:480
-class Slack::Web::Api::Errors::InvalidRefreshToken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidGrantType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:481
-class Slack::Web::Api::Errors::InvalidRequest < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidGroupProvided < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:482
-class Slack::Web::Api::Errors::InvalidRequestId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidHeaderEncoding < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:483
-class Slack::Web::Api::Errors::InvalidResource < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidHostTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:484
-class Slack::Web::Api::Errors::InvalidRestrictedSubjects < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidIconSize < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:485
-class Slack::Web::Api::Errors::InvalidRoleForUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidInputType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:486
-class Slack::Web::Api::Errors::InvalidRoleId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidIssuer < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:487
-class Slack::Web::Api::Errors::InvalidRowId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidJti < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:488
-class Slack::Web::Api::Errors::InvalidScheduledMessageId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidJwks < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:489
-class Slack::Web::Api::Errors::InvalidSchema < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidJwtFormat < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:490
-class Slack::Web::Api::Errors::InvalidScope < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidLimit < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:491
-class Slack::Web::Api::Errors::InvalidScopes < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidLink < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:492
-class Slack::Web::Api::Errors::InvalidSearchChannelType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidManagerApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:493
-class Slack::Web::Api::Errors::InvalidSenderSchema < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidManifest < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:494
-class Slack::Web::Api::Errors::InvalidSetting < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:495
-class Slack::Web::Api::Errors::InvalidShortcutType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidMetadata < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:496
-class Slack::Web::Api::Errors::InvalidSignature < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidMetadataFilterKeys < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:497
-class Slack::Web::Api::Errors::InvalidSort < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidMetadataFormat < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:498
-class Slack::Web::Api::Errors::InvalidSortDir < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidMetadataSchema < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:499
-class Slack::Web::Api::Errors::InvalidSource < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidName < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:500
-class Slack::Web::Api::Errors::InvalidStartTime < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidNameMaxlength < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:501
-class Slack::Web::Api::Errors::InvalidStartsWithAt < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidNamePunctuation < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:502
-class Slack::Web::Api::Errors::InvalidStatus < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidNameRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:503
-class Slack::Web::Api::Errors::InvalidSub < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidNameSpecials < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:504
-class Slack::Web::Api::Errors::InvalidSubId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidNamedEntities < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:505
-class Slack::Web::Api::Errors::InvalidSubIdFormat < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidOooMessage < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:506
-class Slack::Web::Api::Errors::InvalidTargetTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidOpenidProviderMetadata < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:507
-class Slack::Web::Api::Errors::InvalidTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidOptionId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:508
-class Slack::Web::Api::Errors::InvalidTeamId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidOriginLink < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:509
-class Slack::Web::Api::Errors::InvalidTeamIds < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidParameters < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:510
-class Slack::Web::Api::Errors::InvalidTextBlock < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidParentType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:511
-class Slack::Web::Api::Errors::InvalidThreadTs < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPayloadEncoding < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:512
-class Slack::Web::Api::Errors::InvalidTime < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPermission < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:513
-class Slack::Web::Api::Errors::InvalidTimestamp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPermissionSet < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:514
-class Slack::Web::Api::Errors::InvalidTitle < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPermissionType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:515
-class Slack::Web::Api::Errors::InvalidToken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPermissions < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:516
-class Slack::Web::Api::Errors::InvalidTrigger < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPhoneNumber < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:517
-class Slack::Web::Api::Errors::InvalidTriggerId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPostType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:518
-class Slack::Web::Api::Errors::InvalidTsLatest < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPrStatus < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:519
-class Slack::Web::Api::Errors::InvalidTsOldest < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPrUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:520
-class Slack::Web::Api::Errors::InvalidTypHeader < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPresence < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:521
-class Slack::Web::Api::Errors::InvalidType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPrimaryColumn < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:522
-class Slack::Web::Api::Errors::InvalidTypes < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidPrivacy < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:523
-class Slack::Web::Api::Errors::InvalidUnfurlId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidProfile < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:524
-class Slack::Web::Api::Errors::InvalidUnfurlsFormat < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRecipientTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:525
-class Slack::Web::Api::Errors::InvalidUrl < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidReference < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:526
-class Slack::Web::Api::Errors::InvalidUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRefreshToken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:527
-class Slack::Web::Api::Errors::InvalidUserCombination < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRequest < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:528
-class Slack::Web::Api::Errors::InvalidUserId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRequestId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:529
-class Slack::Web::Api::Errors::InvalidUsergroup < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidResource < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:530
-class Slack::Web::Api::Errors::InvalidUsers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRestrictedSubjects < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:531
-class Slack::Web::Api::Errors::InvalidValue < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRoleForUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:532
-class Slack::Web::Api::Errors::InvalidView < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRoleId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:533
-class Slack::Web::Api::Errors::InvalidViewMetadata < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidRowId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:534
-class Slack::Web::Api::Errors::InvalidViewType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidScheduledMessageId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:535
-class Slack::Web::Api::Errors::InvalidVisibility < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSchema < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:536
-class Slack::Web::Api::Errors::InvalidVoteValue < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidScope < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:537
-class Slack::Web::Api::Errors::InvalidWorkflowAuthStrategy < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidScopes < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:538
-class Slack::Web::Api::Errors::InvalidWorkspaceFilter < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSearchChannelType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:539
-class Slack::Web::Api::Errors::InviteAlreadyApproved < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSenderSchema < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:540
-class Slack::Web::Api::Errors::InviteAlreadyDenied < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSetting < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:541
-class Slack::Web::Api::Errors::InviteExpired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidShortcutType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:542
-class Slack::Web::Api::Errors::InviteFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSignature < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:543
-class Slack::Web::Api::Errors::InviteFromSameOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSort < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:544
-class Slack::Web::Api::Errors::InviteLookupError < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSortDir < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:545
-class Slack::Web::Api::Errors::InviteNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSource < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:546
-class Slack::Web::Api::Errors::InviteUsed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidStartTime < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:547
-class Slack::Web::Api::Errors::InvitedUserNotCreated < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidStartsWithAt < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:548
-class Slack::Web::Api::Errors::InvitedUserNotReactivated < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidStatus < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:549
-class Slack::Web::Api::Errors::InviteeCantSeeChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSub < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:550
-class Slack::Web::Api::Errors::InviterEmailNotVerified < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSubId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:551
-class Slack::Web::Api::Errors::InvitorCannotSeeChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidSubIdFormat < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:552
-class Slack::Web::Api::Errors::IsATemplate < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTargetTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:553
-class Slack::Web::Api::Errors::IsArchived < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:554
-class Slack::Web::Api::Errors::IsBot < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTeamId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:555
-class Slack::Web::Api::Errors::IsIdpManaged < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTeamIds < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:556
-class Slack::Web::Api::Errors::IsInactive < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTextBlock < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:557
-class Slack::Web::Api::Errors::IsPendingConnectedToOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidThreadTs < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:558
-class Slack::Web::Api::Errors::JobNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTime < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:559
-class Slack::Web::Api::Errors::JwksUriNotHttps < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTimeRange < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:560
-class Slack::Web::Api::Errors::JwtAlreadyUsed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTimestamp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:561
-class Slack::Web::Api::Errors::JwtExpired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTitle < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:562
-class Slack::Web::Api::Errors::LastMember < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTodoId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:563
-class Slack::Web::Api::Errors::LeaveFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidToken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:564
-class Slack::Web::Api::Errors::LeavingTeamNotInChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTrigger < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:565
-class Slack::Web::Api::Errors::LeavingTeamRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTriggerId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:566
-class Slack::Web::Api::Errors::LegacyConnectionInvalidOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTsLatest < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:567
-class Slack::Web::Api::Errors::LegacyConnectionLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTsOldest < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:568
-class Slack::Web::Api::Errors::LimitRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTypHeader < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:569
-class Slack::Web::Api::Errors::LinkNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:570
-class Slack::Web::Api::Errors::ListEditorUpsertError < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidTypes < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:571
-class Slack::Web::Api::Errors::ListEditsUpdateError < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUnfurlId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:572
-class Slack::Web::Api::Errors::ListNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUnfurlsFormat < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:573
-class Slack::Web::Api::Errors::ListRecordCommentFetchFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:574
-class Slack::Web::Api::Errors::ListsDisabledUserTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:575
-class Slack::Web::Api::Errors::MalwareDetected < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUserCombination < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:576
-class Slack::Web::Api::Errors::ManagedAppLimitReached < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUserId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:577
-class Slack::Web::Api::Errors::ManagedChannelNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUsergroup < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:578
-class Slack::Web::Api::Errors::ManagerAppNotEligible < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidUsers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:579
-class Slack::Web::Api::Errors::MarkdownTextConflict < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidValue < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:580
-class Slack::Web::Api::Errors::MarkdownTextOrChunksRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidView < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:581
-class Slack::Web::Api::Errors::MarkdownTextRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidViewMetadata < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:582
-class Slack::Web::Api::Errors::MaxFileSharingExceeded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidViewType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:583
-class Slack::Web::Api::Errors::McpServerNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidVisibility < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:584
-class Slack::Web::Api::Errors::MemberAnalyticsDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidVoteValue < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:585
-class Slack::Web::Api::Errors::MemberCountWouldExceedVisibleLimit < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidWorkflowAuthStrategy < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:586
-class Slack::Web::Api::Errors::MemberLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvalidWorkspaceFilter < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:587
-class Slack::Web::Api::Errors::MessageLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteAlreadyApproved < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:588
-class Slack::Web::Api::Errors::MessageNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteAlreadyDenied < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:589
-class Slack::Web::Api::Errors::MessageNotInStreamingState < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteExpired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:590
-class Slack::Web::Api::Errors::MessageNotOwnedByApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:591
-class Slack::Web::Api::Errors::MessageTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteFromSameOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:592
-class Slack::Web::Api::Errors::MessagesTabDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteLookupError < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:593
-class Slack::Web::Api::Errors::MessagingProcessingFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:594
-class Slack::Web::Api::Errors::MetadataMustBeSentFromApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteUsed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:595
-class Slack::Web::Api::Errors::MetadataNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvitedUserNotCreated < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:596
-class Slack::Web::Api::Errors::MetadataOnlyDoesNotSupportDate < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvitedUserNotReactivated < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:597
-class Slack::Web::Api::Errors::MetadataTooLarge < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviteeCantSeeChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:598
-class Slack::Web::Api::Errors::MethodDeprecated < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InviterEmailNotVerified < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:599
-class Slack::Web::Api::Errors::MethodNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::InvitorCannotSeeChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:600
-class Slack::Web::Api::Errors::MethodNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::IsATemplate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:601
-class Slack::Web::Api::Errors::MethodNotSupportedForChannelType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::IsArchived < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:602
-class Slack::Web::Api::Errors::MethodNotSupportedForSkillType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::IsBot < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:603
-class Slack::Web::Api::Errors::MigrationInProgress < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::IsIdpManaged < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:604
-class Slack::Web::Api::Errors::MissingArgCopyFromListId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::IsInactive < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:605
-class Slack::Web::Api::Errors::MissingArgs < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::IsPendingConnectedToOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:606
-class Slack::Web::Api::Errors::MissingArgument < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::JobNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:607
-class Slack::Web::Api::Errors::MissingArguments < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::JwksUriNotHttps < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:608
-class Slack::Web::Api::Errors::MissingAudience < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::JwtAlreadyUsed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:609
-class Slack::Web::Api::Errors::MissingChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::JwtExpired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:610
-class Slack::Web::Api::Errors::MissingClientId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LastMember < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:611
-class Slack::Web::Api::Errors::MissingCommentData < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LeaveFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:612
-class Slack::Web::Api::Errors::MissingDeleteActionId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LeavingTeamNotInChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:613
-class Slack::Web::Api::Errors::MissingDialog < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LeavingTeamRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:614
-class Slack::Web::Api::Errors::MissingDuration < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LegacyConnectionInvalidOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:615
-class Slack::Web::Api::Errors::MissingEmail < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LegacyConnectionLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:616
-class Slack::Web::Api::Errors::MissingExp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LimitRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:617
-class Slack::Web::Api::Errors::MissingFileData < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::LinkNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:618
-class Slack::Web::Api::Errors::MissingInteractivityUrl < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ListEditorUpsertError < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:619
-class Slack::Web::Api::Errors::MissingIssuer < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ListEditsUpdateError < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:620
-class Slack::Web::Api::Errors::MissingJti < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ListNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:621
-class Slack::Web::Api::Errors::MissingOptionsLoadUrl < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ListRecordCommentFetchFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:622
-class Slack::Web::Api::Errors::MissingPostType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ListsDisabledUserTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:623
-class Slack::Web::Api::Errors::MissingProfileId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MalwareDetected < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:624
-class Slack::Web::Api::Errors::MissingQuery < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ManagedAppLimitReached < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:625
-class Slack::Web::Api::Errors::MissingRecipientTeamId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ManagedChannelNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:626
-class Slack::Web::Api::Errors::MissingRecipientUserId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ManagerAppNotEligible < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:627
-class Slack::Web::Api::Errors::MissingRecordChannelConfig < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ManagerAppNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:628
-class Slack::Web::Api::Errors::MissingRequiredArg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::ManagerAppOutsideOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:629
-class Slack::Web::Api::Errors::MissingResource < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MarkdownTextConflict < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:630
-class Slack::Web::Api::Errors::MissingScope < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MarkdownTextOrChunksRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:631
-class Slack::Web::Api::Errors::MissingSource < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MarkdownTextRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:632
-class Slack::Web::Api::Errors::MissingStepIds < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MaxFileSharingExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:633
-class Slack::Web::Api::Errors::MissingSub < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::McpServerNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:634
-class Slack::Web::Api::Errors::MissingSubId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MemberAnalyticsDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:635
-class Slack::Web::Api::Errors::MissingSubIdFormat < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MemberCountWouldExceedVisibleLimit < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:636
-class Slack::Web::Api::Errors::MissingSubIdIssuer < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MemberLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:637
-class Slack::Web::Api::Errors::MissingSubIdNameid < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MessageLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:638
-class Slack::Web::Api::Errors::MissingSubteamName < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MessageNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:639
-class Slack::Web::Api::Errors::MissingTargetTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MessageNotInStreamingState < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:640
-class Slack::Web::Api::Errors::MissingTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MessageNotOwnedByApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:641
-class Slack::Web::Api::Errors::MissingThreadTs < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MessageTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:642
-class Slack::Web::Api::Errors::MissingTrigger < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MessagesTabDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:643
-class Slack::Web::Api::Errors::MissingTs < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MessagingProcessingFailed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:644
-class Slack::Web::Api::Errors::MissingTypHeader < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MetadataMustBeSentFromApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:645
-class Slack::Web::Api::Errors::MissingUnfurlId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MetadataNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:646
-class Slack::Web::Api::Errors::MissingUnfurls < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MetadataOnlyDoesNotSupportDate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:647
-class Slack::Web::Api::Errors::MissingUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MetadataTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:648
-class Slack::Web::Api::Errors::MsgBlocksTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MethodDeprecated < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:649
-class Slack::Web::Api::Errors::MsgBlocksTooMany < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MethodNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:650
-class Slack::Web::Api::Errors::MsgTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MethodNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:651
-class Slack::Web::Api::Errors::MultiWorkspaceRestriction < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MethodNotSupportedForChannelType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:652
-class Slack::Web::Api::Errors::MustClearBothStatusTextAndStatusEmoji < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MethodNotSupportedForSkillType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:653
-class Slack::Web::Api::Errors::MustProvideTeamDomain < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MigrationInProgress < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:654
-class Slack::Web::Api::Errors::MustProvideTeamName < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingArgCopyFromListId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:655
-class Slack::Web::Api::Errors::MustRevokeAccess < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingArgs < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:656
-class Slack::Web::Api::Errors::NameAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingArgument < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:657
-class Slack::Web::Api::Errors::NameNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingArguments < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:658
-class Slack::Web::Api::Errors::NameOrOriginRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingAudience < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:659
-class Slack::Web::Api::Errors::NameTaken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:660
-class Slack::Web::Api::Errors::NameTakenInOrg < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingClientId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:661
-class Slack::Web::Api::Errors::NameTooLong < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingCommentData < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:662
-class Slack::Web::Api::Errors::NamedEntitiesCannotBeEmpty < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingDeleteActionId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:663
-class Slack::Web::Api::Errors::NoAccess < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingDialog < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:664
-class Slack::Web::Api::Errors::NoActionsUrl < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingDuration < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:665
-class Slack::Web::Api::Errors::NoActiveSessions < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingEmail < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:666
-class Slack::Web::Api::Errors::NoAliasSelected < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingExp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:667
-class Slack::Web::Api::Errors::NoAppScopesRequested < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingFileData < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:668
-class Slack::Web::Api::Errors::NoApprovedScopesRequested < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingInteractivityUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:669
-class Slack::Web::Api::Errors::NoAssertion < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingIssuer < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:670
-class Slack::Web::Api::Errors::NoBotUserForApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingJti < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:671
-class Slack::Web::Api::Errors::NoChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingOptionsLoadUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:672
-class Slack::Web::Api::Errors::NoChannelMemberships < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingPostType < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:673
-class Slack::Web::Api::Errors::NoDomainsProvided < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingProfileId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:674
-class Slack::Web::Api::Errors::NoDualBroadcastContentUpdate < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingQuery < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:675
-class Slack::Web::Api::Errors::NoExternalInvitePermission < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingRecipientTeamId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:676
-class Slack::Web::Api::Errors::NoIdpConfigForEntityId < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingRecipientUserId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:677
-class Slack::Web::Api::Errors::NoImageUploaded < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingRecordChannelConfig < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:678
-class Slack::Web::Api::Errors::NoItemSpecified < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingRequiredArg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:679
-class Slack::Web::Api::Errors::NoLocalUserOnTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingResource < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:680
-class Slack::Web::Api::Errors::NoOriginLink < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingScope < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:681
-class Slack::Web::Api::Errors::NoPermission < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingSource < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:682
-class Slack::Web::Api::Errors::NoPerms < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingStepIds < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:683
-class Slack::Web::Api::Errors::NoPin < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingSub < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:684
-class Slack::Web::Api::Errors::NoPropertiesProvided < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingSubId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:685
-class Slack::Web::Api::Errors::NoQuery < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingSubIdFormat < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:686
-class Slack::Web::Api::Errors::NoReaction < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingSubIdIssuer < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:687
-class Slack::Web::Api::Errors::NoRefreshToken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingSubIdNameid < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:688
-class Slack::Web::Api::Errors::NoResolutionFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingSubteamName < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:689
-class Slack::Web::Api::Errors::NoScopes < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingTarget < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:690
-class Slack::Web::Api::Errors::NoSharedWorkspace < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingTargetTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:691
-class Slack::Web::Api::Errors::NoSuchSubteam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:692
-class Slack::Web::Api::Errors::NoTeamIdsGiven < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingThreadTs < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:693
-class Slack::Web::Api::Errors::NoTeamOrEnterpriseProvided < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingTrigger < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:694
-class Slack::Web::Api::Errors::NoTeamsToDisconnect < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingTs < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:695
-class Slack::Web::Api::Errors::NoText < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingTypHeader < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:696
-class Slack::Web::Api::Errors::NoTokensFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingUnfurlId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:697
-class Slack::Web::Api::Errors::NoUser < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingUnfurls < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:698
-class Slack::Web::Api::Errors::NoUserScopes < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MissingUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:699
-class Slack::Web::Api::Errors::NoUsersProvided < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MsgBlocksTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:700
-class Slack::Web::Api::Errors::NoValidChannels < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MsgBlocksTooMany < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:701
-class Slack::Web::Api::Errors::NoValidEntities < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MsgTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:702
-class Slack::Web::Api::Errors::NoValidNamedEntities < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MultiWorkspaceRestriction < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:703
-class Slack::Web::Api::Errors::NoValidTeams < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MustClearBothStatusTextAndStatusEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:704
-class Slack::Web::Api::Errors::NoValidUsers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MustProvideTeamDomain < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:705
-class Slack::Web::Api::Errors::NotAdmin < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MustProvideTeamName < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:706
-class Slack::Web::Api::Errors::NotAgentApp < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::MustRevokeAccess < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:707
-class Slack::Web::Api::Errors::NotAgentChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NameAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:708
-class Slack::Web::Api::Errors::NotAllowed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NameNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:709
-class Slack::Web::Api::Errors::NotAllowedForGridWorkspace < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NameOrOriginRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:710
-class Slack::Web::Api::Errors::NotAllowedToCreateAutomationRule < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NameTaken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:711
-class Slack::Web::Api::Errors::NotAllowedTokenType < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NameTakenInOrg < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:712
-class Slack::Web::Api::Errors::NotAnAdmin < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NameTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:713
-class Slack::Web::Api::Errors::NotAnEnterprise < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NamedEntitiesCannotBeEmpty < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:714
-class Slack::Web::Api::Errors::NotAppAdmin < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NamedEntitiesNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:715
-class Slack::Web::Api::Errors::NotArchived < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NamedEntitiesReadUntrustworthy < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:716
-class Slack::Web::Api::Errors::NotAuthed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NamedEntitiesRequired < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:717
-class Slack::Web::Api::Errors::NotAuthorized < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoAccess < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:718
-class Slack::Web::Api::Errors::NotBearerToken < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoActionsUrl < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:719
-class Slack::Web::Api::Errors::NotCanvasOwner < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoActiveSessions < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:720
-class Slack::Web::Api::Errors::NotEnabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoAliasSelected < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:721
-class Slack::Web::Api::Errors::NotEnoughUsers < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoAppScopesRequested < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:722
-class Slack::Web::Api::Errors::NotEnterpriseTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoApprovedScopesRequested < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:723
-class Slack::Web::Api::Errors::NotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoAssertion < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:724
-class Slack::Web::Api::Errors::NotImplemented < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoBotUserForApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:725
-class Slack::Web::Api::Errors::NotInChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:726
-class Slack::Web::Api::Errors::NotInDnd < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoChannelMemberships < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:727
-class Slack::Web::Api::Errors::NotInTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoDomainsProvided < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:728
-class Slack::Web::Api::Errors::NotOwner < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoDualBroadcastContentUpdate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:729
-class Slack::Web::Api::Errors::NotPaid < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoExternalInvitePermission < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:730
-class Slack::Web::Api::Errors::NotPermitted < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoFieldsToUpdate < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:731
-class Slack::Web::Api::Errors::NotPinnable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoIdpConfigForEntityId < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:732
-class Slack::Web::Api::Errors::NotPinned < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoImageUploaded < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:733
-class Slack::Web::Api::Errors::NotReactable < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoItemSpecified < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:734
-class Slack::Web::Api::Errors::NotStarred < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoLocalUserOnTeam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:735
-class Slack::Web::Api::Errors::NotSupported < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoOriginLink < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:736
-class Slack::Web::Api::Errors::NotViewOwner < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoPermission < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:737
-class Slack::Web::Api::Errors::NotVisible < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoPerms < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:738
-class Slack::Web::Api::Errors::NotWorkspaceMember < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoPin < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:739
-class Slack::Web::Api::Errors::OauthAuthorizationUrlMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoPropertiesProvided < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:740
-class Slack::Web::Api::Errors::OauthMetadataNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoQuery < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:741
-class Slack::Web::Api::Errors::OneOrMoreInvalidChannels < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoReaction < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:742
-class Slack::Web::Api::Errors::OpenFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoRefreshToken < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:743
-class Slack::Web::Api::Errors::OpenidProviderIssuerMismatch < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoResolutionFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:744
-class Slack::Web::Api::Errors::OrgLevelEmailDisplayDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoScopes < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:745
-class Slack::Web::Api::Errors::OrgLoginRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoSharedWorkspace < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:746
-class Slack::Web::Api::Errors::OrgNotConnected < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoSuchSubteam < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:747
-class Slack::Web::Api::Errors::OrgNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoTeamIdsGiven < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:748
-class Slack::Web::Api::Errors::OrgResolutionRequired < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoTeamOrEnterpriseProvided < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:749
-class Slack::Web::Api::Errors::OrgUserNotInTeam < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoTeamsToDisconnect < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:750
-class Slack::Web::Api::Errors::OriginChannelExternallyShared < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoText < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:751
-class Slack::Web::Api::Errors::OriginChannelIsFileChannel < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoTokensFound < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:752
-class Slack::Web::Api::Errors::OriginChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoUser < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:753
-class Slack::Web::Api::Errors::OriginMessageNotFound < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoUserIds < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:754
-class Slack::Web::Api::Errors::OverCellFieldsLimit < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoUserScopes < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:755
-class Slack::Web::Api::Errors::OverColumnMaximum < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoUsersProvided < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:756
-class Slack::Web::Api::Errors::OverListFileMaximum < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoValidChannels < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:757
-class Slack::Web::Api::Errors::OverMaxEntityLimit < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoValidEntities < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:758
-class Slack::Web::Api::Errors::OverPaginationLimit < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoValidNamedEntities < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:759
-class Slack::Web::Api::Errors::OverRowMaximum < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoValidTeams < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:760
-class Slack::Web::Api::Errors::OverTitleLengthMaximum < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NoValidUsers < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:761
-class Slack::Web::Api::Errors::PaidOnly < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NotAdmin < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:762
-class Slack::Web::Api::Errors::PaidTeamsOnly < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NotAgentApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:763
-class Slack::Web::Api::Errors::ParameterValidationFailed < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NotAgentChannel < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:764
-class Slack::Web::Api::Errors::ParentBookmarkDisabled < ::Slack::Web::Api::Errors::SlackError; end
+class Slack::Web::Api::Errors::NotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:765
+class Slack::Web::Api::Errors::NotAllowedByAdmin < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:766
+class Slack::Web::Api::Errors::NotAllowedForGridWorkspace < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:767
+class Slack::Web::Api::Errors::NotAllowedTokenType < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:768
+class Slack::Web::Api::Errors::NotAnAdmin < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:769
+class Slack::Web::Api::Errors::NotAnEnterprise < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:770
+class Slack::Web::Api::Errors::NotAppAdmin < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:771
+class Slack::Web::Api::Errors::NotArchived < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:772
+class Slack::Web::Api::Errors::NotAuthed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:773
+class Slack::Web::Api::Errors::NotAuthorized < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:774
+class Slack::Web::Api::Errors::NotBearerToken < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:775
+class Slack::Web::Api::Errors::NotCanvasOwner < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:776
+class Slack::Web::Api::Errors::NotEnabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:777
+class Slack::Web::Api::Errors::NotEnoughUsers < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:778
+class Slack::Web::Api::Errors::NotEnterpriseTeam < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:779
+class Slack::Web::Api::Errors::NotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:780
+class Slack::Web::Api::Errors::NotImplemented < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:781
+class Slack::Web::Api::Errors::NotInChannel < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:782
+class Slack::Web::Api::Errors::NotInDnd < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:783
+class Slack::Web::Api::Errors::NotInTeam < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:784
+class Slack::Web::Api::Errors::NotOwner < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:785
+class Slack::Web::Api::Errors::NotPaid < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:786
+class Slack::Web::Api::Errors::NotPermitted < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:787
+class Slack::Web::Api::Errors::NotPinnable < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:788
+class Slack::Web::Api::Errors::NotPinned < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:789
+class Slack::Web::Api::Errors::NotReactable < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:790
+class Slack::Web::Api::Errors::NotStarred < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:791
+class Slack::Web::Api::Errors::NotSupported < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:792
+class Slack::Web::Api::Errors::NotViewOwner < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:793
+class Slack::Web::Api::Errors::NotVisible < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:794
+class Slack::Web::Api::Errors::NotWorkspaceMember < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:795
+class Slack::Web::Api::Errors::OauthAuthorizationUrlMismatch < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:796
+class Slack::Web::Api::Errors::OauthMetadataNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:797
+class Slack::Web::Api::Errors::OneOrMoreInvalidChannels < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:798
+class Slack::Web::Api::Errors::OpenFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:799
+class Slack::Web::Api::Errors::OpenidProviderIssuerMismatch < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:800
+class Slack::Web::Api::Errors::OrgLevelEmailDisplayDisabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:801
+class Slack::Web::Api::Errors::OrgLoginRequired < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:802
+class Slack::Web::Api::Errors::OrgNotConnected < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:803
+class Slack::Web::Api::Errors::OrgNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:804
+class Slack::Web::Api::Errors::OrgResolutionRequired < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:805
+class Slack::Web::Api::Errors::OrgUserNotInTeam < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:806
+class Slack::Web::Api::Errors::OriginChannelExternallyShared < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:807
+class Slack::Web::Api::Errors::OriginChannelIsFileChannel < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:808
+class Slack::Web::Api::Errors::OriginChannelNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:809
+class Slack::Web::Api::Errors::OriginMessageNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:810
+class Slack::Web::Api::Errors::OverCellFieldsLimit < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:811
+class Slack::Web::Api::Errors::OverColumnMaximum < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:812
+class Slack::Web::Api::Errors::OverListFileMaximum < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:813
+class Slack::Web::Api::Errors::OverMaxEntityLimit < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:814
+class Slack::Web::Api::Errors::OverPaginationLimit < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:815
+class Slack::Web::Api::Errors::OverRowMaximum < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:816
+class Slack::Web::Api::Errors::OverTitleLengthMaximum < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:817
+class Slack::Web::Api::Errors::PaidOnly < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:818
+class Slack::Web::Api::Errors::PaidTeamsOnly < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:819
+class Slack::Web::Api::Errors::ParameterValidationFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:820
+class Slack::Web::Api::Errors::ParentBookmarkDisabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:821
 class Slack::Web::Api::Errors::ParentWithLink < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors/server_error.rb:15
@@ -8394,163 +8975,190 @@ class Slack::Web::Api::Errors::ParsingError < ::Slack::Web::Api::Errors::ServerE
   def initialize(response); end
 end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:766
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:822
 class Slack::Web::Api::Errors::PartialFailure < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:767
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:823
 class Slack::Web::Api::Errors::PartialProfileSetFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:768
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:824
 class Slack::Web::Api::Errors::PermissionDenied < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:769
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:825
 class Slack::Web::Api::Errors::PermissionTypeRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:770
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:826
 class Slack::Web::Api::Errors::PkceNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:771
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:827
 class Slack::Web::Api::Errors::PlanUpgradeRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:772
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:828
 class Slack::Web::Api::Errors::PolicyNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:773
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:829
 class Slack::Web::Api::Errors::PostContentsTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:774
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:830
 class Slack::Web::Api::Errors::PostingToChannelDenied < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:775
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:831
 class Slack::Web::Api::Errors::PostingToGeneralChannelDenied < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:776
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:832
+class Slack::Web::Api::Errors::PrLinkFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:833
 class Slack::Web::Api::Errors::PreviewFeatureNotAvailable < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:777
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:834
 class Slack::Web::Api::Errors::PrimaryUsergroupNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:778
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:835
+class Slack::Web::Api::Errors::PrivateChannelAnalyticsNotPermitted < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:836
 class Slack::Web::Api::Errors::ProfileSetFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:779
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:837
 class Slack::Web::Api::Errors::PropertiesUpdateFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:780
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:838
 class Slack::Web::Api::Errors::PropertyNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:781
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:839
 class Slack::Web::Api::Errors::ProvidersNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:782
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:840
 class Slack::Web::Api::Errors::PublicFileTypeNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:783
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:841
 class Slack::Web::Api::Errors::PublicVideoNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:784
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:842
 class Slack::Web::Api::Errors::PublishedAppOnly < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:785
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:843
 class Slack::Web::Api::Errors::PushLimitReached < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:786
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:844
 class Slack::Web::Api::Errors::QueryTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:787
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:845
 class Slack::Web::Api::Errors::RateLimited < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:788
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:846
 class Slack::Web::Api::Errors::Ratelimit < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:789
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:847
 class Slack::Web::Api::Errors::Ratelimited < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:790
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:848
+class Slack::Web::Api::Errors::ReadbackFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:849
 class Slack::Web::Api::Errors::RecipientsNotSpecified < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:791
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:850
 class Slack::Web::Api::Errors::RecordChannelAlreadyExists < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:792
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:851
 class Slack::Web::Api::Errors::RecordChannelCannotBeExternallyShared < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:793
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:852
 class Slack::Web::Api::Errors::RecordDeleted < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:794
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:853
 class Slack::Web::Api::Errors::RecordNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:795
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:854
 class Slack::Web::Api::Errors::RequestAlreadyResolved < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:796
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:855
+class Slack::Web::Api::Errors::RequestApprovalNotAllowedForBotToken < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:856
 class Slack::Web::Api::Errors::RequestIdOrAppIdIsRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:797
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:857
 class Slack::Web::Api::Errors::RequestIdRequiredForCustomIntegrations < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:798
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:858
 class Slack::Web::Api::Errors::RequestTimeout < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:799
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:859
 class Slack::Web::Api::Errors::RequiredVisibility < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:800
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:860
 class Slack::Web::Api::Errors::ReservedName < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:801
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:861
 class Slack::Web::Api::Errors::ReservedUsername < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:802
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:862
 class Slack::Web::Api::Errors::ResizedButStillTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:803
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:863
 class Slack::Web::Api::Errors::RestrictedAction < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:804
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:864
 class Slack::Web::Api::Errors::RestrictedActionNonThreadableChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:805
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:865
 class Slack::Web::Api::Errors::RestrictedActionReadOnlyChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:806
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:866
 class Slack::Web::Api::Errors::RestrictedActionThreadLocked < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:807
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:867
 class Slack::Web::Api::Errors::RestrictedActionThreadOnlyChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:808
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:868
 class Slack::Web::Api::Errors::RestrictedPlanLevel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:809
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:869
+class Slack::Web::Api::Errors::RestrictedScopes < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:870
 class Slack::Web::Api::Errors::RestrictedTooMany < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:810
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:871
 class Slack::Web::Api::Errors::RetentionOverrideNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:811
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:872
+class Slack::Web::Api::Errors::RevokeFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:873
 class Slack::Web::Api::Errors::RotationNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:812
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:874
 class Slack::Web::Api::Errors::RowIdNotProvided < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:813
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:875
 class Slack::Web::Api::Errors::RowNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:814
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:876
 class Slack::Web::Api::Errors::RtmConnectRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:815
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:877
+class Slack::Web::Api::Errors::SalesforceTaskNotEditable < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:878
+class Slack::Web::Api::Errors::ScopesExceedAppConfig < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:879
+class Slack::Web::Api::Errors::ScopesNotAllowedOnManagedApp < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:880
 class Slack::Web::Api::Errors::SendOnBehalfNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:816
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:881
 class Slack::Web::Api::Errors::SentRecently < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:817
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:882
 class Slack::Web::Api::Errors::ServerAclEntitiesNotInScope < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:818
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:883
 class Slack::Web::Api::Errors::ServerAclTypeBroaderThanApp < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors/server_error.rb:6
@@ -8562,46 +9170,64 @@ class Slack::Web::Api::Errors::ServerError < ::Faraday::Error
   def response; end
 end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:819
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:884
 class Slack::Web::Api::Errors::ServerNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:820
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:885
+class Slack::Web::Api::Errors::ServiceLimitsExceeded < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:886
 class Slack::Web::Api::Errors::ServiceUnavailable < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:821
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:887
 class Slack::Web::Api::Errors::SessionInvalidationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:822
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:888
 class Slack::Web::Api::Errors::SessionNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:823
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:889
 class Slack::Web::Api::Errors::SessionResetNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:824
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:890
 class Slack::Web::Api::Errors::SharedChannelDenied < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:825
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:891
+class Slack::Web::Api::Errors::SkillEnabledForOtherAgent < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:892
 class Slack::Web::Api::Errors::SkillNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:826
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:893
 class Slack::Web::Api::Errors::SkillNotVisibleToAudience < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:827
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:894
+class Slack::Web::Api::Errors::SkillSetCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:895
+class Slack::Web::Api::Errors::SkillSetDeleteFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:896
+class Slack::Web::Api::Errors::SkillSetNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:897
+class Slack::Web::Api::Errors::SkillSetUpdateFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:898
 class Slack::Web::Api::Errors::SlackConnectBlockedFileType < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:828
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:899
 class Slack::Web::Api::Errors::SlackConnectCanvasSharingBlocked < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:829
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:900
 class Slack::Web::Api::Errors::SlackConnectClipSharingBlocked < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:830
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:901
 class Slack::Web::Api::Errors::SlackConnectFileLinkSharingBlocked < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:831
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:902
 class Slack::Web::Api::Errors::SlackConnectFileUploadSharingBlocked < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:832
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:903
 class Slack::Web::Api::Errors::SlackConnectListsSharingBlocked < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors/slack_error.rb:6
@@ -8622,112 +9248,121 @@ class Slack::Web::Api::Errors::SlackError < ::Faraday::Error
   def response_metadata; end
 end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:833
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:904
 class Slack::Web::Api::Errors::SnippetTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:834
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:905
 class Slack::Web::Api::Errors::SnoozeEndFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:835
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:906
 class Slack::Web::Api::Errors::SnoozeFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:836
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:907
 class Slack::Web::Api::Errors::SocketModeNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:837
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:908
 class Slack::Web::Api::Errors::SpecifyEnterpriseOrTeams < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:838
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:909
+class Slack::Web::Api::Errors::SpecifyTeamIdOrTeamIds < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:910
 class Slack::Web::Api::Errors::StaticPromptsConfigured < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:839
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:911
 class Slack::Web::Api::Errors::StoppedByUser < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:840
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:912
 class Slack::Web::Api::Errors::StorageLimitReached < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:841
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:913
 class Slack::Web::Api::Errors::StreamingModeMismatch < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:842
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:914
 class Slack::Web::Api::Errors::StreamingStateConflict < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:843
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:915
 class Slack::Web::Api::Errors::SubteamLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:844
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:916
 class Slack::Web::Api::Errors::SubteamMaxUsersExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:845
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:917
 class Slack::Web::Api::Errors::SudoRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:846
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:918
 class Slack::Web::Api::Errors::SummaryMessageNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:847
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:919
 class Slack::Web::Api::Errors::TargetTeamMustBeSpecifiedInOrgContext < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:848
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:920
 class Slack::Web::Api::Errors::TargetTeamNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:849
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:921
 class Slack::Web::Api::Errors::TargetTeamNotOnOrg < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:850
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:922
+class Slack::Web::Api::Errors::TeamAccessNotGranted < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:923
 class Slack::Web::Api::Errors::TeamAddedToOrg < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:851
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:924
 class Slack::Web::Api::Errors::TeamIdOrOrgRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:852
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:925
 class Slack::Web::Api::Errors::TeamIdRequiredForEnterprise < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:853
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:926
 class Slack::Web::Api::Errors::TeamIsRestricted < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:854
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:927
 class Slack::Web::Api::Errors::TeamLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:855
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:928
 class Slack::Web::Api::Errors::TeamNotConnected < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:856
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:929
 class Slack::Web::Api::Errors::TeamNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:857
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:930
 class Slack::Web::Api::Errors::TeamNotOnEnterprise < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:858
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:931
 class Slack::Web::Api::Errors::TeamNotOnOrg < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:859
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:932
 class Slack::Web::Api::Errors::TeamQuotaExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:860
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:933
 class Slack::Web::Api::Errors::TeamTierCannotCreateChannelCanvases < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:861
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:934
 class Slack::Web::Api::Errors::TeamsNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:862
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:935
 class Slack::Web::Api::Errors::TemplateNotVisible < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:863
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:936
 class Slack::Web::Api::Errors::ThreadLocked < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:864
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:937
 class Slack::Web::Api::Errors::ThreadNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:865
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:938
 class Slack::Web::Api::Errors::ThreadTsNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:866
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:939
 class Slack::Web::Api::Errors::ThreadTsRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:867
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:940
 class Slack::Web::Api::Errors::TimeInPast < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:868
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:941
+class Slack::Web::Api::Errors::TimeRangeOutOfRetention < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:942
 class Slack::Web::Api::Errors::TimeTooFar < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors/server_error.rb:23
@@ -8736,97 +9371,109 @@ class Slack::Web::Api::Errors::TimeoutError < ::Slack::Web::Api::Errors::HttpReq
   def initialize(response); end
 end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:869
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:943
+class Slack::Web::Api::Errors::TitleNotEditable < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:944
+class Slack::Web::Api::Errors::TitleRequired < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:945
+class Slack::Web::Api::Errors::TodoNotFound < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:946
 class Slack::Web::Api::Errors::ToggleCheckFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:870
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:947
 class Slack::Web::Api::Errors::TokenAlreadyExchanged < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:871
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:948
 class Slack::Web::Api::Errors::TokenExpired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:872
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:949
 class Slack::Web::Api::Errors::TokenNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:873
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:950
 class Slack::Web::Api::Errors::TokenNotYetValid < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:874
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:951
 class Slack::Web::Api::Errors::TokenRevoked < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:875
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:952
 class Slack::Web::Api::Errors::TokenRotationNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:876
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:953
 class Slack::Web::Api::Errors::TokenTooLong < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:877
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:954
 class Slack::Web::Api::Errors::TooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:878
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:955
 class Slack::Web::Api::Errors::TooLong < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:879
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:956
 class Slack::Web::Api::Errors::TooManyAgents < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:880
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:957
 class Slack::Web::Api::Errors::TooManyAttachments < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:881
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:958
 class Slack::Web::Api::Errors::TooManyBookmarks < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:882
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:959
 class Slack::Web::Api::Errors::TooManyChannels < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:883
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:960
 class Slack::Web::Api::Errors::TooManyCommands < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:884
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:961
 class Slack::Web::Api::Errors::TooManyContactCards < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:885
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:962
 class Slack::Web::Api::Errors::TooManyDomainsProvided < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:886
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:963
 class Slack::Web::Api::Errors::TooManyEmails < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:887
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:964
 class Slack::Web::Api::Errors::TooManyEmoji < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:888
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:965
 class Slack::Web::Api::Errors::TooManyEntities < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:889
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:966
 class Slack::Web::Api::Errors::TooManyFrames < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:890
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:967
 class Slack::Web::Api::Errors::TooManyIds < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:891
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:968
 class Slack::Web::Api::Errors::TooManyIdsProvided < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:892
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:969
 class Slack::Web::Api::Errors::TooManyLinkedChannels < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:893
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:970
 class Slack::Web::Api::Errors::TooManyMcpServers < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:894
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:971
 class Slack::Web::Api::Errors::TooManyMembers < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:895
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:972
 class Slack::Web::Api::Errors::TooManyNamedEntities < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:896
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:973
 class Slack::Web::Api::Errors::TooManyPins < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:897
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:974
 class Slack::Web::Api::Errors::TooManyProperties < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:898
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:975
+class Slack::Web::Api::Errors::TooManyPullRequestViews < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:976
 class Slack::Web::Api::Errors::TooManyReactions < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:899
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:977
 class Slack::Web::Api::Errors::TooManyRequests < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors/too_many_requests_error.rb:6
@@ -8841,73 +9488,73 @@ class Slack::Web::Api::Errors::TooManyRequestsError < ::Faraday::Error
   def retry_after; end
 end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:900
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:978
 class Slack::Web::Api::Errors::TooManySearchResults < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:901
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:979
 class Slack::Web::Api::Errors::TooManySections < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:902
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:980
 class Slack::Web::Api::Errors::TooManyTabs < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:903
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:981
 class Slack::Web::Api::Errors::TooManyTargetTeams < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:904
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:982
 class Slack::Web::Api::Errors::TooManyTeams < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:905
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:983
 class Slack::Web::Api::Errors::TooManyTeamsProvided < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:906
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:984
 class Slack::Web::Api::Errors::TooManyUsergroupMembersToMakeVisible < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:907
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:985
 class Slack::Web::Api::Errors::TooManyUsers < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:908
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:986
 class Slack::Web::Api::Errors::TooManyViews < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:909
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:987
 class Slack::Web::Api::Errors::TriggerExchanged < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:910
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:988
 class Slack::Web::Api::Errors::TriggerExpired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:911
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:989
 class Slack::Web::Api::Errors::TriggerNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:912
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:990
 class Slack::Web::Api::Errors::TriggerTypeIdNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:913
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:991
 class Slack::Web::Api::Errors::TwoFactorSetupRequired < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:914
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:992
 class Slack::Web::Api::Errors::UnableToDelete < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:915
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:993
 class Slack::Web::Api::Errors::UnableToFetchCustomEmojis < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:916
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:994
 class Slack::Web::Api::Errors::UnableToLinkIdpGroupAndChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:917
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:995
 class Slack::Web::Api::Errors::UnableToOpenFile < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:918
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:996
 class Slack::Web::Api::Errors::UnableToParseCsv < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:919
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:997
 class Slack::Web::Api::Errors::UnableToProcessPostRequest < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:920
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:998
 class Slack::Web::Api::Errors::UnableToShareFiles < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:921
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:999
 class Slack::Web::Api::Errors::UnableToUnlinkIdpGroupAndChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:922
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1000
 class Slack::Web::Api::Errors::UnableToUpdateExistingSessions < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/errors/server_error.rb:29
@@ -8916,217 +9563,247 @@ class Slack::Web::Api::Errors::UnavailableError < ::Slack::Web::Api::Errors::Htt
   def initialize(response); end
 end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:923
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1001
 class Slack::Web::Api::Errors::UneditableColumn < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:924
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1002
 class Slack::Web::Api::Errors::UnexpectedDescriptionBlocksArg < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:925
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1003
 class Slack::Web::Api::Errors::UnknownAppId < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:926
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1004
 class Slack::Web::Api::Errors::UnknownError < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:927
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1005
 class Slack::Web::Api::Errors::UnknownFunctionId < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:928
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1006
 class Slack::Web::Api::Errors::UnknownKid < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:929
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1007
 class Slack::Web::Api::Errors::UnknownMethod < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:930
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1008
 class Slack::Web::Api::Errors::UnknownSamlIssuerForTeam < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:931
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1009
 class Slack::Web::Api::Errors::UnknownSnippetType < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:932
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1010
 class Slack::Web::Api::Errors::UnknownStepId < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:933
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1011
 class Slack::Web::Api::Errors::UnknownSubtype < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:934
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1012
 class Slack::Web::Api::Errors::UnknownType < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:935
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1013
 class Slack::Web::Api::Errors::UnknownWorkflowId < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:936
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1014
 class Slack::Web::Api::Errors::UnsupportedActionDescribe < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:937
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1015
 class Slack::Web::Api::Errors::UnsupportedActionPut < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:938
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1016
 class Slack::Web::Api::Errors::UnsupportedArguments < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:939
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1017
 class Slack::Web::Api::Errors::UnsupportedEnvironmentVariant < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:940
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1018
 class Slack::Web::Api::Errors::UnsupportedGrantType < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:941
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1019
+class Slack::Web::Api::Errors::UnsupportedPrHost < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1020
 class Slack::Web::Api::Errors::UnsupportedSubIdFormat < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:942
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1021
 class Slack::Web::Api::Errors::UnsupportedTeamType < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:943
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1022
 class Slack::Web::Api::Errors::UpdateFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:944
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1023
 class Slack::Web::Api::Errors::UraMaxChannels < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:945
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1024
 class Slack::Web::Api::Errors::UrlInMessage < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:946
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1025
 class Slack::Web::Api::Errors::UrlRestrictionNotSupported < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:947
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1026
 class Slack::Web::Api::Errors::UseSkillsApi < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:948
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1027
+class Slack::Web::Api::Errors::UserAlreadyCollaborator < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1028
 class Slack::Web::Api::Errors::UserAlreadyDeleted < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:949
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1029
 class Slack::Web::Api::Errors::UserAlreadyTeamMember < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:950
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1030
 class Slack::Web::Api::Errors::UserAuthUrlMissing < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:951
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1031
 class Slack::Web::Api::Errors::UserCannotBeAddedToWorkspace < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:952
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1032
 class Slack::Web::Api::Errors::UserCannotCreateChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:953
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1033
+class Slack::Web::Api::Errors::UserCannotManageApp < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1034
 class Slack::Web::Api::Errors::UserCannotManagePublicChannels < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:954
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1035
 class Slack::Web::Api::Errors::UserCannotManageWorkspace < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:955
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1036
 class Slack::Web::Api::Errors::UserChannelLimitExceeded < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:956
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1037
+class Slack::Web::Api::Errors::UserConnectionsNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1038
 class Slack::Web::Api::Errors::UserDisabled < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:957
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1039
 class Slack::Web::Api::Errors::UserDoesNotOwnChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:958
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1040
 class Slack::Web::Api::Errors::UserEmailUnverified < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:959
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1041
 class Slack::Web::Api::Errors::UserIsAlreadyDeleted < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:960
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1042
 class Slack::Web::Api::Errors::UserIsBot < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:961
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1043
 class Slack::Web::Api::Errors::UserIsDeactivated < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:962
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1044
 class Slack::Web::Api::Errors::UserIsExternalGuest < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:963
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1045
 class Slack::Web::Api::Errors::UserIsNotAGuest < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:964
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1046
 class Slack::Web::Api::Errors::UserIsNotGuest < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:965
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1047
 class Slack::Web::Api::Errors::UserIsRestricted < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:966
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1048
 class Slack::Web::Api::Errors::UserIsTeamPrimaryOwner < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:967
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1049
 class Slack::Web::Api::Errors::UserMustBeAdmin < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:968
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1050
 class Slack::Web::Api::Errors::UserMustBeInWorkspace < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:969
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1051
 class Slack::Web::Api::Errors::UserNotAuthenticated < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:970
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1052
 class Slack::Web::Api::Errors::UserNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:971
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1053
 class Slack::Web::Api::Errors::UserNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:972
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1054
 class Slack::Web::Api::Errors::UserNotInChannel < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:973
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1055
 class Slack::Web::Api::Errors::UserNotVisible < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:974
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1056
 class Slack::Web::Api::Errors::UserRequiredToAcceptAsPrivateButCannot < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:975
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1057
+class Slack::Web::Api::Errors::UserScopesNotAllowedForBotToken < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1058
+class Slack::Web::Api::Errors::UserScopesNotPermitted < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1059
 class Slack::Web::Api::Errors::UserSessionResetFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:976
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1060
 class Slack::Web::Api::Errors::UsergroupIdsNotAllowed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:977
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1061
 class Slack::Web::Api::Errors::UsergroupNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:978
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1062
 class Slack::Web::Api::Errors::UsergroupNotLinkedToTeam < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:979
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1063
 class Slack::Web::Api::Errors::UsergroupTeamNotProvisioned < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:980
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1064
 class Slack::Web::Api::Errors::UsernameSame < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:981
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1065
 class Slack::Web::Api::Errors::UsersListNotSupplied < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:982
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1066
 class Slack::Web::Api::Errors::UsersNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:983
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1067
 class Slack::Web::Api::Errors::ValidationErrors < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:984
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1068
+class Slack::Web::Api::Errors::ViewArchivedNotSupported < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1069
 class Slack::Web::Api::Errors::ViewCreationFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:985
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1070
+class Slack::Web::Api::Errors::ViewIdNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1071
 class Slack::Web::Api::Errors::ViewNotFound < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:986
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1072
+class Slack::Web::Api::Errors::ViewOpenFailed < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1073
 class Slack::Web::Api::Errors::ViewRemoveFailed < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:987
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1074
+class Slack::Web::Api::Errors::ViewSourceConflict < ::Slack::Web::Api::Errors::SlackError; end
+
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1075
 class Slack::Web::Api::Errors::ViewTooLarge < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:988
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1076
 class Slack::Web::Api::Errors::VisibilityIsNotNamedEntities < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:989
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1077
 class Slack::Web::Api::Errors::VisibleGroupNeedsHandle < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:990
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1078
 class Slack::Web::Api::Errors::WellKnownUrlNotHttps < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:991
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1079
 class Slack::Web::Api::Errors::WorkflowsExportCsvNotEnabled < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:992
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1080
 class Slack::Web::Api::Errors::WorkspaceDeniedApp < ::Slack::Web::Api::Errors::SlackError; end
 
-# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:993
+# pkg:gem/slack-ruby-client#lib/slack/web/api/errors.rb:1081
 class Slack::Web::Api::Errors::WorkspaceNotEligible < ::Slack::Web::Api::Errors::SlackError; end
 
 # pkg:gem/slack-ruby-client#lib/slack/web/api/helpers/files.rb:5
@@ -9273,6 +9950,7 @@ class Slack::Web::Client
   include ::Slack::Web::Api::Mixins::Conversations
   include ::Slack::Web::Api::Mixins::Users
   include ::Slack::Web::Api::Endpoints::AdminAnalytics
+  include ::Slack::Web::Api::Endpoints::AdminAnalyticsChannels
   include ::Slack::Web::Api::Endpoints::AdminAnalyticsMembers
   include ::Slack::Web::Api::Endpoints::AdminAnalyticsMessages
   include ::Slack::Web::Api::Endpoints::AdminAnalyticsSlackbot
@@ -9318,11 +9996,13 @@ class Slack::Web::Client
   include ::Slack::Web::Api::Endpoints::Apps
   include ::Slack::Web::Api::Endpoints::AppsActivities
   include ::Slack::Web::Api::Endpoints::AppsAuthExternal
+  include ::Slack::Web::Api::Endpoints::AppsCollaborators
   include ::Slack::Web::Api::Endpoints::AppsConnections
   include ::Slack::Web::Api::Endpoints::AppsDatastore
   include ::Slack::Web::Api::Endpoints::AppsEventAuthorizations
   include ::Slack::Web::Api::Endpoints::AppsIcon
   include ::Slack::Web::Api::Endpoints::AppsManagedPermissions
+  include ::Slack::Web::Api::Endpoints::AppsManagedTeamaccess
   include ::Slack::Web::Api::Endpoints::AppsManifest
   include ::Slack::Web::Api::Endpoints::AppsUserConnection
   include ::Slack::Web::Api::Endpoints::AssistantSearch
@@ -9368,14 +10048,20 @@ class Slack::Web::Client
   include ::Slack::Web::Api::Endpoints::SlackListsAccess
   include ::Slack::Web::Api::Endpoints::SlackListsDownload
   include ::Slack::Web::Api::Endpoints::SlackListsItems
+  include ::Slack::Web::Api::Endpoints::SlackbotFeedback
+  include ::Slack::Web::Api::Endpoints::SlackbotSkillsets
+  include ::Slack::Web::Api::Endpoints::SlackbotSkillsetsItems
+  include ::Slack::Web::Api::Endpoints::SlackbotSkillsetsLibrary
   include ::Slack::Web::Api::Endpoints::SlackbotSkills
   include ::Slack::Web::Api::Endpoints::SlackbotSkillsLibrary
+  include ::Slack::Web::Api::Endpoints::SlackbotTraces
   include ::Slack::Web::Api::Endpoints::Stars
   include ::Slack::Web::Api::Endpoints::Team
   include ::Slack::Web::Api::Endpoints::TeamBilling
   include ::Slack::Web::Api::Endpoints::TeamExternalteams
   include ::Slack::Web::Api::Endpoints::TeamPreferences
   include ::Slack::Web::Api::Endpoints::TeamProfile
+  include ::Slack::Web::Api::Endpoints::Todos
   include ::Slack::Web::Api::Endpoints::ToolingTokens
   include ::Slack::Web::Api::Endpoints::Usergroups
   include ::Slack::Web::Api::Endpoints::UsergroupsUsers
