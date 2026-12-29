@@ -73,7 +73,7 @@ module Madmin
     def assign_popular_articles
       @popular_articles_through = ArticleDailyView.maximum(:viewed_on)
       if @popular_articles_through
-        @popular_articles_range = @popular_articles_through.beginning_of_week..@popular_articles_through
+        @popular_articles_range = @popular_articles_through.beginning_of_week(:monday)..@popular_articles_through
         @popular_articles = ArticleDailyView.top_articles(@popular_articles_range)
       else
         @popular_articles_range = nil

@@ -20,6 +20,25 @@ class Madmin::DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "#popular-articles", text: /2026-12-28 ~ 2026-12-29/
   end
 
+  test "월요일 집계가 저장되면 지난주 전체에서 월요일 하루로 바뀐다" do
+    article = articles(:ruby_article)
+    monday = Date.new(2026, 12, 28)
+    ArticleDailyView.create!(article:, host: "ruby-news.dev", viewed_on: monday - 7, views: 30)
+    ArticleDailyView.create!(article:, host: "ruby-news.dev", viewed_on: monday - 1, views: 12)
+
+    get madmin_root_path
+
+    assert_select "#popular-articles span", text: "42"
+    assert_select "#popular-articles", text: /2026-12-21 ~ 2026-12-27/
+
+    ArticleDailyView.create!(article:, host: "ruby-news.dev", viewed_on: monday, views: 7)
+
+    get madmin_root_path
+
+    assert_select "#popular-articles span", text: "7"
+    assert_select "#popular-articles", text: /2026-12-28 ~ 2026-12-28/
+  end
+
   test "집계가 오래 멈춰 있어도 마지막 집계일이 속한 주의 인기 기사를 표시한다" do
     article = articles(:ruby_article)
     stale_day = Date.new(2026, 11, 29) # 일요일: 한 주 전체가 보인다
