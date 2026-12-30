@@ -158,7 +158,7 @@ gem "resend"
 gem "rswag-api", "~> 2.16"
 gem "rswag-ui", "~> 2.16"
 gem "ruby-mcp-client", "~> 3.0"
-gem "slack-ruby-client", "~> 3.5.0"
+gem "slack-ruby-client", "~> 3.5.1"
 gem "tailwind_merge", "~> 1.5"
 gem "web-push", "~> 3.1"
 
