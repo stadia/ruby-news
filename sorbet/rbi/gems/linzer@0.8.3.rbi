@@ -2601,11 +2601,17 @@ module Linzer::Message::Adapter::Rack::Common
 
   # Extracts a single query parameter value by name.
   #
+  # The value comes from the query as Rack parsed it. In
+  # {::Rack::Request#params} form fields override the query parameters,
+  # so a parameter overridden with another value is not resolved: the
+  # application could read a value that the signature doesn't cover.
+  #
   # @param name [Starry::Item] the component with a +name+ parameter
   # @return [String, nil] the percent-encoded parameter value, or
-  #   +nil+ if the parameter is missing or not found
+  #   +nil+ if the parameter is missing, not found, overridden by a form
+  #   field or occurs more than once (RFC 9421, section 2.2.8)
   #
-  # pkg:gem/linzer#lib/linzer/message/adapter/rack/common.rb:127
+  # pkg:gem/linzer#lib/linzer/message/adapter/rack/common.rb:133
   def query_param(name); end
 
   # Converts an HTTP header name to Rack's environment key format.
@@ -4037,6 +4043,9 @@ module Rack::Auth; end
 # @example With a block for custom configuration
 #   use Rack::Auth::Signature do
 #     # Custom configuration via instance_eval
+#     # Each request is processed in a copy of the middleware. Create
+#     # anything that has to last longer here, not in a method.
+#     @nonces = Set.new
 #   end
 #
 # Configuration file format (YAML):
@@ -4085,7 +4094,7 @@ class Rack::Auth::Signature
   #
   # @yield Optional block for additional configuration via instance_eval
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:81
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:88
   def initialize(app, options = T.unsafe(nil), &block); end
 
   # Processes an incoming request.
@@ -4096,74 +4105,105 @@ class Rack::Auth::Signature
   # On successful verification, the signature is stored in `env["rack.signature"]`
   # for use by the application.
   #
+  # Threaded servers share a single middleware instance, so each request is
+  # processed in a copy. Otherwise, a request could be verified with the
+  # signature of another one. It has to be a +clone+: a +dup+ would lose the
+  # methods defined in the configuration block.
+  #
   # @param env [Hash] The Rack environment
   # @return [Array] Rack response tuple [status, headers, body]
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:97
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:111
   def call(env); end
+
+  protected
+
+  # Verifies a request and passes it to the wrapped application.
+  #
+  # It keeps the request, message and signature in instance variables, so it
+  # must be called only once per copy of the middleware.
+  #
+  # @param env [Hash] The Rack environment
+  # @param original [Signature] The middleware this copy was made from
+  # @return [Array] Rack response tuple [status, headers, body]
+  #
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:125
+  def process_request(env, original); end
 
   private
 
   # Checks if the signature meets all requirements.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:177
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:232
   def acceptable?; end
 
   # Checks if the request should be allowed (has valid signature).
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:117
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:148
   def allowed?; end
 
   # Builds verification options and logs warnings for security issues.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:191
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:246
   def build_and_check_verify_opts; end
 
   # Builds a Signature object from request headers.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:143
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:198
   def build_signature; end
+
+  # Returns the instance variables set or replaced during this request.
+  #
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:169
+  def discarded_variables(original); end
 
   # Checks if the current request path is excluded from verification.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:111
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:142
   def excluded?; end
 
   # Checks if required components are covered by the signature.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:168
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:223
   def has_required_components?; end
 
   # Checks if required signature parameters are present.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:160
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:215
   def has_required_params?; end
 
   # Checks if the request has signature headers.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:134
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:189
   def has_signature?; end
 
   # Returns the logger instance.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:129
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:184
   def logger; end
 
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:121
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:176
   def options; end
 
   # Returns the signature parameters.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:124
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:179
   def params; end
 
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:121
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:176
   def request; end
 
   # Verifies the signature cryptographically.
   #
-  # pkg:gem/linzer#lib/rack/auth/signature.rb:182
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:237
   def verifiable?; end
+
+  # Warns once about each instance variable that the methods of the
+  # configuration block set, because it is lost with this copy of the
+  # middleware. A store of used nonces would not detect any replay.
+  #
+  # pkg:gem/linzer#lib/rack/auth/signature.rb:155
+  def warn_about_discarded_variables(original); end
 end
 
 # Shared helpers for the Rack signature verification middleware.
@@ -4261,7 +4301,7 @@ module Rack::Auth::Signature::Helpers::Key
   # @return [Linzer::Key] the instantiated key
   # @raise [Linzer::Error] if the algorithm is unsupported
   #
-  # pkg:gem/linzer#lib/rack/auth/signature/helpers.rb:189
+  # pkg:gem/linzer#lib/rack/auth/signature/helpers.rb:220
   def instantiate_key(keyid, alg, key_data); end
 
   # Returns the verification key for the current signature.
@@ -4270,6 +4310,23 @@ module Rack::Auth::Signature::Helpers::Key
   #
   # pkg:gem/linzer#lib/rack/auth/signature/helpers.rb:151
   def key; end
+
+  # Resolves the algorithm to verify the signature with.
+  #
+  # The configured algorithm is authoritative. The +alg+ signature
+  # parameter is chosen by the sender, so it can only confirm it.
+  # Without a configured algorithm the parameter is used, except for
+  # symmetric algorithms: otherwise a public key could be used as an
+  # HMAC secret by anyone who knows it.
+  #
+  # @param configured [String, Symbol, nil] the algorithm set for the key
+  # @return [String] the algorithm identifier
+  # @raise [Linzer::Error] if the signature selects a different
+  #   algorithm, or a symmetric one that was not configured
+  # @see https://www.rfc-editor.org/rfc/rfc9421.html#section-7.3.6
+  #
+  # pkg:gem/linzer#lib/rack/auth/signature/helpers.rb:194
+  def resolve_algorithm(configured); end
 end
 
 # Validates the presence of required signature parameters.
@@ -4320,3 +4377,8 @@ module Rack::Auth::Signature::Helpers::Parameters
   # pkg:gem/linzer#lib/rack/auth/signature/helpers.rb:60
   def tag?; end
 end
+
+# Instance variables that belong to the current request.
+#
+# pkg:gem/linzer#lib/rack/auth/signature.rb:72
+Rack::Auth::Signature::REQUEST_VARIABLES = T.let(T.unsafe(nil), Array)

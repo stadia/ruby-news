@@ -13,7 +13,7 @@ depends-on: [ruby-news-domain, ruby-news-processing, ruby-news-clients]
 
 ## 수집
 
-Site별 잡이 RSS·페이지·Gmail·YouTube·Hacker News·Reddit 유입을 처리한다. RSS는 마지막 확인 시점과 기존 origin_url로 신규 후보를 좁힌다. RSS의 인증 거부는 Site 폐기로, 속도 제한은 건너뜀으로 처리한다. 이 정책을 모든 수집원에 공통 적용된 것으로 일반화하지 않는다.
+Site별 잡이 RSS·페이지·Gmail·YouTube·Hacker News 유입을 처리한다. RSS는 마지막 확인 시점과 기존 origin_url로 신규 후보를 좁힌다. RSS의 인증 거부는 Site 폐기로, 속도 제한은 건너뜀으로 처리한다. 이 정책을 모든 수집원에 공통 적용된 것으로 일반화하지 않는다.
 
 Google News 검색 피드의 링크는 원문 주소로 바꾼 뒤 등록하고, 하나라도 바꾸지 못하면 마지막 확인 시점을 갱신하지 않아 다음 실행에서 다시 시도한다.
 

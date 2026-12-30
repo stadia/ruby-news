@@ -1099,7 +1099,7 @@ DEPENDENCIES
   selenium-webdriver
   simplecov
   sitemap_generator
-  slack-ruby-client (~> 3.5.0)
+  slack-ruby-client (~> 3.5.1)
   solid_cable
   solid_cache
   solid_queue

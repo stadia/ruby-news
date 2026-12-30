@@ -327,7 +327,7 @@ Phlex::CSV::UNDEFINED = T.let(T.unsafe(nil), Object)
 # pkg:gem/phlex#lib/phlex/compiler.rb:97
 module Phlex::Compiler
   class << self
-    # pkg:gem/phlex#lib/phlex/compiler.rb:751
+    # pkg:gem/phlex#lib/phlex/compiler.rb:755
     def __probe__(component, method_resolver, refinements, nesting); end
 
     # The aliases, in the component or a descendant, that share a body with
@@ -336,26 +336,26 @@ module Phlex::Compiler
     # may have overridden. A copy made by `define_method` shares the body too
     # but isn't equal to the method, so they're matched by source location.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:845
+    # pkg:gem/phlex#lib/phlex/compiler.rb:849
     def aliases_sharing(component, name); end
 
     # Compiles the methods of the component and its Phlex ancestors wherever
     # they're defined. The files must already be loaded.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:326
+    # pkg:gem/phlex#lib/phlex/compiler.rb:330
     def compile(component); end
 
     # On first render, an ancestor that says `compile false` is left alone. An
     # explicit compile of a class that compiled on its first render goes on to
     # the ancestors that left alone.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:335
+    # pkg:gem/phlex#lib/phlex/compiler.rb:339
     def compile_ancestry(component, only: T.unsafe(nil), failed: T.unsafe(nil)); end
 
     # Compiles the methods that the given components, by default every loaded
     # one, define in an already-loaded file.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:463
+    # pkg:gem/phlex#lib/phlex/compiler.rb:467
     def compile_file(path, components: T.unsafe(nil), recompile: T.unsafe(nil), inline: T.unsafe(nil), rollback: T.unsafe(nil)); end
 
     # Runs on every render until the class is settled, so a component that's
@@ -373,26 +373,26 @@ module Phlex::Compiler
     # A class compiled at last, such as explicitly after its first render
     # failed, no longer reports that failure.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:377
+    # pkg:gem/phlex#lib/phlex/compiler.rb:381
     def compiled!(component); end
 
     # pkg:gem/phlex#lib/phlex/compiler.rb:217
     def compiled?(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:897
+    # pkg:gem/phlex#lib/phlex/compiler.rb:901
     def component!(component); end
 
     # The file the class was first defined in, unless its name no longer
     # resolves to it, as after a code reload.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:891
+    # pkg:gem/phlex#lib/phlex/compiler.rb:895
     def constant_source_path(component); end
 
     # Reinstalls the component's original definitions. A frozen class can't be
     # recompiled when something it inlined changes, so Phlex::SGML.freeze
     # restores a compiled class first.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:718
+    # pkg:gem/phlex#lib/phlex/compiler.rb:722
     def decompile(component); end
 
     # Whether the method was made by a `def` in the file. Only CRuby can tell:
@@ -403,13 +403,13 @@ module Phlex::Compiler
     # labels them makes a `def` that one of those replaced refused, rather
     # than stopping compilation.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:827
+    # pkg:gem/phlex#lib/phlex/compiler.rb:831
     def defined_by_def?(method); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:880
+    # pkg:gem/phlex#lib/phlex/compiler.rb:884
     def defining_files(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:789
+    # pkg:gem/phlex#lib/phlex/compiler.rb:793
     def descendants_of(component); end
 
     # Stops every component compiling on its first render, whatever its class says.
@@ -422,7 +422,7 @@ module Phlex::Compiler
     # until the next failed compilation, since a render that started before
     # the rollback may still be in one of their methods.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:649
+    # pkg:gem/phlex#lib/phlex/compiler.rb:653
     def discard_generations(paths, components); end
 
     # Components compile on their first render unless the class, or the
@@ -452,13 +452,13 @@ module Phlex::Compiler
     # Nothing is compiled, and a compiled method is explained from its source
     # as it was before compiling.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:386
+    # pkg:gem/phlex#lib/phlex/compiler.rb:390
     def explain(component); end
 
     # The AST can't tell us where the first token is because it leaves out
     # tokens such as a lone semicolon, so the lexer's tokens are read instead.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:961
+    # pkg:gem/phlex#lib/phlex/compiler.rb:965
     def first_token_offset(parse_result); end
 
     # Drops what compiling the components recorded once a code reloader has
@@ -470,7 +470,7 @@ module Phlex::Compiler
     # pkg:gem/phlex#lib/phlex/compiler.rb:289
     def forget(*components); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:709
+    # pkg:gem/phlex#lib/phlex/compiler.rb:713
     def forget_inlined(component); end
 
     # Ruby only reads a frozen string literal comment from the comment block
@@ -478,7 +478,7 @@ module Phlex::Compiler
     # explicit false is forwarded too, since it isn't the same as no comment:
     # it overrides `--enable-frozen-string-literal` and unchills the strings.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:947
+    # pkg:gem/phlex#lib/phlex/compiler.rb:951
     def frozen_string_literal(parse_result); end
 
     # Parses the file and compiles the components' definitions in it, without
@@ -486,7 +486,7 @@ module Phlex::Compiler
     # visibilities, each class body ends by declaring its compiled methods'
     # visibility, which compile_file otherwise restores after evaluating them.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:432
+    # pkg:gem/phlex#lib/phlex/compiler.rb:436
     def generate(path, components:, recompile:, inline:, visibilities: T.unsafe(nil), verify: T.unsafe(nil)); end
 
     # Called by Phlex::SGML when methods are defined on, removed from or mixed
@@ -497,7 +497,7 @@ module Phlex::Compiler
     # on Phlex::SVG is recompiled too. An override on a single instance can't
     # be compiled for, so it's refused.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:555
+    # pkg:gem/phlex#lib/phlex/compiler.rb:559
     def inlining_changed(target, names); end
 
     # Compiled code builds splatted attributes with this rather than a Hash
@@ -517,10 +517,10 @@ module Phlex::Compiler
     # old class object lingers, and reopening its name would reach the new one.
     # A constant waiting to be autoloaded isn't loaded, so it's never the class.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:758
+    # pkg:gem/phlex#lib/phlex/compiler.rb:762
     def live?(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:781
+    # pkg:gem/phlex#lib/phlex/compiler.rb:785
     def loaded_components; end
 
     # The generated source is always prefixed with exactly one line so the
@@ -528,7 +528,7 @@ module Phlex::Compiler
     # Emacs-style syntax lets the encoding and frozen string literal comments
     # share that line, which is the only place Ruby reads an encoding from.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:928
+    # pkg:gem/phlex#lib/phlex/compiler.rb:932
     def magic_comments(parse_result); end
 
     # Compiled code serialises one entry of a nested attribute hash with this,
@@ -540,13 +540,13 @@ module Phlex::Compiler
     # The methods the component defines itself. `initialize` runs before the
     # component has any state to render into.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:862
+    # pkg:gem/phlex#lib/phlex/compiler.rb:866
     def own_methods(component); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:903
+    # pkg:gem/phlex#lib/phlex/compiler.rb:907
     def parse(source, path); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:777
+    # pkg:gem/phlex#lib/phlex/compiler.rb:781
     def phlex_ancestors(component); end
 
     # Compiles the component as its first render would: unless it says
@@ -564,12 +564,12 @@ module Phlex::Compiler
     # superclasses, so they only reopen.
     # Bind and call separately: TruffleRuby's bind_call loses the caller's refinements.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:729
+    # pkg:gem/phlex#lib/phlex/compiler.rb:733
     def probe(namespace, usings: T.unsafe(nil)); end
 
     # Compiles the component's methods again, replacing the compiled ones.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:602
+    # pkg:gem/phlex#lib/phlex/compiler.rb:606
     def recompile(component, inline: T.unsafe(nil)); end
 
     # Puts back the methods a compilation that failed partway through replaced,
@@ -577,7 +577,7 @@ module Phlex::Compiler
     # couldn't keeps its record too, so a change to what it inlined still
     # recompiles it, or raises once frozen.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:625
+    # pkg:gem/phlex#lib/phlex/compiler.rb:629
     def restore(component, rollback); end
 
     # Only what compiling installed is put back, not what another thread defined
@@ -588,23 +588,23 @@ module Phlex::Compiler
     # compiled method's visibility was restored, it keeps whatever it has now,
     # which another thread may have changed since.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:670
+    # pkg:gem/phlex#lib/phlex/compiler.rb:674
     def restore_method(component, name, method, visibility, settled); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:703
+    # pkg:gem/phlex#lib/phlex/compiler.rb:707
     def restored?(component, name, method); end
 
     # Changing the visibility of an inherited method lists it on the component,
     # with the component as its owner, but its source is still the ancestor's.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:869
+    # pkg:gem/phlex#lib/phlex/compiler.rb:873
     def revisibilised?(component, name); end
 
     # A fresh top-level binding, so refinements a compiled file activates stay
     # in it, as they would in a real file. TOPLEVEL_BINDING is shared, and a
     # `using` evaluated there applies to everything evaluated there after.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:746
+    # pkg:gem/phlex#lib/phlex/compiler.rb:750
     def scope; end
 
     # Lets the class render without asking again until the epoch changes. A
@@ -622,14 +622,14 @@ module Phlex::Compiler
     # method is generated again from its source. It's for reading: each file's
     # part is a program of its own, evaluated in a scope of its own.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:412
+    # pkg:gem/phlex#lib/phlex/compiler.rb:416
     def source(component); end
 
     # Prism reports a binary file with valid UTF-8 in it as UTF-8, so the
     # encoding is read from the first two lines, the only ones Ruby reads it
     # from, with anything that isn't ASCII replaced.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:938
+    # pkg:gem/phlex#lib/phlex/compiler.rb:942
     def source_encoding(parse_result); end
 
     # Compiled code writes a Symbol attribute value with this, as the serialiser does.
@@ -644,34 +644,34 @@ module Phlex::Compiler
     # `define_method` has none of a `def`'s source to compile, so neither is a
     # target.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:799
+    # pkg:gem/phlex#lib/phlex/compiler.rb:803
     def targets(path, components, recompile: T.unsafe(nil)); end
 
     # An edit that moves definitions is refused by the FileCompiler, with the
     # line. This catches the rest, such as a changed method body. It's checked
     # after the source is read, so an edit made while reading is caught too.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:532
+    # pkg:gem/phlex#lib/phlex/compiler.rb:536
     def unchanged!(path, components); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:455
+    # pkg:gem/phlex#lib/phlex/compiler.rb:459
     def visibility_declarations(visibilities); end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:693
+    # pkg:gem/phlex#lib/phlex/compiler.rb:697
     def visibility_of(component, name); end
 
     # Ruby drops a byte order mark before reading the encoding comment, but
     # Prism reads the mark as the encoding and ignores the comment.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:920
+    # pkg:gem/phlex#lib/phlex/compiler.rb:924
     def without_byte_order_mark(source); end
 
     # Replacing a method is the whole point, so the warning for it is noise.
     #
-    # pkg:gem/phlex#lib/phlex/compiler.rb:908
+    # pkg:gem/phlex#lib/phlex/compiler.rb:912
     def without_redefinition_warnings; end
 
-    # pkg:gem/phlex#lib/phlex/compiler.rb:971
+    # pkg:gem/phlex#lib/phlex/compiler.rb:975
     def wrap_in_namespace(namespace, body); end
 
     # Compiled code yields to an element's block with this when the block can't
@@ -682,13 +682,13 @@ module Phlex::Compiler
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:838
+# pkg:gem/phlex#lib/phlex/compiler.rb:842
 Phlex::Compiler::ANCESTORS = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:774
+# pkg:gem/phlex#lib/phlex/compiler.rb:778
 Phlex::Compiler::AUTOLOAD = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:916
+# pkg:gem/phlex#lib/phlex/compiler.rb:920
 Phlex::Compiler::BYTE_ORDER_MARK = T.let(T.unsafe(nil), String)
 
 # Collects the names of calls Ruby would read as locals if a local of that name
@@ -813,10 +813,10 @@ Phlex::Compiler::COMPILE = T.let(T.unsafe(nil), UnboundMethod)
 # pkg:gem/phlex#lib/phlex/compiler.rb:262
 Phlex::Compiler::COMPILES_ON_FIRST_RENDER = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:773
+# pkg:gem/phlex#lib/phlex/compiler.rb:777
 Phlex::Compiler::CONST_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:775
+# pkg:gem/phlex#lib/phlex/compiler.rb:779
 Phlex::Compiler::CONST_GET = T.let(T.unsafe(nil), UnboundMethod)
 
 # The methods compiled code calls for the runtime, which calls them from its
@@ -939,7 +939,7 @@ Phlex::Compiler::CoreCalls::UNDEFINED_INSTANCE_METHODS = T.let(T.unsafe(nil), Un
 # pkg:gem/phlex#lib/phlex/compiler.rb:130
 Phlex::Compiler::DEFAULT_FAILURE_HANDLER = T.let(T.unsafe(nil), Proc)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:617
+# pkg:gem/phlex#lib/phlex/compiler.rb:621
 Phlex::Compiler::DEFINE_METHOD = T.let(T.unsafe(nil), UnboundMethod)
 
 # compiled paths of the last failed compilation's discarded generations
@@ -1616,7 +1616,7 @@ class Phlex::Compiler::Generation < ::Data
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:619
+# pkg:gem/phlex#lib/phlex/compiler.rb:623
 Phlex::Compiler::INLINED = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/phlex#lib/phlex/compiler.rb:213
@@ -1836,13 +1836,13 @@ class Phlex::Compiler::LocalsScanner < ::Refract::Visitor
   end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:837
+# pkg:gem/phlex#lib/phlex/compiler.rb:841
 Phlex::Compiler::METHOD_DEFINED = T.let(T.unsafe(nil), Array)
 
 # Module's own method listings, called directly so a class overriding them
 # can't change what the compiler sees.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:836
+# pkg:gem/phlex#lib/phlex/compiler.rb:840
 Phlex::Compiler::METHOD_LISTS = T.let(T.unsafe(nil), Array)
 
 # pkg:gem/phlex#lib/phlex/compiler.rb:115
@@ -2692,7 +2692,7 @@ Phlex::Compiler::MethodCompiler::ZERO = T.let(T.unsafe(nil), UnboundMethod)
 # Module's reflection is called directly, so a class overriding name can't
 # pass for another, nor a namespace hide or invent its constants.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:772
+# pkg:gem/phlex#lib/phlex/compiler.rb:776
 Phlex::Compiler::NAME = T.let(T.unsafe(nil), UnboundMethod)
 
 # What a compiled method appends to the buffer, before it's lowered to Ruby.
@@ -2999,13 +2999,13 @@ module Phlex::Compiler::Output::Statement
   def start_line; end
 end
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:690
+# pkg:gem/phlex#lib/phlex/compiler.rb:694
 Phlex::Compiler::PRIVATE_METHOD_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
 # pkg:gem/phlex#lib/phlex/compiler.rb:134
 Phlex::Compiler::PROBE_PATH = T.let(T.unsafe(nil), String)
 
-# pkg:gem/phlex#lib/phlex/compiler.rb:691
+# pkg:gem/phlex#lib/phlex/compiler.rb:695
 Phlex::Compiler::PROTECTED_METHOD_DEFINED = T.let(T.unsafe(nil), UnboundMethod)
 
 # What reopening a definition's class and module statements reached.
@@ -3201,7 +3201,7 @@ Phlex::Compiler::SCOPE_PATH = T.let(T.unsafe(nil), String)
 # Class#subclasses is called directly, so a class overriding it can't hide
 # or invent descendants.
 #
-# pkg:gem/phlex#lib/phlex/compiler.rb:787
+# pkg:gem/phlex#lib/phlex/compiler.rb:791
 Phlex::Compiler::SUBCLASSES = T.let(T.unsafe(nil), UnboundMethod)
 
 # An element yields itself to its block, so in `svg do |s| s.path end` the

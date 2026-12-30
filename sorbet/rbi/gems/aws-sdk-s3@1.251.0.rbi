@@ -131,71 +131,89 @@ class Aws::S3::AccessGrantsCredentialsProvider
   # @option options [Callable] :before_refresh Proc called before
   #  credentials are refreshed.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:42
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:50
   def initialize(options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:58
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:66
   def access_grants_credentials_for(options = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:79
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:87
   def s3_client; end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:79
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:87
   def s3_client=(_arg0); end
 
   private
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:156
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:175
   def account_id_for_access_grants(target, credentials); end
 
   # returns the account id for the configured credentials
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:213
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:232
   def account_id_for_credentials(region, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:133
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:151
   def broad_search_credentials_cache_characters(target, permission, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:122
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:135
   def broad_search_credentials_cache_prefix(target, permission, credentials); end
 
   # extracts bucket name from target prefix
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:245
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:264
   def bucket_name_from(target); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:185
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:204
   def bucket_region_for_access_grants(target); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:164
+  # A prefix grant (s3://bucket/prefix/*) is cached without its "/*",
+  # where the prefix search finds it. A character grant
+  # (s3://bucket/prefix*) keeps its "*", where the character search
+  # finds it.
+  #
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:129
+  def cache_credentials(creds, permission, credentials); end
+
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:183
   def cached_account_id_for(target, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:191
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:210
   def cached_bucket_region_for(bucket); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:95
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:103
   def cached_credentials_for(target, permission, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:239
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:258
   def credentials_cache_key(target, permission, credentials); end
 
   # returns the account id associated with the access grants instance
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:175
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:194
   def new_account_id_for(target, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:199
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:218
   def new_bucket_region_for(bucket); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:144
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:163
   def new_credentials_for(target, permission, credentials); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:83
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:91
   def s3_control_client(bucket_region); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:229
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:248
   def target_prefix(bucket, key, prefix); end
 end
+
+# The maximum length of an S3 Access Grants target. This is the max of
+# the S3Control `S3Prefix` shape, used by GetDataAccess `Target` and
+# `MatchedGrantTarget`. Cached targets come from `MatchedGrantTarget`,
+# so a cache probe longer than this can never match. Keep this in sync
+# with the S3Control model.
+# @api private
+#
+# pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/access_grants_credentials_provider.rb:28
+Aws::S3::AccessGrantsCredentialsProvider::MAX_TARGET_LENGTH = T.let(T.unsafe(nil), Integer)
 
 # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/bucket.rb:12
 class Aws::S3::Bucket
@@ -36920,24 +36938,6 @@ class Aws::S3::MultipartUpload
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/multipart_upload.rb:136
   def client; end
 
-  # Completes the upload, requires a list of completed parts. You can
-  # provide the list of parts with `:part_number` and `:etag` values.
-  #
-  #     upload.complete(multipart_upload: { parts: [
-  #       { part_number: 1, etag:'etag1' },
-  #       { part_number: 2, etag:'etag2' },
-  #       ...
-  #     ]})
-  #
-  # Alternatively, you can pass **`compute_parts: true`** and the part
-  # list will be computed by calling {Client#list_parts}.
-  #
-  #     upload.complete(compute_parts: true)
-  #
-  # @option options [Boolean] :compute_parts (false) When `true`,
-  #   the {Client#list_parts} method will be called to determine
-  #   the list of required part numbers and their ETags.
-  #
   # @example Request syntax with placeholder values
   #
   #   object = multipart_upload.complete({
@@ -37198,6 +37198,23 @@ class Aws::S3::MultipartUpload
   #
   #   [1]: https://docs.aws.amazon.com/AmazonS3/latest/dev/ServerSideEncryptionCustomerKeys.html
   # @return [Object]
+  # Completes the upload, requires a list of completed parts. You can
+  # provide the list of parts with `:part_number` and `:etag` values.
+  #
+  #     upload.complete(multipart_upload: { parts: [
+  #       { part_number: 1, etag:'etag1' },
+  #       { part_number: 2, etag:'etag2' },
+  #       ...
+  #     ]})
+  #
+  # Alternatively, you can pass **`compute_parts: true`** and the part
+  # list will be computed by calling {Client#list_parts}.
+  #
+  #     upload.complete(compute_parts: true)
+  #
+  # @option options [Boolean] :compute_parts (false) When `true`,
+  #   the {Client#list_parts} method will be called to determine
+  #   the list of required part numbers and their ETags.
   #
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/multipart_upload.rb:576
   def complete(options = T.unsafe(nil)); end
@@ -47052,14 +47069,14 @@ end
 #
 # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:7
 class Aws::S3::Plugins::AccessGrants < ::Seahorse::Client::Plugin
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:157
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:159
   def add_handlers(handlers, config); end
 
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:163
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:165
   def after_initialize(client); end
 
   class << self
-    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:171
+    # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:173
     def s3control?; end
   end
 end
@@ -47076,11 +47093,19 @@ class Aws::S3::Plugins::AccessGrants::Handler < ::Seahorse::Client::Handler
   # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:111
   def access_grants_operation?(context); end
 
+  # Length in characters of the longest prefix shared by all keys,
+  # found by binary search. Indexing character by character is
+  # avoided because it is not constant time for multibyte strings.
+  #
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:142
+  def common_prefix_length(keys); end
+
   # Return the common prefix of the keys, regardless of the delimiter.
   # For example, given keys ['foo/bar', 'foo/baz'], the common prefix
-  # is 'foo/ba'.
+  # is 'foo/ba'. Runs in time linear in the key lengths, up to a log
+  # factor.
   #
-  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:123
+  # pkg:gem/aws-sdk-s3#lib/aws-sdk-s3/plugins/access_grants.rb:124
   def common_prefixes(keys); end
 
   # HeadBucket is a supported call. When fetching credentials,
