@@ -163,51 +163,59 @@ module Madmin::Authorization
   # pkg:gem/madmin#lib/madmin/authorization.rb:38
   def accessible_records(records); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:166
+  # pkg:gem/madmin#lib/madmin/authorization.rb:194
   def association_for_ids(model, param); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:144
+  # pkg:gem/madmin#lib/madmin/authorization.rb:168
+  def attachment?(record); end
+
+  # Linking a blob shows its file, so it needs permission for the records it's a part of
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:162
+  def authorize_blob(blob); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:172
   def authorize_change(action, record); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:317
+  # pkg:gem/madmin#lib/madmin/authorization.rb:348
   def authorize_changed_links(record); end
 
   # Checks the assigned but unsaved changes of the record and the records
   # nested in it. The action on the record itself is already authorized
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:295
+  # pkg:gem/madmin#lib/madmin/authorization.rb:326
   def authorize_changes(record, nested: T.unsafe(nil), seen: T.unsafe(nil)); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:177
+  # pkg:gem/madmin#lib/madmin/authorization.rb:205
   def authorize_ids(record, association, value); end
 
   # Linking or unlinking writes the other record, unless there is a join record
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:204
+  # pkg:gem/madmin#lib/madmin/authorization.rb:235
   def authorize_link(linked, association, action: T.unsafe(nil)); end
 
   # Saved records are checked before assigning. One that was missed is checked
   # as it is in the database
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:308
+  # pkg:gem/madmin#lib/madmin/authorization.rb:339
   def authorize_nested_change(record); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:221
+  # pkg:gem/madmin#lib/madmin/authorization.rb:252
   def authorize_nested_params(record, association, value, siblings); end
 
   # Checks a nested record as it's saved now. The submitted attributes could
   # change what a rule looks at
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:247
+  # pkg:gem/madmin#lib/madmin/authorization.rb:278
   def authorize_nested_record(record, association, saved, attributes); end
 
   # Checks the records that the attributes link, unlink or nest, before any of
   # them change
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:150
+  # pkg:gem/madmin#lib/madmin/authorization.rb:178
   def authorize_params(record, attributes); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:284
+  # pkg:gem/madmin#lib/madmin/authorization.rb:315
   def authorize_saved_change(action, record, reload: T.unsafe(nil)); end
 
   # Whether the signed in user may do the action. Override it in
@@ -234,7 +242,7 @@ module Madmin::Authorization
 
   # With destroy_async, taking a record out only clears its foreign key
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:217
+  # pkg:gem/madmin#lib/madmin/authorization.rb:248
   def deletes_removed?(association); end
 
   # pkg:gem/madmin#lib/madmin/authorization.rb:131
@@ -248,19 +256,24 @@ module Madmin::Authorization
   # The records linked to this one so far in the request, by associations that
   # write the same foreign key. One with a join table shares nothing
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:195
+  # pkg:gem/madmin#lib/madmin/authorization.rb:226
   def linked_to(record, association); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:172
+  # Looks up the hidden owners of parts with the same type of record at once
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:151
+  def load_unscoped_owners(parts); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:200
   def nested_association(model, param); end
 
   # The saved records a nested has_one or belongs_to could change. Other
   # params that link a different one are assigned before its attributes
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:259
+  # pkg:gem/madmin#lib/madmin/authorization.rb:290
   def nested_candidates(record, association, siblings); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:280
+  # pkg:gem/madmin#lib/madmin/authorization.rb:311
   def nested_id(id); end
 
   # Attachments can't be changed when their record's resource is read-only
@@ -277,15 +290,23 @@ module Madmin::Authorization
   # pkg:gem/madmin#lib/madmin/authorization.rb:120
   def owners_of(record); end
 
+  # One type at a time, since the preloader mixes up types that share a table before Rails 8.0
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:411
+  def preload_owner_records(parts); end
+
   # Loads the owners of all the records together, one step up at a time
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:353
+  # pkg:gem/madmin#lib/madmin/authorization.rb:393
   def preload_owners(records); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:420
+  def preload_parts(records, association); end
 
   # Looks up the records linked from a page of records together, so their
   # links don't take a query each
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:343
+  # pkg:gem/madmin#lib/madmin/authorization.rb:383
   def prepare_links(records); end
 
   # Whether the record is one of the `accessible_records`. Records without a
@@ -308,10 +329,15 @@ module Madmin::Authorization
 
   # Found by id alone, since other params can link one before it's looked up
   #
-  # pkg:gem/madmin#lib/madmin/authorization.rb:274
+  # pkg:gem/madmin#lib/madmin/authorization.rb:305
   def saved_records(klass, ids); end
 
-  # pkg:gem/madmin#lib/madmin/authorization.rb:212
+  # An owner that its model's default scope hides, like a soft deleted one
+  #
+  # pkg:gem/madmin#lib/madmin/authorization.rb:145
+  def unscoped_owner(part); end
+
+  # pkg:gem/madmin#lib/madmin/authorization.rb:243
   def writes_linked?(association); end
 end
 

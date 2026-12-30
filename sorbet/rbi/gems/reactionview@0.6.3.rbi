@@ -206,39 +206,42 @@ ReActionView::Slots::REGION_MARKER = T.let(T.unsafe(nil), String)
 
 # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:7
 module ReActionView::Slots::Rendering
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:11
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:12
   def _normalize_options(options); end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:19
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:20
   def render_to_body(options = T.unsafe(nil)); end
 
   private
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:73
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:74
   def cleaned_backtrace(cause); end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:127
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:132
   def deliver_slot_dependencies(body, options); end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:144
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:149
   def entry_point_for(options); end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:80
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:81
   def merge_schema(rendered, options); end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:49
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:50
   def protect_steered_response; end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:111
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:116
   def render_scoped_block(index, options); end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:57
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:58
   def render_slots_error(error); end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:103
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:104
+  def schema_requested?; end
+
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:108
   def scoped_block_index; end
 
-  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:123
+  # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:128
   def slots_request?; end
 end
 
@@ -247,6 +250,9 @@ ReActionView::Slots::Rendering::BLOCK_HEADER = T.let(T.unsafe(nil), String)
 
 # pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:8
 ReActionView::Slots::Rendering::BODY_END_TAG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/reactionview#lib/reactionview/slots/rendering.rb:10
+ReActionView::Slots::Rendering::SCHEMA_HEADER = T.let(T.unsafe(nil), String)
 
 # pkg:gem/reactionview#lib/reactionview/slots/resolver.rb:5
 class ReActionView::Slots::Resolver < ::ActionView::FileSystemResolver

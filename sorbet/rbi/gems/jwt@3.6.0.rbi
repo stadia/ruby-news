@@ -109,12 +109,12 @@ end
 
 # The Base64DecodeError class is raised when there is an error decoding a Base64-encoded string.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:24
+# pkg:gem/jwt#lib/jwt/error.rb:22
 class JWT::Base64DecodeError < ::JWT::MalformedTokenError; end
 
 # The ClaimValidationError class is the base class for all claim validation errors.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:44
+# pkg:gem/jwt#lib/jwt/error.rb:42
 class JWT::ClaimValidationError < ::JWT::TokenError; end
 
 # JWT Claim verifications
@@ -616,7 +616,7 @@ end
 class JWT::Configuration::Container
   # Initializes a new Container instance and resets the configuration.
   #
-  # pkg:gem/jwt#lib/jwt/configuration/container.rb:23
+  # pkg:gem/jwt#lib/jwt/configuration/container.rb:28
   def initialize; end
 
   # @!attribute [rw] decode
@@ -651,7 +651,7 @@ class JWT::Configuration::Container
   # @raise [ArgumentError] if the value is not one of the supported values.
   # @return [void]
   #
-  # pkg:gem/jwt#lib/jwt/configuration/container.rb:44
+  # pkg:gem/jwt#lib/jwt/configuration/container.rb:50
   def deprecation_warnings=(value); end
 
   # @!attribute [rw] decode
@@ -678,8 +678,24 @@ class JWT::Configuration::Container
   #
   # @return [void]
   #
-  # pkg:gem/jwt#lib/jwt/configuration/container.rb:30
+  # pkg:gem/jwt#lib/jwt/configuration/container.rb:35
   def reset!; end
+
+  # @!attribute [r] rsa_min_key_bits
+  #   @return [Integer] the shortest RSA key accepted for the RS* and PS* algorithms. Signing with a shorter key raises,
+  #     verifying with one prints a deprecation warning. Defaults to 2048.
+  #
+  # pkg:gem/jwt#lib/jwt/configuration/container.rb:25
+  def rsa_min_key_bits; end
+
+  # Sets the minimum RSA key length.
+  #
+  # @param value [Integer] the minimum key length in bits.
+  # @raise [ArgumentError] if the value is not a positive Integer.
+  # @return [void]
+  #
+  # pkg:gem/jwt#lib/jwt/configuration/container.rb:61
+  def rsa_min_key_bits=(value); end
 
   # @!attribute [rw] decode
   #   @return [DecodeConfiguration] the decode configuration.
@@ -702,7 +718,7 @@ class JWT::Configuration::Container
   def strict_base64_decoding=(_arg0); end
 end
 
-# pkg:gem/jwt#lib/jwt/configuration/container.rb:37
+# pkg:gem/jwt#lib/jwt/configuration/container.rb:43
 JWT::Configuration::Container::DEPRECATION_WARNINGS_VALUES = T.let(T.unsafe(nil), Array)
 
 # The DecodeConfiguration class holds the configuration settings for decoding JWT tokens.
@@ -711,7 +727,7 @@ JWT::Configuration::Container::DEPRECATION_WARNINGS_VALUES = T.let(T.unsafe(nil)
 class JWT::Configuration::DecodeConfiguration
   # Initializes a new DecodeConfiguration instance with default settings.
   #
-  # pkg:gem/jwt#lib/jwt/configuration/decode_configuration.rb:44
+  # pkg:gem/jwt#lib/jwt/configuration/decode_configuration.rb:54
   def initialize; end
 
   # @!attribute [rw] verify_expiration
@@ -767,6 +783,14 @@ class JWT::Configuration::DecodeConfiguration
   #
   # pkg:gem/jwt#lib/jwt/configuration/decode_configuration.rb:31
   def algorithms=(_arg0); end
+
+  # nil delegates duplicate key handling to the installed json gem.
+  #
+  # pkg:gem/jwt#lib/jwt/configuration/decode_configuration.rb:44
+  def allow_duplicate_json_keys; end
+
+  # pkg:gem/jwt#lib/jwt/configuration/decode_configuration.rb:46
+  def allow_duplicate_json_keys=(value); end
 
   # @!attribute [rw] verify_expiration
   #   @return [Boolean] whether to verify the expiration claim.
@@ -932,7 +956,7 @@ class JWT::Configuration::DecodeConfiguration
 
   # @api private
   #
-  # pkg:gem/jwt#lib/jwt/configuration/decode_configuration.rb:59
+  # pkg:gem/jwt#lib/jwt/configuration/decode_configuration.rb:69
   def to_h; end
 
   # @!attribute [rw] verify_expiration
@@ -1413,13 +1437,11 @@ end
 # pkg:gem/jwt#lib/jwt/decode.rb:10
 JWT::Decode::ALGORITHM_KEYS = T.let(T.unsafe(nil), Array)
 
-# The historical grouping of every error that is not an encoding error. Every
-# error class below is a descendant, so `rescue JWT::DecodeError` keeps its
-# original meaning.
+# The historical base class for token decoding and JWK errors.
 #
 # @deprecated Use {JWT::Error}, {JWT::TokenError} or a more specific error class instead.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:15
+# pkg:gem/jwt#lib/jwt/error.rb:13
 class JWT::DecodeError < ::JWT::Error; end
 
 # Prints deprecation warnings as set by `JWT.configuration.deprecation_warnings`.
@@ -1443,6 +1465,12 @@ module JWT::Deprecations
     def first_time?(message); end
   end
 end
+
+# The DuplicateKeyError class is raised when a JWT contains duplicate keys in the header or payload.
+# @see https://datatracker.ietf.org/doc/html/rfc7519#section-4 RFC 7519 Section 4
+#
+# pkg:gem/jwt#lib/jwt/error.rb:82
+class JWT::DuplicateKeyError < ::JWT::MalformedTokenError; end
 
 # The Encode class is responsible for encoding JWT tokens.
 #
@@ -1833,52 +1861,52 @@ class JWT::Error < ::StandardError; end
 
 # The ExpiredSignature class is raised when the JWT token has expired.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:47
+# pkg:gem/jwt#lib/jwt/error.rb:45
 class JWT::ExpiredSignature < ::JWT::ClaimValidationError; end
 
 # The ImmatureSignature class is raised when the JWT token is not yet valid (nbf).
 #
-# pkg:gem/jwt#lib/jwt/error.rb:50
+# pkg:gem/jwt#lib/jwt/error.rb:48
 class JWT::ImmatureSignature < ::JWT::ClaimValidationError; end
 
 # The IncorrectAlgorithm class is raised when the JWT algorithm is incorrect.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:38
+# pkg:gem/jwt#lib/jwt/error.rb:36
 class JWT::IncorrectAlgorithm < ::JWT::SignatureError; end
 
 # The InvalidAudError class is raised when the JWT audience (aud) claim is invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:59
+# pkg:gem/jwt#lib/jwt/error.rb:57
 class JWT::InvalidAudError < ::JWT::ClaimValidationError; end
 
 # The InvalidCritError class is raised when the JWT crit header is invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:65
+# pkg:gem/jwt#lib/jwt/error.rb:63
 class JWT::InvalidCritError < ::JWT::ClaimValidationError; end
 
 # The InvalidIatError class is raised when the JWT issued at (iat) claim is invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:56
+# pkg:gem/jwt#lib/jwt/error.rb:54
 class JWT::InvalidIatError < ::JWT::ClaimValidationError; end
 
 # The InvalidIssuerError class is raised when the JWT issuer is invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:53
+# pkg:gem/jwt#lib/jwt/error.rb:51
 class JWT::InvalidIssuerError < ::JWT::ClaimValidationError; end
 
 # The InvalidJtiError class is raised when the JWT ID (jti) claim is invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:68
+# pkg:gem/jwt#lib/jwt/error.rb:66
 class JWT::InvalidJtiError < ::JWT::ClaimValidationError; end
 
 # The InvalidPayload class is raised when the JWT payload is invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:71
+# pkg:gem/jwt#lib/jwt/error.rb:69
 class JWT::InvalidPayload < ::JWT::ClaimValidationError; end
 
 # The InvalidSubError class is raised when the JWT subject (sub) claim is invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:62
+# pkg:gem/jwt#lib/jwt/error.rb:60
 class JWT::InvalidSubError < ::JWT::ClaimValidationError; end
 
 # @api private
@@ -1891,6 +1919,14 @@ class JWT::JSON
 
     # pkg:gem/jwt#lib/jwt/json.rb:13
     def parse(data); end
+
+    # pkg:gem/jwt#lib/jwt/json.rb:24
+    def supports_duplicate_key_detection?; end
+
+    private
+
+    # pkg:gem/jwt#lib/jwt/json.rb:31
+    def supports_duplicate_key_option?; end
   end
 end
 
@@ -2226,26 +2262,29 @@ class JWT::JWA::Ps
   include ::JWT::JWA::SigningAlgorithm
   extend ::JWT::JWA::SigningAlgorithm::ClassMethods
 
-  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:12
+  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:9
   def initialize(alg); end
 
-  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:17
+  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:14
   def sign(data:, signing_key:); end
 
-  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:25
+  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:22
   def verify(data:, signature:, verification_key:); end
 
   private
 
-  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:43
+  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:40
   def digest_algorithm; end
 
-  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:45
+  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:42
+  def min_key_bits; end
+
+  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:46
+  def short_key_warning; end
+
+  # pkg:gem/jwt#lib/jwt/jwa/ps.rb:50
   def verify_pss(verification_key, signature, data); end
 end
-
-# pkg:gem/jwt#lib/jwt/jwa/ps.rb:9
-JWT::JWA::Ps::SHORT_KEY_WARNING = T.let(T.unsafe(nil), String)
 
 # Implementation of the RSA family of algorithms
 #
@@ -2254,23 +2293,26 @@ class JWT::JWA::Rsa
   include ::JWT::JWA::SigningAlgorithm
   extend ::JWT::JWA::SigningAlgorithm::ClassMethods
 
-  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:12
+  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:9
   def initialize(alg); end
 
-  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:17
+  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:14
   def sign(data:, signing_key:); end
 
-  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:25
+  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:22
   def verify(data:, signature:, verification_key:); end
 
   private
 
-  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:43
+  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:40
   def digest; end
-end
 
-# pkg:gem/jwt#lib/jwt/jwa/rsa.rb:9
-JWT::JWA::Rsa::SHORT_KEY_WARNING = T.let(T.unsafe(nil), String)
+  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:42
+  def min_key_bits; end
+
+  # pkg:gem/jwt#lib/jwt/jwa/rsa.rb:46
+  def short_key_warning; end
+end
 
 # @api private
 #
@@ -2522,25 +2564,25 @@ class JWT::JWK::EC < ::JWT::JWK::KeyBase
   # pkg:gem/jwt#lib/jwt/jwk/ec.rb:99
   def check_jwk_params!(key_params, params); end
 
-  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:168
+  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:175
   def create_ec_key(jwk_crv, jwk_x, jwk_y, jwk_d); end
 
-  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:146
+  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:153
   def create_point(jwk_crv, jwk_x, jwk_y); end
 
-  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:209
+  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:216
   def decode_octets(base64_encoded_coordinate); end
 
   # OpenSSL does not check that the private value is in 1..order-1 and belongs to the public point
   # when a key is loaded, and some versions fail on a value longer than the order.
   #
-  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:201
+  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:208
   def decode_private_value(point, jwk_crv, jwk_d); end
 
   # pkg:gem/jwt#lib/jwt/jwk/ec.rb:81
   def ec_key; end
 
-  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:126
+  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:133
   def encode_octets(octets); end
 
   # pkg:gem/jwt#lib/jwt/jwk/ec.rb:85
@@ -2549,14 +2591,17 @@ class JWT::JWK::EC < ::JWT::JWK::KeyBase
   # pkg:gem/jwt#lib/jwt/jwk/ec.rb:105
   def keypair_components(ec_keypair); end
 
-  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:132
+  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:139
   def parse_ec_key(key); end
 
+  # pkg:gem/jwt#lib/jwt/jwk/ec.rb:120
+  def uncompressed_point(ec_keypair); end
+
   class << self
-    # pkg:gem/jwt#lib/jwt/jwk/ec.rb:233
+    # pkg:gem/jwt#lib/jwt/jwk/ec.rb:242
     def import(jwk_data); end
 
-    # pkg:gem/jwt#lib/jwt/jwk/ec.rb:237
+    # pkg:gem/jwt#lib/jwt/jwk/ec.rb:246
     def to_openssl_curve(crv); end
   end
 end
@@ -2620,17 +2665,17 @@ class JWT::JWK::HMAC < ::JWT::JWK::KeyBase
 
   private
 
-  # pkg:gem/jwt#lib/jwt/jwk/hmac.rb:89
+  # pkg:gem/jwt#lib/jwt/jwk/hmac.rb:91
   def check_jwk(keypair, params); end
 
-  # pkg:gem/jwt#lib/jwt/jwk/hmac.rb:76
+  # pkg:gem/jwt#lib/jwt/jwk/hmac.rb:78
   def extract_key_params(key); end
 
   # pkg:gem/jwt#lib/jwt/jwk/hmac.rb:72
   def secret; end
 
   class << self
-    # pkg:gem/jwt#lib/jwt/jwk/hmac.rb:96
+    # pkg:gem/jwt#lib/jwt/jwk/hmac.rb:98
     def import(jwk_data); end
   end
 end
@@ -2962,17 +3007,17 @@ end
 
 # The JWKError class is raised when there is an error with the JSON Web Key (JWK).
 #
-# pkg:gem/jwt#lib/jwt/error.rb:77
+# pkg:gem/jwt#lib/jwt/error.rb:75
 class JWT::JWKError < ::JWT::DecodeError; end
 
 # The MalformedTokenError class is raised when the token is structurally invalid.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:21
+# pkg:gem/jwt#lib/jwt/error.rb:19
 class JWT::MalformedTokenError < ::JWT::TokenError; end
 
 # The MissingRequiredClaim class is raised when a required claim is missing from the JWT.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:74
+# pkg:gem/jwt#lib/jwt/error.rb:72
 class JWT::MissingRequiredClaim < ::JWT::ClaimValidationError; end
 
 # Represents a Nested JWT as defined in RFC 7519 Section 5.2, Section 7.1 Step 5, and Appendix A.2.
@@ -3005,7 +3050,7 @@ end
 
 # The SignatureError class is the base class for signature and algorithm related errors.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:27
+# pkg:gem/jwt#lib/jwt/error.rb:25
 class JWT::SignatureError < ::JWT::TokenError; end
 
 # Represents a JWT token
@@ -3035,40 +3080,41 @@ class JWT::Token
   # @param options [Array<Symbol>, Hash] the claims to verify.
   # @return [Array<Symbol>] the errors of the claims.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:126
+  # pkg:gem/jwt#lib/jwt/token.rb:128
   def claim_errors(*options); end
 
   # Detaches the payload according to https://datatracker.ietf.org/doc/html/rfc7515#appendix-F
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:82
+  # pkg:gem/jwt#lib/jwt/token.rb:84
   def detach_payload!; end
 
   # Returns the encoded header of the JWT token.
   #
   # @return [String] the encoded header of the JWT token.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:49
+  # pkg:gem/jwt#lib/jwt/token.rb:51
   def encoded_header; end
 
   # Returns the encoded payload of the JWT token.
   #
   # @return [String] the encoded payload of the JWT token.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:61
+  # pkg:gem/jwt#lib/jwt/token.rb:63
   def encoded_payload; end
 
   # Returns the encoded signature of the JWT token.
   #
   # @return [String] the encoded signature of the JWT token.
+  # @raise [JWT::EncodeError] if the token is not signed
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:37
+  # pkg:gem/jwt#lib/jwt/token.rb:39
   def encoded_signature; end
 
   # Returns the decoded header of the JWT token.
   #
   # @return [Hash] the header of the JWT token.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:44
+  # pkg:gem/jwt#lib/jwt/token.rb:46
   def header; end
 
   # Returns the JWT token as a string.
@@ -3076,14 +3122,14 @@ class JWT::Token
   # @return [String] the JWT token as a string.
   # @raise [JWT::EncodeError] if the token is not signed or other encoding issues
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:76
+  # pkg:gem/jwt#lib/jwt/token.rb:78
   def jwt; end
 
   # Returns the payload of the JWT token.
   #
   # @return [Hash] the payload of the JWT token.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:56
+  # pkg:gem/jwt#lib/jwt/token.rb:58
   def payload; end
 
   # Signs the JWT token.
@@ -3093,58 +3139,64 @@ class JWT::Token
   # @return [void]
   # @raise [JWT::EncodeError] if the token is already signed or other problems when signing
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:95
+  # pkg:gem/jwt#lib/jwt/token.rb:97
   def sign!(key:, algorithm:); end
 
   # Returns the decoded signature of the JWT token.
   #
   # @return [String] the decoded signature of the JWT token.
+  # @raise [JWT::EncodeError] if the token is not signed
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:30
+  # pkg:gem/jwt#lib/jwt/token.rb:31
   def signature; end
 
   # Returns the signing input of the JWT token.
   #
   # @return [String] the signing input of the JWT token.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:68
+  # pkg:gem/jwt#lib/jwt/token.rb:70
   def signing_input; end
 
   # Returns the JWT token as a string.
   #
   # @return [String] the JWT token as a string.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:140
+  # pkg:gem/jwt#lib/jwt/token.rb:142
   def to_s; end
 
   # Returns whether the claims of the token are valid.
   # @param options [Array<Symbol>, Hash] the claims to verify.
   # @return [Boolean] whether the claims are valid.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:133
+  # pkg:gem/jwt#lib/jwt/token.rb:135
   def valid_claims?(*options); end
 
   # Verifies the claims of the token.
   # @param options [Array<Symbol>, Hash] the claims to verify.
   # @raise [JWT::ClaimValidationError] if the claims are invalid.
   #
-  # pkg:gem/jwt#lib/jwt/token.rb:119
+  # pkg:gem/jwt#lib/jwt/token.rb:121
   def verify_claims!(*options); end
 end
 
 # The TokenError class is the base class for all errors related to token processing.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:18
+# pkg:gem/jwt#lib/jwt/error.rb:16
 class JWT::TokenError < ::JWT::DecodeError; end
 
 # The UnsupportedEcdsaCurve class is raised when the ECDSA curve is unsupported.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:41
+# pkg:gem/jwt#lib/jwt/error.rb:39
 class JWT::UnsupportedEcdsaCurve < ::JWT::IncorrectAlgorithm; end
+
+# Raised at configuration time when the json gem cannot safely reject duplicate keys.
+#
+# pkg:gem/jwt#lib/jwt/error.rb:85
+class JWT::UnsupportedJSONVersion < ::JWT::Error; end
 
 # Raised when a JWK uses a key type (kty) that this library does not support.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:80
+# pkg:gem/jwt#lib/jwt/error.rb:78
 class JWT::UnsupportedKeyType < ::JWT::JWKError; end
 
 # Version constants
@@ -3176,13 +3228,13 @@ JWT::VERSION::TINY = T.let(T.unsafe(nil), Integer)
 # The VerificationError class is raised when the signature of a token does not
 # match the one calculated from the signing input.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:31
+# pkg:gem/jwt#lib/jwt/error.rb:29
 class JWT::VerificationError < ::JWT::SignatureError; end
 
 # The VerificationKeyError class is raised when the key or algorithm given for
 # verification cannot be used, as opposed to a signature that does not match.
 #
-# pkg:gem/jwt#lib/jwt/error.rb:35
+# pkg:gem/jwt#lib/jwt/error.rb:33
 class JWT::VerificationKeyError < ::JWT::VerificationError; end
 
 # If the x5c header certificate chain can be validated by trusted root

@@ -82,6 +82,9 @@ class RuboCop::Cop::Minitest::AssertEmpty < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_empty.rb:20
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_empty.rb:20
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_empty.rb:20
@@ -89,6 +92,9 @@ class RuboCop::Cop::Minitest::AssertEmpty < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_empty.rb:20
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_empty.rb:20
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
@@ -216,6 +222,9 @@ class RuboCop::Cop::Minitest::AssertIncludes < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_includes.rb:21
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_includes.rb:21
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_includes.rb:21
@@ -223,6 +232,9 @@ class RuboCop::Cop::Minitest::AssertIncludes < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_includes.rb:21
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_includes.rb:21
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
@@ -297,6 +309,9 @@ class RuboCop::Cop::Minitest::AssertKindOf < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_kind_of.rb:26
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_kind_of.rb:26
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_kind_of.rb:26
@@ -304,6 +319,9 @@ class RuboCop::Cop::Minitest::AssertKindOf < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_kind_of.rb:26
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_kind_of.rb:26
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
@@ -625,6 +643,9 @@ class RuboCop::Cop::Minitest::AssertRespondTo < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_respond_to.rb:23
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_respond_to.rb:23
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_respond_to.rb:23
@@ -632,6 +653,9 @@ class RuboCop::Cop::Minitest::AssertRespondTo < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_respond_to.rb:23
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/assert_respond_to.rb:23
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
@@ -1079,6 +1103,9 @@ class RuboCop::Cop::Minitest::GlobalExpectations < ::RuboCop::Cop::Base
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/global_expectations.rb:160
   def dsl_method_selector(receiver); end
 
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/global_expectations.rb:173
+  def lambda_or_proc_block?(receiver); end
+
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/global_expectations.rb:118
   def method_allowed?(method); end
 
@@ -1108,6 +1135,62 @@ RuboCop::Cop::Minitest::GlobalExpectations::RESTRICT_ON_SEND = T.let(T.unsafe(ni
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/global_expectations.rb:90
 RuboCop::Cop::Minitest::GlobalExpectations::VALUE_MATCHERS = T.let(T.unsafe(nil), Array)
+
+# Checks for expectations whose only argument is a hash without braces.
+#
+# The behavior of braceless hash arguments to expectations changed in Minitest 6.1. Prior to the change,
+# `_(actual).must_equal(a: 1)` compared `actual` with `{a: 1}`. From Minitest 6.1 onwards, `a: 1` is treated as
+# keyword arguments, and the expected value becomes `nil`. As a result, `must_equal` fails with
+# "Use assert_nil if expecting nil." and `wont_equal` passes silently.
+#
+# Only the expectations that pass their argument as the expected value of an equality or identity assertion are
+# checked: `must_equal`, `wont_equal`, `must_be_same_as`, and `wont_be_same_as`.
+#
+# @safety
+#   This cop's autocorrection is unsafe because it changes how the expectation behaves on Minitest 6.1 and later:
+#   an expectation that used to pass (e.g. `wont_equal`) may start failing.
+#
+# @example
+#   # bad
+#   _(actual).must_equal(a: 1)
+#   _(actual).wont_equal(a: 1, **other)
+#   _(actual).must_equal(**expected)
+#
+#   # good
+#   _(actual).must_equal({a: 1})
+#   _(actual).wont_equal({a: 1, **other})
+#   _(actual).must_equal(expected)
+#
+# pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:31
+class RuboCop::Cop::Minitest::ImplicitExpectationHash < ::RuboCop::Cop::Base
+  extend ::RuboCop::Cop::AutoCorrector
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:43
+  def double_splat(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:39
+  def implicit_hash_argument(param0 = T.unsafe(nil)); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:62
+  def on_csend(node); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:47
+  def on_send(node); end
+
+  private
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:66
+  def autocorrect(corrector, node, hash); end
+end
+
+# pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:34
+RuboCop::Cop::Minitest::ImplicitExpectationHash::MSG = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:35
+RuboCop::Cop::Minitest::ImplicitExpectationHash::MSG_DOUBLE_SPLAT = T.let(T.unsafe(nil), String)
+
+# pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/implicit_expectation_hash.rb:37
+RuboCop::Cop::Minitest::ImplicitExpectationHash::RESTRICT_ON_SEND = T.let(T.unsafe(nil), Array)
 
 # Common functionality for `Minitest/AssertInstanceOf` and `Minitest/RefuteInstanceOf` cops.
 # @api private
@@ -1576,6 +1659,9 @@ class RuboCop::Cop::Minitest::RefuteEmpty < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_empty.rb:20
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_empty.rb:20
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_empty.rb:20
@@ -1583,6 +1669,9 @@ class RuboCop::Cop::Minitest::RefuteEmpty < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_empty.rb:20
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_empty.rb:20
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
@@ -1729,6 +1818,9 @@ class RuboCop::Cop::Minitest::RefuteIncludes < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_includes.rb:21
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_includes.rb:21
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_includes.rb:21
@@ -1736,6 +1828,9 @@ class RuboCop::Cop::Minitest::RefuteIncludes < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_includes.rb:21
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_includes.rb:21
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
@@ -1810,6 +1905,9 @@ class RuboCop::Cop::Minitest::RefuteKindOf < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_kind_of.rb:26
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_kind_of.rb:26
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_kind_of.rb:26
@@ -1817,6 +1915,9 @@ class RuboCop::Cop::Minitest::RefuteKindOf < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_kind_of.rb:26
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_kind_of.rb:26
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
@@ -2035,6 +2136,9 @@ class RuboCop::Cop::Minitest::RefuteRespondTo < ::RuboCop::Cop::Base
   private
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_respond_to.rb:23
+  def bare_keyword_argument?(argument); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_respond_to.rb:23
   def correct_receiver(receiver); end
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_respond_to.rb:23
@@ -2042,6 +2146,9 @@ class RuboCop::Cop::Minitest::RefuteRespondTo < ::RuboCop::Cop::Base
 
   # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_respond_to.rb:23
   def offense_message(arguments); end
+
+  # pkg:gem/rubocop-minitest#lib/rubocop/cop/minitest/refute_respond_to.rb:23
+  def single_positional_argument?(receiver); end
 end
 
 # pkg:gem/rubocop-minitest#lib/rubocop/cop/mixin/minitest_cop_rule.rb:43
