@@ -43,9 +43,23 @@ class RssSiteJob < ApplicationJob
 
   def create_articles_from_feed(feed, site)
     new_articles = new_articles_from_feed(feed, site)
-    new_articles.each do |article_attrs|
-      create_article(article_attrs.merge(site: site))
+    unresolved = new_articles.reject do |article_attrs|
+      create_article(with_original_url(article_attrs).merge(site: site))
+      true
+    rescue GoogleNews::Error => e
+      logger.warn("Site #{site.id} (#{site.name}) Google News 원문 주소 확인 실패: #{e.message}")
+      false
     end
+    # 예외로 끝내 last_checked_at을 갱신하지 않으므로 다음 실행이 같은 항목을 다시 본다.
+    raise GoogleNews::Error, "원문 주소를 얻지 못한 항목 #{unresolved.size}건" if unresolved.any?
+  end
+
+  #: (Hash[Symbol, untyped] attributes) -> Hash[Symbol, untyped]
+  def with_original_url(attributes)
+    return attributes unless GoogleNews.link?(attributes[:url])
+
+    url = GoogleNews.original_url(attributes[:url])
+    attributes.merge(url:, origin_url: url)
   end
 
   # Extracts new article attributes from the feed, ready for creation.
