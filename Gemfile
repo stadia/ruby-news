@@ -105,7 +105,7 @@ group :test do
   gem "capybara"
   gem "climate_control"
   # 2.1+ requires amazing_print < 3; keep the application's existing version.
-  gem "rspec-snapshot", "2.0.3", require: false
+  gem "rspec-snapshot", require: false
   gem "selenium-webdriver"
 end
 
@@ -129,7 +129,7 @@ gem "omniauth-google-oauth2"
 gem "omniauth-rails_csrf_protection"
 gem "ostruct"
 gem "rails-i18n"
-gem "rails-paradedb", "~> 0.23.0", require: "parade_db"
+gem "rails-paradedb", require: "parade_db"
 gem "rss"
 gem "ruby-readability"
 gem "schema_dot_org"
