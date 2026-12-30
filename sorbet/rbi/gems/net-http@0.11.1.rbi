@@ -624,9 +624,9 @@
 # - {:extra_chain_cert=}[rdoc-ref:Net::HTTP#extra_chain_cert=]:
 #   Sets the extra X509 certificates to be added to the certificate chain.
 # - {:key}[rdoc-ref:Net::HTTP#key]:
-#   Returns the OpenSSL::PKey::RSA or OpenSSL::PKey::DSA object.
+#   Returns the client certificate's private key (OpenSSL::PKey::PKey).
 # - {:key=}[rdoc-ref:Net::HTTP#key=]:
-#   Sets the OpenSSL::PKey::RSA or OpenSSL::PKey::DSA object.
+#   Sets the client certificate's private key (OpenSSL::PKey::PKey).
 # - {:max_version}[rdoc-ref:Net::HTTP#max_version]:
 #   Returns the maximum SSL version.
 # - {:max_version=}[rdoc-ref:Net::HTTP#max_version=]:
@@ -698,95 +698,95 @@
 # - {#set_debug_output}[rdoc-ref:Net::HTTP#set_debug_output]:
 #   Sets the output stream for debugging.
 #
-# pkg:gem/net-http#lib/net/http.rb:728
+# pkg:gem/net-http#lib/net/http.rb:727
 class Net::HTTP < ::Net::Protocol
   # Creates a new \Net::HTTP object for the specified server address,
   # without opening the TCP connection or initializing the \HTTP session.
   # The +address+ should be a DNS hostname or IP address.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1152
+  # pkg:gem/net-http#lib/net/http.rb:1153
   def initialize(address, port = T.unsafe(nil)); end
 
-  # pkg:gem/net-http#lib/net/http.rb:1496
+  # pkg:gem/net-http#lib/net/http.rb:1502
   def active?; end
 
   # Returns the string host name or host IP given as argument +address+ in ::new.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1269
+  # pkg:gem/net-http#lib/net/http.rb:1270
   def address; end
 
   # Sets or returns the path to a CA certification file in PEM format.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1543
+  # pkg:gem/net-http#lib/net/http.rb:1572
   def ca_file; end
 
   # Sets or returns the path to a CA certification file in PEM format.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1543
+  # pkg:gem/net-http#lib/net/http.rb:1572
   def ca_file=(_arg0); end
 
   # Sets or returns the path of to CA directory
   # containing certification files in PEM format.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1547
+  # pkg:gem/net-http#lib/net/http.rb:1576
   def ca_path; end
 
   # Sets or returns the path of to CA directory
   # containing certification files in PEM format.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1547
+  # pkg:gem/net-http#lib/net/http.rb:1576
   def ca_path=(_arg0); end
 
   # Sets or returns the OpenSSL::X509::Certificate object
   # to be used for client certification.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1551
+  # pkg:gem/net-http#lib/net/http.rb:1580
   def cert; end
 
   # Sets or returns the OpenSSL::X509::Certificate object
   # to be used for client certification.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1551
+  # pkg:gem/net-http#lib/net/http.rb:1580
   def cert=(_arg0); end
 
   # Sets or returns the X509::Store to be used for verifying peer certificate.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1554
+  # pkg:gem/net-http#lib/net/http.rb:1583
   def cert_store; end
 
   # Sets or returns the X509::Store to be used for verifying peer certificate.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1554
+  # pkg:gem/net-http#lib/net/http.rb:1583
   def cert_store=(_arg0); end
 
   # Sets or returns the available SSL ciphers.
   # See {OpenSSL::SSL::SSLContext#ciphers=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-ciphers-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1558
+  # pkg:gem/net-http#lib/net/http.rb:1587
   def ciphers; end
 
   # Sets or returns the available SSL ciphers.
   # See {OpenSSL::SSL::SSLContext#ciphers=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-ciphers-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1558
+  # pkg:gem/net-http#lib/net/http.rb:1587
   def ciphers=(_arg0); end
 
   # Sets or returns whether to close the connection when the response is empty;
   # initially +false+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1500
+  # pkg:gem/net-http#lib/net/http.rb:1506
   def close_on_empty_response; end
 
   # Sets or returns whether to close the connection when the response is empty;
   # initially +false+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1500
+  # pkg:gem/net-http#lib/net/http.rb:1506
   def close_on_empty_response=(_arg0); end
 
   # Returns the continue timeout value;
   # see continue_timeout=.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1453
+  # pkg:gem/net-http#lib/net/http.rb:1459
   def continue_timeout; end
 
   # Sets the continue timeout value,
@@ -794,7 +794,7 @@ class Net::HTTP < ::Net::Protocol
   # If the \HTTP object does not receive a response in this many seconds
   # it sends the request body.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1459
+  # pkg:gem/net-http#lib/net/http.rb:1465
   def continue_timeout=(sec); end
 
   # Sends a COPY request to the server;
@@ -806,7 +806,7 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.copy('/todos/1')
   #
-  # pkg:gem/net-http#lib/net/http.rb:2250
+  # pkg:gem/net-http#lib/net/http.rb:2285
   def copy(path, initheader = T.unsafe(nil)); end
 
   # Sends a DELETE request to the server;
@@ -818,19 +818,19 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.delete('/todos/1')
   #
-  # pkg:gem/net-http#lib/net/http.rb:2224
+  # pkg:gem/net-http#lib/net/http.rb:2259
   def delete(path, initheader = T.unsafe(nil)); end
 
   # Sets or returns the extra X509 certificates to be added to the certificate chain.
   # See {OpenSSL::SSL::SSLContext#add_certificate}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-add_certificate].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1562
+  # pkg:gem/net-http#lib/net/http.rb:1591
   def extra_chain_cert; end
 
   # Sets or returns the extra X509 certificates to be added to the certificate chain.
   # See {OpenSSL::SSL::SSLContext#add_certificate}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-add_certificate].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1562
+  # pkg:gem/net-http#lib/net/http.rb:1591
   def extra_chain_cert=(_arg0); end
 
   # Finishes the \HTTP session:
@@ -843,7 +843,7 @@ class Net::HTTP < ::Net::Protocol
   #
   # Raises IOError if not in a session.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1652
+  # pkg:gem/net-http#lib/net/http.rb:1681
   def finish; end
 
   # :call-seq:
@@ -875,10 +875,10 @@ class Net::HTTP < ::Net::Protocol
   # - Net::HTTP::Get: request class for \HTTP method GET.
   # - Net::HTTP.get: sends GET request, returns response body.
   #
-  # pkg:gem/net-http#lib/net/http.rb:2017
+  # pkg:gem/net-http#lib/net/http.rb:2052
   def get(path, initheader = T.unsafe(nil), dest = T.unsafe(nil), &block); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2391
+  # pkg:gem/net-http#lib/net/http.rb:2426
   def get2(path, initheader = T.unsafe(nil), &block); end
 
   # Sends a HEAD request to the server;
@@ -895,24 +895,24 @@ class Net::HTTP < ::Net::Protocol
   #    ["content-type", ["application/json; charset=utf-8"]],
   #    ["connection", ["close"]]]
   #
-  # pkg:gem/net-http#lib/net/http.rb:2041
+  # pkg:gem/net-http#lib/net/http.rb:2076
   def head(path, initheader = T.unsafe(nil)); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2392
+  # pkg:gem/net-http#lib/net/http.rb:2427
   def head2(path, initheader = T.unsafe(nil), &block); end
 
   # Sets or returns whether to ignore end-of-file when reading a response body
   # with <tt>Content-Length</tt> headers;
   # initially +true+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1476
+  # pkg:gem/net-http#lib/net/http.rb:1482
   def ignore_eof; end
 
   # Sets or returns whether to ignore end-of-file when reading a response body
   # with <tt>Content-Length</tt> headers;
   # initially +true+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1476
+  # pkg:gem/net-http#lib/net/http.rb:1482
   def ignore_eof=(_arg0); end
 
   # Returns a string representation of +self+:
@@ -920,7 +920,7 @@ class Net::HTTP < ::Net::Protocol
   #   Net::HTTP.new(hostname).inspect
   #   # => "#<Net::HTTP jsonplaceholder.typicode.com:80 open=false>"
   #
-  # pkg:gem/net-http#lib/net/http.rb:1210
+  # pkg:gem/net-http#lib/net/http.rb:1211
   def inspect; end
 
   # Returns the IP address for the connection.
@@ -942,7 +942,7 @@ class Net::HTTP < ::Net::Protocol
   #   http.ipaddr # => "172.67.155.76"
   #   http.finish
   #
-  # pkg:gem/net-http#lib/net/http.rb:1353
+  # pkg:gem/net-http#lib/net/http.rb:1354
   def ipaddr; end
 
   # Sets the IP address for the connection:
@@ -954,7 +954,7 @@ class Net::HTTP < ::Net::Protocol
   #
   # The IP address may not be set if the session has been started.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1365
+  # pkg:gem/net-http#lib/net/http.rb:1366
   def ipaddr=(addr); end
 
   # Sets or returns the numeric (\Integer or \Float) number of seconds
@@ -965,7 +965,7 @@ class Net::HTTP < ::Net::Protocol
   # otherwise the connection will have been closed
   # and a new connection is opened.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1471
+  # pkg:gem/net-http#lib/net/http.rb:1477
   def keep_alive_timeout; end
 
   # Sets or returns the numeric (\Integer or \Float) number of seconds
@@ -976,41 +976,41 @@ class Net::HTTP < ::Net::Protocol
   # otherwise the connection will have been closed
   # and a new connection is opened.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1471
+  # pkg:gem/net-http#lib/net/http.rb:1477
   def keep_alive_timeout=(_arg0); end
 
-  # Sets or returns the OpenSSL::PKey::RSA or OpenSSL::PKey::DSA object.
+  # Sets or returns the client certificate's private key (OpenSSL::PKey::PKey).
   #
-  # pkg:gem/net-http#lib/net/http.rb:1565
+  # pkg:gem/net-http#lib/net/http.rb:1594
   def key; end
 
-  # Sets or returns the OpenSSL::PKey::RSA or OpenSSL::PKey::DSA object.
+  # Sets or returns the client certificate's private key (OpenSSL::PKey::PKey).
   #
-  # pkg:gem/net-http#lib/net/http.rb:1565
+  # pkg:gem/net-http#lib/net/http.rb:1594
   def key=(_arg0); end
 
   # Sets or returns the string local host used to establish the connection;
   # initially +nil+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1276
+  # pkg:gem/net-http#lib/net/http.rb:1277
   def local_host; end
 
   # Sets or returns the string local host used to establish the connection;
   # initially +nil+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1276
+  # pkg:gem/net-http#lib/net/http.rb:1277
   def local_host=(_arg0); end
 
   # Sets or returns the integer local port used to establish the connection;
   # initially +nil+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1280
+  # pkg:gem/net-http#lib/net/http.rb:1281
   def local_port; end
 
   # Sets or returns the integer local port used to establish the connection;
   # initially +nil+.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1280
+  # pkg:gem/net-http#lib/net/http.rb:1281
   def local_port=(_arg0); end
 
   # Sends a LOCK request to the server;
@@ -1023,13 +1023,13 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.lock('/todos/1', data)
   #
-  # pkg:gem/net-http#lib/net/http.rb:2170
+  # pkg:gem/net-http#lib/net/http.rb:2205
   def lock(path, body, initheader = T.unsafe(nil)); end
 
   # Returns the maximum number of times to retry an idempotent request;
   # see #max_retries=.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1409
+  # pkg:gem/net-http#lib/net/http.rb:1415
   def max_retries; end
 
   # Sets the maximum number of times to retry an idempotent request in case of
@@ -1038,37 +1038,42 @@ class Net::HTTP < ::Net::Protocol
   # Timeout::Error.
   # The initial value is 1.
   #
+  # A request whose body comes from an IO, set through
+  # Net::HTTPGenericRequest#body_stream= or as a value given to
+  # Net::HTTPHeader#set_form, is not retried: the first attempt may have read
+  # from the IO, so a retry would send only what is left.
+  #
   # Argument +retries+ must be a non-negative numeric value:
   #
   #   http = Net::HTTP.new(hostname)
   #   http.max_retries = 2   # => 2
   #   http.max_retries       # => 2
   #
-  # pkg:gem/net-http#lib/net/http.rb:1399
+  # pkg:gem/net-http#lib/net/http.rb:1405
   def max_retries=(retries); end
 
   # Sets or returns the maximum SSL version.
   # See {OpenSSL::SSL::SSLContext#max_version=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-max_version-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1580
+  # pkg:gem/net-http#lib/net/http.rb:1609
   def max_version; end
 
   # Sets or returns the maximum SSL version.
   # See {OpenSSL::SSL::SSLContext#max_version=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-max_version-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1580
+  # pkg:gem/net-http#lib/net/http.rb:1609
   def max_version=(_arg0); end
 
   # Sets or returns the minimum SSL version.
   # See {OpenSSL::SSL::SSLContext#min_version=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-min_version-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1576
+  # pkg:gem/net-http#lib/net/http.rb:1605
   def min_version; end
 
   # Sets or returns the minimum SSL version.
   # See {OpenSSL::SSL::SSLContext#min_version=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-min_version-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1576
+  # pkg:gem/net-http#lib/net/http.rb:1605
   def min_version=(_arg0); end
 
   # Sends a MKCOL request to the server;
@@ -1081,7 +1086,7 @@ class Net::HTTP < ::Net::Protocol
   #   http.mkcol('/todos/1', data)
   #   http = Net::HTTP.new(hostname)
   #
-  # pkg:gem/net-http#lib/net/http.rb:2264
+  # pkg:gem/net-http#lib/net/http.rb:2299
   def mkcol(path, body = T.unsafe(nil), initheader = T.unsafe(nil)); end
 
   # Sends a MOVE request to the server;
@@ -1093,7 +1098,7 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.move('/todos/1')
   #
-  # pkg:gem/net-http#lib/net/http.rb:2237
+  # pkg:gem/net-http#lib/net/http.rb:2272
   def move(path, initheader = T.unsafe(nil)); end
 
   # Sets or returns the numeric (\Integer or \Float) number of seconds
@@ -1102,7 +1107,7 @@ class Net::HTTP < ::Net::Protocol
   # If the connection is not made in the given interval,
   # an exception is raised.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1375
+  # pkg:gem/net-http#lib/net/http.rb:1376
   def open_timeout; end
 
   # Sets or returns the numeric (\Integer or \Float) number of seconds
@@ -1111,7 +1116,7 @@ class Net::HTTP < ::Net::Protocol
   # If the connection is not made in the given interval,
   # an exception is raised.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1375
+  # pkg:gem/net-http#lib/net/http.rb:1376
   def open_timeout=(_arg0); end
 
   # Sends an Options request to the server;
@@ -1123,7 +1128,7 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.options('/')
   #
-  # pkg:gem/net-http#lib/net/http.rb:2197
+  # pkg:gem/net-http#lib/net/http.rb:2232
   def options(path, initheader = T.unsafe(nil)); end
 
   # :call-seq:
@@ -1151,19 +1156,19 @@ class Net::HTTP < ::Net::Protocol
   #
   #   http.patch('/todos/1', data) # => #<Net::HTTPCreated 201 Created readbody=true>
   #
-  # pkg:gem/net-http#lib/net/http.rb:2104
+  # pkg:gem/net-http#lib/net/http.rb:2139
   def patch(path, data, initheader = T.unsafe(nil), dest = T.unsafe(nil), &block); end
 
   # Returns the X509 certificate chain (an array of strings)
   # for the session's socket peer,
   # or +nil+ if none.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1601
+  # pkg:gem/net-http#lib/net/http.rb:1630
   def peer_cert; end
 
   # Returns the integer port number given as argument +port+ in ::new.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1272
+  # pkg:gem/net-http#lib/net/http.rb:1273
   def port; end
 
   # :call-seq:
@@ -1196,10 +1201,10 @@ class Net::HTTP < ::Net::Protocol
   # - Net::HTTP::Post: request class for \HTTP method POST.
   # - Net::HTTP.post: sends POST request, returns response body.
   #
-  # pkg:gem/net-http#lib/net/http.rb:2075
+  # pkg:gem/net-http#lib/net/http.rb:2110
   def post(path, data, initheader = T.unsafe(nil), dest = T.unsafe(nil), &block); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2393
+  # pkg:gem/net-http#lib/net/http.rb:2428
   def post2(path, data, initheader = T.unsafe(nil), &block); end
 
   # Sends a PROPFIND request to the server;
@@ -1212,7 +1217,7 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.propfind('/todos/1', data)
   #
-  # pkg:gem/net-http#lib/net/http.rb:2211
+  # pkg:gem/net-http#lib/net/http.rb:2246
   def propfind(path, body = T.unsafe(nil), initheader = T.unsafe(nil)); end
 
   # Sends a PROPPATCH request to the server;
@@ -1225,13 +1230,13 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.proppatch('/todos/1', data)
   #
-  # pkg:gem/net-http#lib/net/http.rb:2156
+  # pkg:gem/net-http#lib/net/http.rb:2191
   def proppatch(path, body, initheader = T.unsafe(nil)); end
 
   # Returns +true+ if a proxy server is defined, +false+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1885
+  # pkg:gem/net-http#lib/net/http.rb:1920
   def proxy?; end
 
   # Sets the proxy address;
@@ -1239,7 +1244,7 @@ class Net::HTTP < ::Net::Protocol
   # Returns the address of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1907
+  # pkg:gem/net-http#lib/net/http.rb:1942
   def proxy_address; end
 
   # Sets the proxy address;
@@ -1247,21 +1252,21 @@ class Net::HTTP < ::Net::Protocol
   # Returns the address of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1316
+  # pkg:gem/net-http#lib/net/http.rb:1317
   def proxy_address=(_arg0); end
 
   # Sets whether to determine the proxy from environment variable
   # '<tt>ENV['http_proxy']</tt>';
   # see {Proxy Using ENV}[rdoc-ref:Net::HTTP@Proxy+Using+ENVHTTPProxy].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1312
+  # pkg:gem/net-http#lib/net/http.rb:1313
   def proxy_from_env=(_arg0); end
 
   # Returns +true+ if the proxy server is defined in the environment,
   # +false+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1892
+  # pkg:gem/net-http#lib/net/http.rb:1927
   def proxy_from_env?; end
 
   # Sets the proxy password;
@@ -1269,7 +1274,7 @@ class Net::HTTP < ::Net::Protocol
   # Returns the password of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1938
+  # pkg:gem/net-http#lib/net/http.rb:1973
   def proxy_pass; end
 
   # Sets the proxy password;
@@ -1277,7 +1282,7 @@ class Net::HTTP < ::Net::Protocol
   # Returns the password of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1328
+  # pkg:gem/net-http#lib/net/http.rb:1329
   def proxy_pass=(_arg0); end
 
   # Sets the proxy port;
@@ -1285,7 +1290,7 @@ class Net::HTTP < ::Net::Protocol
   # Returns the port number of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1917
+  # pkg:gem/net-http#lib/net/http.rb:1952
   def proxy_port; end
 
   # Sets the proxy port;
@@ -1293,18 +1298,18 @@ class Net::HTTP < ::Net::Protocol
   # Returns the port number of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1320
+  # pkg:gem/net-http#lib/net/http.rb:1321
   def proxy_port=(_arg0); end
 
   # The proxy URI determined from the environment for this connection.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1897
+  # pkg:gem/net-http#lib/net/http.rb:1932
   def proxy_uri; end
 
   # Sets whether the proxy uses SSL;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1332
+  # pkg:gem/net-http#lib/net/http.rb:1333
   def proxy_use_ssl=(_arg0); end
 
   # Sets the proxy user;
@@ -1312,7 +1317,7 @@ class Net::HTTP < ::Net::Protocol
   # Returns the user name of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1927
+  # pkg:gem/net-http#lib/net/http.rb:1962
   def proxy_user; end
 
   # Sets the proxy user;
@@ -1320,13 +1325,13 @@ class Net::HTTP < ::Net::Protocol
   # Returns the user name of the proxy server, if defined, +nil+ otherwise;
   # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1324
+  # pkg:gem/net-http#lib/net/http.rb:1325
   def proxy_user=(_arg0); end
 
-  # pkg:gem/net-http#lib/net/http.rb:1947
+  # pkg:gem/net-http#lib/net/http.rb:1982
   def proxyaddr; end
 
-  # pkg:gem/net-http#lib/net/http.rb:1948
+  # pkg:gem/net-http#lib/net/http.rb:1983
   def proxyport; end
 
   # Sends a PUT request to the server;
@@ -1344,10 +1349,10 @@ class Net::HTTP < ::Net::Protocol
   # - Net::HTTP::Put: request class for \HTTP method PUT.
   # - Net::HTTP.put: sends PUT request, returns response body.
   #
-  # pkg:gem/net-http#lib/net/http.rb:2142
+  # pkg:gem/net-http#lib/net/http.rb:2177
   def put(path, data, initheader = T.unsafe(nil)); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2394
+  # pkg:gem/net-http#lib/net/http.rb:2429
   def put2(path, data, initheader = T.unsafe(nil), &block); end
 
   # Sends a QUERY request to the server;
@@ -1365,14 +1370,14 @@ class Net::HTTP < ::Net::Protocol
   # - Net::HTTP::Query: request class for \HTTP method QUERY.
   # - Net::HTTP.query: sends QUERY request, returns response body.
   #
-  # pkg:gem/net-http#lib/net/http.rb:2123
+  # pkg:gem/net-http#lib/net/http.rb:2158
   def query(path, data, initheader = T.unsafe(nil), dest = T.unsafe(nil), &block); end
 
   # Returns the numeric (\Integer or \Float) number of seconds
   # to wait for one block to be read (via one read(2) call);
   # see #read_timeout=.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1380
+  # pkg:gem/net-http#lib/net/http.rb:1381
   def read_timeout; end
 
   # Sets the read timeout, in seconds, for +self+ to integer +sec+;
@@ -1386,7 +1391,7 @@ class Net::HTTP < ::Net::Protocol
   #   http.read_timeout = 0
   #   http.get('/todos/1') # Raises Net::ReadTimeout.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1422
+  # pkg:gem/net-http#lib/net/http.rb:1428
   def read_timeout=(sec); end
 
   # Sends the given request +req+ to the server;
@@ -1419,7 +1424,7 @@ class Net::HTTP < ::Net::Protocol
   #
   #   #<Net::HTTPOK 200 OK readbody=false>
   #
-  # pkg:gem/net-http#lib/net/http.rb:2452
+  # pkg:gem/net-http#lib/net/http.rb:2487
   def request(req, body = T.unsafe(nil), &block); end
 
   # Sends a GET request to the server;
@@ -1444,7 +1449,7 @@ class Net::HTTP < ::Net::Protocol
   #
   #   #<Net::HTTPOK 200 OK readbody=false>
   #
-  # pkg:gem/net-http#lib/net/http.rb:2303
+  # pkg:gem/net-http#lib/net/http.rb:2338
   def request_get(path, initheader = T.unsafe(nil), &block); end
 
   # Sends a HEAD request to the server;
@@ -1456,7 +1461,7 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.head('/todos/1') # => #<Net::HTTPOK 200 OK readbody=true>
   #
-  # pkg:gem/net-http#lib/net/http.rb:2316
+  # pkg:gem/net-http#lib/net/http.rb:2351
   def request_head(path, initheader = T.unsafe(nil), &block); end
 
   # Sends a POST request to the server;
@@ -1482,7 +1487,7 @@ class Net::HTTP < ::Net::Protocol
   #
   #   "{\n  \"xyzzy\": \"\",\n  \"id\": 201\n}"
   #
-  # pkg:gem/net-http#lib/net/http.rb:2343
+  # pkg:gem/net-http#lib/net/http.rb:2378
   def request_post(path, data, initheader = T.unsafe(nil), &block); end
 
   # Sends a PUT request to the server;
@@ -1495,7 +1500,7 @@ class Net::HTTP < ::Net::Protocol
   #   http.put('/todos/1', 'xyzzy')
   #   # => #<Net::HTTPOK 200 OK readbody=true>
   #
-  # pkg:gem/net-http#lib/net/http.rb:2357
+  # pkg:gem/net-http#lib/net/http.rb:2392
   def request_put(path, data, initheader = T.unsafe(nil), &block); end
 
   # Sends a QUERY request to the server;
@@ -1524,13 +1529,13 @@ class Net::HTTP < ::Net::Protocol
   #
   #   #<Net::HTTPOK 200 OK readbody=false>
   #
-  # pkg:gem/net-http#lib/net/http.rb:2387
+  # pkg:gem/net-http#lib/net/http.rb:2422
   def request_query(path, data, initheader = T.unsafe(nil), &block); end
 
   # Returns the encoding to use for the response body;
   # see #response_body_encoding=.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1284
+  # pkg:gem/net-http#lib/net/http.rb:1285
   def response_body_encoding; end
 
   # Sets the encoding to be used for the response body;
@@ -1551,7 +1556,7 @@ class Net::HTTP < ::Net::Protocol
   #   http.response_body_encoding = 'US-ASCII'         # => "US-ASCII"
   #   http.response_body_encoding = 'ASCII'            # => "ASCII"
   #
-  # pkg:gem/net-http#lib/net/http.rb:1304
+  # pkg:gem/net-http#lib/net/http.rb:1305
   def response_body_encoding=(value); end
 
   # Sends an \HTTP request to the server;
@@ -1574,7 +1579,7 @@ class Net::HTTP < ::Net::Protocol
   #   http.send_request('POST', '/todos', 'xyzzy')
   #   # => #<Net::HTTPCreated 201 Created readbody=true>
   #
-  # pkg:gem/net-http#lib/net/http.rb:2416
+  # pkg:gem/net-http#lib/net/http.rb:2451
   def send_request(name, path, data = T.unsafe(nil), header = T.unsafe(nil)); end
 
   # *WARNING* This method opens a serious security hole.
@@ -1626,29 +1631,29 @@ class Net::HTTP < ::Net::Protocol
   #   read 2 bytes
   #   Conn keep-alive
   #
-  # pkg:gem/net-http#lib/net/http.rb:1263
+  # pkg:gem/net-http#lib/net/http.rb:1264
   def set_debug_output(output); end
 
   # Sets or returns the SSL timeout seconds.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1568
+  # pkg:gem/net-http#lib/net/http.rb:1597
   def ssl_timeout; end
 
   # Sets or returns the SSL timeout seconds.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1568
+  # pkg:gem/net-http#lib/net/http.rb:1597
   def ssl_timeout=(_arg0); end
 
   # Sets or returns the SSL version.
   # See {OpenSSL::SSL::SSLContext#ssl_version=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-ssl_version-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1572
+  # pkg:gem/net-http#lib/net/http.rb:1601
   def ssl_version; end
 
   # Sets or returns the SSL version.
   # See {OpenSSL::SSL::SSLContext#ssl_version=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#method-i-ssl_version-3D].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1572
+  # pkg:gem/net-http#lib/net/http.rb:1601
   def ssl_version=(_arg0); end
 
   # Starts an \HTTP session.
@@ -1672,7 +1677,7 @@ class Net::HTTP < ::Net::Protocol
   #   # => #<Net::HTTP jsonplaceholder.typicode.com:80 open=false>
   #   http.started? # => false
   #
-  # pkg:gem/net-http#lib/net/http.rb:1629
+  # pkg:gem/net-http#lib/net/http.rb:1658
   def start; end
 
   # Returns +true+ if the \HTTP session has been started:
@@ -1689,7 +1694,7 @@ class Net::HTTP < ::Net::Protocol
   #   end # => true
   #   http.started? # => false
   #
-  # pkg:gem/net-http#lib/net/http.rb:1492
+  # pkg:gem/net-http#lib/net/http.rb:1498
   def started?; end
 
   # Sends a TRACE request to the server;
@@ -1701,7 +1706,7 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.trace('/todos/1')
   #
-  # pkg:gem/net-http#lib/net/http.rb:2277
+  # pkg:gem/net-http#lib/net/http.rb:2312
   def trace(path, initheader = T.unsafe(nil)); end
 
   # Sends an UNLOCK request to the server;
@@ -1714,7 +1719,7 @@ class Net::HTTP < ::Net::Protocol
   #   http = Net::HTTP.new(hostname)
   #   http.unlock('/todos/1', data)
   #
-  # pkg:gem/net-http#lib/net/http.rb:2184
+  # pkg:gem/net-http#lib/net/http.rb:2219
   def unlock(path, body, initheader = T.unsafe(nil)); end
 
   # Sets whether a new session is to use
@@ -1724,68 +1729,68 @@ class Net::HTTP < ::Net::Protocol
   #
   # Raises OpenSSL::SSL::SSLError if the port is not an HTTPS port.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1514
+  # pkg:gem/net-http#lib/net/http.rb:1520
   def use_ssl=(flag); end
 
   # Returns +true+ if +self+ uses SSL, +false+ otherwise.
   # See Net::HTTP#use_ssl=.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1504
+  # pkg:gem/net-http#lib/net/http.rb:1510
   def use_ssl?; end
 
   # Sets or returns the callback for the server certification verification.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1583
+  # pkg:gem/net-http#lib/net/http.rb:1612
   def verify_callback; end
 
   # Sets or returns the callback for the server certification verification.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1583
+  # pkg:gem/net-http#lib/net/http.rb:1612
   def verify_callback=(_arg0); end
 
   # Sets or returns the maximum depth for the certificate chain verification.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1586
+  # pkg:gem/net-http#lib/net/http.rb:1615
   def verify_depth; end
 
   # Sets or returns the maximum depth for the certificate chain verification.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1586
+  # pkg:gem/net-http#lib/net/http.rb:1615
   def verify_depth=(_arg0); end
 
   # Sets or returns whether to verify that the server certificate is valid
   # for the hostname.
   # See {OpenSSL::SSL::SSLContext#verify_hostname=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#attribute-i-verify_hostname].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1596
+  # pkg:gem/net-http#lib/net/http.rb:1625
   def verify_hostname; end
 
   # Sets or returns whether to verify that the server certificate is valid
   # for the hostname.
   # See {OpenSSL::SSL::SSLContext#verify_hostname=}[https://docs.ruby-lang.org/en/master/OpenSSL/SSL/SSLContext.html#attribute-i-verify_hostname].
   #
-  # pkg:gem/net-http#lib/net/http.rb:1596
+  # pkg:gem/net-http#lib/net/http.rb:1625
   def verify_hostname=(_arg0); end
 
   # Sets or returns the flags for server the certification verification
   # at the beginning of the SSL/TLS session.
   # OpenSSL::SSL::VERIFY_NONE or OpenSSL::SSL::VERIFY_PEER are acceptable.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1591
+  # pkg:gem/net-http#lib/net/http.rb:1620
   def verify_mode; end
 
   # Sets or returns the flags for server the certification verification
   # at the beginning of the SSL/TLS session.
   # OpenSSL::SSL::VERIFY_NONE or OpenSSL::SSL::VERIFY_PEER are acceptable.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1591
+  # pkg:gem/net-http#lib/net/http.rb:1620
   def verify_mode=(_arg0); end
 
   # Returns the numeric (\Integer or \Float) number of seconds
   # to wait for one block to be written (via one write(2) call);
   # see #write_timeout=.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1385
+  # pkg:gem/net-http#lib/net/http.rb:1386
   def write_timeout; end
 
   # Sets the write timeout, in seconds, for +self+ to integer +sec+;
@@ -1807,77 +1812,80 @@ class Net::HTTP < ::Net::Protocol
   #   http.write_timeout = 0
   #   http.post(_uri.path, data, headers) # Raises Net::WriteTimeout.
   #
-  # pkg:gem/net-http#lib/net/http.rb:1446
+  # pkg:gem/net-http#lib/net/http.rb:1452
   def write_timeout=(sec); end
 
   private
 
-  # pkg:gem/net-http#lib/net/http.rb:2646
+  # pkg:gem/net-http#lib/net/http.rb:2706
   def D(msg); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2632
+  # pkg:gem/net-http#lib/net/http.rb:2692
   def addr_port; end
 
-  # pkg:gem/net-http#lib/net/http.rb:2549
+  # pkg:gem/net-http#lib/net/http.rb:2589
   def begin_transport(req); end
 
   # without proxy, obsolete
   #
-  # pkg:gem/net-http#lib/net/http.rb:1961
+  # pkg:gem/net-http#lib/net/http.rb:1996
   def conn_address; end
 
-  # pkg:gem/net-http#lib/net/http.rb:1965
+  # pkg:gem/net-http#lib/net/http.rb:2000
   def conn_port; end
 
-  # pkg:gem/net-http#lib/net/http.rb:1664
+  # pkg:gem/net-http#lib/net/http.rb:1693
   def connect; end
 
   # Adds a message to debugging output
   #
-  # pkg:gem/net-http#lib/net/http.rb:2640
+  # pkg:gem/net-http#lib/net/http.rb:2700
   def debug(msg); end
 
-  # pkg:gem/net-http#lib/net/http.rb:1806
+  # pkg:gem/net-http#lib/net/http.rb:1841
   def do_finish; end
 
   # :stopdoc:
   #
-  # pkg:gem/net-http#lib/net/http.rb:1658
+  # pkg:gem/net-http#lib/net/http.rb:1687
   def do_start; end
 
-  # pkg:gem/net-http#lib/net/http.rb:1969
+  # pkg:gem/net-http#lib/net/http.rb:2004
   def edit_path(path); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2572
+  # pkg:gem/net-http#lib/net/http.rb:2619
   def end_transport(req, res); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2589
+  # pkg:gem/net-http#lib/net/http.rb:2636
+  def eof_without_blocking?; end
+
+  # pkg:gem/net-http#lib/net/http.rb:2649
   def keep_alive?(req, res); end
 
-  # pkg:gem/net-http#lib/net/http.rb:1802
+  # pkg:gem/net-http#lib/net/http.rb:1837
   def on_connect; end
 
   # Executes a request which uses a representation
   # and returns its body.
   #
-  # pkg:gem/net-http#lib/net/http.rb:2475
+  # pkg:gem/net-http#lib/net/http.rb:2510
   def send_entity(path, data, initheader, dest, type, &block); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2613
+  # pkg:gem/net-http#lib/net/http.rb:2673
   def sspi_auth(req); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2598
+  # pkg:gem/net-http#lib/net/http.rb:2658
   def sspi_auth?(res); end
 
-  # pkg:gem/net-http#lib/net/http.rb:1791
+  # pkg:gem/net-http#lib/net/http.rb:1826
   def timeouted_connect(conn_addr, conn_port); end
 
-  # pkg:gem/net-http#lib/net/http.rb:2488
+  # pkg:gem/net-http#lib/net/http.rb:2523
   def transport_request(req); end
 
   # :stopdoc:
   #
-  # pkg:gem/net-http#lib/net/http.rb:1953
+  # pkg:gem/net-http#lib/net/http.rb:1988
   def unescape(value); end
 
   class << self
@@ -1887,7 +1895,7 @@ class Net::HTTP < ::Net::Protocol
     # This class is obsolete.  You may pass these same parameters directly to
     # \Net::HTTP.new.  See Net::HTTP.new for details of the arguments.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1833
+    # pkg:gem/net-http#lib/net/http.rb:1868
     def Proxy(p_addr = T.unsafe(nil), p_port = T.unsafe(nil), p_user = T.unsafe(nil), p_pass = T.unsafe(nil), p_use_ssl = T.unsafe(nil)); end
 
     # Allows to set the default configuration that will be used
@@ -1904,7 +1912,7 @@ class Net::HTTP < ::Net::Protocol
     #   http.read_timeout   # => 1
     #   http.write_timeout  # => 1
     #
-    # pkg:gem/net-http#lib/net/http.rb:1146
+    # pkg:gem/net-http#lib/net/http.rb:1147
     def default_configuration; end
 
     # Allows to set the default configuration that will be used
@@ -1921,14 +1929,14 @@ class Net::HTTP < ::Net::Protocol
     #   http.read_timeout   # => 1
     #   http.write_timeout  # => 1
     #
-    # pkg:gem/net-http#lib/net/http.rb:1146
+    # pkg:gem/net-http#lib/net/http.rb:1147
     def default_configuration=(_arg0); end
 
     # Returns integer +80+, the default port to use for \HTTP requests:
     #
     #   Net::HTTP.default_port # => 80
     #
-    # pkg:gem/net-http#lib/net/http.rb:939
+    # pkg:gem/net-http#lib/net/http.rb:938
     def default_port; end
 
     # :call-seq:
@@ -1963,7 +1971,7 @@ class Net::HTTP < ::Net::Protocol
     # - Net::HTTP::Get: request class for \HTTP method +GET+.
     # - Net::HTTP#get: convenience method for \HTTP method +GET+.
     #
-    # pkg:gem/net-http#lib/net/http.rb:808
+    # pkg:gem/net-http#lib/net/http.rb:807
     def get(uri_or_host, path_or_headers = T.unsafe(nil), port = T.unsafe(nil)); end
 
     # :call-seq:
@@ -1973,7 +1981,7 @@ class Net::HTTP < ::Net::Protocol
     # Like Net::HTTP.get, but writes the returned body to $stdout;
     # returns +nil+.
     #
-    # pkg:gem/net-http#lib/net/http.rb:767
+    # pkg:gem/net-http#lib/net/http.rb:766
     def get_print(uri_or_host, path_or_headers = T.unsafe(nil), port = T.unsafe(nil)); end
 
     # :call-seq:
@@ -1983,27 +1991,27 @@ class Net::HTTP < ::Net::Protocol
     # Like Net::HTTP.get, but returns a Net::HTTPResponse object
     # instead of the body string.
     #
-    # pkg:gem/net-http#lib/net/http.rb:818
+    # pkg:gem/net-http#lib/net/http.rb:817
     def get_response(uri_or_host, path_or_headers = T.unsafe(nil), port = T.unsafe(nil), &block); end
 
     # Returns integer +80+, the default port to use for \HTTP requests:
     #
     #   Net::HTTP.http_default_port # => 80
     #
-    # pkg:gem/net-http#lib/net/http.rb:947
+    # pkg:gem/net-http#lib/net/http.rb:946
     def http_default_port; end
 
     # Returns integer +443+, the default port to use for HTTPS requests:
     #
     #   Net::HTTP.https_default_port # => 443
     #
-    # pkg:gem/net-http#lib/net/http.rb:955
+    # pkg:gem/net-http#lib/net/http.rb:954
     def https_default_port; end
 
-    # pkg:gem/net-http#lib/net/http.rb:757
+    # pkg:gem/net-http#lib/net/http.rb:756
     def is_version_1_1?; end
 
-    # pkg:gem/net-http#lib/net/http.rb:758
+    # pkg:gem/net-http#lib/net/http.rb:757
     def is_version_1_2?; end
 
     # Returns a new \Net::HTTP object +http+
@@ -2035,10 +2043,10 @@ class Net::HTTP < ::Net::Protocol
     # For proxy-defining arguments +p_addr+ through +p_no_proxy+,
     # see {Proxy Server}[rdoc-ref:Net::HTTP@Proxy+Server].
     #
-    # pkg:gem/net-http#lib/net/http.rb:1104
+    # pkg:gem/net-http#lib/net/http.rb:1103
     def new(address, port = T.unsafe(nil), p_addr = T.unsafe(nil), p_port = T.unsafe(nil), p_user = T.unsafe(nil), p_pass = T.unsafe(nil), p_no_proxy = T.unsafe(nil), p_use_ssl = T.unsafe(nil)); end
 
-    # pkg:gem/net-http#lib/net/http.rb:1072
+    # pkg:gem/net-http#lib/net/http.rb:1071
     def newobj(*_arg0); end
 
     # Posts data to a host; returns a Net::HTTPResponse object.
@@ -2067,7 +2075,7 @@ class Net::HTTP < ::Net::Protocol
     # - Net::HTTP::Post: request class for \HTTP method +POST+.
     # - Net::HTTP#post: convenience method for \HTTP method +POST+.
     #
-    # pkg:gem/net-http#lib/net/http.rb:861
+    # pkg:gem/net-http#lib/net/http.rb:860
     def post(url, data, header = T.unsafe(nil)); end
 
     # Posts data to a host; returns a Net::HTTPResponse object.
@@ -2090,41 +2098,41 @@ class Net::HTTP < ::Net::Protocol
     #     "id": 101
     #   }
     #
-    # pkg:gem/net-http#lib/net/http.rb:888
+    # pkg:gem/net-http#lib/net/http.rb:887
     def post_form(url, params); end
 
     # Returns the address of the proxy host, or +nil+ if none;
     # see Net::HTTP@Proxy+Server.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1865
+    # pkg:gem/net-http#lib/net/http.rb:1900
     def proxy_address; end
 
     # Returns true if self is a class which was created by HTTP::Proxy.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1859
+    # pkg:gem/net-http#lib/net/http.rb:1894
     def proxy_class?; end
 
     # Returns the password for accessing the proxy, or +nil+ if none;
     # see Net::HTTP@Proxy+Server.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1877
+    # pkg:gem/net-http#lib/net/http.rb:1912
     def proxy_pass; end
 
     # Returns the port number of the proxy host, or +nil+ if none;
     # see Net::HTTP@Proxy+Server.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1869
+    # pkg:gem/net-http#lib/net/http.rb:1904
     def proxy_port; end
 
     # Use SSL when talking to the proxy. If Net::HTTP does not use a proxy, nil.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1880
+    # pkg:gem/net-http#lib/net/http.rb:1915
     def proxy_use_ssl; end
 
     # Returns the user name for accessing the proxy, or +nil+ if none;
     # see Net::HTTP@Proxy+Server.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1873
+    # pkg:gem/net-http#lib/net/http.rb:1908
     def proxy_user; end
 
     # Sends a PUT request to the server; returns a Net::HTTPResponse object.
@@ -2153,10 +2161,10 @@ class Net::HTTP < ::Net::Protocol
     # - Net::HTTP::Put: request class for \HTTP method +PUT+.
     # - Net::HTTP#put: convenience method for \HTTP method +PUT+.
     #
-    # pkg:gem/net-http#lib/net/http.rb:924
+    # pkg:gem/net-http#lib/net/http.rb:923
     def put(url, data, header = T.unsafe(nil)); end
 
-    # pkg:gem/net-http#lib/net/http.rb:959
+    # pkg:gem/net-http#lib/net/http.rb:958
     def socket_type; end
 
     # :call-seq:
@@ -2245,25 +2253,31 @@ class Net::HTTP < ::Net::Protocol
     # Note: If +port+ is +nil+ and <tt>opts[:use_ssl]</tt> is a truthy value,
     # the value passed to +new+ is Net::HTTP.https_default_port, not +port+.
     #
-    # pkg:gem/net-http#lib/net/http.rb:1049
+    # pkg:gem/net-http#lib/net/http.rb:1048
     def start(address, *arg, &block); end
 
     # Returns +false+; retained for compatibility.
     #
-    # pkg:gem/net-http#lib/net/http.rb:752
+    # pkg:gem/net-http#lib/net/http.rb:751
     def version_1_1?; end
 
     # Returns +true+; retained for compatibility.
     #
-    # pkg:gem/net-http#lib/net/http.rb:742
+    # pkg:gem/net-http#lib/net/http.rb:741
     def version_1_2; end
 
     # Returns +true+; retained for compatibility.
     #
-    # pkg:gem/net-http#lib/net/http.rb:747
+    # pkg:gem/net-http#lib/net/http.rb:746
     def version_1_2?; end
   end
 end
+
+# pkg:gem/net-http#lib/net/http.rb:1558
+Net::HTTP::IPV4_ADDRESS = T.let(T.unsafe(nil), Regexp)
+
+# pkg:gem/net-http#lib/net/http.rb:1560
+Net::HTTP::IPV6_ADDRESS = T.let(T.unsafe(nil), Regexp)
 
 # pkg:gem/net-http#lib/net/http/proxy_delta.rb:2
 module Net::HTTP::ProxyDelta
@@ -2321,12 +2335,12 @@ Net::HTTP::Query::REQUEST_HAS_BODY = T.let(T.unsafe(nil), TrueClass)
 # pkg:gem/net-http#lib/net/http/requests.rb:306
 Net::HTTP::Query::RESPONSE_HAS_BODY = T.let(T.unsafe(nil), TrueClass)
 
-# pkg:gem/net-http#lib/net/http.rb:1782
+# pkg:gem/net-http#lib/net/http.rb:1817
 Net::HTTP::TCP_SOCKET_NEW_HAS_OPEN_TIMEOUT = T.let(T.unsafe(nil), TrueClass)
 
 # :stopdoc:
 #
-# pkg:gem/net-http#lib/net/http.rb:731
+# pkg:gem/net-http#lib/net/http.rb:730
 Net::HTTP::VERSION = T.let(T.unsafe(nil), String)
 
 # Response class for <tt>Already Reported (WebDAV)</tt> responses (status code 208).
@@ -2454,6 +2468,12 @@ class Net::HTTPGenericRequest
   # pkg:gem/net-http#lib/net/http/generic_request.rb:155
   def body_exist?; end
 
+  # False when the body comes from an IO: an earlier attempt may have read from
+  # it, so sending the request again would send only what is left.
+  #
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:210
+  def body_replayable?; end
+
   # Returns the body stream object for the request, or +nil+ if there is none:
   #
   #   req = Net::HTTP::Post.new(uri)          # => #<Net::HTTP::Post POST>
@@ -2494,7 +2514,7 @@ class Net::HTTPGenericRequest
 
   # write
   #
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:220
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:229
   def exec(sock, ver, path); end
 
   # Returns a string representation of the request:
@@ -2553,13 +2573,13 @@ class Net::HTTPGenericRequest
   # pkg:gem/net-http#lib/net/http/generic_request.rb:151
   def response_body_permitted?; end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:292
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:309
   def send_request_with_body_stream(sock, ver, path, f); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:208
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:217
   def set_body_internal(str); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:232
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:241
   def update_uri(addr, port, ssl); end
 
   # Returns the URI object for the request, or +nil+ if none:
@@ -2573,42 +2593,48 @@ class Net::HTTPGenericRequest
 
   private
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:334
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:356
   def encode_multipart_form_data(out, params, opt); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:399
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:424
   def flush_buffer(out, buf, chunked_p); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:391
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:416
   def quote_string(str, charset); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:284
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:461
+  def response_available?(sock, timeout); end
+
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:301
   def send_request_with_body(sock, ver, path, body); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:308
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:329
   def send_request_with_body_data(sock, ver, path, params); end
+
+  # :stopdoc:
+  #
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:275
+  def validate_field_name(key); end
 
   # Waits up to the continue timeout for a response from the server provided
   # we're speaking HTTP 1.1 and are expecting a 100-continue response.
   #
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:411
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:436
   def wait_for_continue(sock, ver); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:424
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:468
   def write_header(sock, ver, path); end
 end
 
-# :stopdoc:
-#
-# pkg:gem/net-http#lib/net/http/generic_request.rb:266
+# pkg:gem/net-http#lib/net/http/generic_request.rb:283
 class Net::HTTPGenericRequest::Chunker
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:267
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:284
   def initialize(sock); end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:279
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:296
   def finish; end
 
-  # pkg:gem/net-http#lib/net/http/generic_request.rb:272
+  # pkg:gem/net-http#lib/net/http/generic_request.rb:289
   def write(buf); end
 end
 
@@ -4100,7 +4126,7 @@ Net::HTTPServerError::EXCEPTION_TYPE = Net::HTTPFatalError
 # https://bugs.ruby-lang.org/issues/20900
 # https://github.com/bblimke/webmock/pull/1081
 #
-# pkg:gem/net-http#lib/net/http.rb:2652
+# pkg:gem/net-http#lib/net/http.rb:2712
 Net::HTTPSession = Net::HTTP
 
 # pkg:gem/net-http#lib/net/http/responses.rb:42

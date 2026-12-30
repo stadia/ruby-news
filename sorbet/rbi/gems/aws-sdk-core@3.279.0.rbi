@@ -11,17 +11,17 @@ module Aws
     # @return [Hash] Returns a hash of default configuration options shared
     #   by all constructed clients.
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:96
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:97
     def config; end
 
     # @param [Hash] config
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:99
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:100
     def config=(config); end
 
     # @api private
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:187
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:188
     def eager_autoload!(*args); end
 
     # Eager loads SDK constants from gems that have already been required.
@@ -41,7 +41,7 @@ module Aws
     #
     # @return [void]
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:173
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:174
     def eager_load!; end
 
     # Close any long-lived connections maintained by the SDK's internal
@@ -58,22 +58,22 @@ module Aws
     #
     # @return [nil]
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:151
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:152
     def empty_connection_pools!; end
 
     # @see (Aws::Partitions.partition)
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:108
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:109
     def partition(partition_name); end
 
     # @see (Aws::Partitions.partitions)
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:113
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:114
     def partitions; end
 
     # @api private
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:89
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:90
     def shared_config; end
 
     # The SDK ships with a ca certificate bundle to use when verifying SSL
@@ -88,7 +88,7 @@ module Aws
     #
     # @return [String] Returns the path to the bundled cert.
     #
-    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:128
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:129
     def use_bundled_cert!; end
   end
 end
@@ -601,7 +601,7 @@ class Aws::Binary::EventStreamEncoder
   def serializer_class(protocol); end
 end
 
-# pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:82
+# pkg:gem/aws-sdk-core#lib/aws-sdk-core.rb:83
 Aws::CORE_GEM_VERSION = T.let(T.unsafe(nil), String)
 
 # @api private
@@ -1897,7 +1897,7 @@ class Aws::EC2Metadata
 
   private
 
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:213
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:215
   def backoff(backoff); end
 
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:137
@@ -1915,7 +1915,7 @@ class Aws::EC2Metadata
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:124
   def resolve_endpoint(endpoint, endpoint_mode); end
 
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:194
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:195
   def retry_errors(options = T.unsafe(nil), &_block); end
 end
 
@@ -1939,19 +1939,19 @@ class Aws::EC2Metadata::RequestForbiddenError < ::RuntimeError; end
 
 # @api private
 #
-# pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:222
+# pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:224
 class Aws::EC2Metadata::Token
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:223
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:225
   def initialize(options = T.unsafe(nil)); end
 
   # [Boolean] Returns true if the token expired.
   #
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:233
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:235
   def expired?; end
 
   # [String] Returns the token value.
   #
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:230
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/ec2_metadata.rb:232
   def value; end
 end
 
@@ -3304,12 +3304,12 @@ class Aws::InstanceProfileCredentials
 
   # GET request fetch profile and credentials
   #
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:273
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:274
   def http_get(connection, path); end
 
   # PUT request fetch token with ttl
   #
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:289
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:290
   def http_put(connection); end
 
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:262
@@ -3339,7 +3339,7 @@ class Aws::InstanceProfileCredentials
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:219
   def retrieve_credentials; end
 
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:308
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:309
   def retry_errors(error_classes, options = T.unsafe(nil), &_block); end
 
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:258
@@ -3389,17 +3389,17 @@ end
 # @api private
 # Token used to fetch IMDS profile and credentials
 #
-# pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:324
+# pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:325
 class Aws::InstanceProfileCredentials::Token
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:325
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:326
   def initialize(value, ttl, created_time = T.unsafe(nil)); end
 
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:334
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:335
   def expired?; end
 
   # [String] token value
   #
-  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:332
+  # pkg:gem/aws-sdk-core#lib/aws-sdk-core/instance_profile_credentials.rb:333
   def value; end
 end
 
@@ -6242,6 +6242,26 @@ class Aws::ProcessCredentials
 
   # pkg:gem/aws-sdk-core#lib/aws-sdk-core/process_credentials.rb:89
   def refresh; end
+end
+
+# @api private
+#
+# pkg:gem/aws-sdk-core#lib/aws-sdk-core/proxy_validation.rb:5
+module Aws::ProxyValidation
+  class << self
+    # Raises before any connection is opened when the proxy that
+    # +net_http+ would use has the https scheme. Net::HTTP can not
+    # establish an authenticated TLS connection to a proxy, so the
+    # request and any proxy credentials would be sent in plaintext.
+    #
+    # @param [Net::HTTP] net_http
+    # @param [URI, nil] configured_proxy The explicit proxy URI given
+    #   to Net::HTTP.new, if any.
+    # @raise [ArgumentError]
+    #
+    # pkg:gem/aws-sdk-core#lib/aws-sdk-core/proxy_validation.rb:16
+    def validate_proxy_scheme!(net_http, configured_proxy = T.unsafe(nil)); end
+  end
 end
 
 # @api private
@@ -26295,7 +26315,7 @@ class Seahorse::Client::NetHttp::ConnectionPool
   # Removes stale sessions from the pool.  This method *must* be called
   # @note **Must** be called behind a `@pool_mutex` synchronize block.
   #
-  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:314
+  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:316
   def _clean; end
 
   # Extract the parts of the http_proxy URI
@@ -26394,30 +26414,30 @@ end
 # connection pool.
 # @api private
 #
-# pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:329
+# pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:331
 class Seahorse::Client::NetHttp::ConnectionPool::ExtendedSession
-  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:331
+  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:333
   def initialize(http); end
 
-  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:339
+  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:341
   def __getobj__; end
 
-  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:345
+  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:347
   def __setobj__(obj); end
 
   # Attempts to close/finish the session without raising an error.
   #
-  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:356
+  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:358
   def finish; end
 
   # @return [Integer,nil]
   #
-  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:337
+  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:339
   def last_used; end
 
   # Sends the request and tracks that this session has been used.
   #
-  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:350
+  # pkg:gem/aws-sdk-core#lib/seahorse/client/net_http/connection_pool.rb:352
   def request(*args, &block); end
 end
 
