@@ -18,6 +18,7 @@ class Site < ApplicationRecord
     self.last_checked_at = 6.months.ago if last_checked_at.blank?
   end
 
+  # reddit은 수집을 끝냈지만(#1503) 기존 사이트와 기사가 참조하므로 값을 남긴다.
   enum :client, [ :rss, :gmail, :youtube, :hacker_news, :rss_page, :reddit ], default: :rss
 
   #: () -> (Gmail | Youtube::Channel)?
