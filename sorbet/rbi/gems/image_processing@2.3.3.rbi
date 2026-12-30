@@ -219,7 +219,7 @@ ImageProcessing::Pipeline::DEFAULT_FORMAT = T.let(T.unsafe(nil), String)
 #
 # pkg:gem/image_processing#lib/image_processing/processor.rb:3
 class ImageProcessing::Processor
-  # pkg:gem/image_processing#lib/image_processing/processor.rb:49
+  # pkg:gem/image_processing#lib/image_processing/processor.rb:50
   def initialize(accumulator = T.unsafe(nil)); end
 
   # Calls the operation to perform the processing. If the operation is
@@ -227,25 +227,25 @@ class ImageProcessing::Processor
   # operation directly on the accumulator object. This provides a common
   # umbrella above defined macros and direct operations.
   #
-  # pkg:gem/image_processing#lib/image_processing/processor.rb:57
+  # pkg:gem/image_processing#lib/image_processing/processor.rb:58
   def apply_operation(name, *args, &block); end
 
   # Calls the given block with the accumulator object. Useful for when you
   # want to access the accumulator object directly.
   #
-  # pkg:gem/image_processing#lib/image_processing/processor.rb:88
+  # pkg:gem/image_processing#lib/image_processing/processor.rb:89
   def custom(&block); end
 
   class << self
     # Use for processor subclasses to specify the name and the class of their
     # accumulator object (e.g. MiniMagick::Tool or Vips::Image).
     #
-    # pkg:gem/image_processing#lib/image_processing/processor.rb:33
+    # pkg:gem/image_processing#lib/image_processing/processor.rb:34
     def accumulator(name, klass); end
 
     # Delegates to #apply_operation.
     #
-    # pkg:gem/image_processing#lib/image_processing/processor.rb:40
+    # pkg:gem/image_processing#lib/image_processing/processor.rb:41
     def apply_operation(accumulator, _arg1); end
 
     # pkg:gem/image_processing#lib/image_processing/processor.rb:4
@@ -253,7 +253,7 @@ class ImageProcessing::Processor
 
     # Whether the processor supports resizing the image upon loading.
     #
-    # pkg:gem/image_processing#lib/image_processing/processor.rb:45
+    # pkg:gem/image_processing#lib/image_processing/processor.rb:46
     def supports_resize_on_load?; end
   end
 end
@@ -392,7 +392,7 @@ class ImageProcessing::Vips::Processor < ::ImageProcessing::Processor
   end
 end
 
-# pkg:gem/image_processing#lib/image_processing/processor.rb:36
+# pkg:gem/image_processing#lib/image_processing/processor.rb:37
 ImageProcessing::Vips::Processor::ACCUMULATOR_CLASS = Vips::Image
 
 # Default sharpening mask that provides a fast and mild sharpen.
