@@ -3015,7 +3015,7 @@ class Fediverse::Notifier
     sig { params(actor_url: T.nilable(::String)).returns(T.nilable(::String)) }
     def actor_inbox_for(actor_url); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:266
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:271
     sig { params(url: ::String).returns(T.nilable(T::Array[::Fedipub::Actor])) }
     def actors_for_local_collection(url); end
 
@@ -3046,7 +3046,7 @@ class Fediverse::Notifier
     # pkg:gem/fedipub#lib/fediverse/notifier.rb:88
     def inboxes_for(activity); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:244
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:249
     sig { params(activity: ::Fedipub::Activity, json: T::Hash[::Symbol, T.untyped]).returns(::String) }
     def invalid_payload_message(activity, json); end
 
@@ -3075,7 +3075,7 @@ class Fediverse::Notifier
     sig { params(json: T::Hash[::Symbol, T.untyped]).returns(T::Boolean) }
     def update_object_id_missing?(json); end
 
-    # pkg:gem/fedipub#lib/fediverse/notifier.rb:261
+    # pkg:gem/fedipub#lib/fediverse/notifier.rb:266
     sig { params(activity: ::Fedipub::Activity, message: ::String).void }
     def validate_message!(activity, message); end
 
