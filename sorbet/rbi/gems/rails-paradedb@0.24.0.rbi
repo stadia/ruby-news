@@ -26,19 +26,22 @@ end
 module ParadeDB
   private
 
-  # pkg:gem/rails-paradedb#lib/parade_db.rb:100
+  # pkg:gem/rails-paradedb#lib/parade_db.rb:104
   def boost(value, factor); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db.rb:104
+  # pkg:gem/rails-paradedb#lib/parade_db.rb:108
   def constant(value, score); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db.rb:100
+  def dismax(first, second, *others, tie_breaker: T.unsafe(nil)); end
 
   # pkg:gem/rails-paradedb#lib/parade_db.rb:79
   def ensure_postgresql_adapter!(connection, context:); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db.rb:120
+  # pkg:gem/rails-paradedb#lib/parade_db.rb:124
   def expand(text, rules, column); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db.rb:108
+  # pkg:gem/rails-paradedb#lib/parade_db.rb:112
   def fuzzy(value, distance, prefix: T.unsafe(nil), transposition_cost_one: T.unsafe(nil)); end
 
   # pkg:gem/rails-paradedb#lib/parade_db.rb:52
@@ -74,26 +77,29 @@ module ParadeDB
   # pkg:gem/rails-paradedb#lib/parade_db.rb:88
   def regex_term(pattern, max_expansions: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db.rb:112
+  # pkg:gem/rails-paradedb#lib/parade_db.rb:116
   def slop(value, distance); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db.rb:116
+  # pkg:gem/rails-paradedb#lib/parade_db.rb:120
   def tokenize(value, tokenizer); end
 
   class << self
-    # pkg:gem/rails-paradedb#lib/parade_db.rb:100
+    # pkg:gem/rails-paradedb#lib/parade_db.rb:104
     def boost(value, factor); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db.rb:104
+    # pkg:gem/rails-paradedb#lib/parade_db.rb:108
     def constant(value, score); end
+
+    # pkg:gem/rails-paradedb#lib/parade_db.rb:100
+    def dismax(first, second, *others, tie_breaker: T.unsafe(nil)); end
 
     # pkg:gem/rails-paradedb#lib/parade_db.rb:79
     def ensure_postgresql_adapter!(connection, context:); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db.rb:120
+    # pkg:gem/rails-paradedb#lib/parade_db.rb:124
     def expand(text, rules, column); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db.rb:108
+    # pkg:gem/rails-paradedb#lib/parade_db.rb:112
     def fuzzy(value, distance, prefix: T.unsafe(nil), transposition_cost_one: T.unsafe(nil)); end
 
     # pkg:gem/rails-paradedb#lib/parade_db.rb:52
@@ -129,10 +135,10 @@ module ParadeDB
     # pkg:gem/rails-paradedb#lib/parade_db.rb:88
     def regex_term(pattern, max_expansions: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db.rb:112
+    # pkg:gem/rails-paradedb#lib/parade_db.rb:116
     def slop(value, distance); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db.rb:116
+    # pkg:gem/rails-paradedb#lib/parade_db.rb:120
     def tokenize(value, tokenizer); end
   end
 end
@@ -1124,192 +1130,195 @@ class ParadeDB::QueryBuilder
   # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:20
   def [](column); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:200
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:208
   def agg(json, exact: T.unsafe(nil), visibility: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:24
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:32
   def boost(value, factor); end
 
   # Combine pdb.agg across GROUP BY groups.
   # Use combine_agg(agg(json)).over to produce the required OVER () form.
   #
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:214
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:222
   def combine_agg(aggregate); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:29
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:37
   def constant(value, score); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:152
-  def exists(column); end
-
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:54
-  def expand(text, rules, column); end
-
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:176
-  def explain_score(key); end
-
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:34
-  def fuzzy(value, distance, prefix: T.unsafe(nil), transposition_cost_one: T.unsafe(nil)); end
-
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:65
-  def match(column, term = T.unsafe(nil)); end
-
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:148
-  def match_all(column); end
-
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:69
-  def match_any(column, term = T.unsafe(nil)); end
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:24
+  def dismax(first, second, *others, tie_breaker: T.unsafe(nil)); end
 
   # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:160
-  def more_like_this(column, key, fields: T.unsafe(nil), options: T.unsafe(nil)); end
+  def exists(column); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:113
-  def near(column, proximity); end
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:62
+  def expand(text, rules, column); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:130
-  def parse(column, query, lenient: T.unsafe(nil), conjunction_mode: T.unsafe(nil)); end
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:184
+  def explain_score(key); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:42
+  def fuzzy(value, distance, prefix: T.unsafe(nil), transposition_cost_one: T.unsafe(nil)); end
 
   # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:73
-  def phrase(column, text); end
-
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:118
-  def phrase_prefix(column, *terms, max_expansion: T.unsafe(nil)); end
+  def match(column, term = T.unsafe(nil)); end
 
   # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:156
+  def match_all(column); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:77
+  def match_any(column, term = T.unsafe(nil)); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:168
+  def more_like_this(column, key, fields: T.unsafe(nil), options: T.unsafe(nil)); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:121
+  def near(column, proximity); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:138
+  def parse(column, query, lenient: T.unsafe(nil), conjunction_mode: T.unsafe(nil)); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:81
+  def phrase(column, text); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:126
+  def phrase_prefix(column, *terms, max_expansion: T.unsafe(nil)); end
+
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:164
   def range_term(column, value, relation: T.unsafe(nil), range_type: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:87
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:95
   def regex(column, pattern, boost: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:100
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:108
   def regex_phrase(column, *patterns, slop: T.unsafe(nil), max_expansions: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:172
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:180
   def score(key); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:43
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:51
   def slop(value, distance); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:180
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:188
   def snippet(column, start_tag: T.unsafe(nil), end_tag: T.unsafe(nil), max_num_chars: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:193
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:201
   def snippet_positions(column, limit: T.unsafe(nil), offset: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:185
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:193
   def snippets(column, start_tag: T.unsafe(nil), end_tag: T.unsafe(nil), max_num_chars: T.unsafe(nil), limit: T.unsafe(nil), offset: T.unsafe(nil), sort_by: T.unsafe(nil)); end
 
   # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:14
   def table; end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:78
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:86
   def term(column, term); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:82
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:90
   def term_set(column, *terms); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:48
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:56
   def tokenize(value, tokenizer); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:167
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:175
   def vector_distance(column, vector, metric: T.unsafe(nil), pgvector: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:144
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:152
   def whole_row; end
 
   private
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:413
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:421
   def arel_expression?(value); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:456
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:464
   def arel_table; end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:239
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:247
   def array_node(values); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:365
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:373
   def build_range_term_node(value, relation:, range_type:); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:243
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:251
   def cast_node(node, type); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:224
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:232
   def column_node(column); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:298
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:306
   def compile_proximity_clause(clause); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:271
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:279
   def expand_rules_relation(rules); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:417
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:425
   def expansion?(value); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:220
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:228
   def infix(operator, left, right); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:391
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:399
   def keyword_arg_node(name, value, quoted_name: T.unsafe(nil)); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:378
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:386
   def mlt_option_node(name, value); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:247
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:255
   def modifier_node(modifier); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:429
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:437
   def normalize_phrase_terms(terms); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:358
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:366
   def normalize_range_relation(relation); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:351
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:359
   def normalize_range_type(range_type); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:436
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:444
   def normalize_regex_patterns(patterns); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:422
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:430
   def normalize_term_set_terms(terms); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:340
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:348
   def prox_not_node(term); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:309
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:317
   def prox_regex_node(pattern, max_expansions); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:318
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:326
   def proximity_operand_node(terms, empty_message:); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:289
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:297
   def proximity_query_node(proximity); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:329
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:337
   def proximity_term_node(term); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:235
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:243
   def quoted_value(value); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:404
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:412
   def search_value_node(value); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:383
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:391
   def snippet_args(column, start_tag, end_tag, max_num_chars); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:395
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:403
   def term_query_node(term); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:447
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:455
   def validate_fuzzy_distance!(distance); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:452
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:460
   def validate_integer!(value, name); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:443
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:451
   def validate_numeric!(value, name); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:283
+  # pkg:gem/rails-paradedb#lib/parade_db/query_builder.rb:291
   def vector_operand(vector, pgvector: T.unsafe(nil)); end
 end
 
@@ -1766,50 +1775,53 @@ class ParadeDB::Tokenizer
 
   private
 
-  # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:87
+  # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:91
   def quote_term(value); end
 
-  # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:92
+  # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:96
   def render_positional_arg(value); end
 
   class << self
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:65
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:69
     def chinese_compatible(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:57
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:61
     def edge_ngram(min_gram, max_gram, options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:73
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:77
     def icu(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:77
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:81
     def jieba(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:69
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:33
+    def json_dynamic(first_rule, *rules); end
+
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:73
     def lindera(dictionary, options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:49
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:53
     def literal(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:53
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:57
     def literal_normalized(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:41
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:45
     def ngram(min_gram, max_gram, options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:61
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:65
     def regex_pattern(pattern, options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:45
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:49
     def simple(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:81
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:85
     def source_code(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:37
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:41
     def unicode_words(options: T.unsafe(nil)); end
 
-    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:33
+    # pkg:gem/rails-paradedb#lib/parade_db/tokenizer.rb:37
     def whitespace(options: T.unsafe(nil)); end
   end
 end
