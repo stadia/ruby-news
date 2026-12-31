@@ -22,6 +22,20 @@ class RssHelperTest < ActiveSupport::TestCase
     public :extract_item_attributes, :feed_items, :fetch_feed
   end
 
+  test "제목 끝에 붙은 출처 이름을 뗀다" do
+    feed = RSS::Parser.parse(<<~XML, false)
+      <?xml version="1.0"?>
+      <rss version="2.0"><channel><title>t</title><link>https://example.com</link><description>d</description>
+        <item><title>Ruby 4.1 - Released - The Register</title><link>https://example.com/1</link><source url="https://www.theregister.com">The Register</source></item>
+        <item><title>Ruby - Rails</title><link>https://example.com/2</link></item>
+      </channel></rss>
+    XML
+
+    titles = feed.items.map { TestHost.new.extract_item_attributes(it)[:title] }
+
+    assert_equal [ "Ruby 4.1 - Released", "Ruby - Rails" ], titles
+  end
+
   test "RSS 1.0 RDF 피드는 빈 배열 대신 피드 항목을 반환한다" do
     feed = RSS::Parser.parse(<<~XML, false)
       <?xml version="1.0"?>
