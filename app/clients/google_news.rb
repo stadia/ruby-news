@@ -55,13 +55,22 @@ module GoogleNews
     #: (String body) -> String
     def parse_original_url(body)
       rows = JSON.parse(body.delete_prefix(")]}'"))
-      payload = rows.find { |row| row[1] == RPC_ID }&.at(2)
-      url = JSON.parse(payload)[1]
-      raise Error, "원문 주소가 아닙니다: #{url.inspect}" unless url.to_s.match?(%r{\Ahttps?://}) && !link?(url)
+      row = rows.find { it.is_a?(Array) && it[1] == RPC_ID } if rows.is_a?(Array)
+      result = JSON.parse(row&.at(2))
+      url = result[1] if result.is_a?(Array)
+      raise Error, "원문 주소가 아닙니다: #{url.inspect}" unless url.is_a?(String) && external_url?(url)
 
       url
     rescue JSON::ParserError, TypeError => e
       raise Error, "원문 주소 응답을 해석하지 못했습니다: #{e.class}"
+    end
+
+    #: (String url) -> bool
+    def external_url?(url)
+      uri = URI.parse(url)
+      uri.is_a?(URI::HTTP) && uri.host.present? && uri.host != HOST
+    rescue URI::InvalidURIError
+      false
     end
   end
 end

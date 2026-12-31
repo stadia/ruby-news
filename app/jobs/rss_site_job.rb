@@ -73,7 +73,8 @@ class RssSiteJob < ApplicationJob
 
     logger.debug attributes
     existing_urls = Article.where(origin_url: attributes.pluck(:origin_url)).pluck(:origin_url)
-    attributes.reject! { |attr| existing_urls.include?(attr[:origin_url]) }
+    # Google News 링크는 중간 주소라 여기서 거르지 않는다. 중복은 원문 주소를 얻은 뒤 create_article이 막는다.
+    attributes.reject! { |attr| existing_urls.include?(attr[:origin_url]) && !GoogleNews.link?(attr[:url]) }
     attributes
   end
 end

@@ -55,6 +55,29 @@ class GoogleNewsTest < ActiveSupport::TestCase
     end
   end
 
+  test "JSON이지만 구조가 다른 응답도 Error를 낸다" do
+    inner = ->(payload) { JSON.generate([ [ "wrb.fr", "Fbv4je", payload ] ]) }
+    changed = [ "null", "1", "{}", "[null]", "[true]", "[[]]", inner.call(1), inner.call("null"), inner.call("true"), inner.call("{}") ]
+
+    with_page(PAGE) do
+      changed.each do |body|
+        Faraday.stub(:post, ->(*) { response(body) }) do
+          assert_raises(GoogleNews::Error, body) { GoogleNews.original_url(LINK) }
+        end
+      end
+    end
+  end
+
+  test "원문 주소의 형식이 잘못됐거나 호스트가 없으면 Error를 낸다" do
+    with_page(PAGE) do
+      [ "https://exa mple.com/post", "https://", "https:///post", "http:post", [ "https://example.com/post" ] ].each do |url|
+        Faraday.stub(:post, ->(*) { response(resolved(url)) }) do
+          assert_raises(GoogleNews::Error, url.inspect) { GoogleNews.original_url(LINK) }
+        end
+      end
+    end
+  end
+
   test "통신 예외와 차단된 주소도 Error로 알린다" do
     [ Faraday::TimeoutError.new("timeout"), SafeHttp::BlockedUrlError.new("blocked") ].each do |failure|
       SafeHttp.stub(:get_following_redirects, ->(_link) { raise failure }) do

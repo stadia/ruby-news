@@ -69,6 +69,43 @@ class RssSiteJobTest < ActiveSupport::TestCase
     assert_in_delta checked_at, site.reload.last_checked_at, 1
   end
 
+  test "실패한 항목은 같은 사이트의 다음 수집에서 등록하고 확인 시각을 전진시킨다" do
+    site = google_news_site
+    checked_at = site.last_checked_at
+    broken = true
+    resolve = lambda do |link|
+      raise GoogleNews::Error, "changed" if broken && link.end_with?("BAD")
+
+      "https://example.com/#{link.split("/").last.downcase}"
+    end
+
+    with_google_news_feed("BAD", "NEW") do
+      GoogleNews.stub(:original_url, resolve) do
+        RssSiteJob.perform_now([ site.id ])
+        broken = false
+
+        assert_difference("Article.count", 1) { RssSiteJob.perform_now([ site.id ]) }
+      end
+    end
+
+    assert_equal [ "https://example.com/bad", "https://example.com/new" ], site.articles.pluck(:origin_url).sort
+    assert_operator site.reload.last_checked_at, :>, checked_at + 1.hour
+  end
+
+  test "중간 링크로 저장된 기사가 있어도 원문을 해석해 등록한다" do
+    site = google_news_site
+    link = "https://news.google.com/rss/articles/OLD"
+
+    with_google_news_feed("OLD") do
+      Article.create!(url: link, origin_url: link, title: "Intermediate", user: User.first_bot)
+
+      GoogleNews.stub(:original_url, "https://example.com/original") { RssSiteJob.perform_now([ site.id ]) }
+    end
+
+    assert_equal [ "https://example.com/original" ], site.articles.pluck(:origin_url)
+    assert Article.exists?(origin_url: link)
+  end
+
   private
 
   def google_news_site

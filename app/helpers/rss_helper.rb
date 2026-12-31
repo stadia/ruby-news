@@ -77,6 +77,7 @@ module RssHelper
   end
 
   # Google News는 제목을 "제목 - 언론사"로 주고 언론사를 source에도 싣는다.
+  # source는 RSS 2.0 항목에만 있어 RSS 1.0(RDF)과 Atom의 제목은 그대로 둔다.
   #: ((RSS::Rss::Channel::Item | RSS::RDF::Item) item) -> String?
   def rss_item_title(item)
     source = item.source&.content if item.is_a?(RSS::Rss::Channel::Item)
