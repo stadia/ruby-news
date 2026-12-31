@@ -1,6 +1,6 @@
 GIT
   remote: https://github.com/stadia/federails.git
-  revision: 5548fa008cc9939822a5c98a0af30eb1801ed75c
+  revision: 863dc5cbb8bc7a9885ec9977e5c9d56d769cf10e
   specs:
     fedipub (0.12.1)
       alba (~> 4.0)
