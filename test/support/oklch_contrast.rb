@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 # rbs_inline: enabled
 
+require "strscan"
+
 # tokens.css의 OKLCH 토큰을 읽어 WCAG 대비를 계산하는 테스트 공용 헬퍼.
 # ActiveSupport::TestCase에 include해서 쓴다(토큰·색역 검사에 assert와 assert_operator가 필요하다).
 module OklchContrast
   TOKENS_PATH = Rails.root.join("app/assets/tailwind/tokens.css")
   GAMUT_EPSILON = 0.001 # 소수 셋째 자리 OKLCH 반올림 오차만 허용한다.
+  THEMES = %i[dark light].freeze
 
   BLOCKS = {
     base: /^    :root \{(.*?)^    \}/m,
@@ -21,20 +24,38 @@ module OklchContrast
       .join("\n").scan(/(--[\w-]+):\s*([^;]+);/).to_h
   end
 
-  BRAND_PRIMITIVE = /\A--brand-primary(?:-(?:hover|light|dark|deep))?\z/
+  # 서비스가 바꿀 수 있는 색 토큰(DESIGN.md §11 계약: 그 밖의 색은 고정).
+  OVERRIDABLE = /\A--(?:brand-primary(?:-(?:hover|light|dark|deep))?|semantic-(?:brand(?:-solid(?:-hover)?)?|(?:link|accent-text)(?:-hover)?))\z/
 
-  # 서비스 override CSS에서 브랜드 primitive 5종만 읽는다(DESIGN.md §11 계약: 그 밖의 토큰은 고정).
-  # semantic 토큰은 var(--brand-primary-*)를 참조하므로 primitive만 바꿔도 oklch_token이 새 값을 따라간다.
-  def brand_overrides(css)
-    css.gsub(%r{/\*.*?\*/}m, "").scan(/(--[\w-]+):\s*([^;{}]+)[;}]/)
-      .filter_map { |name, value| [ name, value.strip ] if name.match?(BRAND_PRIMITIVE) }.to_h
+  # 서비스 override CSS에서 해당 테마에 적용되는 계약 토큰만 읽는다.
+  # CSS 선택자 명시도와 선언 순서를 함께 반영하며, @layer·@media·중첩 블록·미지원 선택자는 거부한다.
+  def brand_overrides(css, theme)
+    raise KeyError, "알 수 없는 테마: #{theme.inspect}" unless THEMES.include?(theme)
+
+    winners = {}
+    parse_override_rules(css).each_with_index do |(selectors, body), rule_index|
+      declarations = extract_overridable_declarations(body)
+      next if declarations.empty?
+
+      specificity = max_matching_specificity(selectors, theme)
+      next unless specificity
+
+      declarations.each_with_index do |(name, value), decl_index|
+        rank = [ specificity, rule_index, decl_index ]
+        winners[name] = [ rank, value ] if winners[name].nil? || (rank <=> winners[name].first) >= 0
+      end
+    end
+
+    winners.transform_values(&:last)
   end
 
   # var() 참조를 따라가 OKLCH 값을 [L, C, H] 또는 [L, C, H, alpha]로 돌려준다.
-  def oklch_token(values, name)
+  def oklch_token(values, name, seen = [])
+    raise ArgumentError, "순환 var() 참조: #{(seen + [ name ]).join(' -> ')}" if seen.include?(name)
+
     value = values.fetch(name)
     reference = value.match(/\Avar\((--[\w-]+)\)\z/)
-    return oklch_token(values, reference[1]) if reference
+    return oklch_token(values, reference[1], seen + [ name ]) if reference
 
     match = value.match(/\Aoklch\(([\d.]+) ([\d.]+) ([\d.]+)(?: \/ ([\d.]+))?\)\z/)
 
@@ -75,6 +96,159 @@ module OklchContrast
   end
 
   private
+
+  def parse_override_rules(css)
+    scanner = StringScanner.new(css.gsub(%r{/\*.*?\*/}m, ""))
+    rules = []
+
+    until scanner.eos?
+      prelude = scan_until_chars(scanner, ";{}")
+      delimiter = scanner.getch
+
+      case delimiter
+      when nil
+        break
+      when ";"
+        next
+      when "}"
+        raise ArgumentError, "중괄호 짝이 맞지 않는 CSS"
+      when "{"
+        prelude = prelude.strip
+        body = scan_rule_body(scanner, prelude)
+        next if prelude.match?(/\A@font-face\b/i)
+        raise ArgumentError, "지원하지 않는 at-rule 블록: #{prelude}" if prelude.start_with?("@")
+
+        rules << [ prelude, body ]
+      end
+    end
+
+    rules
+  end
+
+  def scan_rule_body(scanner, prelude)
+    body = scan_until_chars(scanner, "{}")
+    delimiter = scanner.getch
+    raise ArgumentError, "중첩 CSS 블록은 지원하지 않는다: #{prelude}" if delimiter == "{"
+    raise ArgumentError, "닫히지 않은 CSS 블록: #{prelude}" unless delimiter == "}"
+
+    body
+  end
+
+  def scan_until_chars(scanner, stop_chars)
+    stop_pattern = /[#{Regexp.escape(stop_chars)}]/
+    plain_pattern = /[^"'#{Regexp.escape(stop_chars)}]+/
+    chunk = +""
+
+    until scanner.eos?
+      if scanner.match?(/["']/)
+        quote = scanner.getch
+        chunk << quote << (scanner.scan(/(?:\\.|[^\\#{quote}])*/) || "") << (scanner.getch || "")
+      elsif scanner.match?(stop_pattern)
+        break
+      else
+        chunk << (scanner.scan(plain_pattern) || scanner.getch)
+      end
+    end
+
+    chunk
+  end
+
+  def extract_overridable_declarations(body)
+    body.scan(/(--[\w-]+):\s*([^;]+)/)
+      .filter_map { |name, value| [ name, value.strip ] if name.match?(OVERRIDABLE) }
+  end
+
+  def max_matching_specificity(selectors, theme)
+    evaluated = split_selector_list(selectors).map { |selector| evaluate_selector(selector, theme) }
+    evaluated.filter_map { |matched, specificity| specificity if matched }.max
+  end
+
+  def split_selector_list(selectors)
+    parts = []
+    current = +""
+    depth = 0
+
+    selectors.each_char do |char|
+      if char == "," && depth.zero?
+        parts << current.strip
+        current = +""
+      else
+        depth += 1 if char == "("
+        depth -= 1 if char == ")"
+        raise ArgumentError, "괄호 짝이 맞지 않는 선택자: #{selectors}" if depth.negative?
+
+        current << char
+      end
+    end
+
+    raise ArgumentError, "괄호 짝이 맞지 않는 선택자: #{selectors}" unless depth.zero?
+
+    parts << current.strip
+  end
+
+  def evaluate_selector(selector, theme)
+    raise ArgumentError, "빈 브랜드 override 선택자" if selector.empty?
+
+    scanner = StringScanner.new(selector)
+    matched = true
+    specificity = [ 0, 0, 0 ]
+    at_start = true
+
+    until scanner.eos?
+      part_matched, part_spec = consume_selector_part(scanner, theme, at_start, selector)
+      matched &&= part_matched
+      specificity = specificity.zip(part_spec).map { |a, b| a + b }
+      at_start = false
+    end
+
+    [ matched, specificity ]
+  end
+
+  def consume_selector_part(scanner, theme, at_start, full_selector)
+    if at_start && scanner.scan(/html(?![\w-])/)
+      [ true, [ 0, 0, 1 ] ]
+    elsif scanner.scan(/:root(?![\w-])/)
+      [ true, [ 0, 1, 0 ] ]
+    elsif scanner.scan(/\.(?:theme-)?light(?![\w-])/)
+      [ theme == :light, [ 0, 1, 0 ] ]
+    elsif scanner.scan(/\.(?:theme-)?dark(?![\w-])/)
+      [ theme == :dark, [ 0, 1, 0 ] ]
+    elsif (pseudo = scanner.scan(/:(?:not|is|where)\(/))
+      evaluate_pseudo_selector(pseudo, scan_balanced_parens(scanner, full_selector), theme)
+    else
+      raise ArgumentError, "지원하지 않는 브랜드 override 선택자: #{full_selector}"
+    end
+  end
+
+  def evaluate_pseudo_selector(pseudo, inner, theme)
+    results = split_selector_list(inner).map { |item| evaluate_selector(item, theme) }
+    max_spec = results.map(&:last).max
+
+    case pseudo
+    when ":not("
+      [ results.none?(&:first), max_spec ]
+    when ":is("
+      [ results.any?(&:first), max_spec ]
+    when ":where("
+      [ results.any?(&:first), [ 0, 0, 0 ] ]
+    end
+  end
+
+  def scan_balanced_parens(scanner, full_selector)
+    content = +""
+    depth = 1
+
+    until scanner.eos?
+      char = scanner.getch
+      depth += 1 if char == "("
+      depth -= 1 if char == ")"
+      return content if depth.zero?
+
+      content << char
+    end
+
+    raise ArgumentError, "괄호 짝이 맞지 않는 선택자: #{full_selector}"
+  end
 
   def encode(channel)
     channel <= 0.0031308 ? 12.92 * channel : (1.055 * (channel**(1 / 2.4))) - 0.055

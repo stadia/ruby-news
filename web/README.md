@@ -146,7 +146,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 - `--semantic-*` 토큰이 이 원색을 참조한다. 컴포넌트는 시맨틱 토큰 클래스만 쓴다.
   - 다크(`:root`, `.theme-dark`): 링크·강조에 `-light`, 버튼 배경에 `-dark`/`-deep`.
   - 라이트(`.theme-light`): 링크·강조·`brand`에 `-dark`/`-deep`.
-- 따라서 브랜드 색만 바꾸는 variation은 다섯 개 원색만 override하면 된다. 다크·라이트 시맨틱 매핑은 그대로 따라온다.
+- 따라서 대개는 원색 다섯 개만 override하면 다크·라이트 시맨틱 매핑이 따라온다. 그래도 대비가 모자라면 브랜드 시맨틱 매핑도 override한다(아래 "주의").
 
 ### 적용 방식
 
@@ -155,7 +155,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 - **서버가 셸을 렌더링하면(권장)** `<!--HEAD-->` 자리에 `<link rel="stylesheet" href="...">`를 싣는다. 첫 화면부터 서비스 색으로 그린다.
 - **정적 셸이면** `config.json`의 `tokens_css`에 URL을 적는다. WASM이 뜬 뒤 `<link>`가 붙으므로(`app.rs`의 `install_tokens_css`) 기본 색이 먼저 보일 수 있다.
 
-override는 `@layer` **밖의** `:root`에 선언한다. 기본 토큰은 `@layer base` 안에 있어 로드 순서와 무관하게 override가 이긴다. `@layer base` 안에 쓰면 `<!--HEAD-->`에 실은 파일이 뒤에 오는 기본 토큰에 진다.
+override는 `@layer` **밖에** 선언한다. 원색과 글꼴은 `:root`에 둔다. 기본 토큰은 `@layer base` 안에 있어 로드 순서와 무관하게 override가 이긴다. `@layer base` 안에 쓰면 `<!--HEAD-->`에 실은 파일이 뒤에 오는 기본 토큰에 진다.
 
 ```css
 /* 예: /brand/tokens.css */
@@ -166,11 +166,19 @@ override는 `@layer` **밖의** `:root`에 선언한다. 기본 토큰은 `@laye
     --brand-primary-dark: oklch(...);
     --brand-primary-deep: oklch(...);
 }
+
+/* 필요할 때만: 다크에서 hover 매핑을 바꾼다. 라이트는 .theme-light, .light에 쓴다. */
+:root:not(.theme-light, .light) {
+    --semantic-link-hover: var(--brand-primary-hover);
+    --semantic-accent-text-hover: var(--brand-primary-hover);
+}
 ```
 
 ### variation을 만들 때 주의
 
-- 서비스가 바꿀 수 있는 것은 브랜드 원색 다섯 개, 글꼴(`--app-font-sans`), 로고(`config.json`의 `logo_url`)뿐이다(`DESIGN.md` §11 "Service Theme Contract"). `--semantic-*`, `--neutral-*`, 상태색, spacing, radius, shadow, 타이포 크기는 override하지 않는다.
+- 서비스가 바꿀 수 있는 것은 브랜드 원색 다섯 개, 브랜드 시맨틱 매핑, 글꼴(`--app-font-sans`), 로고(`config.json`의 `logo_url`)다(`DESIGN.md` §11 "Service Theme Contract").
+- 바꿀 수 있는 시맨틱 매핑은 `--semantic-brand`, `--semantic-link`, `--semantic-accent-text`, `--semantic-brand-solid`와 뒤 셋의 `-hover`다. 테마마다 값이 다르므로 바꿀 테마의 선택자 안에 선언한다. `:root`에 쓰면 두 테마가 모두 바뀐다.
+- 그 밖의 `--semantic-*`, `--neutral-*`, 상태색, spacing, radius, shadow, 타이포 크기는 override하지 않는다.
 - 원색 다섯 개는 용도가 다르다. 다크 모드 링크 대비는 `-light`, 라이트 모드 링크와 버튼 대비는 `-dark`/`-deep`가 맡으므로 두 모드 모두에서 대비(`DESIGN.md` §9)를 확인한다. 쌍 목록은 `test/assets/brand_contrast_test.rb`에 있다.
 - `--app-font-sans`는 한국어 글리프를 지원하는 글꼴로 지정한다.
 - `style/tokens.css`는 Rails `app/assets/tailwind/tokens.css`의 사본이다. **기본 토큰**을 바꾸면 두 파일을 같은 PR에서 고친다. 서비스별 override 파일은 이 동기화 대상이 아니다.
