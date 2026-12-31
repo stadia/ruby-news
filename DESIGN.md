@@ -493,9 +493,9 @@ SPA 프런트엔드를 다른 뉴스 서비스가 쓸 때 서비스가 바꿀 �
 | override 허용 | 로고(SPA 설정 `logo_url`) | — |
 | 고정 | `--neutral-*`, status·semantic 상태 토큰(danger·success·warning·info), 그 밖의 `--semantic-*`, spacing, radius, shadow, 타이포 크기 | 서비스가 바꾸지 않는다 |
 
-- 별도 CSS 파일(SPA의 `config/spa/tokens.css`)의 `:root`에 변경할 브랜드 primitive와 글꼴 토큰을 다시 선언한다. 기본 semantic 매핑은 green의 밝기에 맞춘 것이라 다른 색조에서는 대비가 모자랄 수 있다. 그때는 위 표의 브랜드 semantic 매핑을 다시 선언하고, 값은 되도록 `var(--brand-primary-*)`로 참조한다.
+- 별도 CSS 파일(SPA의 `config/spa/tokens.css`)에서 `@layer` 밖에 선언한다(기본 토큰이 `@layer base` 안에 있어 로드 순서와 무관하게 이긴다). 변경할 브랜드 primitive와 글꼴 토큰은 `:root`에 다시 선언한다. 기본 semantic 매핑은 green의 밝기에 맞춘 것이라 다른 색조에서는 대비가 모자랄 수 있다. 그때는 위 표의 브랜드 semantic 매핑을 다시 선언하고, 값은 되도록 `var(--brand-primary-*)`로 참조한다.
 - semantic 매핑은 테마마다 다르므로 다크는 `:root:not(.theme-light, .light)`, 라이트는 `.theme-light, .light`에 선언한다. `:root`에 선언하면 두 테마가 모두 바뀐다.
-- `--brand-primary-hover`는 현재 §9 대비 쌍에 직접 쓰이지 않는다. 흰 글자를 쓰는 버튼 hover는 `--semantic-brand-solid-hover`가 매핑하는 `--brand-primary-deep`으로 검증한다.
+- `--brand-primary-hover`는 기본 매핑에서는 §9 대비 쌍에 직접 쓰이지 않는다. 흰 글자를 쓰는 버튼 hover는 `--semantic-brand-solid-hover`가 매핑하는 `--brand-primary-deep`으로 검증한다.
 - 검증 기준과 쌍 목록은 `test/assets/brand_contrast_test.rb`가 원본이다. 기본 테마와, `config/spa/tokens.css`가 있으면 그 override(primitive·semantic)를 적용한 결과를 검증한다. 다른 저장소의 서비스는 같은 쌍을 자기 저장소에서 검증한다.
 
 ---

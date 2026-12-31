@@ -33,4 +33,14 @@ class OklchContrastTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { contrast(translucent_black, white) }
     assert_raises(ArgumentError) { contrast(white, translucent_black) }
   end
+
+  test "순환하는 var() 토큰 참조를 거부한다" do
+    values = {
+      "--semantic-link" => "var(--semantic-link-hover)",
+      "--semantic-link-hover" => "var(--semantic-link)"
+    }
+
+    error = assert_raises(ArgumentError) { oklch_token(values, "--semantic-link") }
+    assert_includes error.message, "--semantic-link"
+  end
 end
