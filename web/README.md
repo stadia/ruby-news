@@ -75,7 +75,7 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 | `search` | `google_cse_id`(Google CSE ID, `null`이면 Google 검색 탭 숨김)·`gname_prefix`(생략 시 `service_name` 기반 생성) |
 | `docs` | 정적 문서(`/about`·`/privacy-policy`·`/terms`)의 `overrides`(`docs.*` 키별 덮어쓰기, `%{service_name}` 치환)·`contacts`(연락처 링크 목록). 아래 "정적 문서" 참고 |
 | `login_url`, `api_base` | 로그인 이동처(쿼리는 넣어도 되지만 `return_to`는 SPA가 붙이므로 넣지 않는다), API 접두사(기본 `/api/v1`) |
-| `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 없으면 기본 토큰만 쓴다 |
+| `tokens_css` | 브랜드 토큰 override 스타일시트 URL. 서버가 셸 head에 직접 실으면 생략한다(아래 "브랜드 토큰 variation") |
 | `footer` | `social_links`·`legal_links`·`copyright_year`. `icon`은 `mastodon`·`x`·`github`·`slack`·`discord`·`rss` |
 | `features` | `federation`·`blog` 기능 켜기/끄기. 키가 없으면 켜진다(아래 "기능 토글") |
 
@@ -150,25 +150,27 @@ SPA는 설정(`config.json`)만으로 브랜딩과 푸터를 바꾼다. 도메�
 
 ### 적용 방식
 
-- `config.tokens_css`의 URL이 기본 토큰 스타일시트 **뒤에** `<link>`로 붙는다(`app.rs`의 `install_tokens_css`). 같은 선택자면 뒤에 오는 쪽이 이긴다.
-- variation 하나는 CSS 파일 하나, 서비스 하나는 `tokens_css` 하나다. 서비스를 늘릴 때 SPA 코드는 건드리지 않고 파일을 추가하고 `config.json`의 `tokens_css`만 가리키게 한다.
+서비스 하나는 override CSS 파일 하나다. SPA 코드는 건드리지 않고, 파일을 아래 둘 중 **한 가지** 방법으로 싣는다(둘 다 쓰면 같은 파일이 두 번 붙는다).
+
+- **서버가 셸을 렌더링하면(권장)** `<!--HEAD-->` 자리에 `<link rel="stylesheet" href="...">`를 싣는다. 첫 화면부터 서비스 색으로 그린다.
+- **정적 셸이면** `config.json`의 `tokens_css`에 URL을 적는다. WASM이 뜬 뒤 `<link>`가 붙으므로(`app.rs`의 `install_tokens_css`) 기본 색이 먼저 보일 수 있다.
+
+override는 `@layer` **밖의** `:root`에 선언한다. 기본 토큰은 `@layer base` 안에 있어 로드 순서와 무관하게 override가 이긴다. `@layer base` 안에 쓰면 `<!--HEAD-->`에 실은 파일이 뒤에 오는 기본 토큰에 진다.
 
 ```css
-/* 예: /spa-assets/tokens/<service>.css */
-@layer base {
-    :root {
-        --brand-primary: oklch(...);
-        --brand-primary-hover: oklch(...);
-        --brand-primary-light: oklch(...);
-        --brand-primary-dark: oklch(...);
-        --brand-primary-deep: oklch(...);
-    }
+/* 예: /brand/tokens.css */
+:root {
+    --brand-primary: oklch(...);
+    --brand-primary-hover: oklch(...);
+    --brand-primary-light: oklch(...);
+    --brand-primary-dark: oklch(...);
+    --brand-primary-deep: oklch(...);
 }
 ```
 
 ### variation을 만들 때 주의
 
-- 원색 다섯 개는 용도가 다르다. 다크 모드 링크 대비는 `-light`, 라이트 모드 링크와 버튼 대비는 `-dark`/`-deep`가 맡으므로 두 모드 모두에서 대비(WCAG AA)를 확인한다.
-- 브랜드 색 이상(표면·테두리·상태색)을 바꿔야 하면 `--semantic-*`를 직접 override한다. 이때 `:root,.theme-dark`와 `.theme-light` 두 블록을 모두 덮어야 한다.
-- 에디터(Lexxy) 변수는 레이어 밖 `html:root`에서 선언되므로(`tokens.css` 하단) override도 레이어 밖에서 해야 이긴다.
+- 서비스가 바꿀 수 있는 것은 브랜드 원색 다섯 개, 글꼴(`--app-font-sans`), 로고(`config.json`의 `logo_url`)뿐이다(`DESIGN.md` §11 "Service Theme Contract"). `--semantic-*`, `--neutral-*`, 상태색, spacing, radius, shadow, 타이포 크기는 override하지 않는다.
+- 원색 다섯 개는 용도가 다르다. 다크 모드 링크 대비는 `-light`, 라이트 모드 링크와 버튼 대비는 `-dark`/`-deep`가 맡으므로 두 모드 모두에서 대비(`DESIGN.md` §9)를 확인한다. 쌍 목록은 `test/assets/brand_contrast_test.rb`에 있다.
+- `--app-font-sans`는 한국어 글리프를 지원하는 글꼴로 지정한다.
 - `style/tokens.css`는 Rails `app/assets/tailwind/tokens.css`의 사본이다. **기본 토큰**을 바꾸면 두 파일을 같은 PR에서 고친다. 서비스별 override 파일은 이 동기화 대상이 아니다.
