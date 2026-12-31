@@ -21,13 +21,18 @@ module OklchContrast
       .join("\n").scan(/(--[\w-]+):\s*([^;]+);/).to_h
   end
 
-  BRAND_PRIMITIVE = /\A--brand-primary(?:-(?:hover|light|dark|deep))?\z/
+  # 서비스가 바꿀 수 있는 색 토큰(DESIGN.md §11 계약: 그 밖의 색은 고정).
+  OVERRIDABLE = /\A--(?:brand-primary(?:-(?:hover|light|dark|deep))?|semantic-(?:brand(?:-solid(?:-hover)?)?|(?:link|accent-text)(?:-hover)?))\z/
+  LIGHT_ONLY = /\A(?::root|html)?\.(?:theme-)?light\z/
+  DARK_ONLY = /:not\(|\.(?:theme-)?dark\z/
 
-  # 서비스 override CSS에서 브랜드 primitive 5종만 읽는다(DESIGN.md §11 계약: 그 밖의 토큰은 고정).
-  # semantic 토큰은 var(--brand-primary-*)를 참조하므로 primitive만 바꿔도 oklch_token이 새 값을 따라간다.
-  def brand_overrides(css)
-    css.gsub(%r{/\*.*?\*/}m, "").scan(/(--[\w-]+):\s*([^;{}]+)[;}]/)
-      .filter_map { |name, value| [ name, value.strip ] if name.match?(BRAND_PRIMITIVE) }.to_h
+  # 서비스 override CSS에서 해당 테마에 적용되는 계약 토큰만 읽는다. 뒤 선언이 이긴다.
+  def brand_overrides(css, theme)
+    other_theme = theme == :light ? DARK_ONLY : LIGHT_ONLY
+    css.gsub(%r{/\*.*?\*/}m, "").scan(/([^{}]+)\{([^{}]*)\}/)
+      .reject { |selectors, _| selectors.split(/,(?![^(]*\))/).all? { |selector| selector.strip.match?(other_theme) } }
+      .flat_map { |_, body| body.scan(/(--[\w-]+):\s*([^;]+)/) }
+      .filter_map { |name, value| [ name, value.strip ] if name.match?(OVERRIDABLE) }.to_h
   end
 
   # var() 참조를 따라가 OKLCH 값을 [L, C, H] 또는 [L, C, H, alpha]로 돌려준다.

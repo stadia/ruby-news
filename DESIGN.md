@@ -488,13 +488,15 @@ SPA 프런트엔드를 다른 뉴스 서비스가 쓸 때 서비스가 바꿀 �
 | 구분 | 토큰 | 규칙 |
 |------|------|------|
 | override 허용 | `--brand-primary`, `--brand-primary-hover`, `--brand-primary-light`, `--brand-primary-dark`, `--brand-primary-deep` | 라이트·다크 매핑 모두에서 §9 브랜드 쌍 기준 통과 |
+| override 허용 | 브랜드 semantic 매핑: `--semantic-brand`, `--semantic-link`, `--semantic-link-hover`, `--semantic-accent-text`, `--semantic-accent-text-hover`, `--semantic-brand-solid`, `--semantic-brand-solid-hover` | 원색 5개만으로 §9를 통과하지 못할 때 쓴다. 바꿀 테마의 선택자 안에 선언한다 |
 | override 허용 | `--app-font-sans` | 한국어 글리프 지원 글꼴 |
 | override 허용 | 로고(SPA 설정 `logo_url`) | — |
-| 고정 | `--neutral-*`, status·semantic 상태 토큰, spacing, radius, shadow, 타이포 크기 | 서비스가 바꾸지 않는다 |
+| 고정 | `--neutral-*`, status·semantic 상태 토큰(danger·success·warning·info), 그 밖의 `--semantic-*`, spacing, radius, shadow, 타이포 크기 | 서비스가 바꾸지 않는다 |
 
-- 별도 CSS 파일(SPA의 `config/spa/tokens.css`)의 `:root`에 변경할 브랜드 primitive와 글꼴 토큰만 다시 선언한다. 브랜드 semantic 매핑(`--semantic-*`)은 기본값을 유지하고 공통 primitive를 참조한다.
+- 별도 CSS 파일(SPA의 `config/spa/tokens.css`)의 `:root`에 변경할 브랜드 primitive와 글꼴 토큰을 다시 선언한다. 기본 semantic 매핑은 green의 밝기에 맞춘 것이라 다른 색조에서는 대비가 모자랄 수 있다. 그때는 위 표의 브랜드 semantic 매핑을 다시 선언하고, 값은 되도록 `var(--brand-primary-*)`로 참조한다.
+- semantic 매핑은 테마마다 다르므로 다크는 `:root:not(.theme-light, .light)`, 라이트는 `.theme-light, .light`에 선언한다. `:root`에 선언하면 두 테마가 모두 바뀐다.
 - `--brand-primary-hover`는 현재 §9 대비 쌍에 직접 쓰이지 않는다. 흰 글자를 쓰는 버튼 hover는 `--semantic-brand-solid-hover`가 매핑하는 `--brand-primary-deep`으로 검증한다.
-- 검증 기준과 쌍 목록은 `test/assets/brand_contrast_test.rb`가 원본이다. 이 테스트는 기본 테마의 불투명 색을 검증한다. 실제 override 파일을 읽는 검증은 SPA 1단계에서 추가한다.
+- 검증 기준과 쌍 목록은 `test/assets/brand_contrast_test.rb`가 원본이다. 기본 테마와, `config/spa/tokens.css`가 있으면 그 override(primitive·semantic)를 적용한 결과를 검증한다. 다른 저장소의 서비스는 같은 쌍을 자기 저장소에서 검증한다.
 
 ---
 
@@ -509,6 +511,7 @@ SPA 프런트엔드를 다른 뉴스 서비스가 쓸 때 서비스가 바꿀 �
 - `2026-09-27` — #994 follow-up. Added `--semantic-success-text` / `--semantic-warning-text` (`text-success-text`, `text-warning-text`); status colors are background-only. `--input` → `--semantic-input-border` (neutral-500) for 3:1 input boundaries; 로그인·비밀번호·인증 메일·기사 URL·헤더 검색·원격 계정 조회·블로그 편집은 `bg-app border-input`이다. Post 답글 폼은 `bg-surface`, 회원 폼은 `bg-surface/50` 배경을 유지하며 테두리만 `border-input`으로 바꿨다. 에러는 `border-danger-text`다. `text-content-disabled` is for disabled state only. Removed Tailwind-namespace redefinitions from `tokens.css`; status info is `--status-info`. `color-scheme` per theme, `theme-color` meta per theme. RubyUI primary hover uses `bg-brand-solid-hover`; destructive hover의 `bg-danger-solid-hover`는 `[a&]` 조건으로 링크에만 적용된다(일반 button에는 적용되지 않음), Switch thumb is white. Devise `flash[:alert]` (e.g. already signed in) stays destructive: the key, not the message, decides the tone, and Devise uses `:alert` for refused actions.
 - `2026-12-01` — 디자인 시스템 개정(`docs/rubypowers/specs/2026-12-01-design-system-revision-design.md`). 방향 A "다듬은 다크"(라이트 동등 지원)를 채택하고 Spotify 참조 서술을 제거했다. 기사 카드 위계, AI 요약 박스, 원문 보기 Primary, 상세 단일 칼럼(`max-w-2xl`) 규칙을 추가했다(기사 화면 규칙은 12-02에 기존 화면 구조를 따르도록 정정). 구현은 SPA에서 하고 Phlex 기사 화면은 다시 만들지 않는다. 서비스 테마 계약: 브랜드 primitive 5단계, `--app-font-sans`, 로고만 override할 수 있다. 기본 테마의 브랜드 대비(hover 포함)는 `test/assets/brand_contrast_test.rb`로 고정한다.
 - `2026-12-02` — §4 Article Card · AI Summary Box · Article Actions와 §5 Article Detail Layout을 기존 Phlex 기사 화면 구조 기준으로 고쳤다. 12-01 개정에서 새로 적은 카드 위계, "AI 요약" 박스, 원문 보기 Primary pill, `max-w-2xl` 단일 칼럼은 쓰지 않는다. SPA 화면은 Phlex 화면의 구성 요소와 순서를 따른다.
+- `2026-12-31` — 서비스 테마 계약에서 브랜드 semantic 매핑 7개의 override를 허용했다(12-01 결정 변경). 기본 매핑은 green의 밝기에 맞춘 것이라, Rust-News의 주황처럼 다른 색조는 원색 5개만으로 다크 링크 hover 대비를 맞추기 어렵다. 상태색과 neutral은 계속 고정한다.
 
 ---
 

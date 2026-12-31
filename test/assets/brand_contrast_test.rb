@@ -59,7 +59,7 @@ class BrandContrastTest < ActiveSupport::TestCase
       test "#{theme}: override 적용 후 #{label} 대비 #{minimum}:1 이상" do
         skip "config/spa/tokens.css 없음(기본 토큰이 브랜드)" unless OVERRIDE_PATH.exist?
 
-        values = theme_tokens(theme).merge(brand_overrides(OVERRIDE_PATH.read))
+        values = theme_tokens(theme).merge(brand_overrides(OVERRIDE_PATH.read, theme))
         fg = foreground == :white ? srgb(WHITE) : srgb(oklch_token(values, foreground))
         ratio = contrast(fg, srgb(oklch_token(values, background)))
 
@@ -69,7 +69,7 @@ class BrandContrastTest < ActiveSupport::TestCase
   end
 
   test "대비가 낮은 브랜드 override는 검증에서 걸린다" do
-    values = theme_tokens(:light).merge(brand_overrides(":root { --brand-primary-dark: oklch(0.800 0.137 150); }"))
+    values = theme_tokens(:light).merge(brand_overrides(":root { --brand-primary-dark: oklch(0.800 0.137 150); }", :light))
 
     assert_operator contrast(srgb(WHITE), srgb(oklch_token(values, "--semantic-brand-solid"))), :<, 4.5
   end
@@ -77,13 +77,31 @@ class BrandContrastTest < ActiveSupport::TestCase
   test "마지막 브랜드 선언에 세미콜론을 생략할 수 있다" do
     expected = { "--brand-primary" => "oklch(0.5 0.1 20)" }
 
-    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20); }")
-    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20) }")
+    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20); }", :dark)
+    assert_equal expected, brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20) }", :dark)
   end
 
-  test "브랜드 primitive 외 토큰은 override로 바꿀 수 없다" do
-    overrides = brand_overrides(":root { --brand-primary: oklch(0.5 0.1 20); --neutral-900: oklch(0.9 0 0); }")
+  test "계약 밖 토큰은 override로 바꿀 수 없다" do
+    css = ":root { --brand-primary: oklch(0.5 0.1 20); --neutral-900: oklch(0.9 0 0); --semantic-danger-solid: oklch(0.5 0.1 20); }"
 
-    assert_equal [ "--brand-primary" ], overrides.keys
+    assert_equal [ "--brand-primary" ], brand_overrides(css, :dark).keys
+  end
+
+  test "브랜드 semantic 매핑은 선언한 테마에만 적용한다" do
+    css = <<~CSS
+      :root { --brand-primary: oklch(0.5 0.1 20); }
+      :root:not(.theme-light, .light) { --semantic-link-hover: var(--brand-primary-hover); }
+      .theme-light, .light { --semantic-link-hover: var(--brand-primary-dark); }
+    CSS
+
+    assert_equal "var(--brand-primary-hover)", brand_overrides(css, :dark)["--semantic-link-hover"]
+    assert_equal "var(--brand-primary-dark)", brand_overrides(css, :light)["--semantic-link-hover"]
+    assert_equal "oklch(0.5 0.1 20)", brand_overrides(css, :light)["--brand-primary"]
+  end
+
+  test "테마를 가리지 않은 semantic override는 두 테마 모두에 적용한다" do
+    css = ":root { --semantic-link: var(--brand-primary-light); }"
+
+    %i[dark light].each { |theme| assert_equal [ "--semantic-link" ], brand_overrides(css, theme).keys }
   end
 end
