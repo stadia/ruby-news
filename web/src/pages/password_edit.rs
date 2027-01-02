@@ -7,7 +7,9 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 
 use crate::api::Method;
-use crate::components::form_errors::{ErrorSummary, FormSubmit, INPUT, LABEL, SUBMIT};
+use crate::components::form_errors::{ErrorSummary, FormSubmit};
+use crate::components::ui::button::{Button, ButtonSize};
+use crate::components::ui::input::{Input, Label};
 use crate::i18n::I18n;
 
 #[component]
@@ -27,6 +29,9 @@ pub fn PasswordEditPage() -> impl IntoView {
             "password_confirmation": confirmation.get_untracked(),
         } }));
     };
+    let password_label = i18n.t("activerecord.attributes.user.password");
+    let confirmation_label = i18n.t("activerecord.attributes.user.password_confirmation");
+    let submit_label = i18n.t("passwords.edit.submit");
 
     view! {
         <div class="mx-auto md:w-2/3 w-full">
@@ -35,37 +40,33 @@ pub fn PasswordEditPage() -> impl IntoView {
                 <ErrorSummary messages=form.messages />
                 <input type="hidden" name="user[reset_password_token]" value=token />
                 <div class="flex flex-col gap-2 my-5">
-                    <label for="user_password" class=LABEL>{i18n.t("activerecord.attributes.user.password")}</label>
-                    <input
-                        type="password"
-                        id="user_password"
-                        name="user[password]"
-                        required=true
-                        autocomplete="new-password"
-                        placeholder=i18n.t("helpers.placeholder.user.new_password")
-                        maxlength="72"
-                        bind:value=password
-                        class=INPUT
+                    <Label attr:r#for="user_password">{password_label}</Label>
+                    <Input
+                        value=password
+                        attr:r#type="password"
+                        attr:id="user_password"
+                        attr:name="user[password]"
+                        attr:required=true
+                        attr:autocomplete="new-password"
+                        attr:placeholder=i18n.t("helpers.placeholder.user.new_password")
+                        attr:maxlength="72"
                     />
                 </div>
                 <div class="flex flex-col gap-2 my-5">
-                    <label for="user_password_confirmation" class=LABEL>{i18n.t("activerecord.attributes.user.password_confirmation")}</label>
-                    <input
-                        type="password"
-                        id="user_password_confirmation"
-                        name="user[password_confirmation]"
-                        required=true
-                        autocomplete="new-password"
-                        placeholder=i18n.t("helpers.placeholder.user.new_password_confirmation")
-                        maxlength="72"
-                        bind:value=confirmation
-                        class=INPUT
+                    <Label attr:r#for="user_password_confirmation">{confirmation_label}</Label>
+                    <Input
+                        value=confirmation
+                        attr:r#type="password"
+                        attr:id="user_password_confirmation"
+                        attr:name="user[password_confirmation]"
+                        attr:required=true
+                        attr:autocomplete="new-password"
+                        attr:placeholder=i18n.t("helpers.placeholder.user.new_password_confirmation")
+                        attr:maxlength="72"
                     />
                 </div>
                 <div class="inline">
-                    <button type="submit" class=SUBMIT disabled=move || form.pending()>
-                        {i18n.t("passwords.edit.submit")}
-                    </button>
+                    <Button size=ButtonSize::Lg class="w-full sm:w-auto" attr:r#type="submit" attr:disabled=move || form.pending()>{submit_label}</Button>
                 </div>
             </form>
         </div>

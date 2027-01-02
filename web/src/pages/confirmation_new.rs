@@ -6,10 +6,9 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::api::Method;
-use crate::components::form_errors::{
-    ErrorSummary, FieldError, FormSubmit, INPUT, INPUT_INVALID, LABEL, SUBMIT, aria_invalid,
-    has_error,
-};
+use crate::components::form_errors::{ErrorSummary, FieldError, FormSubmit, has_error};
+use crate::components::ui::button::{Button, ButtonSize};
+use crate::components::ui::input::{Input, Label};
 use crate::i18n::I18n;
 
 #[component]
@@ -21,6 +20,8 @@ pub fn ConfirmationNewPage() -> impl IntoView {
         event.prevent_default();
         form.submit(serde_json::json!({ "user": { "email": email.get_untracked() } }));
     };
+    let email_label = i18n.t("activerecord.attributes.user.email");
+    let submit_label = i18n.t("devise.confirmations.new.submit");
 
     view! {
         <div class="mx-auto md:w-2/3 w-full">
@@ -28,25 +29,22 @@ pub fn ConfirmationNewPage() -> impl IntoView {
             <form id="confirmation_new_form" class="contents" on:submit=on_submit>
                 <ErrorSummary messages=form.messages />
                 <div class="flex flex-col gap-2 my-5">
-                    <label for="user_email" class=LABEL>{i18n.t("activerecord.attributes.user.email")}</label>
-                    <input
-                        type="email"
-                        id="user_email"
-                        name="user[email]"
-                        required=true
-                        autofocus=true
-                        autocomplete="email"
-                        placeholder=i18n.t("devise.confirmations.new.email_placeholder")
-                        bind:value=email
-                        class=move || if has_error(form.fields, "email") { INPUT_INVALID } else { INPUT }
-                        aria-invalid=move || aria_invalid(form.fields, "email")
+                    <Label attr:r#for="user_email">{email_label}</Label>
+                    <Input
+                        invalid=Signal::derive(move || has_error(form.fields, "email"))
+                        value=email
+                        attr:r#type="email"
+                        attr:id="user_email"
+                        attr:name="user[email]"
+                        attr:required=true
+                        attr:autofocus=true
+                        attr:autocomplete="email"
+                        attr:placeholder=i18n.t("devise.confirmations.new.email_placeholder")
                     />
                     <FieldError fields=form.fields name="email" />
                 </div>
                 <div class="inline">
-                    <button type="submit" class=SUBMIT disabled=move || form.pending()>
-                        {i18n.t("devise.confirmations.new.submit")}
-                    </button>
+                    <Button size=ButtonSize::Lg class="w-full sm:w-auto" attr:r#type="submit" attr:disabled=move || form.pending()>{submit_label}</Button>
                 </div>
             </form>
         </div>

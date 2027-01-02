@@ -10848,6 +10848,33 @@ async fn ui_input_without_value_signal_keeps_typed_text() {
     assert_eq!(input_value(&container, "#free"), "고침");
 }
 
+/// `selector`에 맞는 요소가 `count`개이고 모두 `classes`와 공용 기준(터치 영역 44px, 포커스 링 2px + offset)을 갖는지 본다.
+fn assert_ui_controls(
+    container: &web_sys::HtmlElement,
+    selector: &str,
+    count: u32,
+    classes: &[&str],
+) {
+    let nodes = container.query_selector_all(selector).unwrap();
+    assert_eq!(nodes.length(), count, "{selector}");
+    for index in 0..count {
+        let element: web_sys::Element = nodes.item(index).unwrap().unchecked_into();
+        assert_classes(&element, classes);
+        assert_classes(
+            &element,
+            &[
+                "min-h-11",
+                "rounded-md",
+                "focus-visible:ring-2",
+                "focus-visible:ring-offset-2",
+            ],
+        );
+    }
+}
+
+const UI_INPUT: &[&str] = &["px-3", "py-2", "bg-app"];
+const UI_BUTTON: &[&str] = &["px-4", "py-2", "font-medium"];
+
 /// 가입·비밀번호 변경·계정 편집·기사 등록은 공용 입력과 버튼을 쓴다(#1512).
 #[wasm_bindgen_test]
 async fn account_and_article_forms_share_ui_controls() {
@@ -10856,34 +10883,42 @@ async fn account_and_article_forms_share_ui_controls() {
     let (password, _navigated) = render_login("/account/password");
     let (edit, _navigated) = render_login("/account/edit");
     let article = render_article_new();
-    for (container, controls, buttons) in [
+    for (container, inputs, buttons) in [
         (&signup, 5, 1),
         (&password, 3, 2),
         (&edit, 5, 3),
         (&article, 1, 2),
     ] {
         let fields = "form input:not([type=checkbox]), form select";
+        wait_until(|| container.query_selector_all(fields).unwrap().length() == inputs).await;
+        assert_ui_controls(container, fields, inputs, UI_INPUT);
         let actions = "form button[type=submit], form a, a[href='/articles']";
-        let count = |selector: &str| container.query_selector_all(selector).unwrap().length();
-        wait_until(|| count(fields) == controls).await;
-        assert_eq!(count(actions), buttons);
-        for (selector, classes) in [
-            (fields, ["rounded-md", "px-3", "py-2", "bg-app"]),
-            (actions, ["rounded-md", "px-4", "py-2", "font-medium"]),
-        ] {
-            let nodes = container.query_selector_all(selector).unwrap();
-            for index in 0..nodes.length() {
-                let element: web_sys::Element = nodes.item(index).unwrap().unchecked_into();
-                assert_classes(&element, &classes);
-                assert_classes(
-                    &element,
-                    &[
-                        "min-h-11",
-                        "focus-visible:ring-2",
-                        "focus-visible:ring-offset-2",
-                    ],
-                );
-            }
-        }
+        assert_ui_controls(container, actions, buttons, UI_BUTTON);
+    }
+}
+
+/// 로그인·비밀번호 재설정·확인 메일·OAuth 가입도 공용 입력과 버튼을 쓴다(#1513).
+#[wasm_bindgen_test]
+async fn auth_forms_share_ui_controls() {
+    let _meta = HeadMeta::login_shell(OAUTH_META);
+    let _fetch = mock_fetch(&[(OAUTH_SIGNUP_ROUTE, oauth_signup_info())]);
+    for (path, form, inputs, buttons) in [
+        ("/login", LOGIN_FORM, 2, 3),
+        ("/passwords/new", "#password_new_form", 1, 1),
+        (
+            "/passwords/edit?reset_password_token=t",
+            "#password_edit_form",
+            2,
+            1,
+        ),
+        ("/confirmation/new", "#confirmation_new_form", 1, 1),
+        ("/account/oauth-signup", OAUTH_SIGNUP_FORM, 3, 1),
+    ] {
+        let (container, _navigated) = render_login(path);
+        wait_until(|| exists(&container, form)).await;
+        let fields = format!("{form} input:not([type=hidden])");
+        assert_ui_controls(&container, &fields, inputs, UI_INPUT);
+        let actions = format!("{form} button[type=submit], {form} a");
+        assert_ui_controls(&container, &actions, buttons, UI_BUTTON);
     }
 }

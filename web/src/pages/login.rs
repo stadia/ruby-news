@@ -10,16 +10,16 @@ use leptos_router::hooks::use_query_map;
 use crate::api::{self, LoginError};
 use crate::app::ServerNavigate;
 use crate::components::flash_messages::Flash;
-use crate::components::form_errors::{INPUT, LABEL};
 use crate::components::oauth_buttons::OauthButtons;
+use crate::components::ui::button::{Button, ButtonSize, ButtonVariant, button_class};
+use crate::components::ui::input::{Input, Label};
 use crate::config::Config;
 use crate::i18n::I18n;
 
-// RubyUI::Button/Link(size: :lg)에 Rails 화면의 class를 합친 결과. focus-visible 링은 SPA 토큰(ring-brand)으로 옮겼다.
-const BUTTON_BASE: &str = "whitespace-nowrap inline-flex items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand aria-disabled:pointer-events-none aria-disabled:opacity-50 aria-disabled:cursor-not-allowed px-4 py-2 min-h-11 text-base";
-const SUBMIT: &str = "shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
-const SIGN_UP: &str = "shadow w-full sm:w-auto text-center rounded-md bg-surface-muted hover:bg-surface-hover text-content font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
-const SECONDARY: &str = "border w-full sm:w-auto text-center rounded-md border-border-muted bg-transparent shadow-none text-content-secondary hover:bg-surface-hover hover:text-content font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
+/// 폼 아래 링크의 모양. 모바일에서는 버튼처럼 너비를 채운다.
+fn link_class(variant: ButtonVariant) -> String {
+    format!("{} w-full sm:w-auto", button_class(variant, ButtonSize::Lg))
+}
 
 /// 가입·비밀번호 찾기·확인 메일 경로. 링크는 `rel="external"`로 전체 페이지를 다시 받는다. 서버 셸이 로그인 상태·재설정 토큰을 보고 리다이렉트하기 때문이다.
 const SIGN_UP_PATH: &str = "/account/signup";
@@ -76,6 +76,9 @@ pub fn LoginPage() -> impl IntoView {
         }
     };
     let resend_label = i18n.t("sessions.new.resend_confirmation");
+    let email_label = i18n.t("activerecord.attributes.user.email");
+    let password_label = i18n.t("activerecord.attributes.user.password");
+    let submit_label = i18n.t("sessions.new.submit");
 
     view! {
         <div class="space-y-6 max-w-6xl mx-auto">
@@ -85,45 +88,41 @@ pub fn LoginPage() -> impl IntoView {
             </div>
             <form id="login_form" class="contents" on:submit=on_submit>
                 <div class="flex flex-col gap-2 my-5">
-                    <label for="user_email" class=LABEL>{i18n.t("activerecord.attributes.user.email")}</label>
-                    <input
-                        type="email"
-                        id="user_email"
-                        name="user[email]"
-                        required=true
-                        autofocus=true
-                        autocomplete="username"
-                        placeholder=i18n.t("helpers.placeholder.user.email")
-                        bind:value=email
-                        class=INPUT
+                    <Label attr:r#for="user_email">{email_label}</Label>
+                    <Input
+                        value=email
+                        attr:r#type="email"
+                        attr:id="user_email"
+                        attr:name="user[email]"
+                        attr:required=true
+                        attr:autofocus=true
+                        attr:autocomplete="username"
+                        attr:placeholder=i18n.t("helpers.placeholder.user.email")
                     />
                 </div>
                 <div class="flex flex-col gap-2 my-5">
-                    <label for="user_password" class=LABEL>{i18n.t("activerecord.attributes.user.password")}</label>
-                    <input
-                        type="password"
-                        id="user_password"
-                        name="user[password]"
-                        required=true
-                        autocomplete="current-password"
-                        placeholder=i18n.t("helpers.placeholder.user.password")
-                        maxlength="72"
-                        bind:value=password
-                        class=INPUT
+                    <Label attr:r#for="user_password">{password_label}</Label>
+                    <Input
+                        value=password
+                        attr:r#type="password"
+                        attr:id="user_password"
+                        attr:name="user[password]"
+                        attr:required=true
+                        attr:autocomplete="current-password"
+                        attr:placeholder=i18n.t("helpers.placeholder.user.password")
+                        attr:maxlength="72"
                     />
                 </div>
                 <div class="col-span-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                    <button type="submit" class=format!("{BUTTON_BASE} {SUBMIT}") disabled=move || submit.pending().get()>
-                        {i18n.t("sessions.new.submit")}
-                    </button>
-                    <a href=SIGN_UP_PATH rel="external" class=format!("{BUTTON_BASE} {SIGN_UP}")>
+                    <Button size=ButtonSize::Lg class="w-full sm:w-auto" attr:r#type="submit" attr:disabled=move || submit.pending().get()>{submit_label}</Button>
+                    <a href=SIGN_UP_PATH rel="external" class=link_class(ButtonVariant::Secondary)>
                         {i18n.t("sessions.new.sign_up")}
                     </a>
-                    <a href=PASSWORD_PATH rel="external" class=format!("{BUTTON_BASE} {SECONDARY}")>
+                    <a href=PASSWORD_PATH rel="external" class=link_class(ButtonVariant::Outline)>
                         {i18n.t("sessions.new.forgot_password")}
                     </a>
                     <Show when=move || unconfirmed.get()>
-                        <a href=CONFIRMATION_PATH rel="external" class=format!("{BUTTON_BASE} {SECONDARY}")>
+                        <a href=CONFIRMATION_PATH rel="external" class=link_class(ButtonVariant::Outline)>
                             {resend_label.clone()}
                         </a>
                     </Show>

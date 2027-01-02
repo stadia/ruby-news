@@ -187,7 +187,7 @@ Tailwind v4 기본 `shadow-*` 유틸리티를 그대로 쓴다. `tokens.css`에�
 
 **Info** — `bg-info-solid hover:bg-info-solid-hover text-brand-foreground`
 
-**SPA** — `web/src/components/ui/button.rs`의 `Button`(variant `Primary`·`Outline`, size `Md`·`Lg`)을 쓴다. 버튼 모양의 링크는 `button_class`를 쓴다. 누르는 영역은 `min-h-11`(44px)이다.
+**SPA** — `web/src/components/ui/button.rs`의 `Button`(variant `Primary`·`Secondary`·`Outline`, size `Md`·`Lg`)을 쓴다. 버튼 모양의 링크는 `button_class`를 쓴다. 누르는 영역은 `min-h-11`(44px)이다.
 
 ### Cards
 
