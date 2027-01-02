@@ -8,12 +8,14 @@ use std::sync::Arc;
 
 use leptos::prelude::*;
 
-use super::account_password::{BACK, BUTTON, INPUT, INPUT_INVALID, SAVE, initial};
+use super::account_password::initial;
 use crate::api::{self, Method};
 use crate::components::form_errors::{
-    ErrorSummary, FieldError, FormSubmit, LABEL, aria_invalid, has_error,
+    ErrorSummary, FieldError, FormSubmit, aria_invalid, has_error,
 };
 use crate::components::icon::{ARROW_LONG_RIGHT, CHEVRON_LEFT, Icon, KEY};
+use crate::components::ui::button::{Button, ButtonSize, ButtonVariant, button_class};
+use crate::components::ui::input::{Input, Label, input_class};
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::Account;
@@ -23,7 +25,7 @@ const BLOG_PATH: &str = "/account/blog";
 /// 파일 선택창의 아바타 형식 필터(Rails `accept`와 같다).
 const AVATAR_ACCEPT: &str = "image/png,image/jpeg,image/webp,image/gif";
 
-/// 한 칸: 라벨 → 입력(`children`) → 필드 오류. 입력의 오류 클래스는 호출부가 `has_error`로 정한다.
+/// 한 칸: 라벨 → 입력(`children`) → 필드 오류. 입력의 오류 상태는 호출부가 `has_error`로 정한다.
 #[component]
 fn Field(
     form: FormSubmit,
@@ -33,7 +35,7 @@ fn Field(
 ) -> impl IntoView {
     view! {
         <div class="flex flex-col gap-2">
-            <label for=format!("user_{name}") class=LABEL>{label}</label>
+            <Label attr:r#for=format!("user_{name}")>{label}</Label>
             {children()}
             <FieldError fields=form.fields name=name />
         </div>
@@ -53,15 +55,7 @@ fn EditForm(account: Account) -> impl IntoView {
         }
     });
     let Account { user, links } = account;
-    let class = move |name: &'static str| {
-        move || {
-            if has_error(form.fields, name) {
-                INPUT_INVALID
-            } else {
-                INPUT
-            }
-        }
-    };
+    let invalid = move |name: &'static str| Signal::derive(move || has_error(form.fields, name));
     let on_submit = move |event: leptos::ev::SubmitEvent| {
         event.prevent_default();
         if let Ok(data) =
@@ -115,13 +109,12 @@ fn EditForm(account: Account) -> impl IntoView {
                     <div class="space-y-8 pt-8 border-t border-border-subtle/60">
                         <Field form name="avatar" label=i18n.t("activerecord.attributes.user.avatar")>
                             <p class="mb-1 text-sm text-content-muted">{avatar_hint}</p>
-                            <input
-                                type="file"
-                                id="user_avatar"
-                                name="user[avatar]"
-                                accept=AVATAR_ACCEPT
-                                class=class("avatar")
-                                aria-invalid=move || aria_invalid(form.fields, "avatar")
+                            <Input
+                                invalid=invalid("avatar")
+                                attr:r#type="file"
+                                attr:id="user_avatar"
+                                attr:name="user[avatar]"
+                                attr:accept=AVATAR_ACCEPT
                             />
                             {user.avatar_url.is_some().then(|| view! {
                                 <label for="user_remove_avatar" class="mt-2 inline-flex min-h-11 items-center gap-3 text-sm text-content-secondary cursor-pointer">
@@ -137,45 +130,43 @@ fn EditForm(account: Account) -> impl IntoView {
                             })}
                         </Field>
                         <Field form name="name" label=i18n.t("activerecord.attributes.user.name")>
-                            <input
-                                type="text"
-                                id="user_name"
-                                name="user[name]"
-                                autocomplete="name"
-                                value=user.name.clone().unwrap_or_default()
-                                class=class("name")
-                                aria-invalid=move || aria_invalid(form.fields, "name")
+                            <Input
+                                invalid=invalid("name")
+                                attr:r#type="text"
+                                attr:id="user_name"
+                                attr:name="user[name]"
+                                attr:autocomplete="name"
+                                attr:value=user.name.clone().unwrap_or_default()
                             />
                         </Field>
                         <Field form name="email" label=i18n.t("activerecord.attributes.user.email")>
-                            <input
-                                type="email"
-                                id="user_email"
-                                name="user[email]"
-                                autocomplete="email"
-                                value=user.email.clone().unwrap_or_default()
-                                class=class("email")
-                                aria-invalid=move || aria_invalid(form.fields, "email")
+                            <Input
+                                invalid=invalid("email")
+                                attr:r#type="email"
+                                attr:id="user_email"
+                                attr:name="user[email]"
+                                attr:autocomplete="email"
+                                attr:value=user.email.clone().unwrap_or_default()
                             />
                         </Field>
                         <Field form name="current_password" label=i18n.t("activerecord.attributes.user.current_password")>
                             <p id="user_current_password_hint" class="mb-1 text-sm text-content-muted">{current_password_hint}</p>
-                            <input
-                                type="password"
-                                id="user_current_password"
-                                name="user[current_password]"
+                            <Input
+                                invalid=invalid("current_password")
+                                attr:r#type="password"
+                                attr:id="user_current_password"
+                                attr:name="user[current_password]"
+                                attr:autocomplete="current-password"
+                                attr:aria-describedby="user_current_password_hint"
+                                {..}
                                 node_ref=current_password_input
-                                autocomplete="current-password"
-                                aria-describedby="user_current_password_hint"
-                                class=class("current_password")
-                                aria-invalid=move || aria_invalid(form.fields, "current_password")
                             />
                         </Field>
                         <Field form name="locale" label=i18n.t("activerecord.attributes.user.locale")>
                             <select
                                 id="user_locale"
                                 name="user[locale]"
-                                class=class("locale")
+                                class=move || input_class(has_error(form.fields, "locale"))
                                 aria-invalid=move || aria_invalid(form.fields, "locale")
                             >
                                 {locale_options}
@@ -183,18 +174,18 @@ fn EditForm(account: Account) -> impl IntoView {
                         </Field>
                     </div>
                     <div class="mt-10 pt-8 border-t border-border-subtle/60 flex flex-wrap items-center justify-end gap-3">
-                        <a href=PASSWORD_PATH class=format!("{BUTTON} {BACK}")>
+                        <a href=PASSWORD_PATH class=button_class(ButtonVariant::Outline, ButtonSize::Md)>
                             <Icon path=KEY class="w-4 h-4" />
                             {i18n.t("users.form.change_password")}
                         </a>
-                        <a href=links.profile class=format!("{BUTTON} {BACK}")>
+                        <a href=links.profile class=button_class(ButtonVariant::Outline, ButtonSize::Md)>
                             <Icon path=CHEVRON_LEFT class="w-4 h-4" />
                             {i18n.t("users.form.back")}
                         </a>
-                        <button type="submit" class=format!("{BUTTON} {SAVE}") disabled=move || form.pending()>
+                        <Button class="group" attr:r#type="submit" attr:disabled=move || form.pending()>
                             {i18n.t("users.form.save_changes")}
                             <Icon path=ARROW_LONG_RIGHT class="w-5 h-5 transition-transform group-hover:translate-x-1" />
-                        </button>
+                        </Button>
                     </div>
                 </div>
             </div>

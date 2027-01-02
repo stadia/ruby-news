@@ -187,6 +187,8 @@ Tailwind v4 기본 `shadow-*` 유틸리티를 그대로 쓴다. `tokens.css`에�
 
 **Info** — `bg-info-solid hover:bg-info-solid-hover text-brand-foreground`
 
+**SPA** — `web/src/components/ui/button.rs`의 `Button`(variant `Primary`·`Outline`, size `Md`·`Lg`)을 쓴다. 버튼 모양의 링크는 `button_class`를 쓴다. 누르는 영역은 `min-h-11`(44px)이다.
+
 ### Cards
 
 **Standard (RubyUI::Card)**
@@ -255,6 +257,8 @@ class: "bg-app border-input text-content placeholder:text-content-muted"
 ```
 - 입력 배경은 페이지색(`bg-app`)으로 카드 안에서 안쪽으로 들어간 느낌을 준다. `bg-surface-muted` 위에서 placeholder는 다크 4.04:1로 텍스트 기준에 미달한다. 기존 `border-border-muted`는 같은 표면 위에서 다크 1.37:1 / 라이트 2.08:1로 입력 경계 기준에 미달한다.
 
+- SPA는 `web/src/components/ui/input.rs`의 `Input`·`Label`을 쓴다: `rounded-md px-3 py-2 min-h-11`. `<select>`는 `input_class`로 같은 모양을 낸다. 오류 상태는 테두리와 `aria-invalid`를 함께 바꾼다.
+
 ### Select / Dropdown
 - Use `RubyUI::DropdownMenu` for action groups
 - Use `RubyUI::Popover` for lightweight contextual UI
@@ -285,7 +289,7 @@ class: "h-24 w-24 ring-4 ring-app bg-app shadow-xl"
 
 ### Loading (SPA)
 
-페이지 데이터를 기다리는 자리는 `web/src/components/ui.rs`의 `LoadingStatus`를 쓴다(#1279).
+페이지 데이터를 기다리는 자리는 `web/src/components/ui/mod.rs`의 `LoadingStatus`를 쓴다(#1279).
 - 200ms 안에 응답이 오면 보이지 않고(`appear-delayed`), 늦으면 `bg-surface-muted` 막대 스켈레톤을 보인다. 보이는 "로딩 중..." 문구를 새로 만들지 않는다.
 - 문구는 `role="status"` 안의 `sr-only`로 낭독기에만 준다. `aria-busy`는 두지 않는다(해제되지 않고 사라지는 영역이라 낭독만 미룬다).
 - 막대 깜빡임은 `motion-safe:animate-pulse`로만 켠다.

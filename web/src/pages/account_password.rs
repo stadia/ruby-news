@@ -8,25 +8,16 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::api::{self, Method};
-use crate::components::form_errors::{
-    ErrorSummary, FieldError, FormSubmit, LABEL, aria_invalid, has_error,
-};
+use crate::components::form_errors::{ErrorSummary, FieldError, FormSubmit, has_error};
 use crate::components::icon::{ARROW_LONG_RIGHT, CHEVRON_LEFT, Icon};
+use crate::components::ui::button::{Button, ButtonSize, ButtonVariant, button_class};
+use crate::components::ui::input::{Input, Label};
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{Account, AccountUser};
 
 /// 계정 편집 화면 경로(Rails `edit_user_registration_path`).
 const EDIT_PATH: &str = "/account/edit";
-
-/// 예전 `PwdForm`의 `input_classes`(포커스 링은 DESIGN.md 규칙 적용).
-pub(super) const INPUT: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-input focus:border-brand/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
-pub(super) const INPUT_INVALID: &str = "block w-full bg-surface/50 border rounded-xl px-4 py-3 text-content placeholder:text-content-muted transition-all duration-200 border-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
-/// 버튼 공통(터치 영역 44px). 저장은 `RubyUI::Button`, 돌아가기는 `RubyUI::Link`에 Rails 화면의 class를 합친 결과다.
-pub(super) const BUTTON: &str = "group relative whitespace-nowrap flex items-center justify-center gap-2 transition-all px-4 py-2 min-h-11 rounded-xl font-bold text-sm active:scale-95 shadow-lg cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
-pub(super) const SAVE: &str = "disabled:pointer-events-none disabled:opacity-50 bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground shadow-brand/20";
-pub(super) const BACK: &str =
-    "bg-surface hover:bg-surface-muted text-content border border-border-strong";
 
 /// 아바타 이니셜: 이름, 없으면 이메일의 첫 글자(대문자), 둘 다 없으면 `U`.
 pub(super) fn initial(user: Option<&AccountUser>) -> String {
@@ -51,16 +42,15 @@ fn PasswordField(
     let id = format!("user_{name}");
     view! {
         <div class="flex flex-col gap-2">
-            <label for=id.clone() class=LABEL>{label}</label>
-            <input
-                type="password"
-                id=id
-                name=format!("user[{name}]")
-                required=true
-                autocomplete=autocomplete
-                bind:value=value
-                class=move || if has_error(form.fields, name) { INPUT_INVALID } else { INPUT }
-                aria-invalid=move || aria_invalid(form.fields, name)
+            <Label attr:r#for=id.clone()>{label}</Label>
+            <Input
+                invalid=Signal::derive(move || has_error(form.fields, name))
+                value=value
+                attr:r#type="password"
+                attr:id=id
+                attr:name=format!("user[{name}]")
+                attr:required=true
+                attr:autocomplete=autocomplete
             />
             <FieldError fields=form.fields name=name />
         </div>
@@ -125,14 +115,14 @@ pub fn AccountPasswordPage() -> impl IntoView {
                             <PasswordField form name="password_confirmation" autocomplete="new-password" label=i18n.t("activerecord.attributes.user.password_confirmation") value=confirmation />
                         </div>
                         <div class="mt-10 pt-8 border-t border-border-subtle/60 flex items-center justify-end gap-3">
-                            <a href=EDIT_PATH class=format!("{BUTTON} {BACK}")>
+                            <a href=EDIT_PATH class=button_class(ButtonVariant::Outline, ButtonSize::Md)>
                                 <Icon path=CHEVRON_LEFT class="w-4 h-4" />
                                 {i18n.t("users.password_form.back")}
                             </a>
-                            <button type="submit" class=format!("{BUTTON} {SAVE}") disabled=move || form.pending()>
+                            <Button class="group" attr:r#type="submit" attr:disabled=move || form.pending()>
                                 {i18n.t("users.password_form.save")}
                                 <Icon path=ARROW_LONG_RIGHT class="w-5 h-5 transition-transform group-hover:translate-x-1" />
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

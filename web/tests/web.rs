@@ -26,6 +26,8 @@ use news_spa::components::site_header::{
     AccountMenu, AccountPrimaryLinks, AccountState, SiteHeader,
 };
 use news_spa::components::ui::LoadingStatus;
+use news_spa::components::ui::button::{Button, ButtonSize, ButtonVariant, button_class};
+use news_spa::components::ui::input::{Input, Label};
 use news_spa::config::{Config, Features};
 use news_spa::i18n::{I18n, Locale};
 use news_spa::pages::article_new::ArticleNew;
@@ -10753,4 +10755,135 @@ async fn custom_brand_config_overrides_search_home_and_static_docs() {
     );
     drop(search_handle);
     search.remove();
+}
+
+/// 공용 버튼: 호출부가 준 속성·이벤트를 그대로 넘기고, 누르는 영역과 포커스 링은 DESIGN.md 기준을 지킨다.
+#[wasm_bindgen_test]
+async fn ui_button_forwards_attributes_and_keeps_touch_target() {
+    let disabled = RwSignal::new(false);
+    let clicks = RwSignal::new(0);
+    let container = render(move || {
+        view! {
+            <Button class="w-full" size=ButtonSize::Lg attr:r#type="submit" attr:disabled=move || disabled.get()
+                on:click=move |_| clicks.update(|n| *n += 1)>"저장"</Button>
+            <a href="/back" class=button_class(ButtonVariant::Outline, ButtonSize::Md)>"뒤로"</a>
+        }
+    });
+    let button: web_sys::HtmlElement = container
+        .query_selector("button[type=submit]")
+        .unwrap()
+        .unwrap()
+        .unchecked_into();
+    assert_eq!(button.text_content().as_deref(), Some("저장"));
+    let common = [
+        "min-h-11",
+        "rounded-md",
+        "focus-visible:ring-2",
+        "focus-visible:ring-offset-2",
+    ];
+    assert_classes(&button, &common);
+    assert_classes(&button, &["bg-brand-solid", "text-base", "w-full"]);
+    button.click();
+    assert_eq!(clicks.get_untracked(), 1);
+
+    disabled.set(true);
+    wait_until(|| button.has_attribute("disabled")).await;
+
+    let link = container.query_selector("a").unwrap().unwrap();
+    assert_classes(&link, &common);
+    assert_classes(&link, &["bg-surface", "border", "text-sm"]);
+}
+
+/// 공용 입력: 오류 테두리와 `aria-invalid`가 함께 바뀌고, `value` 신호와 양방향으로 묶인다.
+#[wasm_bindgen_test]
+async fn ui_input_reflects_invalid_state_and_binds_value() {
+    let invalid = RwSignal::new(false);
+    let value = RwSignal::new("처음".to_string());
+    let container = render(move || {
+        view! {
+            <Label attr:r#for="bound">"이름"</Label>
+            <Input invalid=invalid value=value attr:id="bound" attr:r#type="email" />
+        }
+    });
+    assert_eq!(text(&container, "label[for=bound]"), "이름");
+    let input = container.query_selector("#bound").unwrap().unwrap();
+    assert_eq!(input.get_attribute("type").as_deref(), Some("email"));
+    assert_classes(
+        &input,
+        &[
+            "rounded-md",
+            "px-3",
+            "py-2",
+            "min-h-11",
+            "border-input",
+            "focus-visible:ring-2",
+            "focus-visible:ring-offset-2",
+        ],
+    );
+    assert!(!input.has_attribute("aria-invalid"));
+    wait_until(|| input_value(&container, "#bound") == "처음").await;
+
+    fill_input(&container, "#bound", "입력");
+    assert_eq!(value.get_untracked(), "입력");
+    value.set(String::new());
+    wait_until(|| input_value(&container, "#bound").is_empty()).await;
+
+    invalid.set(true);
+    wait_until(|| input.has_attribute("aria-invalid")).await;
+    assert_eq!(input.get_attribute("aria-invalid").as_deref(), Some("true"));
+    assert!(has_class(&input, "border-danger-text") && !has_class(&input, "border-input"));
+}
+
+/// `value`를 주지 않으면 비제어 입력이다. 처음 값은 속성으로 받고, 오류 상태가 바뀌어도 사용자가 쓴 값이 남는다.
+#[wasm_bindgen_test]
+async fn ui_input_without_value_signal_keeps_typed_text() {
+    let invalid = RwSignal::new(false);
+    let container =
+        render(move || view! { <Input invalid=invalid attr:id="free" attr:value="기본" /> });
+    assert_eq!(input_value(&container, "#free"), "기본");
+    fill_input(&container, "#free", "고침");
+    invalid.set(true);
+    let input = container.query_selector("#free").unwrap().unwrap();
+    wait_until(|| input.has_attribute("aria-invalid")).await;
+    assert_eq!(input_value(&container, "#free"), "고침");
+}
+
+/// 가입·비밀번호 변경·계정 편집·기사 등록은 공용 입력과 버튼을 쓴다(#1512).
+#[wasm_bindgen_test]
+async fn account_and_article_forms_share_ui_controls() {
+    let _fetch = mock_fetch_status(&[("/api/v1/account", 200, ACCOUNT_JSON.into())]);
+    let (signup, _navigated) = render_login("/account/signup");
+    let (password, _navigated) = render_login("/account/password");
+    let (edit, _navigated) = render_login("/account/edit");
+    let article = render_article_new();
+    for (container, controls, buttons) in [
+        (&signup, 5, 1),
+        (&password, 3, 2),
+        (&edit, 5, 3),
+        (&article, 1, 2),
+    ] {
+        let fields = "form input:not([type=checkbox]), form select";
+        let actions = "form button[type=submit], form a, a[href='/articles']";
+        let count = |selector: &str| container.query_selector_all(selector).unwrap().length();
+        wait_until(|| count(fields) == controls).await;
+        assert_eq!(count(actions), buttons);
+        for (selector, classes) in [
+            (fields, ["rounded-md", "px-3", "py-2", "bg-app"]),
+            (actions, ["rounded-md", "px-4", "py-2", "font-medium"]),
+        ] {
+            let nodes = container.query_selector_all(selector).unwrap();
+            for index in 0..nodes.length() {
+                let element: web_sys::Element = nodes.item(index).unwrap().unchecked_into();
+                assert_classes(&element, &classes);
+                assert_classes(
+                    &element,
+                    &[
+                        "min-h-11",
+                        "focus-visible:ring-2",
+                        "focus-visible:ring-offset-2",
+                    ],
+                );
+            }
+        }
+    }
 }
