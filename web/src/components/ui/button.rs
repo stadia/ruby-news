@@ -8,6 +8,7 @@ const BASE: &str = "inline-flex min-h-11 items-center justify-center gap-2 white
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonVariant {
     Primary,
+    Secondary,
     Outline,
 }
 
@@ -20,6 +21,7 @@ pub enum ButtonSize {
 pub fn button_class(variant: ButtonVariant, size: ButtonSize) -> String {
     let variant = match variant {
         ButtonVariant::Primary => "bg-brand-solid text-brand-foreground hover:bg-brand-solid-hover",
+        ButtonVariant::Secondary => "bg-surface-muted text-content hover:bg-surface-hover",
         ButtonVariant::Outline => {
             "border border-border-strong bg-surface text-content hover:bg-surface-muted"
         }

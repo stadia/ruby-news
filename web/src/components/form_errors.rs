@@ -1,4 +1,4 @@
-//! 계정 폼(가입·비밀번호 재설정·확인 메일)이 함께 쓰는 제출 처리, 오류 표시, 입력 클래스.
+//! 계정 폼(가입·비밀번호 재설정·확인 메일)이 함께 쓰는 제출 처리와 오류 표시.
 //! 오류 요약은 예전 Rails `Components::Users::Form::ErrorMessages`(`#error_explanation`)와 같은 모양이다.
 
 use std::sync::Arc;
@@ -12,13 +12,6 @@ use crate::components::icon::{EXCLAMATION_CIRCLE, Icon};
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::{FieldErrors, FormRedirect};
-
-pub const INPUT: &str = "block shadow-sm rounded-md border border-input px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app focus:border-transparent transition-colors duration-200";
-/// `INPUT`의 오류판. 오류 테두리는 유지하되 포커스 링은 DESIGN.md 규칙(brand 2px + offset)을 따른다.
-pub const INPUT_INVALID: &str = "block shadow-sm rounded-md border border-danger-text px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app focus:border-danger-text transition-colors duration-200";
-pub const LABEL: &str = "empty:hidden text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 peer-aria-disabled:cursor-not-allowed peer-aria-disabled:opacity-70 peer-aria-disabled:pointer-events-none";
-/// `RubyUI::Button(variant: :primary, size: :lg)`에 Rails 화면의 class를 합친 결과(터치 영역 44px).
-pub const SUBMIT: &str = "whitespace-nowrap items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 px-4 py-2 min-h-11 text-base shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground inline-flex font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-app";
 
 /// 제출 본문. 파일이 든 폼만 multipart(`api::submit_multipart`)로 보낸다.
 #[derive(Clone)]

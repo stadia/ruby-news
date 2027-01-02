@@ -7,7 +7,9 @@ use leptos::prelude::*;
 use leptos_router::hooks::use_query_map;
 
 use crate::api::Method;
-use crate::components::form_errors::{ErrorSummary, FormSubmit, INPUT, LABEL, SUBMIT};
+use crate::components::form_errors::{ErrorSummary, FormSubmit};
+use crate::components::ui::button::{Button, ButtonSize};
+use crate::components::ui::input::{Input, Label};
 use crate::i18n::I18n;
 
 #[component]
@@ -20,6 +22,8 @@ pub fn PasswordNewPage() -> impl IntoView {
         event.prevent_default();
         form.submit(serde_json::json!({ "user": { "email": email.get_untracked() } }));
     };
+    let email_label = i18n.t("activerecord.attributes.user.email");
+    let submit_label = i18n.t("passwords.new.submit");
 
     view! {
         <div class="mx-auto md:w-2/3 w-full">
@@ -27,23 +31,20 @@ pub fn PasswordNewPage() -> impl IntoView {
             <form id="password_new_form" class="contents" on:submit=on_submit>
                 <ErrorSummary messages=form.messages />
                 <div class="flex flex-col gap-2 my-5">
-                    <label for="user_email" class=LABEL>{i18n.t("activerecord.attributes.user.email")}</label>
-                    <input
-                        type="email"
-                        id="user_email"
-                        name="user[email]"
-                        required=true
-                        autofocus=true
-                        autocomplete="username"
-                        placeholder=i18n.t("helpers.placeholder.user.email")
-                        bind:value=email
-                        class=INPUT
+                    <Label attr:r#for="user_email">{email_label}</Label>
+                    <Input
+                        value=email
+                        attr:r#type="email"
+                        attr:id="user_email"
+                        attr:name="user[email]"
+                        attr:required=true
+                        attr:autofocus=true
+                        attr:autocomplete="username"
+                        attr:placeholder=i18n.t("helpers.placeholder.user.email")
                     />
                 </div>
                 <div class="inline">
-                    <button type="submit" class=SUBMIT disabled=move || form.pending()>
-                        {i18n.t("passwords.new.submit")}
-                    </button>
+                    <Button size=ButtonSize::Lg class="w-full sm:w-auto" attr:r#type="submit" attr:disabled=move || form.pending()>{submit_label}</Button>
                 </div>
             </form>
         </div>

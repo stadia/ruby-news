@@ -8,11 +8,10 @@ use std::sync::Arc;
 use leptos::prelude::*;
 
 use crate::api::{self, ApiError, Method};
-use crate::components::form_errors::{
-    ErrorSummary, FieldError, FormSubmit, INPUT, INPUT_INVALID, LABEL, SUBMIT, aria_invalid,
-    has_error,
-};
+use crate::components::form_errors::{ErrorSummary, FieldError, FormSubmit, has_error};
 use crate::components::ui::LoadingStatus;
+use crate::components::ui::button::{Button, ButtonSize};
+use crate::components::ui::input::{Input, Label};
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::OauthSignupInfo;
@@ -79,6 +78,10 @@ fn OauthSignupForm(info: OauthSignupInfo) -> impl IntoView {
         event.prevent_default();
         form.submit(serde_json::json!({ "user": { "username": username.get_untracked() } }));
     };
+    let name_label = i18n.t("activerecord.attributes.user.name");
+    let email_label = i18n.t("activerecord.attributes.user.email");
+    let username_label = i18n.t("activerecord.attributes.user.username");
+    let submit_label = i18n.t("users.oauth_signup.submit");
 
     view! {
         <div class="max-w-2xl mx-auto py-12 px-4 sm:px-6">
@@ -88,32 +91,29 @@ fn OauthSignupForm(info: OauthSignupInfo) -> impl IntoView {
             </div>
             <form id="oauth_signup_form" class="space-y-5" on:submit=on_submit>
                 <ErrorSummary messages=form.messages />
-                <div>
-                    <label for="oauth_name" class=LABEL>{i18n.t("activerecord.attributes.user.name")}</label>
-                    <input type="text" id="oauth_name" readonly=true value=info.name.unwrap_or_default() class=INPUT />
+                <div class="flex flex-col gap-2">
+                    <Label attr:r#for="oauth_name">{name_label}</Label>
+                    <Input attr:r#type="text" attr:id="oauth_name" attr:readonly=true attr:value=info.name.unwrap_or_default() />
                 </div>
-                <div>
-                    <label for="oauth_email" class=LABEL>{i18n.t("activerecord.attributes.user.email")}</label>
-                    <input type="email" id="oauth_email" readonly=true value=info.email.unwrap_or_default() class=INPUT />
+                <div class="flex flex-col gap-2">
+                    <Label attr:r#for="oauth_email">{email_label}</Label>
+                    <Input attr:r#type="email" attr:id="oauth_email" attr:readonly=true attr:value=info.email.unwrap_or_default() />
                 </div>
-                <div>
-                    <label for="user_username" class=LABEL>{i18n.t("activerecord.attributes.user.username")}</label>
-                    <input
-                        type="text"
-                        id="user_username"
-                        name="user[username]"
-                        required=true
-                        autocomplete="username"
-                        placeholder=i18n.t("helpers.placeholder.user.username")
-                        bind:value=username
-                        class=move || if has_error(form.fields, "username") { INPUT_INVALID } else { INPUT }
-                        aria-invalid=move || aria_invalid(form.fields, "username")
+                <div class="flex flex-col gap-2">
+                    <Label attr:r#for="user_username">{username_label}</Label>
+                    <Input
+                        invalid=Signal::derive(move || has_error(form.fields, "username"))
+                        value=username
+                        attr:r#type="text"
+                        attr:id="user_username"
+                        attr:name="user[username]"
+                        attr:required=true
+                        attr:autocomplete="username"
+                        attr:placeholder=i18n.t("helpers.placeholder.user.username")
                     />
                     <FieldError fields=form.fields name="username" />
                 </div>
-                <button type="submit" class=SUBMIT disabled=move || form.pending()>
-                    {i18n.t("users.oauth_signup.submit")}
-                </button>
+                <Button size=ButtonSize::Lg class="w-full sm:w-auto" attr:r#type="submit" attr:disabled=move || form.pending()>{submit_label}</Button>
             </form>
         </div>
     }
