@@ -9,13 +9,11 @@ use leptos_router::hooks::use_navigate;
 
 use crate::api::{self, ApiError};
 use crate::components::flash_messages::Flash;
+use crate::components::ui::button::{Button, ButtonSize, ButtonVariant, button_class};
+use crate::components::ui::input::{Input, Label};
 use crate::config::Config;
 use crate::i18n::I18n;
 use crate::types::SubmittedArticle;
-
-const INPUT: &str = "block shadow-sm rounded-md border px-3 py-2 mt-2 w-full bg-app text-content placeholder:text-content-muted focus:outline-none focus:ring-2 focus:border-transparent transition-colors duration-200";
-const SUBMIT: &str = "whitespace-nowrap items-center justify-center transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand px-4 py-2 min-h-11 text-base shadow w-full sm:w-auto rounded-md bg-brand-solid hover:bg-brand-solid-hover text-brand-foreground inline-block font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
-const BACK_LINK: &str = "whitespace-nowrap focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand min-h-11 text-base shadow inline-flex items-center justify-center rounded-xl px-4 py-2.5 border border-border-muted bg-surface/80 hover:bg-surface-hover text-content font-semibold transition-all focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-app";
 
 /// 등록은 서버가 요청 안에서 원문을 가져온다(리다이렉트 4회까지, 회마다 연결 5초·응답 10초).
 /// 공통 15초로 끊으면 저장이 끝날 요청도 실패로 보이므로 서버 최악치(약 75초)보다 길게 둔다.
@@ -142,6 +140,10 @@ pub fn ArticleNew() -> impl IntoView {
             }
         })
     };
+    let (url_label, submit_label) = (
+        i18n.t("activerecord.attributes.article.url"),
+        i18n.t("articles.form.submit"),
+    );
     let has_url_error = move || !errors.read().url_messages.is_empty();
 
     view! {
@@ -163,23 +165,13 @@ pub fn ArticleNew() -> impl IntoView {
                     <form class="contents" on:submit=on_submit>
                         {error_box}
                         <div class="flex flex-col gap-2 my-5">
-                            <label for="article_url" class="empty:hidden text-sm font-medium leading-none">
-                                {i18n.t("activerecord.attributes.article.url")}
-                            </label>
-                            <input
-                                type="text"
-                                id="article_url"
-                                name="article[url]"
-                                bind:value=url
-                                aria-invalid=move || has_url_error().then_some("true")
-                                class=move || {
-                                    let state = if has_url_error() {
-                                        "border-danger-text focus:ring-danger-solid"
-                                    } else {
-                                        "border-input focus:ring-brand"
-                                    };
-                                    format!("{INPUT} {state}")
-                                }
+                            <Label attr:r#for="article_url">{url_label}</Label>
+                            <Input
+                                invalid=Signal::derive(has_url_error)
+                                value=url
+                                attr:r#type="text"
+                                attr:id="article_url"
+                                attr:name="article[url]"
                             />
                             {move || {
                                 errors
@@ -191,15 +183,15 @@ pub fn ArticleNew() -> impl IntoView {
                             }}
                         </div>
                         <div class="inline">
-                            <button type="submit" class=SUBMIT disabled=move || submit.pending().get()>
-                                {i18n.t("articles.form.submit")}
-                            </button>
+                            <Button size=ButtonSize::Lg class="w-full sm:w-auto" attr:r#type="submit" attr:disabled=move || submit.pending().get()>
+                                {submit_label}
+                            </Button>
                         </div>
                     </form>
                 </div>
             </div>
             <div class="mt-5 flex items-center justify-end">
-                <a href="/articles" class=BACK_LINK>{i18n.t("articles.new.back_to_list")}</a>
+                <a href="/articles" class=button_class(ButtonVariant::Outline, ButtonSize::Lg)>{i18n.t("articles.new.back_to_list")}</a>
             </div>
         </section>
     }

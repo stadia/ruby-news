@@ -1,4 +1,7 @@
-//! RubyUI에서 SPA가 쓰는 두 가지(`RubyUI::Badge` blue, `RubyUI::Separator`)의 같은 마크업.
+//! 화면들이 함께 쓰는 공용 UI. 기사·사용자 같은 도메인은 모른다.
+
+pub mod button;
+pub mod input;
 
 use std::sync::Arc;
 
